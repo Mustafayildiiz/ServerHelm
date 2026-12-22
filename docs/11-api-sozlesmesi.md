@@ -304,7 +304,7 @@ Davet hataları: 404 `invite_not_found`; 410 `invite_expired`, `invite_revoked`,
 
 **AgentCommand**: `{id, action: start|stop|restart|logs_tail, external_ref, args: {"lines": 200}, expires_at}`
 
-- `shagt_` ile başlayan ama tanınmayan **veya** iptal edilmiş anahtar 401 `agent_revoked` alır (sunucusu silinen ajan da böyle anlar); başka biçimdeki token 401 `unauthorized`. `agent_revoked` alan ajan durur ve yeniden eşleştirme gerektiğini yazar.
+- `shagt_` ile başlayan ama tanınmayan **veya** iptal edilmiş anahtar 401 `agent_revoked` alır (sunucusu silinen ajan da böyle anlar); başka biçimdeki token 401 `unauthorized`. `agent_revoked` alan ajan istek göndermeyi keser, yeniden eşleştirme gerektiğini yazar ve yeni anahtarı bekler; süreç kapanmaz.
 - Ajan komutu yalnızca `ack` 204 dönerse yürütür. Zaten `acked` olan komuta aynı ajanın tekrar `ack` göndermesi de 204 döner (yanıtı kaybolan istek güvenle yinelenir).
 - Ağ hatası ve 5xx'te ajan 1 sn'den başlayıp 60 sn'ye çıkan, rastgele sapmalı bekleme ile yeniden dener.
 - Ajan yalnızca kendi sunucusuna ait komutu onaylayabilir; başka komut 404.
