@@ -16,8 +16,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/clock"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/config"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/handler"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/httpx"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/migrate"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/seed"
 )
@@ -177,9 +179,15 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handler.Health(pool))
 
+	handlerChain := httpx.RequestID(
+		httpx.AccessLog(logger, clock.System{}, cfg.TrustCFHeaders)(
+			httpx.Recover(logger)(mux),
+		),
+	)
+
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           mux,
+		Handler:           handlerChain,
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
