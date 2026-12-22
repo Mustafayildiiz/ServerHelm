@@ -1,0 +1,71 @@
+# 10 - Yol Haritası
+
+Takvim yoktur; sıra **bağımlılıkla** belirlenir. Temel aşamadan sonra iş üç kulvarda, aynı anda 2-3 agent ile ilerler. Issue'lar bu iş paketlerinden bölünür.
+
+## Kulvarlar
+| Kulvar | Sahip olduğu klasörler |
+|---|---|
+| **T** Temel | Kök dosyalar, `.github/`, ilk iskelet (yalnızca Aşama 0) |
+| **B** Backend | `backend/`, `deploy/docker-compose*.yml`, `.env.example` |
+| **A** Ajan | `agent/`, `deploy/agent/` |
+| **M** Mobil | `mobile/` |
+
+Bir kulvarda aynı anda tek agent çalışır. Kulvarlar arası tek bağ [API sözleşmesidir](11-api-sozlesmesi.md).
+
+## Aşama 0: Temel (sırayla, tek agent)
+| Paket | İçerik | Bağımlı | Bitti ölçütü |
+|---|---|---|---|
+| T-1 | Depo iskeleti, `.gitignore`, `.env.example`, geliştirme compose'u, `/healthz`, boş ajan ve Flutter uygulaması | - | Üçü de derleniyor, `/healthz` 200 |
+| T-2 | CI iş akışları ve gitleaks | T-1 | Dört iş yeşil |
+
+## Aşama 1-3: Paralel kulvarlar
+### Backend
+| Paket | İçerik | Bağımlı | Belgeler |
+|---|---|---|---|
+| B-1 | 28 tablo migration'ı, roller/izinler, sqlc, geliştirme seed'i | T-1 | 04, 06 |
+| B-2 | Ortak HTTP katmanı: hata biçimi, sayfalama, rate limit, loglama, `Clock` | T-1 | 08, 11 |
+| B-3 | Kimlik: kayıt, giriş, yenileme, doğrulama, sıfırlama, profil, e-posta | B-1, B-2 | 06, hesap-ve-kimlik |
+| B-4 | `Authorizer`, denetim yazıcısı, sunucu CRUD, rota taraması testi | B-3 | 06, denetim-kaydi |
+| B-5 | Eşleştirme, heartbeat, offline tespiti | B-4 | cihaz-eslestirme |
+| B-6 | Üyeler, servis izinleri, davetler, `/davet` ve `/sifirla` sayfaları, assetlinks | B-4 | rol-yonetimi |
+| B-7 | Servis senkronu, komut kuyruğu, log | B-5 | telemetri, komut-kuyrugu |
+| B-8 | Metrik alma, özet, grafik, temizlik işi | B-5 | telemetri |
+| B-9 | Uyarı kuralları, motor, bildirim, FCM, tercihler | B-7, B-8 | uyarilar-ve-bildirimler |
+| B-10 | Denetim listeleme, raporlar | B-7, B-9 | denetim-kaydi, raporlar |
+
+### Ajan
+| Paket | İçerik | Bağımlı | Belgeler |
+|---|---|---|---|
+| A-1 | API istemcisi, bekleme/yeniden deneme, `pair` (QR), `run`, heartbeat | T-1 | cihaz-eslestirme, 11 |
+| A-2 | Metrik toplama ve tampon | A-1 | telemetri |
+| A-3 | Docker senkronu (etiket, olaylar, tam liste) | A-1 | telemetri |
+| A-4 | Komut yürütme (start/stop/restart/logs_tail) | A-3 | komut-kuyrugu |
+| A-5 | Simülatör | A-1 | 12 |
+| A-6 | Kurulum betiği ve systemd | A-4 | 12 |
+
+Ajan paketleri backend'i beklemez: testler `httptest` ile sözleşmeye göre yazılır.
+
+### Mobil
+| Paket | İçerik | Bağımlı | Ekranlar |
+|---|---|---|---|
+| M-1 | Tema token'ları, ortak bileşenler, cam/düşük efekt | T-1 | - |
+| M-2 | Ağ katmanı, modeller, sahte API, yönlendirme, oturum | T-1 | - |
+| M-3 | Kimlik ekranları | M-1, M-2 | 1, 2, 18-23 |
+| M-4 | Genel, sunucu listesi, ekle/eşleştir, detay | M-3 | 3-6 |
+| M-5 | Metrikler, servis listesi, servis detayı | M-4 | 7-9 |
+| M-6 | Üyeler, servis izinleri, davet oluştur, daveti kabul et | M-4 | 12-14, 25 |
+| M-7 | Uyarılar, uyarı detayı, kurallar, bildirim tercihleri, FCM | M-4 | 10, 11, 17, 24 |
+| M-8 | Raporlar, denetim kaydı | M-4 | 15, 16 |
+
+Mobil paketleri `USE_FAKE_API` ile backend'i beklemeden biter.
+
+## Aşama 4: Birleştirme
+| Paket | İçerik | Bağımlı |
+|---|---|---|
+| P-1 | Dış hesaplar (proje sahibi): Firebase, tünel, SMTP. **Erken yapılabilir** | - |
+| E-1 | Gerçek backend + ajan + mobil uçtan uca; sözleşme sapmalarının düzeltilmesi | B-10, A-6, M-8 |
+| E-2 | Yayın ve yayın kontrol listesi | E-1, P-1 |
+| E-3 | Demo senaryosu provası | E-2 |
+
+## Aşama 5: V2
+Zamanlanmış görevler, yedek takibi, oyuncu sayısı, AI özeti. Bu aşama için issue açılmaz.

@@ -1,0 +1,65 @@
+# 13 - Karar Kaydı
+
+Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx aldı" yapılır.
+**Kaynak:** S = proje sahibi seçti · V = belgelerdeki boşluğu kapatmak için varsayılan olarak alındı, itiraz edilebilir.
+
+## Ürün ve kapsam
+| No | Karar | Neden | Kaynak |
+|---|---|---|---|
+| K-01 | Belgelerde takvim yok; iş sırası bağımlılıkla belirlenir | Süre planlaması belgelerin konusu değil | S |
+| K-02 | Figma'daki 23 ekranın tamamı v1'de; e-posta doğrulama ve parola sıfırlama dahil | Tasarım hazır | S |
+| K-03 | Uyarı detayı (24) ve Daveti kabul et (25) ekran listesine eklendi | Push ve davet akışı bunlarsız tamamlanmıyor | S (25), V (24) |
+| K-04 | Zamanlanmış görev, yedek, oyuncu sayısı, AI özeti V2; tabloları v1 migration'ında | Önceki kapsam kararı korundu | S |
+| K-05 | Arayüz tek dilli (Türkçe) | Hedef kullanıcı | S |
+
+## Altyapı
+| No | Karar | Neden | Kaynak |
+|---|---|---|---|
+| K-10 | Backend geliştiricinin bilgisayarında, Cloudflare Tunnel ile yayınlanır (önceki VPS kararının yerini aldı) | Altyapıya para harcanmayacak; uyuyan ücretsiz katmanlar long-poll'u bozar | S |
+| K-11 | Mevcut bir alan adının alt alan adı kullanılır; gerçek ad repoya yazılmaz | Ücretsiz; depo herkese açık | S / V (gizleme) |
+| K-12 | E-posta SMTP ile, sağlayıcıdan bağımsız; geliştirmede Mailpit | Sağlayıcı sonradan seçilebilir | V |
+| K-13 | Makefile yok; Go komutları ve `go tool` | Geliştirme makinesi Windows | V |
+| K-14 | Ajan yalnızca Linux'ta desteklenir (geliştirmede WSL2) | Hedef ev sunucusu Linux; systemd | S |
+| K-15 | Ana kaynak repo `docs/`; Obsidian buradan eşitlenir | Agent'lar issue'dan doğrudan okuyabilsin | S |
+| K-16 | Geliştirme ve yayın ayrı compose projesi ve veritabanı kullanır | Örnek kullanıcıların parolası herkese açık depoda | V |
+
+## Ajan ve komutlar
+| No | Karar | Neden | Kaynak |
+|---|---|---|---|
+| K-20 | Ajan yalnızca `serverhelm.enable=true` etiketli konteynerleri görür | Karar sunucu sahibinde kalır | S |
+| K-21 | `external_ref` konteyner adıdır | Kimlik, yeniden oluşturmada değişir ve izinler kaybolurdu | V |
+| K-22 | Servis senkronu tam listedir; ayrı `/events` ucu kaldırıldı | Tek yol, daha az tutarsızlık; olayları backend farktan üretir | V |
+| K-23 | Komut en fazla bir kez teslim edilir, yeniden gönderilmez | "İki kez çalışma" riski, "çalışmama" riskinden kötü | V |
+| K-24 | `acked` komut 120 sn'de sonuç gelmezse `timeout` | Ajan çökerse komut sonsuza dek asılı kalıyordu | V |
+| K-25 | Servis başına tek etkin yaşam döngüsü komutu | Çakışan başlat/durdur | V |
+| K-26 | `idempotency_key` kullanıcı bazında benzersiz | Başkasının anahtarıyla çakışma/bilgi sızması | V |
+| K-27 | Log çıktısı 24 saat sonra silinir | Loglarda sır olabilir | V |
+| K-28 | Çıkarılan üyenin önceden kuyruğa giren komutu çalışmaya devam eder (en çok 5 dk) | Verildiği anda yetkiliydi; ek iptal mantığı gerekmez | V |
+| K-29 | Ajan yalnızca `ack` onaylanırsa yürütür | Backend `timeout` derken eylemin gerçekleşmesini önler | V |
+
+## Yetki ve kimlik
+| No | Karar | Neden | Kaynak |
+|---|---|---|---|
+| K-30 | Uyarı onaylama/çözme operatör ve üstü (`alert.ack`) | Ekran listesi ile matris çelişiyordu | S |
+| K-31 | Davet hem link hem elle kod | Derin bağlantı açılmazsa yedek yol | S |
+| K-32 | Eşleştirmede tüm geçersiz kodlar 404 | 410 ayrımı bilgi sızdırıyordu | V |
+| K-33 | Davette 410 ayrımı var | Kod tahmin edilemez ve giriş ister; net mesaj daha yararlı | V |
+| K-34 | Kısa kodlar pepper'lı HMAC ile saklanır | 6-8 haneli kodun düz hash'i kırılabilir | V |
+| K-35 | Token zinciri `replaced_by` yerine `family_id` ile | Aile iptali tek sorgu | V |
+| K-36 | Reddedilen komut denemesi denetime yazılır | Güvenlik modelinin kanıtı; Figma'da filtresi var | V |
+| K-37 | Demo reddi, izin canlı geri alınarak gösterilir | Arayüz izinsiz düğmeyi zaten gizliyor | S |
+| K-38 | Yeni izin kodları: `server.view`, `command.history`, `report.view`, `alert.ack` | Bu ekranların izni tanımsızdı | V |
+| K-39 | Yöneticinin yetkisi düşünce davetleri iptal edilir | Eski yetkiyle üye eklenebilirdi | V |
+
+## Uyarı ve veri
+| No | Karar | Neden | Kaynak |
+|---|---|---|---|
+| K-40 | Uygulamadan durdurma "servis düştü" uyarısı üretmez | Beklenen durum | S |
+| K-41 | Varsayılan kurallar sunucuyla birlikte oluşur | Kural yazmadan da uyarı gelsin; eşikler Figma'dan | V |
+| K-42 | Bildirim tüm üyelere, tercihlerine göre gider | Tüm üyeler uyarıyı görebiliyor | V |
+| K-43 | Elle çözülen uyarı, koşul düzelmeden yeniden açılmaz | Aksi hâlde 10 sn sonra geri gelirdi | V |
+| K-44 | `server_status_events` tablosu eklendi | Çalışma süresi % için veri kaynağı yoktu | V |
+| K-45 | `user_tokens` tablosu eklendi | E-posta doğrulama ve parola sıfırlama | S (kapsam) |
+| K-46 | `metric_samples` partition'sız; günlük özet kaldırıldı | 7 günlük veri küçük; günlük özeti kullanan ekran yok | V |
+| K-47 | Metrikler sunucu düzeyinde; konteyner başına metrik yok | Figma'daki "jellyfin: CPU" örnek metindi | V |
+| K-48 | Sessiz saat kritik uyarıları da susturur; bildirim yine listede görünür | Tek, tahmin edilebilir kural | V |

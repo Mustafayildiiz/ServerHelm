@@ -1,0 +1,50 @@
+# 14 - İzlenebilirlik
+
+Gereksinim → modül → uç → tablo → ekran → iş paketi. Issue'lar bu tablodan bölünür; her issue ilgili FR kimliğini yazar. Testler modül belgesinin "Testler" bölümündedir.
+
+| FR | Modül | Uçlar | Tablolar | Ekran | Paket |
+|---|---|---|---|---|---|
+| FR-01 | hesap-ve-kimlik | `auth/register` | users, user_tokens | 2 | B-3, M-3 |
+| FR-02 | hesap-ve-kimlik | `auth/login`, `refresh`, `logout` | refresh_tokens | 1, 17 | B-3, M-3 |
+| FR-03 | hesap-ve-kimlik | `GET/PATCH me` | users | 17 | B-3, M-7 |
+| FR-04 | uyarilar-ve-bildirimler | `me/notification-preferences` | notification_preferences | 17 | B-9, M-7 |
+| FR-05 | hesap-ve-kimlik | `auth/verify-email`, `resend-verification`, `me/email` | user_tokens | 22, 23 | B-3, M-3 |
+| FR-06 | hesap-ve-kimlik | `auth/forgot-password`, `reset-password` | user_tokens, refresh_tokens | 18-21 | B-3, B-6, M-3 |
+| FR-07 | hesap-ve-kimlik | `me/password` | users, refresh_tokens | 17 | B-3, M-7 |
+| FR-10 | cihaz-eslestirme | `POST servers`, `pair/start` | servers, agents | 5 | B-4, B-5, A-1, M-4 |
+| FR-11 | cihaz-eslestirme | `servers/{id}/pair`, `pair/status` | agents | 5 | B-5, A-1, M-4 |
+| FR-12 | cihaz-eslestirme | `heartbeat` | servers, server_status_events | 3, 4, 6 | B-5, A-1, M-4 |
+| FR-13 | cihaz-eslestirme | `DELETE servers/{id}` | servers | 6 | B-4, M-4 |
+| FR-14 | cihaz-eslestirme | `PATCH servers/{id}` | servers | 6 | B-4, M-4 |
+| FR-15 | cihaz-eslestirme | `agent/revoke`, `servers/{id}/pair` | agents | 5, 6 | B-5, A-1, M-4 |
+| FR-20 | telemetri | `agent/v1/metrics` | metric_samples | - | B-8, A-2 |
+| FR-21 | telemetri | `servers/{id}/metrics` | metric_samples, metric_rollups | 3, 6, 7 | B-8, M-5 |
+| FR-22 | telemetri | - (arka plan işi) | metric_rollups | - | B-8 |
+| FR-23 | raporlar | `servers/{id}/reports` | server_status_events, commands, alerts, audit_logs | 15 | B-10, M-8 |
+| FR-24 | telemetri | `agent/v1/metrics` | metric_samples | - | A-2, B-8 |
+| FR-30 | telemetri | `PUT agent/v1/services`, `servers/{id}/services` | services, service_events | 8 | B-7, A-3, M-5 |
+| FR-31 | komut-kuyrugu | `services/{id}/commands` | commands | 9 | B-7, A-4, M-5 |
+| FR-32 | komut-kuyrugu | `commands/poll`, `ack`, `result`, `GET commands/{id}` | commands, command_results | 6, 9 | B-7, A-4, M-5 |
+| FR-33 | komut-kuyrugu | `services/{id}/commands` | commands | 9 | B-7, A-4 |
+| FR-34 | komut-kuyrugu | `services/{id}/logs` | commands, command_results | 9 | B-7, A-4, M-5 |
+| FR-36 | komut-kuyrugu | `servers/{id}/commands` | commands | 9 | B-7, M-5 |
+| FR-40 | rol-yonetimi | `members` | server_members | 12 | B-6, M-6 |
+| FR-41 | rol-yonetimi | `service-permissions` | service_permissions | 13 | B-6, M-6 |
+| FR-42 | rol-yonetimi | `POST invites` | invite_links | 14 | B-6, M-6 |
+| FR-43 | 06 | tüm uçlar | role_permissions, service_permissions | - | B-4 |
+| FR-44 | rol-yonetimi | `PUT service-permissions` | service_permissions, audit_logs | 13 | B-6, M-6 |
+| FR-45 | rol-yonetimi | `GET/DELETE invites` | invite_links | 14 | B-6, M-6 |
+| FR-46 | rol-yonetimi | `invites/preview`, `invites/accept`, `/davet/{kod}` | invite_links, server_members | 25 | B-6, M-6 |
+| FR-47 | rol-yonetimi | `DELETE members` | server_members, invite_links | 12 | B-6, M-6 |
+| FR-50 | uyarilar-ve-bildirimler | `alert-rules` | alert_rules | 10 | B-4 (varsayılanlar), B-9, M-7 |
+| FR-51 | uyarilar-ve-bildirimler | `POST devices`, FCM | alerts, notifications, device_tokens | - | B-9, M-7 |
+| FR-52 | uyarilar-ve-bildirimler | `alerts/{id}/ack`, `resolve` | alerts | 11, 24 | B-9, M-7 |
+| FR-53 | uyarilar-ve-bildirimler | `notifications` | notifications | 11 | B-9, M-7 |
+| FR-54 | uyarilar-ve-bildirimler | - (motor kuralı) | services, commands | - | B-7, B-9 |
+| FR-55 | uyarilar-ve-bildirimler | `GET alerts/{id}` | alerts | 24 | B-9, M-7 |
+| FR-60 | denetim-kaydi | tüm değiştirici uçlar | audit_logs | 16 | B-4 ve sonrası |
+| FR-61 | denetim-kaydi | `servers/{id}/audit-logs` | audit_logs | 16 | B-10, M-8 |
+| FR-62 | denetim-kaydi | `services/{id}/commands`, `logs` | audit_logs | 16 | B-7, M-8 |
+| FR-80 | - | `servers`, `services`, `audit-logs` sorguları | - | 4, 8, 16 | B-4, B-7, B-10, M-4, M-5, M-8 |
+
+V2: FR-35, FR-70, FR-71 (issue açılmaz).

@@ -1,0 +1,310 @@
+# 11 - API Sözleşmesi
+
+Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik gerekiyorsa önce bu dosya ayrı bir PR ile değişir.
+
+## Genel kurallar
+- Kullanıcı API'si `/api/v1`, ajan API'si `/agent/v1`. Gövde JSON, alanlar `snake_case`.
+- Kimlik: `Authorization: Bearer <token>`.
+- Zaman: RFC 3339, UTC (`2026-01-31T14:32:00Z`). Kimlik: UUID. Yüzde: 0-100 sayı.
+- Bilinmeyen değer `null` döner; alan atlanmaz. Boş liste `[]`.
+- İstek gövdesi en çok 1 MB. Bilinmeyen alan yok sayılır.
+- Gövdesiz başarı: 204.
+
+### Hata biçimi
+```json
+{
+  "error": {
+    "code": "validation_failed",
+    "message": "Bazı alanlar geçersiz.",
+    "fields": { "password": "En az 10 karakter olmalı." }
+  },
+  "request_id": "0f8c…"
+}
+```
+`message` kullanıcıya gösterilebilir Türkçe metindir; `fields` yalnızca 422'de bulunur. Mobil karar verirken `code` alanına bakar.
+
+| HTTP | `code` değerleri |
+|---|---|
+| 400 | `bad_request` (bozuk JSON, geçersiz UUID) |
+| 401 | `unauthorized`, `token_expired`, `invalid_credentials`, `refresh_invalid`, `account_disabled`, `agent_revoked` |
+| 403 | `forbidden`, `email_not_verified`, `role_ceiling` |
+| 404 | `not_found`, `pairing_code_invalid`, `invite_not_found` |
+| 409 | `email_taken`, `email_already_verified`, `server_already_paired`, `already_member`, `owner_protected`, `not_operator`, `command_in_progress`, `service_missing`, `idempotency_conflict`, `command_finished`, `alert_already_resolved` |
+| 410 | `code_expired`, `reset_link_invalid`, `invite_expired`, `invite_revoked`, `invite_exhausted` |
+| 422 | `validation_failed`, `code_incorrect` |
+| 429 | `rate_limited` (+ `Retry-After` başlığı, saniye) |
+| 500 | `internal` |
+
+### Sayfalama
+`?limit=` (varsayılan 50, en çok 100) ve `?cursor=`. Yanıt: `{ "items": [...], "next_cursor": "…" | null }`. Sıra: yeniden eskiye. Sayfalama yalnızca **(S)** işaretli uçlarda vardır; diğer listeler `{ "items": [...] }` döner.
+
+---
+
+## Nesneler
+
+### User
+```json
+{ "id": "uuid", "email": "a@b.c", "display_name": "Mustafa", "email_verified": true, "created_at": "…" }
+```
+
+### Server
+```json
+{
+  "id": "uuid", "name": "Ev Sunucusu", "description": "Salondaki mini PC",
+  "status": "online", "health": "ok",
+  "last_seen_at": "…", "booted_at": "…", "os_info": "Ubuntu 24.04", "agent_version": "0.1.0",
+  "my_role": "owner", "capabilities": ["server.view", "server.manage"],
+  "open_alert_count": 0, "service_count": 6, "member_count": 4,
+  "latest_metrics": { "ts": "…", "cpu_pct": 34.0, "mem_pct": 61.2, "disk_pct": 72.0, "temp_c": 54.0 },
+  "created_at": "…"
+}
+```
+- `status`: `pending | online | offline`
+- `health`: `pending` (eşleşmemiş) · `offline` · `warning` (çevrimiçi ve çözülmemiş uyarı var) · `ok`
+- `capabilities`: kullanıcının bu sunucudaki rol izinleri. Servis bazlı izinler burada değil, `Service.capabilities` içindedir.
+- "12 gün çalışıyor" metni `booted_at`'ten hesaplanır.
+
+### Service
+```json
+{
+  "id": "uuid", "server_id": "uuid", "name": "minecraft", "kind": "game_server",
+  "image": "itzg/minecraft-server", "mem_limit_bytes": 2147483648,
+  "status": "running", "last_seen_at": "…",
+  "capabilities": ["service.start", "service.stop", "logs.read"],
+  "active_command": { "id": "uuid", "action": "restart", "status": "acked" }
+}
+```
+- `status`: `running | stopped | restarting | unhealthy | missing`
+- `capabilities`: `service.start`, `service.stop`, `service.restart`, `logs.read` alt kümesi. Yalnızca **yetkiyi** gösterir; mobil bunu durumla birleştirir (durmuş serviste yalnızca Başlat, çalışanda Durdur ve Yeniden başlat).
+- `active_command`: bitmemiş başlat/durdur/yeniden başlat komutu veya `null`.
+
+### Command
+```json
+{
+  "id": "uuid", "server_id": "uuid", "service_id": "uuid", "service_name": "minecraft",
+  "action": "start", "args": {}, "status": "succeeded",
+  "requested_by": { "id": "uuid", "display_name": "Ahmet" },
+  "created_at": "…", "sent_at": "…", "acked_at": "…", "finished_at": "…", "expires_at": "…",
+  "result": { "success": true, "message": null, "output": null }
+}
+```
+`result`, sonuç yoksa `null`. `output` yalnızca `logs_tail` komutunda ve bakan kişinin o serviste **o anda** `logs.read` izni varsa doludur; 24 saat sonra silinir.
+
+### Member
+```json
+{ "user_id": "uuid", "display_name": "Ahmet Demir", "email": "…", "role": "operator", "permitted_service_count": 2, "can_edit": true, "joined_at": "…" }
+```
+`can_edit`: isteği yapan, rol tavanına göre bu üyeyi düzenleyebilir mi.
+
+### ServicePermission
+```json
+{ "service_id": "uuid", "service_name": "minecraft", "can_start": true, "can_stop": true, "can_restart": false, "can_logs": true }
+```
+
+### Invite
+```json
+{ "id": "uuid", "role": "operator", "expires_at": "…", "max_uses": 3, "used_count": 1, "created_by": { "id": "uuid", "display_name": "…" }, "created_at": "…" }
+```
+
+### AlertRule
+```json
+{ "id": "uuid", "server_id": "uuid", "service_id": null, "metric": "cpu", "operator": "gt", "threshold": 90, "duration_s": 300, "severity": "warning", "enabled": true }
+```
+
+### Alert
+```json
+{
+  "id": "uuid", "server_id": "uuid", "server_name": "Ev Sunucusu",
+  "service_id": null, "service_name": null, "rule_id": "uuid",
+  "metric": "cpu", "severity": "warning", "threshold": 90, "value": 92,
+  "title": "CPU %92", "status": "open", "opened_at": "…",
+  "acknowledged_by": null, "acknowledged_at": null, "resolved_by": null, "resolved_at": null,
+  "can_ack": true
+}
+```
+`acknowledged_by` / `resolved_by`: `{id, display_name}` veya `null`. `resolved` durumda `resolved_by = null` ise sistem çözmüştür.
+
+### Notification
+```json
+{ "id": "uuid", "alert_id": "uuid", "title": "…", "body": "…", "read_at": null, "created_at": "…" }
+```
+
+### NotificationPreference
+```json
+{ "push_enabled": true, "alert_kinds": ["cpu","mem","disk","temp","agent_offline","service_down"], "quiet_start": "23:00", "quiet_end": "07:00", "timezone": "Europe/Istanbul" }
+```
+
+### AuditLog
+```json
+{
+  "id": "uuid", "actor": { "id": "uuid", "display_name": "Ahmet" },
+  "action": "command.denied", "result": "denied",
+  "target_type": "service", "target_id": "uuid",
+  "metadata": { "service_name": "jellyfin", "action": "stop" }, "created_at": "…"
+}
+```
+`actor = null` ise eylemi sistem veya ajan yapmıştır. `ip` yanıtta dönmez.
+
+---
+
+## Kimlik uçları (token gerektirmez)
+| Uç | Gövde | Yanıt |
+|---|---|---|
+| `POST /auth/register` | `{display_name, email, password}` | 201 `AuthResponse` · 409 `email_taken` |
+| `POST /auth/login` | `{email, password, device_label?}` | 200 `AuthResponse` · 401 `invalid_credentials` |
+| `POST /auth/refresh` | `{refresh_token}` | 200 `AuthResponse` · 401 `refresh_invalid` |
+| `POST /auth/logout` | `{refresh_token, fcm_token?}` | 204 (token geçersiz olsa da) |
+| `POST /auth/forgot-password` | `{email}` | 202, her durumda |
+| `POST /auth/reset-password` | `{token, password}` | 204 · 410 `reset_link_invalid` |
+
+`AuthResponse` = `{ "access_token", "access_expires_in": 900, "refresh_token", "user": User }`
+
+## Hesap uçları
+**D** = e-postası doğrulanmamış kullanıcı da çağırabilir.
+
+| Uç | Gövde | Yanıt |
+|---|---|---|
+| `POST /auth/verify-email` **D** | `{code}` | 200 `User` · 422 `code_incorrect` · 410 `code_expired` (süre veya 5 deneme) |
+| `POST /auth/resend-verification` **D** | - | 202 · 409 `email_already_verified` · 429 |
+| `GET /me` **D** | - | 200 `User` |
+| `PATCH /me` | `{display_name}` | 200 `User` |
+| `PATCH /me/email` **D** | `{email}` | 200 `User`, yeni kod gönderilir · 409 `email_already_verified` / `email_taken` |
+| `POST /me/password` | `{current_password, new_password}` | 204; diğer oturumlar kapanır · 401 `invalid_credentials` |
+| `GET /me/notification-preferences` | - | 200 `{general: NotificationPreference, servers: [{server_id, server_name, ...NotificationPreference}]}` |
+| `PUT /me/notification-preferences` | `NotificationPreference` | 200 (genel tercih) |
+| `PUT /me/notification-preferences/servers/{server_id}` | `NotificationPreference` | 200 |
+| `DELETE /me/notification-preferences/servers/{server_id}` | - | 204; genel tercihe döner |
+| `POST /devices` | `{fcm_token, platform: "android"}` | 204; token başka kullanıcıdaysa bu kullanıcıya geçer |
+
+## Sunucu uçları
+| Uç | İzin | Gövde / sorgu | Yanıt |
+|---|---|---|---|
+| `GET /servers` | üyelik | `q` (ad), `health` | 200 `{items: Server[]}` |
+| `POST /servers` | doğrulanmış kullanıcı | `{name, description?}` | 201 `Server` (`pending`) |
+| `GET /servers/{id}` | `server.view` | - | 200 `Server` |
+| `PATCH /servers/{id}` | `server.manage` | `{name?, description?}` | 200 `Server` |
+| `DELETE /servers/{id}` | `server.manage` | - | 204 |
+| `POST /servers/{id}/pair` | `server.manage` | `{code}` | 200 `Server` · 404 `pairing_code_invalid` · 409 `server_already_paired` |
+| `POST /servers/{id}/agent/revoke` | `server.manage` | - | 200 `Server` (`pending`) |
+| `GET /servers/{id}/metrics` | `server.view` | `range=1h\|24h\|7d` | 200 `Metrics` |
+| `GET /servers/{id}/reports` | `report.view` | `days=7\|30\|90` | 200 `Report` |
+
+`pairing_code_invalid`; yanlış, süresi dolmuş ve kullanılmış kodda aynıdır.
+
+**Metrics**
+```json
+{ "range": "24h", "bucket_seconds": 300,
+  "points": [ { "ts": "…", "cpu_avg": 30, "cpu_max": 92, "mem_avg": 60, "mem_max": 64, "disk_max": 72, "temp_max": 54 } ] }
+```
+| `range` | Kaynak | Aralık |
+|---|---|---|
+| `1h` | ham | 30 sn |
+| `24h` | ham | 300 sn |
+| `7d` | `metric_rollups` + içinde bulunulan saatin ham verisi | 3600 sn |
+
+Verisi olmayan aralık döndürülmez; mobil, iki nokta arası `bucket_seconds × 2`'den uzunsa çizgiyi keser.
+
+**Report**
+```json
+{
+  "days": 30, "from": "…", "to": "…",
+  "uptime_pct": 99.8, "offline_seconds": 4320,
+  "commands": { "total": 42, "succeeded": 38, "failed": 1, "denied": 3 },
+  "alerts": { "opened": 7, "resolved": 6 },
+  "daily_commands": [ { "date": "2026-01-31", "count": 4 } ]
+}
+```
+Hesap: [Raporlar](moduller/raporlar.md).
+
+## Servis ve komut uçları
+| Uç | İzin | Gövde / sorgu | Yanıt |
+|---|---|---|---|
+| `GET /servers/{id}/services` | `service.view` | `q` (ad), `status`, `kind` | 200 `{items: Service[]}` |
+| `GET /services/{id}` | `service.view` | - | 200 `Service` |
+| `POST /services/{id}/commands` | `service.<action>` | `{action: start\|stop\|restart, idempotency_key}` | 202 `Command` · 409 `command_in_progress` / `service_missing` |
+| `POST /services/{id}/logs` | `logs.read` | `{lines?: 1-500 (vars. 200), idempotency_key}` | 202 `Command` |
+| `GET /commands/{id}` | hâlâ üye **ve** (komutu veren veya `command.history`) | - | 200 `Command` · aksi 404 |
+| `GET /servers/{id}/commands` **(S)** | `server.view` | `service_id`, `status` (virgülle çoklu), `from`, `to` | `command.history` yoksa yalnızca kendi komutları |
+
+- `idempotency_key`: mobilin her dokunuşta ürettiği UUID; yeniden denemede aynısı gönderilir. Aynı anahtar + aynı gövde → 200 ve mevcut komut. Aynı anahtar + farklı gövde → 409 `idempotency_conflict`.
+- Mobil, komut son duruma gelene kadar `GET /commands/{id}`'yi 2 sn'de bir sorar.
+- Ajan çevrimdışıyken de 202 döner; mobil "5 dakika içinde bağlanmazsa iptal olur" uyarısını gösterir.
+
+## Üye ve davet uçları
+| Uç | İzin | Gövde | Yanıt |
+|---|---|---|---|
+| `GET /servers/{id}/members` | `member.manage` | - | 200 `{items: Member[]}` |
+| `PATCH /servers/{id}/members/{user_id}` | `member.manage` | `{role}` | 200 `Member` · 403 `role_ceiling` · 409 `owner_protected` |
+| `DELETE /servers/{id}/members/{user_id}` | `member.manage` | - | 204 · 403 `role_ceiling` · 409 `owner_protected` |
+| `GET /servers/{id}/members/{user_id}/service-permissions` | `member.manage` | - | 200 `{items: ServicePermission[]}`, sunucudaki **tüm** servisler |
+| `PUT /servers/{id}/members/{user_id}/service-permissions` | `member.manage` | `{items: [{service_id, can_start, can_stop, can_restart, can_logs}]}` | 200, tüm küme değişir; listede olmayan servis izinsiz kalır · 409 `not_operator` |
+| `GET /servers/{id}/invites` | `member.manage` | - | 200 `{items: Invite[]}`, yalnızca kullanılabilir davetler |
+| `POST /servers/{id}/invites` | `member.manage` | `{role, expires_in_days: 1\|7\|30, max_uses: 1-50}` | 201 `Invite` + `code`, `url` (yalnızca bu yanıtta) · 403 `role_ceiling` |
+| `DELETE /servers/{id}/invites/{invite_id}` | `member.manage` | - | 204 |
+| `POST /invites/preview` | doğrulanmış kullanıcı | `{code}` | 200 `{server_name, role, invited_by, expires_at, already_member}` |
+| `POST /invites/accept` | doğrulanmış kullanıcı | `{code}` | 200 `Server` · 409 `already_member` |
+
+Davet hataları: 404 `invite_not_found`; 410 `invite_expired`, `invite_revoked`, `invite_exhausted`. Kod gövdede taşınır, böylece erişim loguna düşmez. Kod biçimi `XXXX-XXXX-XXXX`; tire ve küçük harf kabul edilir.
+
+## Uyarı ve bildirim uçları
+| Uç | İzin | Gövde / sorgu | Yanıt |
+|---|---|---|---|
+| `GET /servers/{id}/alert-rules` | `alert.manage` | - | 200 `{items: AlertRule[]}` |
+| `POST /servers/{id}/alert-rules` | `alert.manage` | `AlertRule` (`id`, `server_id` hariç) | 201 `AlertRule` |
+| `PATCH /alert-rules/{id}` | `alert.manage` | `{threshold?, operator?, duration_s?, severity?, enabled?}` | 200 `AlertRule` |
+| `DELETE /alert-rules/{id}` | `alert.manage` | - | 204; bağlı etkin uyarılar çözülür |
+| `GET /alerts` **(S)** | üyelik | `status` (virgülle çoklu), `server_id` | üye olunan sunucuların uyarıları |
+| `GET /alerts/{id}` | `server.view` | - | 200 `Alert` |
+| `POST /alerts/{id}/ack` | `alert.ack` | - | 200 `Alert` · 409 `alert_already_resolved` |
+| `POST /alerts/{id}/resolve` | `alert.ack` | - | 200 `Alert` · 409 `alert_already_resolved` |
+| `GET /notifications` **(S)** | kendi | - | `{items, next_cursor, unread_count}` |
+| `POST /notifications/{id}/read` | kendi | - | 204 |
+| `POST /notifications/read-all` | kendi | - | 204 |
+
+**FCM iletisi:** `notification: {title, body}`, `data: {type: "alert", alert_id, server_id}`. Dokununca `/alerts/{alert_id}` açılır.
+
+## Denetim ucu
+| Uç | İzin | Sorgu |
+|---|---|---|
+| `GET /servers/{id}/audit-logs` **(S)** | `audit.read` | `q` (kullanıcı adı veya hedef adı), `result`, `action`, `user_id`, `from`, `to` |
+
+## Genel (kimliksiz) yollar
+| Yol | Yanıt |
+|---|---|
+| `GET /healthz` | 200 `{"status":"ok"}`; veritabanına ulaşılamazsa 503 |
+| `GET /.well-known/assetlinks.json` | Android App Links doğrulaması |
+| `GET /davet/{kod}` | HTML: "Uygulamada aç" + elle girilecek kod |
+| `GET /sifirla/{token}` | HTML: "Bu bağlantıyı telefonunuzda açın". `Referrer-Policy: no-referrer` |
+
+---
+
+## Ajan API'si — `/agent/v1`
+| Uç | Kimlik | Gövde | Yanıt |
+|---|---|---|---|
+| `POST /pair/start` | yok | `{version, os_info}` | 201 `{code: "K7F2-9QXM", pairing_secret, expires_at}` |
+| `GET /pair/status` | `Bearer <pairing_secret>` | - | 25 sn'ye kadar bekler; aşağıya bakın |
+| `POST /heartbeat` | ajan | `{version, os_info, booted_at}` | 200 `{server_time}` |
+| `POST /metrics` | ajan | `{samples: Sample[]}` (en çok 120) | 200 `{accepted, dropped}` |
+| `PUT /services` | ajan | `{services: AgentService[]}` (**tam liste**) | 204 |
+| `GET /commands/poll` | ajan | - | 25 sn'ye kadar bekler; 200 `{commands: AgentCommand[]}` (boş olabilir) |
+| `POST /commands/{id}/ack` | ajan | - | 204 · 409 `command_finished` |
+| `POST /commands/{id}/result` | ajan | `{outcome: succeeded\|failed\|rejected, message?, output?}` | 204 · 409 `command_finished` |
+
+**`pair/status` yanıtı**
+```json
+{ "status": "pending" }
+{ "status": "approved", "agent_token": "shagt_…", "server_name": "Ev Sunucusu" }
+{ "status": "expired" }
+```
+`agent_token` yalnızca **bir kez** döner. Sonraki istek 401 alır.
+
+**Sample**: `{ts, cpu_pct, mem_pct, disk_pct, temp_c|null, net_rx_bps, net_tx_bps}`
+
+**AgentService**: `{external_ref, name, kind, image, mem_limit_bytes|null, status: running|stopped|restarting|unhealthy}`
+
+**AgentCommand**: `{id, action: start|stop|restart|logs_tail, external_ref, args: {"lines": 200}, expires_at}`
+
+- `shagt_` ile başlayan ama tanınmayan **veya** iptal edilmiş anahtar 401 `agent_revoked` alır (sunucusu silinen ajan da böyle anlar); başka biçimdeki token 401 `unauthorized`. `agent_revoked` alan ajan durur ve yeniden eşleştirme gerektiğini yazar.
+- Ajan komutu yalnızca `ack` 204 dönerse yürütür. Zaten `acked` olan komuta aynı ajanın tekrar `ack` göndermesi de 204 döner (yanıtı kaybolan istek güvenle yinelenir).
+- Ağ hatası ve 5xx'te ajan 1 sn'den başlayıp 60 sn'ye çıkan, rastgele sapmalı bekleme ile yeniden dener.
+- Ajan yalnızca kendi sunucusuna ait komutu onaylayabilir; başka komut 404.

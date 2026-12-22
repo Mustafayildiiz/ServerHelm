@@ -1,0 +1,43 @@
+# Modül: Telemetri ve Servis Senkronu
+
+**Amaç:** Ajandan metrik ve servis durumu toplamak, grafiğe sunmak.
+**Gereksinimler:** FR-20, 21, 22, 24, 30 · **Tablolar:** `metric_samples`, `metric_rollups`, `services`, `service_events` · **Ekranlar:** 3, 6, 7, 8
+
+## Metrikler
+- Ajan 30 sn'de bir örnek alır: CPU, RAM, disk (`DISK_PATH`, varsayılan `/`), sıcaklık, ağ alma/gönderme hızı.
+- Sıcaklık sensörü yoksa (WSL2 ve sanal makinelerde olağan) `temp_c = null`; mobil sıcaklık kartını göstermez.
+- **Doğrulama (backend, örnek başına):** yüzde 0-100 dışındaysa atılır; `ts` 1 saatten eskiyse atılır; `ts` 60 sn'den fazla ilerideyse `received_at` kullanılır. Atılanlar `dropped` sayısına girer, istek yine 200 döner.
+- `(server_id, ts)` tekrarı sessizce yok sayılır (`ON CONFLICT DO NOTHING`).
+
+## Tampon
+Bağlantı yokken örnekler bellekte tutulur: en fazla 120 örnek (1 saat). Dolunca en eskisi atılır. Bağlantı gelince eskiden yeniye toplu gönderilir. Ajan yeniden başlarsa tampon kaybolur. Geç gelen veri geçmişe dönük uyarı açmaz.
+
+## Özet ve grafik
+- Özet işi son 3 saatin `metric_rollups` satırlarını yeniden hesaplar; geç gelen veri böylece özete girer.
+- Grafik aralıkları ve kaynakları: [11 - Metrics](../11-api-sozlesmesi.md#sunucu-uçları). Grafik verisi her zaman backend'de seyreltilir.
+
+## Servis senkronu
+- Ajan yalnızca şu etiketli konteynerleri bildirir:
+
+| Etiket | Zorunlu | Anlamı |
+|---|---|---|
+| `serverhelm.enable=true` | evet | ServerHelm'de görünür ve yönetilebilir |
+| `serverhelm.name` | hayır | Görünen ad; yoksa konteyner adı |
+| `serverhelm.kind=game_server` | hayır | Tür; yoksa `container` |
+
+- `PUT /agent/v1/services` her zaman **tam listedir**: açılışta, her Docker olayında (Docker events akışı; 1 sn içinde gelen olaylar birleştirilir) ve 60 sn'de bir gönderilir.
+- Backend listeyi karşılaştırır: yeni servis eklenir, değişen durum `service_events`'e yazılır, listede olmayan servis `missing` yapılır. `missing` servis silinmez; konteyner geri gelirse izinleriyle birlikte döner. Listede "Kaldırılmış" görünür, komut alamaz (409 `service_missing`).
+- **Docker'a ulaşılamazsa** ajan liste göndermez (boş liste de göndermez), artan beklemeyle yeniden dener; heartbeat ve metrik sürer. Servisler son bilinen durumda kalır. Bu sırada gelen komut yürütülmeden `rejected` olur ve mesajı "Docker'a ulaşılamıyor"dur. Boş liste yalnızca Docker yanıt verdiğinde ve etiketli konteyner olmadığında gönderilir.
+
+| Docker durumu | `services.status` |
+|---|---|
+| running (sağlık: yok, starting, healthy) | `running` |
+| running (sağlık: unhealthy) | `unhealthy` |
+| restarting | `restarting` |
+| created, exited, paused, dead | `stopped` |
+
+## Yetki
+Yazma yalnızca ajan anahtarı ile ve yalnızca kendi sunucusuna. Okuma tüm üyelere açıktır.
+
+## Testler
+Aynı örneğin iki kez gönderilmesi · eski/ileri `ts` · özet doğruluğu ve geç veri · 7 günlük temizlik · tampon sınırı · etiketsiz konteynerin bildirilmemesi · `missing` ve geri dönüş · Docker durum eşlemesi · Docker kapalıyken liste gönderilmemesi.

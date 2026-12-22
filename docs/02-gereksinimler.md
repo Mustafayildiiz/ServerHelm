@@ -1,0 +1,98 @@
+# 02 - Gereksinimler
+
+Öncelik: **M** = mutlaka (v1), **S** = olmalı (v1), **V2** = ilk sürümde yapılmaz.
+Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik](14-izlenebilirlik.md) dosyasındadır.
+
+## Hesap ve kimlik
+| ID | Gereksinim | Ö |
+|---|---|---|
+| FR-01 | Kullanıcı ad, e-posta ve parola (en az 10 karakter) ile kayıt olur | M |
+| FR-02 | Giriş, çıkış ve oturum yenileme yapılır | M |
+| FR-03 | Kullanıcı profilini görür, görünen adını günceller; e-posta salt okunurdur | S |
+| FR-04 | Kullanıcı bildirim tercihlerini (açık/kapalı, uyarı türü, sessiz saat) genel veya sunucu bazlı ayarlar | M |
+| FR-05 | E-posta 6 haneli kodla doğrulanır; doğrulanmamış kullanıcı sunucu işlevlerini kullanamaz, e-postasını düzeltip yeni kod isteyebilir | M |
+| FR-06 | Parola, e-postaya gelen tek kullanımlık bağlantıyla sıfırlanır; tüm oturumlar kapanır | M |
+| FR-07 | Kullanıcı mevcut parolasını vererek parolasını değiştirir; diğer oturumlar kapanır | S |
+
+## Sunucu ve eşleştirme
+| ID | Gereksinim | Ö |
+|---|---|---|
+| FR-10 | Kullanıcı sunucu kaydı oluşturur; ajan terminalde eşleştirme QR'ı ve kodu gösterir | M |
+| FR-11 | Sahip mobilde QR'ı tarar veya kodu girer, ajan eşleşir; kod tek kullanımlık ve 10 dk geçerlidir | M |
+| FR-12 | Sunucu durumu (çevrimiçi/çevrimdışı) heartbeat ile belirlenir | M |
+| FR-13 | Sahip sunucuyu siler; ajan anahtarı geçersiz olur | S |
+| FR-14 | Sahip sunucu adını ve açıklamasını düzenler | M |
+| FR-15 | Sahip ajan anahtarını iptal eder ve sunucuyu yeniden eşleştirir | M |
+
+## Telemetri
+| ID | Gereksinim | Ö |
+|---|---|---|
+| FR-20 | Ajan CPU, RAM, disk, sıcaklık ve ağ metriklerini 30 sn'de bir gönderir | M |
+| FR-21 | Mobil son değerleri ve 1 saat / 24 saat / 7 gün grafiklerini gösterir | M |
+| FR-22 | Ham metrik saatlik özete çevrilir; ham veri 7 gün, özet 1 yıl saklanır | S |
+| FR-23 | Sunucu raporu (7/30/90 gün): çalışma süresi %, çevrimdışı süre, komut sayısı, reddedilen komut, açılan/çözülen uyarı, günlük komut grafiği | M |
+| FR-24 | İnternet kesintisinde ajan en fazla son 1 saatlik metriği tamponlar ve bağlantı gelince gönderir | S |
+
+## Servisler ve komutlar
+| ID | Gereksinim | Ö |
+|---|---|---|
+| FR-30 | Ajan yalnızca `serverhelm.enable=true` etiketli konteynerleri bildirir; servis listesi buna göre güncellenir | M |
+| FR-31 | Yetkili kullanıcı servise başlat/durdur/yeniden başlat komutu verir | M |
+| FR-32 | Komut kuyruğa girer, ajan alır, sonucu bildirir; durumu mobilde izlenir | M |
+| FR-33 | Aynı istek ikinci kez komut üretmez; aynı komut iki kez yürütülmez | M |
+| FR-34 | Yetkili kullanıcı servis logunun son satırlarını görür | S |
+| FR-36 | Komut geçmişi yönetici ve sahibe gösterilir | S |
+| FR-35 | Oyun sunucusu için oyuncu sayısı gösterilir | V2 |
+
+## Rol ve yetki
+| ID | Gereksinim | Ö |
+|---|---|---|
+| FR-40 | Sunucu bazlı rol atanır ve değiştirilir (rol tavanına uygun) | M |
+| FR-41 | Operatöre servis bazlı izin verilir (başlat/durdur/yeniden başlat/log) | M |
+| FR-42 | Davet oluşturulur: süreli, kullanım sınırlı, rol tavanlı | M |
+| FR-43 | Tüm yetki kontrolleri backend'de yapılır | M |
+| FR-44 | Servis izinleri ekrandan topluca kaydedilir; değişiklik denetim kaydına yazılır | M |
+| FR-45 | Etkin davetler listelenir ve iptal edilir | S |
+| FR-46 | Davet, linkle veya elle girilen kodla açılır; kullanıcı sunucuyu ve rolü görüp onaylar | M |
+| FR-47 | Üye sunucudan çıkarılır; izinleri ve oluşturduğu etkin davetler geçersiz olur | M |
+
+## Uyarılar ve bildirimler
+| ID | Gereksinim | Ö |
+|---|---|---|
+| FR-50 | Metrik eşiği, "ajan çevrimdışı" ve "servis düştü" için uyarı kuralı tanımlanır; yeni sunucuda varsayılan kurallar hazır gelir | M |
+| FR-51 | Uyarı açılınca sunucu üyelerine tercihlerine göre push gider | M |
+| FR-52 | Operatör ve üstü roller uyarıyı onaylar veya çözer; koşul düzelince uyarı kendiliğinden çözülür | S |
+| FR-53 | Kullanıcı bildirimlerini listeler ve okundu işaretler | S |
+| FR-54 | Uygulamadan bilerek durdurulan servis "servis düştü" uyarısı üretmez | M |
+| FR-55 | Push'a dokununca ilgili uyarının detayı açılır | M |
+
+## Denetim
+| ID | Gereksinim | Ö |
+|---|---|---|
+| FR-60 | Komut, üye, rol, izin, davet, kural, uyarı ve sunucu ayarı değişiklikleri denetim kaydına yazılır | M |
+| FR-61 | Sahip ve yönetici denetim kaydını filtreleyerek görür | S |
+| FR-62 | Yetkisizlikten reddedilen (403) komut denemeleri denetim kaydına yazılır | M |
+
+## AI
+| ID | Gereksinim | Ö |
+|---|---|---|
+| FR-70 | Olay/log özeti üretilir; AI komut çalıştırmaz | V2 |
+| FR-71 | Her AI çağrısı kaydedilir; loglardaki sırlar maskelenir | V2 |
+
+## Arama ve filtreleme
+| ID | Gereksinim | Ö |
+|---|---|---|
+| FR-80 | Sunucu, servis ve denetim listeleri aranır ve filtrelenir (alanlar: [11](11-api-sozlesmesi.md)) | M |
+
+## Fonksiyonel olmayan gereksinimler
+| ID | Gereksinim |
+|---|---|
+| NFR-01 | Ajan çevrimiçiyken komut ajana 3 sn içinde ulaşır (long-poll) |
+| NFR-02 | Beklenmeyen konteyner durması 30 sn içinde push üretir (FCM gecikmesi hariç) |
+| NFR-03 | Ağ üzerindeki tüm üretim trafiği HTTPS'tir; yalnızca yerel geliştirmede HTTP kullanılır |
+| NFR-04 | Parola, token ve kodlar yalnızca hash olarak saklanır; loglarda ve repoda bulunmaz |
+| NFR-05 | Her veri ekranında Yükleniyor / Hata (yeniden dene) / Boş durumu vardır |
+| NFR-06 | Android 10+; dikey ve yatay; metin ölçeği 1.0-1.3; koyu ve açık tema |
+| NFR-07 | Metin kontrastı ≥ 4.5:1, dokunma alanı ≥ 48 dp |
+| NFR-08 | Backend tek örnek (single instance) çalışır; yatay ölçekleme hedeflenmez |
+| NFR-09 | Arayüz, e-posta ve API hata mesajları Türkçedir; kod, tablo ve alan adları İngilizcedir |
