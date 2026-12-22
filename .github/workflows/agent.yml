@@ -1,0 +1,62 @@
+name: agent
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "agent/**"
+      - ".github/workflows/agent.yml"
+      - ".golangci.yml"
+  pull_request:
+    paths:
+      - "agent/**"
+      - ".github/workflows/agent.yml"
+      - ".golangci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: agent/go.mod
+          cache-dependency-path: agent/go.*
+
+      - name: Run go vet
+        working-directory: agent
+        run: go vet ./...
+
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          working-directory: agent
+          version: latest
+          args: --config=../.golangci.yml
+
+      - name: Run tests
+        working-directory: agent
+        run: go test -race ./...
+
+      - name: Cross-compile linux/amd64
+        working-directory: agent
+        run: |
+          GOOS=linux GOARCH=amd64 go build -o /dev/null ./cmd/agent
+          GOOS=linux GOARCH=amd64 go build ./...
+
+      - name: Cross-compile linux/arm64
+        working-directory: agent
+        run: |
+          GOOS=linux GOARCH=arm64 go build -o /dev/null ./cmd/agent
+          GOOS=linux GOARCH=arm64 go build ./...

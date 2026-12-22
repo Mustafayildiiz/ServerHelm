@@ -1,0 +1,10 @@
+title = "ServerHelm gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "serverhelm-agent-token"
+description = "ServerHelm agent API key"
+regex = '''\bshagt_[A-Za-z0-9_-]{16,}\b'''
+keywords = ["shagt_"]
