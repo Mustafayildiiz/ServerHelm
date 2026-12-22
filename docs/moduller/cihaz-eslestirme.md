@@ -8,7 +8,7 @@
 QR'ı **ajan** gösterir, **mobil** tarar; ev sunucusunun ekranı veya kamerası olmayabilir.
 1. Sahip mobilde sunucu kaydı oluşturur → `pending`.
 2. Sunucuda `sudo serverhelm-agent pair` çalışır → `POST /agent/v1/pair/start` → kod (10 dk) ve `pairing_secret` döner; ikisi de hash'li saklanır (`agents` satırı, `server_id` NULL).
-3. Ajan terminalde QR ve `K7F2-9QXM` biçiminde kodu gösterir (Figma 27:5).
+3. Ajan terminalde QR ve `K7F2-9QXM` biçiminde kodu gösterir ([çıktı metni](../18-metinler.md#ajan-terminali)).
 4. Sahip QR'ı tarar veya kodu yazar → `POST /servers/{id}/pair` → `agents.server_id` ve `paired_at` yazılır, kod hash'i silinir.
 5. Ajan `GET /agent/v1/pair/status` ile bekler; onaydan sonraki ilk istekte ajan anahtarı üretilir, hash'i saklanır, düz hâli **bir kez** döner.
 6. `pair` anahtarı dosyaya yazar ve çıkar; çalışan `run` süreci dosyayı fark edip kendiliğinden bağlanır. İlk heartbeat ile durum `online` olur.
@@ -28,7 +28,7 @@ QR'ı **ajan** gösterir, **mobil** tarar; ev sunucusunun ekranı veya kamerası
 
 ## Ajan davranışı
 - Alt komutlar: `pair`, `run` (systemd bunu çalıştırır), `status`, `version`.
-- `pair`, geçerli anahtar varken onay ister. Süre dolarsa hata metniyle ve 1 koduyla çıkar (Figma 27:47).
+- `pair`, geçerli anahtar varken onay ister. Süre dolarsa hata metniyle ve 1 koduyla çıkar. Tüm metinler ve çıkış kodları: [18](../18-metinler.md#ajan-terminali).
 - `run`, anahtar yoksa veya 401 `agent_revoked` alırsa **çıkmaz**: uyarı yazar, istek göndermeyi keser, anahtar dosyası oluşunca veya değişince yeniden bağlanır. Böylece servisi yeniden başlatmak (ve `os/exec`) gerekmez.
 - `pair` root ile çalışır; anahtar dosyasını `0600` ile yazar ve sahibini `STATE_DIR`'in sahibi yapar.
 - Ayarlar `/etc/serverhelm/agent.env` dosyasından ajan tarafından okunur. Öncelik: bayrak > ortam değişkeni > dosya.
