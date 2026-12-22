@@ -1,3 +1,6 @@
+> [!WARNING]
+> **KULLANMA.** Bu, tasarım aracının ham çıktısıdır ve büyük ölçüde **reddedildi** (lacivert/altın palet, Playfair yazı tipi, landing sayfası deseni). Aşağıdaki "Master File" ve "strictly follow" ifadeleri geçersizdir. Geçerli dosya: [`MASTER.md`](MASTER.md).
+
 # Design System Master File
 
 > **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.

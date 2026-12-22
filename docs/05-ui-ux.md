@@ -1,7 +1,8 @@
 # 05 - UI/UX Rehberi
 
-- **Figma:** [ServerHelm - Mobil UI](https://www.figma.com/design/HO6KAaGIDyMeHg2buz5Tcj)
-- **Tasarım sistemi** (renk, yazı, boşluk, cam, ikon): [`design-system/serverhelm/MASTER.md`](../design-system/serverhelm/MASTER.md). Bu dosyada tekrarlanmaz.
+- **Ekran görüntüleri, metinler ve ayrıntılı davranış:** [17 - Ekran Ayrıntıları](17-ekran-ayrintilari.md). Figma'ya erişim **gerekmez**.
+- **Figma (isteğe bağlı):** [ServerHelm - Mobil UI](https://www.figma.com/design/HO6KAaGIDyMeHg2buz5Tcj)
+- **Tasarım sistemi** (renk, yazı, boşluk, cam, ikon): [`design-system/serverhelm/MASTER.md`](../design-system/serverhelm/MASTER.md). Bileşen ölçüleri: [`BILESENLER.md`](../design-system/serverhelm/BILESENLER.md).
 - Figma ile bu dosya çelişirse **bu dosya geçerlidir** ([bilinçli sapmalar](#figmadan-bilinçli-sapmalar)).
 
 ## İlkeler
@@ -53,6 +54,7 @@ Alt menü: **Genel · Sunucular · Uyarılar · Ayarlar**. Yatayda aynı dört h
 Derin bağlantılar: `https://<alan-adı>/davet/{kod}` → 25, `https://<alan-adı>/sifirla/{token}` → 20.
 
 ### Ekran notları
+Özet kurallar; ayrıntı ve metinler [17](17-ekran-ayrintilari.md)'dedir.
 - **4:** "+" menüsü iki seçenek sunar: **Sunucu ekle** ve **Davet koduyla katıl** (ekran 25). Filtreler `health` alanıdır.
 - **5:** Önce ad ve açıklama girilir (`POST servers`), sonra QR taranır ya da kod yazılır. Akış yarıda kalırsa sunucu "Eşleşme bekliyor" olarak listede kalır ve detayından sürdürülür. Kamera izni reddedilirse elle kod alanı kullanılır.
 - **6:** Bağlantılar `capabilities`'e göre görünür. Sahip eylemleri alt sayfadadır: düzenle, ajan anahtarını iptal et, sil. Silmek için sunucu adı yazılır. Çevrimdışıyken `status=queued` komutlar listelenir.
@@ -66,6 +68,8 @@ Derin bağlantılar: `https://<alan-adı>/davet/{kod}` → 25, `https://<alan-ad
 - **25:** Kod alanı → önizleme (sunucu adı, rol, davet eden) → **Katıl**. `already_member` ise "Zaten üyesin" ve sunucuya git düğmesi.
 
 ## Durumlar
+Görüntüleri [17](17-ekran-ayrintilari.md) ve [18](18-metinler.md)'de; aşağıdakiler Figma düğüm kimlikleridir.
+
 | Durum | Figma |
 |---|---|
 | Sunucu listesi boş / yükleniyor / hata | 13:3 · 13:63 · 13:119 |
@@ -95,7 +99,7 @@ Arka planda sorgu yapılmaz. Zamanlı yenileme hata verirse eldeki veri korunur,
 ## Bileşen eşlemesi
 Figma bileşen adı Flutter widget adının temelidir (`Card/Server` → `ServerCard`).
 
-`Badge/Status` · `Button` · `Button/Icon` · `Chip/Filter` · `Switch` · `Meter` · `Segment` · `Field/Text` · `Field/Code` · `Bar/Search` · `Chart/Line` · `Card/Metric` · `Card/Server` · `Card/Stat` · `Row/Service` · `Row/Alert` · `Row/Member` · `Row/Permission` · `Row/Audit` · `Row/Setting` · `State/Feedback` · `Glass/TabBar` · `Glass/NavRail` · `Glass/TopBar` · `Glass/FAB` · `Glass/Snackbar` · `Glass/Dialog` · `Glass/ContextMenu`
+`Badge/Status` · `Button` · `Button/Icon` · `Chip/Filter` · `Switch` · `Meter` · `Segment` · `Field/Text` · `Field/Code` · `Bar/Search` · `Chart/Line` · `Card/Metric` · `Card/Server` · `Card/Stat` · `Row/Service` · `Row/Alert` · `Row/Member` · `Row/Permission` · `Row/Audit` · `Row/Setting` · `State/Feedback` · `Glass/TabBar` · `Glass/NavRail` · `Glass/TopBar` · `Glass/FAB` · `Glass/Snackbar` · `Glass/Dialog` · `Glass/ContextMenu` · `Glass/Sheet`
 
 ## Figma'dan bilinçli sapmalar
 | Figma | Uygulama | Neden |
@@ -108,6 +112,11 @@ Figma bileşen adı Flutter widget adının temelidir (`Card/Server` → `Server
 | Uyarı kuralları listesinde "servis düştü" yok | Listede var | FR-50 |
 | "Kural tetiklenince yetkili üyelere…" | "…sunucu üyelerine, tercihlerine göre…" | FR-51 |
 | Çevrimdışı uyarısı "ajan bağlanınca sırayla çalışır" | "5 dakika içinde bağlanmazsa komut iptal olur" eklenir | Komut geçerliliği 5 dk |
+| Çalışan serviste Başlat düğmesi görünür | Yalnızca duruma uygun düğmeler | Anlamsız komut önlenir |
+| Durum ekranlarında "Rol: …" hapı | Yok | Yalnızca anlatım içindi |
+| Ekran 11'de Açık ve Çözülen birlikte | Seçilen durum listelenir | Sayfalama tek listede |
+| Sunucu listesinde filtre düğmesi | Yok | Çipler yeterli |
+| Bazı metinlerde "siz" | Hep "sen" | Dil kuralı |
 | Ekran 25 ve ekran 24'ün yatay hâli yok | Mevcut bileşenlerle kurulur | Figma'da çizilmedi |
 
 ## Demo senaryosu
