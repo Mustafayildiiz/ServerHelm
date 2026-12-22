@@ -33,7 +33,9 @@ Modüle özgü senaryolar her [modül belgesinin](README.md#modüller) "Testler"
 | `mobile` | `dart format --set-exit-if-changed`, `flutter analyze`, `flutter test` |
 | `secrets` | `gitleaks` |
 
-İşler yalnızca ilgili klasör değişince çalışır; `secrets` her zaman çalışır.
+İlk üç iş yalnızca kendi klasörü veya kendi iş akışı dosyası değişince çalışır; `secrets` her zaman çalışır.
+
+GitHub kullanılmıyorsa aynı adımlar yerelde çalıştırılır ve çıktıları işin özetine yazılır.
 
 ## Elle test
 [05 - Demo senaryosu](05-ui-ux.md#demo-senaryosu) ve [12 - Yayın kontrolü](12-kurulum-ve-yayin.md#yayın) her sürümde uygulanır.

@@ -1,11 +1,11 @@
 # 14 - İzlenebilirlik
 
-Gereksinim → modül → uç → tablo → ekran → iş paketi. Issue'lar bu tablodan bölünür; her issue ilgili FR kimliğini yazar. Testler modül belgesinin "Testler" bölümündedir.
+Gereksinim → modül → uç → tablo → ekran → iş paketi. [İş paketleri](isler/README.md) bu tablodan bölünür; her paket ilgili FR kimliğini yazar. Testler modül belgesinin "Testler" bölümündedir.
 
 | FR | Modül | Uçlar | Tablolar | Ekran | Paket |
 |---|---|---|---|---|---|
 | FR-01 | hesap-ve-kimlik | `auth/register` | users, user_tokens | 2 | B-3, M-3 |
-| FR-02 | hesap-ve-kimlik | `auth/login`, `refresh`, `logout` | refresh_tokens | 1, 17 | B-3, M-3 |
+| FR-02 | hesap-ve-kimlik | `auth/login`, `refresh`, `logout` | refresh_tokens | 1, 17 | B-3, M-2, M-3, M-7 |
 | FR-03 | hesap-ve-kimlik | `GET/PATCH me` | users | 17 | B-3, M-7 |
 | FR-04 | uyarilar-ve-bildirimler | `me/notification-preferences` | notification_preferences | 17 | B-9, M-7 |
 | FR-05 | hesap-ve-kimlik | `auth/verify-email`, `resend-verification`, `me/email` | user_tokens | 22, 23 | B-3, M-3 |
@@ -47,4 +47,17 @@ Gereksinim → modül → uç → tablo → ekran → iş paketi. Issue'lar bu t
 | FR-62 | denetim-kaydi | `services/{id}/commands`, `logs` | audit_logs | 16 | B-7, M-8 |
 | FR-80 | - | `servers`, `services`, `audit-logs` sorguları | - | 4, 8, 16 | B-4, B-7, B-10, M-4, M-5, M-8 |
 
-V2: FR-35, FR-70, FR-71 (issue açılmaz).
+V2: FR-35, FR-70, FR-71 (iş paketi yoktur).
+
+## Fonksiyonel olmayan gereksinimler
+| NFR | Uygulayan | Doğrulama |
+|---|---|---|
+| NFR-01 | B-5 (uyandırma), B-7, A-4 | B-7 testi, E-1'de ölçüm |
+| NFR-02 | A-3, B-7, B-9 | E-1'de ölçüm |
+| NFR-03 | A-1 (`http` yalnızca localhost), M-2 (debug), E-2 | E-2 yayın kontrolü |
+| NFR-04 | B-2, B-3, B-5, B-6, A-1, T-2 (gitleaks) | log testleri, CI |
+| NFR-05 | M-1 (`State/Feedback`), M-3 - M-8 | widget testleri |
+| NFR-06 | T-1 (minSdk), M-1, M-3 - M-8 | widget testleri, ekran görüntüleri |
+| NFR-07 | M-1 | widget testi |
+| NFR-08 | B-2, B-5 | - (tasarım sınırı) |
+| NFR-09 | B-2, B-3, M-1 - M-8; metinler [18](18-metinler.md) | metin testleri |

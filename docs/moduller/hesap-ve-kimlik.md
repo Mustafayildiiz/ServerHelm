@@ -14,7 +14,7 @@
 - Doğrulama kodunda her yanlış deneme `attempts`'i artırır; 5. yanlıştan sonra kod geçersizdir (410).
 
 ## E-posta
-- İki şablon vardır: doğrulama kodu ve parola sıfırlama (Figma 27:76, 27:59). HTML + düz metin; backend'e gömülür (`embed`).
+- İki şablon vardır: doğrulama kodu ve parola sıfırlama. Konu, metin ve görünüm: [18](../18-metinler.md#e-postalar). HTML + düz metin; backend'e gömülür (`embed`).
 - SMTP üzerinden gönderilir; geliştirmede Mailpit yakalar. Zaman aşımı 10 sn, 3 deneme. Kod ve bağlantı loglanmaz.
 
 ## Testler

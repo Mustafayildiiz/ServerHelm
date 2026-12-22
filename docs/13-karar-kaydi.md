@@ -63,3 +63,16 @@ Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx 
 | K-46 | `metric_samples` partition'sız; günlük özet kaldırıldı | 7 günlük veri küçük; günlük özeti kullanan ekran yok | V |
 | K-47 | Metrikler sunucu düzeyinde; konteyner başına metrik yok | Figma'daki "jellyfin: CPU" örnek metindi | V |
 | K-48 | Sessiz saat kritik uyarıları da susturur; bildirim yine listede görünür | Tek, tahmin edilebilir kural | V |
+
+## Belge ve arayüz
+| No | Karar | Neden | Kaynak |
+|---|---|---|---|
+| K-49 | İş paketlerinin ana kaynağı `docs/isler/`; GitHub issue'ları aynı metnin kopyasıdır | Belgeler GitHub'a erişmeden de yetmeli | S |
+| K-50 | Ekran görüntüleri, ölçüler ve metinler repoda tutulur; Figma'ya erişim gerekmez | Aynı neden | S |
+| K-51 | Hata, bildirim, e-posta, web ve denetim metinleri tek dosyada ([18](18-metinler.md)) | Backend ve mobil aynı metni kullansın | V |
+| K-52 | Atanabilir roller `Server.assignable_roles` ile backend'den gelir | Mobil rol adına göre karar vermiyor | V |
+| K-53 | `latest_metrics` çevrimdışıyken son bilinen değerdir; `service_count` kaldırılmış servisi saymaz | Tanımsızdı | V |
+| K-54 | Yalnızca `token_expired` oturum yenileme başlatır | Yanlış mevcut parola da 401 döner; oturumu kapatmamalı | V |
+| K-55 | Doğrulama kodu e-posta konusuna yazılmaz | Kilit ekranında görünürdü | V |
+| K-56 | Uygulama ikonu Phosphor `hard-drives` | Figma'da ikon çizilmedi; marka karosunda bu simge var | V |
+| K-57 | Çizilmemiş yüzeyler (kural formu, tercihler, filtreler, etkin davetler, ekran 25) [17](17-ekran-ayrintilari.md)'de tarif edildi | Agent'lar varsayım yapmasın | V |

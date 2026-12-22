@@ -16,12 +16,12 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
   "error": {
     "code": "validation_failed",
     "message": "Bazı alanlar geçersiz.",
-    "fields": { "password": "En az 10 karakter olmalı." }
+    "fields": { "password": "Parola en az 10 karakter olmalı." }
   },
   "request_id": "0f8c…"
 }
 ```
-`message` kullanıcıya gösterilebilir Türkçe metindir; `fields` yalnızca 422'de bulunur. Mobil karar verirken `code` alanına bakar.
+`message` kullanıcıya gösterilebilir Türkçe metindir (her kodun metni: [18](18-metinler.md#api-hata-mesajları)); `fields` yalnızca 422'de bulunur. Mobil karar verirken `code` alanına bakar.
 
 | HTTP | `code` değerleri |
 |---|---|
@@ -34,6 +34,8 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 | 422 | `validation_failed`, `code_incorrect` |
 | 429 | `rate_limited` (+ `Retry-After` başlığı, saniye) |
 | 500 | `internal` |
+
+**Mobilin 401 davranışı:** yalnızca `token_expired` yenileme başlatır. `unauthorized`, `refresh_invalid` ve `account_disabled` yerel oturumu kapatıp girişe döner. `invalid_credentials` oturumu etkilemez; formda gösterilir.
 
 ### Sayfalama
 `?limit=` (varsayılan 50, en çok 100) ve `?cursor=`. Yanıt: `{ "items": [...], "next_cursor": "…" | null }`. Sıra: yeniden eskiye. Sayfalama yalnızca **(S)** işaretli uçlarda vardır; diğer listeler `{ "items": [...] }` döner.
@@ -53,7 +55,7 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
   "id": "uuid", "name": "Ev Sunucusu", "description": "Salondaki mini PC",
   "status": "online", "health": "ok",
   "last_seen_at": "…", "booted_at": "…", "os_info": "Ubuntu 24.04", "agent_version": "0.1.0",
-  "my_role": "owner", "capabilities": ["server.view", "server.manage"],
+  "my_role": "owner", "capabilities": ["server.view", "server.manage"], "assignable_roles": ["admin", "operator", "viewer"],
   "open_alert_count": 0, "service_count": 6, "member_count": 4,
   "latest_metrics": { "ts": "…", "cpu_pct": 34.0, "mem_pct": 61.2, "disk_pct": 72.0, "temp_c": 54.0 },
   "created_at": "…"
@@ -62,6 +64,9 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 - `status`: `pending | online | offline`
 - `health`: `pending` (eşleşmemiş) · `offline` · `warning` (çevrimiçi ve çözülmemiş uyarı var) · `ok`
 - `capabilities`: kullanıcının bu sunucudaki rol izinleri. Servis bazlı izinler burada değil, `Service.capabilities` içindedir.
+- `assignable_roles`: isteği yapanın [rol tavanına](06-kimlik-ve-yetki.md#rol-tavanı) göre verebileceği roller; `member.manage` yoksa `[]`. Mobil rol çiplerini buradan çizer.
+- `open_alert_count`: `open` + `acknowledged` uyarılar. `service_count`: `missing` olanlar hariç.
+- `latest_metrics`: son bilinen örnek; sunucu çevrimdışıyken de döner, hiç örnek yoksa `null`.
 - "12 gün çalışıyor" metni `booted_at`'ten hesaplanır.
 
 ### Service
@@ -75,7 +80,7 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 }
 ```
 - `status`: `running | stopped | restarting | unhealthy | missing`
-- `capabilities`: `service.start`, `service.stop`, `service.restart`, `logs.read` alt kümesi. Yalnızca **yetkiyi** gösterir; mobil bunu durumla birleştirir (durmuş serviste yalnızca Başlat, çalışanda Durdur ve Yeniden başlat).
+- `capabilities`: `service.start`, `service.stop`, `service.restart`, `logs.read` alt kümesi. Yalnızca **yetkiyi** gösterir; mobil bunu durumla birleştirir (durmuş serviste yalnızca Başlat, çalışanda Durdur ve Yeniden başlat; tam tablo: [17](17-ekran-ayrintilari.md#9-servis-detayı)).
 - `active_command`: bitmemiş başlat/durdur/yeniden başlat komutu veya `null`.
 
 ### Command
@@ -143,7 +148,7 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
   "metadata": { "service_name": "jellyfin", "action": "stop" }, "created_at": "…"
 }
 ```
-`actor = null` ise eylemi sistem veya ajan yapmıştır. `ip` yanıtta dönmez.
+`metadata` anahtarları: [Denetim Kaydı](moduller/denetim-kaydi.md#eylem-kodları). `actor = null` ise eylemi sistem veya ajan yapmıştır. `ip` yanıtta dönmez.
 
 ---
 
@@ -261,7 +266,7 @@ Davet hataları: 404 `invite_not_found`; 410 `invite_expired`, `invite_revoked`,
 | `POST /notifications/{id}/read` | kendi | - | 204 |
 | `POST /notifications/read-all` | kendi | - | 204 |
 
-**FCM iletisi:** `notification: {title, body}`, `data: {type: "alert", alert_id, server_id}`. Dokununca `/alerts/{alert_id}` açılır.
+**FCM iletisi:** `notification: {title, body}` ([metin](18-metinler.md#bildirim-ve-uyarı-metinleri)), `data: {type: "alert", alert_id, server_id}`, `android.notification.channel_id: "alerts"`. Dokununca `/alerts/{alert_id}` açılır.
 
 ## Denetim ucu
 | Uç | İzin | Sorgu |
@@ -273,8 +278,8 @@ Davet hataları: 404 `invite_not_found`; 410 `invite_expired`, `invite_revoked`,
 |---|---|
 | `GET /healthz` | 200 `{"status":"ok"}`; veritabanına ulaşılamazsa 503 |
 | `GET /.well-known/assetlinks.json` | Android App Links doğrulaması |
-| `GET /davet/{kod}` | HTML: "Uygulamada aç" + elle girilecek kod |
-| `GET /sifirla/{token}` | HTML: "Bu bağlantıyı telefonunuzda açın". `Referrer-Policy: no-referrer` |
+| `GET /davet/{kod}` | HTML: "Uygulamada aç" + elle girilecek kod ([metin](18-metinler.md#web-sayfaları)) |
+| `GET /sifirla/{token}` | HTML: "Uygulamada aç", parola formu yok ([metin](18-metinler.md#web-sayfaları)). `Referrer-Policy: no-referrer` |
 
 ---
 
@@ -304,7 +309,7 @@ Davet hataları: 404 `invite_not_found`; 410 `invite_expired`, `invite_revoked`,
 
 **AgentCommand**: `{id, action: start|stop|restart|logs_tail, external_ref, args: {"lines": 200}, expires_at}`
 
-- `shagt_` ile başlayan ama tanınmayan **veya** iptal edilmiş anahtar 401 `agent_revoked` alır (sunucusu silinen ajan da böyle anlar); başka biçimdeki token 401 `unauthorized`. `agent_revoked` alan ajan durur ve yeniden eşleştirme gerektiğini yazar.
+- `shagt_` ile başlayan ama tanınmayan **veya** iptal edilmiş anahtar 401 `agent_revoked` alır (sunucusu silinen ajan da böyle anlar); başka biçimdeki token 401 `unauthorized`. `agent_revoked` alan ajan istek göndermeyi keser, yeniden eşleştirme gerektiğini yazar ve yeni anahtarı bekler; süreç kapanmaz.
 - Ajan komutu yalnızca `ack` 204 dönerse yürütür. Zaten `acked` olan komuta aynı ajanın tekrar `ack` göndermesi de 204 döner (yanıtı kaybolan istek güvenle yinelenir).
 - Ağ hatası ve 5xx'te ajan 1 sn'den başlayıp 60 sn'ye çıkan, rastgele sapmalı bekleme ile yeniden dener.
 - Ajan yalnızca kendi sunucusuna ait komutu onaylayabilir; başka komut 404.

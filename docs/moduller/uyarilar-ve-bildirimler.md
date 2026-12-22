@@ -38,7 +38,7 @@ Motor 10 sn'de bir çalışır.
 - Kural silinir veya kapatılırsa bağlı etkin uyarılar çözülür ve `condition_cleared_at` yazılır.
 - `value` ve `threshold` açılış anındaki değerdir.
 
-**Başlıklar:** `CPU %92` · `RAM %88` · `Disk %91` · `Sıcaklık 78 °C` · `Ajan çevrimdışı` · `minecraft durdu`
+**Başlıklar** (`title`) ve bildirim gövdeleri: [18](../18-metinler.md#bildirim-ve-uyarı-metinleri). Ör. `CPU %92`, `minecraft durdu`.
 
 ## Bildirim ve push
 1. Uyarı açılınca sunucunun **tüm üyeleri** için `notifications` satırı yazılır (aynı transaction). Onaylama ve çözülmede bildirim gitmez.
@@ -46,7 +46,7 @@ Motor 10 sn'de bir çalışır.
 3. Tür tercihte kapalıysa satır **oluşturulmaz**. Push kapalıysa veya sessiz saatteyse satır oluşur, `push_status = skipped` olur. Sessiz saat gece yarısını aşabilir ve kritik uyarıları da kapsar.
 4. Gönderici `pending` satırları kullanıcının tüm cihazlarına yollar; en az biri başarılıysa `sent`. Hata olursa artan beklemeyle 3 deneme, sonra `failed`. 1 saatten eski `pending` satır gönderilmez, `skipped` olur.
 5. FCM "kayıtlı değil" derse `device_tokens` satırı silinir. Cihaz yoksa `skipped`.
-6. Push başlığı uyarı başlığı, gövdesi sunucu adı ve kısa açıklamadır. Uygulama açıkken gelen push, uygulama içi snackbar olarak gösterilir.
+6. Uygulama açıkken gelen push, uygulama içi snackbar olarak gösterilir.
 
 `PUSH_MODE=log` iken FCM'e gidilmez, ileti loga yazılır (geliştirme ve CI).
 

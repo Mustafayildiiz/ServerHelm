@@ -1,7 +1,7 @@
 # 12 - Kurulum ve Yayın
 
 > Belgeler tasarımı tanımlar. Bu dosyadaki dosya ve komutlar, ilgili iş paketi ([10](10-yol-haritasi.md)) tamamlanınca çalışır.
-> Gerçek alan adı repoya yazılmaz; belgelerde `<alan-adı>` geçer, değer `.env` içindedir.
+> Gerçek alan adı repoya yazılmaz; belgelerde `<alan-adı>` geçer, değer `.env` ve `.env.production` içindedir.
 
 ## Gerekenler
 | Araç | Kullanım | Not |
@@ -55,9 +55,24 @@ go run ./cmd/server seed                                 # örnek kullanıcı ve
 go run ./cmd/server serve                                # http://localhost:8080
 ```
 - Gelen e-postalar: Mailpit arayüzü `http://localhost:8025`.
-- Örnek kullanıcılar: `sahip@`, `yonetici@`, `operator@`, `izleyici@serverhelm.test`; ortak parola `backend/internal/seed` içindedir ve yalnızca geliştirmede geçerlidir.
+- Örnek veri aşağıdadır; ortak parola `backend/internal/seed` içinde sabittir ve yalnızca geliştirmede geçerlidir.
 - Emülatörden backend adresi `http://10.0.2.2:8080`. HTTP yalnızca debug derlemede açıktır.
 - Ajan olmadan çalışmak için: `cd agent; go run ./cmd/agent-sim --url http://localhost:8080`. Simülatör eşleşir, sahte metrik ve servis üretir, komutlara yanıt verir. Seçenekler: `--fail-rate`, `--offline-after`, `--cpu`.
+
+### Örnek veri
+`seed`, simülatörün varsayılanları ve `mobile/assets/fake/` **aynı adları** kullanır.
+
+| Kullanıcı | Ad | Rol |
+|---|---|---|
+| `sahip@serverhelm.test` | Derya Aksoy | sahip |
+| `yonetici@serverhelm.test` | Elif Kaya | yönetici |
+| `operator@serverhelm.test` | Ahmet Demir | operatör |
+| `izleyici@serverhelm.test` | Zeynep Aras | izleyici |
+
+- **Sunucu:** "Ev Sunucusu" ("Salondaki mini PC"), `pending`; simülatör veya gerçek ajanla eşleştirilir. Varsayılan 6 uyarı kuralı vardır.
+- **Servisler** (`external_ref` = ad): `minecraft` (`game_server`, `itzg/minecraft-server`, 2 GB), `jellyfin` (`container`, `jellyfin/jellyfin`, limitsiz), `nextcloud` (`container`, `nextcloud`, 1 GB). `seed` hepsini `stopped` yazar; simülatör `minecraft` ve `jellyfin`'i çalışır bildirir.
+- **Operatör izinleri:** `minecraft` başlat + durdur + log · `jellyfin` durdur · `nextcloud` yok.
+- `assets/fake/` ek olarak uyarı sunucusu "Atölye Mini PC" (`warning`) ve çevrimdışı "Atölye NAS" (`offline`) içerir; böylece her durum görülebilir.
 
 ### Backend beklemeden mobil geliştirme
 `--dart-define=USE_FAKE_API=true` ile repository'ler `mobile/assets/fake/` altındaki örnek JSON'ları kullanır. Örnekler [11](11-api-sozlesmesi.md) ile birebir aynı biçimdedir.
@@ -76,7 +91,7 @@ Bu hesapları **proje sahibi** açar; agent'lar hesap açmaz ve anahtar üretmez
 SMTP destekleyen herhangi bir sağlayıcı kullanılabilir (ör. Resend, Brevo); güncel ücretsiz kotayı sağlayıcının sayfasından kontrol et. Gönderici olarak kök alan adı değil **alt alan adı** doğrulanır, böylece mevcut e-posta kayıtlarına dokunulmaz. Hesap açılana kadar yayında da Mailpit kullanılabilir.
 
 ### Cloudflare Tunnel (ücretsiz)
-1. Zero Trust panelinde tünel oluştur, anahtarı `.env` içine `TUNNEL_TOKEN` olarak yaz.
+1. Zero Trust panelinde tünel oluştur, anahtarı `.env.production` içine `TUNNEL_TOKEN` olarak yaz.
 2. Public hostname: `<alan-adı>` → `http://backend:8080`. Mevcut alan adının **tek düzeyli** yeni bir alt alan adı seçilir (`uygulama.alan.tld`); ücretsiz sertifika daha derin adları kapsamaz.
 3. Yalnızca **yeni** DNS kaydı eklenir; mevcut kayıtlar ve bölge geneli güvenlik ayarları değiştirilmez.
 4. Bölgede bot koruması açıksa ajan ve mobil istekleri JSON yerine HTML doğrulama sayfası alabilir. Bu durumda yalnızca bu alt alan adı için istisna tanımlanır.

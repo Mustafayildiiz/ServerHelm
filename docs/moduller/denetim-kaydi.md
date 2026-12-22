@@ -4,20 +4,28 @@
 **Gereksinimler:** FR-60, 61, 62 · **Tablo:** `audit_logs` · **Ekran:** 16
 
 ## Eylem kodları
-| Kod | `result` | `metadata` |
-|---|---|---|
-| `server.created`, `server.updated`, `server.deleted` | success | ad, değişen alanlar |
-| `agent.paired`, `agent.revoked` | success | - |
-| `command.created` | success | servis adı, eylem, komut kimliği |
-| `command.finished` | success / failed | servis adı, eylem, son durum (`rejected`, `timeout`, `failed` → failed) |
-| `command.denied` | denied | servis adı, eylem |
-| `member.joined`, `member.removed` | success | üye adı, rol |
-| `member.role_changed` | success | üye adı, eski/yeni rol |
-| `service_permission.updated` | success | üye adı, servis adı, eski/yeni bayraklar |
-| `invite.created`, `invite.revoked` | success | rol, süre, kullanım |
-| `alert_rule.created`, `alert_rule.updated`, `alert_rule.deleted` | success | tür, değişen alanlar |
-| `alert.acknowledged`, `alert.resolved` | success | başlık (yalnızca kullanıcı eylemi) |
-| `account.password_changed`, `account.password_reset` | success | `server_id = NULL`; arayüzde gösterilmez |
+| Kod | `result` | `target_type` | `metadata` |
+|---|---|---|---|
+| `server.created`, `server.deleted` | success | `server` | `name` |
+| `server.updated` | success | `server` | `name`, `changes` |
+| `agent.paired`, `agent.revoked` | success | `agent` | `name` (sunucu adı) |
+| `command.created` | success | `service` | `service_name`, `action`, `command_id` |
+| `command.finished` | success / failed | `service` | `service_name`, `action`, `command_id`, `status` (`rejected`, `timeout`, `failed` → failed) |
+| `command.denied` | denied | `service` | `service_name`, `action` |
+| `member.joined`, `member.removed` | success | `member` | `member_name`, `role` |
+| `member.role_changed` | success | `member` | `member_name`, `old_role`, `new_role` |
+| `service_permission.updated` | success | `service` | `member_name`, `service_name`, `old`, `new` (dört `can_*` bayrağı) |
+| `invite.created` | success | `invite` | `role`, `expires_at`, `max_uses` |
+| `invite.revoked` | success | `invite` | `role`, `used_count`, `max_uses` |
+| `alert_rule.created`, `alert_rule.deleted` | success | `alert_rule` | `metric` |
+| `alert_rule.updated` | success | `alert_rule` | `metric`, `changes` |
+| `alert.acknowledged`, `alert.resolved` | success | `alert` | `title` (yalnızca kullanıcı eylemi) |
+| `account.password_changed`, `account.password_reset` | success | - | boş; `server_id = NULL`, arayüzde gösterilmez |
+
+- `changes`: `{"alan": {"old": …, "new": …}}`, yalnızca değişen alanlar. `action`: `start`, `stop`, `restart`, `logs_tail`. Roller İngilizce koduyla yazılır.
+- `member` hedefinde `target_id` kullanıcı kimliğidir. `target_id` silinmiş kaydı gösterebilir (yabancı anahtar değildir).
+- `q` araması: kullanıcının görünen adı ile `name`, `service_name`, `member_name`, `title` anahtarlarında, büyük/küçük harf duyarsız.
+- Ekran cümleleri: [18](../18-metinler.md#denetim-cümleleri).
 
 ## İş kuralları
 - Kayıt, işin kendisiyle **aynı transaction**'dadır; kayıt yazılamazsa iş de yapılmaz. `command.denied` kendi transaction'ında yazılır.
