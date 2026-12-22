@@ -1,3 +1,4 @@
+// Package repository holds sqlc-generated queries and transaction helpers.
 package repository
 
 import (
