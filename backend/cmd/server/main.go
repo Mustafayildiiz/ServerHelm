@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -17,15 +18,19 @@ import (
 
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/config"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/handler"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/migrate"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/seed"
 )
+
+const usageText = "usage: server <serve|migrate up|migrate down [steps]|seed>"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stderr))
 }
 
 func run(args []string, stderr io.Writer) int {
-	if len(args) == 0 || args[0] != "serve" {
-		fmt.Fprintln(stderr, "usage: server serve")
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, usageText)
 		return 2
 	}
 
@@ -35,11 +40,111 @@ func run(args []string, stderr io.Writer) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := serve(ctx, logger); err != nil {
-		logger.Error("server stopped with error", "error", err)
+	var err error
+	switch args[0] {
+	case "serve":
+		if len(args) != 1 {
+			fmt.Fprintln(stderr, usageText)
+			return 2
+		}
+		err = serve(ctx, logger)
+	case "migrate":
+		var ok bool
+		ok, err = runMigrate(ctx, args[1:], stderr)
+		if !ok {
+			return 2
+		}
+	case "seed":
+		if len(args) != 1 {
+			fmt.Fprintln(stderr, usageText)
+			return 2
+		}
+		err = runSeed(ctx, logger)
+	default:
+		fmt.Fprintln(stderr, usageText)
+		return 2
+	}
+
+	if err != nil {
+		logger.Error("command failed", "command", args[0], "error", err)
 		return 1
 	}
 	return 0
+}
+
+func runMigrate(ctx context.Context, args []string, stderr io.Writer) (bool, error) {
+	if len(args) < 1 || len(args) > 2 {
+		fmt.Fprintln(stderr, usageText)
+		return false, nil
+	}
+	dir := args[0]
+	if dir != "up" && dir != "down" {
+		fmt.Fprintln(stderr, usageText)
+		return false, nil
+	}
+
+	var steps int
+	if len(args) == 2 {
+		if dir != "down" {
+			fmt.Fprintln(stderr, usageText)
+			return false, nil
+		}
+		n, err := strconv.Atoi(args[1])
+		if err != nil || n <= 0 {
+			fmt.Fprintln(stderr, usageText)
+			return false, nil
+		}
+		steps = n
+	}
+
+	cfg, err := config.Load()
+	if err != nil {
+		return true, fmt.Errorf("load config: %w", err)
+	}
+	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return true, fmt.Errorf("create database pool: %w", err)
+	}
+	defer pool.Close()
+
+	if dir == "up" {
+		if err := migrate.Up(ctx, pool, "public"); err != nil {
+			return true, fmt.Errorf("migrate up: %w", err)
+		}
+		return true, nil
+	}
+	if steps > 0 {
+		if err := migrate.Steps(ctx, pool, "public", -steps); err != nil {
+			return true, fmt.Errorf("migrate down %d: %w", steps, err)
+		}
+		return true, nil
+	}
+	if err := migrate.Down(ctx, pool, "public"); err != nil {
+		return true, fmt.Errorf("migrate down: %w", err)
+	}
+	return true, nil
+}
+
+func runSeed(ctx context.Context, logger *slog.Logger) error {
+	cfg, err := config.Load()
+	if err != nil {
+		return fmt.Errorf("load config: %w", err)
+	}
+	if cfg.AppEnv == "production" {
+		return seed.ErrProductionForbidden
+	}
+
+	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return fmt.Errorf("create database pool: %w", err)
+	}
+	defer pool.Close()
+
+	if err := seed.Run(ctx, pool, cfg.AppEnv); err != nil {
+		return fmt.Errorf("run seed: %w", err)
+	}
+	logger.Info("development seed applied")
+	return nil
 }
 
 func serve(ctx context.Context, logger *slog.Logger) error {
@@ -56,11 +161,18 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 	}
 	defer pool.Close()
 
-	pingCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
-	if err := pool.Ping(pingCtx); err != nil {
-		logger.Warn("database is not reachable yet", "error", err)
+	if cfg.AppEnv == "production" {
+		logger.Info("applying pending migrations")
+		if err := migrate.Up(ctx, pool, "public"); err != nil {
+			return fmt.Errorf("apply migrations: %w", err)
+		}
+	} else {
+		pingCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		if err := pool.Ping(pingCtx); err != nil {
+			logger.Warn("database is not reachable yet", "error", err)
+		}
+		cancel()
 	}
-	cancel()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handler.Health(pool))
