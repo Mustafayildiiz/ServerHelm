@@ -20,8 +20,18 @@ import (
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/config"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/handler"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/httpx"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/mail"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/migrate"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/repository"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/seed"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/service"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/token"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/worker"
+)
+
+const (
+	backgroundWorkers  = 4
+	backgroundCapacity = 256
 )
 
 const usageText = "usage: server <serve|migrate up|migrate down [steps]|seed>"
@@ -149,6 +159,38 @@ func runSeed(ctx context.Context, logger *slog.Logger) error {
 	return nil
 }
 
+func newAccounts(cfg config.Config, pool *pgxpool.Pool, background service.Background) (*service.Accounts, error) {
+	clk := clock.System{}
+	access, err := token.NewAccessTokens(cfg.JWTSecret, cfg.AccessTokenTTL, clk)
+	if err != nil {
+		return nil, err
+	}
+	codes, err := token.NewCodeHasher(cfg.TokenPepper)
+	if err != nil {
+		return nil, err
+	}
+	sender, err := mail.NewSMTPSender(mail.SMTPConfig{
+		Host:     cfg.SMTPHost,
+		Port:     cfg.SMTPPort,
+		Username: cfg.SMTPUsername,
+		Password: cfg.SMTPPassword,
+		From:     cfg.SMTPFrom,
+	}, clk)
+	if err != nil {
+		return nil, err
+	}
+	return service.NewAccounts(service.AccountsConfig{
+		Store:           repository.NewStore(pool),
+		Clock:           clk,
+		AccessTokens:    access,
+		Codes:           codes,
+		Mailer:          mail.NewRetrier(sender),
+		Background:      background,
+		PublicBaseURL:   cfg.PublicBaseURL,
+		RefreshTokenTTL: cfg.RefreshTokenTTL,
+	})
+}
+
 func serve(ctx context.Context, logger *slog.Logger) error {
 	cfg, err := config.Load()
 	if err != nil {
@@ -176,8 +218,22 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 		cancel()
 	}
 
+	// Drained after the HTTP server stops, so accepted e-mails still go out.
+	background := worker.NewQueue(logger, backgroundWorkers, backgroundCapacity)
+	defer func() {
+		drainCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		background.Close(drainCtx)
+	}()
+
+	accounts, err := newAccounts(cfg, pool, background)
+	if err != nil {
+		return fmt.Errorf("set up accounts: %w", err)
+	}
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handler.Health(pool))
+	handler.NewAPI(accounts, clock.System{}, cfg.TrustCFHeaders).Register(mux)
 
 	handlerChain := httpx.RequestID(
 		httpx.AccessLog(logger, clock.System{}, cfg.TrustCFHeaders)(

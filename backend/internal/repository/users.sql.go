@@ -7,9 +7,44 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+const createUser = `-- name: CreateUser :one
+INSERT INTO users (email, password_hash, display_name, created_at, last_login_at)
+VALUES ($1, $2, $3, $4, $4)
+RETURNING id, email, password_hash, display_name, status, email_verified_at, created_at, last_login_at
+`
+
+type CreateUserParams struct {
+	Email        string
+	PasswordHash string
+	DisplayName  string
+	Now          time.Time
+}
+
+func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, createUser,
+		arg.Email,
+		arg.PasswordHash,
+		arg.DisplayName,
+		arg.Now,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.DisplayName,
+		&i.Status,
+		&i.EmailVerifiedAt,
+		&i.CreatedAt,
+		&i.LastLoginAt,
+	)
+	return i, err
+}
 
 const getUserByEmail = `-- name: GetUserByEmail :one
 SELECT id, email, password_hash, display_name, status, email_verified_at, created_at, last_login_at
@@ -53,4 +88,156 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.LastLoginAt,
 	)
 	return i, err
+}
+
+const lockUser = `-- name: LockUser :one
+SELECT id, email, password_hash, display_name, status, email_verified_at, created_at, last_login_at
+FROM users
+WHERE id = $1
+FOR NO KEY UPDATE
+`
+
+// Serializes session and credential changes for one user.
+func (q *Queries) LockUser(ctx context.Context, id uuid.UUID) (User, error) {
+	row := q.db.QueryRow(ctx, lockUser, id)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.DisplayName,
+		&i.Status,
+		&i.EmailVerifiedAt,
+		&i.CreatedAt,
+		&i.LastLoginAt,
+	)
+	return i, err
+}
+
+const setUserDisplayName = `-- name: SetUserDisplayName :one
+UPDATE users
+SET display_name = $1
+WHERE id = $2
+RETURNING id, email, password_hash, display_name, status, email_verified_at, created_at, last_login_at
+`
+
+type SetUserDisplayNameParams struct {
+	DisplayName string
+	ID          uuid.UUID
+}
+
+func (q *Queries) SetUserDisplayName(ctx context.Context, arg SetUserDisplayNameParams) (User, error) {
+	row := q.db.QueryRow(ctx, setUserDisplayName, arg.DisplayName, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.DisplayName,
+		&i.Status,
+		&i.EmailVerifiedAt,
+		&i.CreatedAt,
+		&i.LastLoginAt,
+	)
+	return i, err
+}
+
+const setUserEmail = `-- name: SetUserEmail :one
+UPDATE users
+SET email = $1
+WHERE id = $2
+RETURNING id, email, password_hash, display_name, status, email_verified_at, created_at, last_login_at
+`
+
+type SetUserEmailParams struct {
+	Email string
+	ID    uuid.UUID
+}
+
+func (q *Queries) SetUserEmail(ctx context.Context, arg SetUserEmailParams) (User, error) {
+	row := q.db.QueryRow(ctx, setUserEmail, arg.Email, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.DisplayName,
+		&i.Status,
+		&i.EmailVerifiedAt,
+		&i.CreatedAt,
+		&i.LastLoginAt,
+	)
+	return i, err
+}
+
+const setUserEmailVerified = `-- name: SetUserEmailVerified :one
+UPDATE users
+SET email_verified_at = coalesce(email_verified_at, $1)
+WHERE id = $2
+RETURNING id, email, password_hash, display_name, status, email_verified_at, created_at, last_login_at
+`
+
+type SetUserEmailVerifiedParams struct {
+	Now *time.Time
+	ID  uuid.UUID
+}
+
+func (q *Queries) SetUserEmailVerified(ctx context.Context, arg SetUserEmailVerifiedParams) (User, error) {
+	row := q.db.QueryRow(ctx, setUserEmailVerified, arg.Now, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.DisplayName,
+		&i.Status,
+		&i.EmailVerifiedAt,
+		&i.CreatedAt,
+		&i.LastLoginAt,
+	)
+	return i, err
+}
+
+const setUserLastLogin = `-- name: SetUserLastLogin :one
+UPDATE users
+SET last_login_at = $1
+WHERE id = $2
+RETURNING id, email, password_hash, display_name, status, email_verified_at, created_at, last_login_at
+`
+
+type SetUserLastLoginParams struct {
+	Now *time.Time
+	ID  uuid.UUID
+}
+
+func (q *Queries) SetUserLastLogin(ctx context.Context, arg SetUserLastLoginParams) (User, error) {
+	row := q.db.QueryRow(ctx, setUserLastLogin, arg.Now, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.DisplayName,
+		&i.Status,
+		&i.EmailVerifiedAt,
+		&i.CreatedAt,
+		&i.LastLoginAt,
+	)
+	return i, err
+}
+
+const setUserPassword = `-- name: SetUserPassword :exec
+UPDATE users
+SET password_hash = $1
+WHERE id = $2
+`
+
+type SetUserPasswordParams struct {
+	PasswordHash string
+	ID           uuid.UUID
+}
+
+func (q *Queries) SetUserPassword(ctx context.Context, arg SetUserPasswordParams) error {
+	_, err := q.db.Exec(ctx, setUserPassword, arg.PasswordHash, arg.ID)
+	return err
 }

@@ -1,0 +1,11 @@
+E-postanı doğrula
+
+ServerHelm hesabını oluşturmayı tamamlamak için uygulamadaki kod alanına aşağıdaki 6 haneli kodu gir. Kod 15 dakika geçerlidir.
+
+{{.Code}}
+
+Bu kodu kimseyle paylaşma.
+
+Bu hesabı sen oluşturmadıysan e-postayı yok sayabilirsin.
+
+ServerHelm · Sunucularını mobilden izle, yetkiyle paylaş.
