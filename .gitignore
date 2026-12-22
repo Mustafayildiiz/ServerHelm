@@ -43,3 +43,7 @@ mobile/android/captures/
 .DS_Store
 Thumbs.db
 .idea/
+
+# Go binaries produced by a plain `go build` in a module with a single main package
+/agent/agent
+/backend/server
