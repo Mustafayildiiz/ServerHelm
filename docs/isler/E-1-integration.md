@@ -19,6 +19,7 @@ Gerçek backend, ajan ve mobili birlikte çalıştırıp sözleşme sapmaların�
 - [12 Kurulum ve Yayın](../12-kurulum-ve-yayin.md)
 - [17 Ekran Ayrıntıları](../17-ekran-ayrintilari.md)
 - [14 İzlenebilirlik](../14-izlenebilirlik.md)
+- [06 Kimlik ve Yetki](../06-kimlik-ve-yetki.md)
 - [08 Kodlama Standartları](../08-kodlama-standartlari.md)
 
 ## Yapılacaklar

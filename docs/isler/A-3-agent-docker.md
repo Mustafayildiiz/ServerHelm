@@ -18,6 +18,7 @@ Yalnızca etiketli konteynerleri backend'e bildirmek.
 - [Modül: Telemetri](../moduller/telemetri.md)
 - [11 API Sözleşmesi](../11-api-sozlesmesi.md)
 - [03 Mimari](../03-mimari.md)
+- [18 Metinler](../18-metinler.md)
 - [08 Kodlama Standartları](../08-kodlama-standartlari.md)
 - [09 Test Stratejisi](../09-test-stratejisi.md)
 
@@ -27,6 +28,7 @@ Yalnızca etiketli konteynerleri backend'e bildirmek.
 - [ ] Docker durumu → servis durumu eşlemesi (telemetri tablosu).
 - [ ] Tam liste gönderimi: açılışta, Docker olayında (1 sn birleştirme), 60 sn'de bir.
 - [ ] Docker'a ulaşılamazsa liste **gönderilmez** (boş liste de), yeniden denenir.
+- [ ] `status` çıktısına `Docker` ve `Etiketli konteyner` satırlarını ekle (18 - Ajan terminali).
 
 ## Kapsam dışı
 - Komut yürütme.
@@ -38,6 +40,6 @@ Yalnızca etiketli konteynerleri backend'e bildirmek.
 - [ ] CI yeşil; PR açıklamasında çalıştırılan test komutları ve sonuçları var.
 
 ## Dosya sınırı
-`agent/`, `deploy/agent/`. Dışına çıkma; gerekiyorsa sor. İşinle ilgili belge düzeltmesi serbesttir, `docs/04`, `06` ve `11` hariç.
+`agent/`, `deploy/agent/`. Dışına çıkma; gerekiyorsa sor. İşinle ilgili belge düzeltmesi serbesttir, `docs/04`, `06`, `11` ve `18` hariç.
 
 Belgelerde yanıtı olmayan bir karar gerekiyorsa varsayımla ilerleme: GitHub issue'suna yaz; GitHub kullanılmıyorsa proje sahibine sor.

@@ -1,7 +1,7 @@
 # 08 - Kodlama Standartları
 
 ## Genel
-- Önce belge, sonra kod. Belge değiştirme kuralı: [AGENTS.md](../AGENTS.md#paralel-çalışma-kuralları) (04, 06 ve 11 yalnızca ayrı PR ile değişir).
+- Önce belge, sonra kod. Belge değiştirme kuralı: [AGENTS.md](../AGENTS.md#paralel-çalışma-kuralları) (04, 06, 11 ve 18 yalnızca ayrı PR ile değişir).
 - Kod, dosya, tablo ve yorumlar İngilizce; kullanıcıya görünen metinler Türkçe.
 - Conventional Commits: `feat(backend): …`, `fix(mobile): …`, `docs: …`.
 - Sırlar ortam değişkeninden okunur. Gerçek alan adı, e-posta ve anahtar repoya yazılmaz.
@@ -21,7 +21,7 @@
 ## Flutter
 - Klasörler: `lib/core/ models/ services/ repositories/ providers/ screens/ widgets/`.
 - State: Riverpod; ekran başına bir notifier. Widget içinde ağ çağrısı yok.
-- Ağ tek yerde: dio + interceptor (token ekleme, 401'de tek seferlik yenileme, hata → tipli `ApiException`).
+- Ağ tek yerde: dio + interceptor (token ekleme, yalnızca 401 `token_expired`'da tek seferlik ortak yenileme, hata → tipli `ApiException`).
 - Her repository'nin arayüzü, gerçek ve sahte (`USE_FAKE_API`) uygulaması vardır.
 - Her veri ekranı Yükleniyor/Hata/Boş durumunu ortak widget ile gösterir.
 - Yetki görünürlüğü yalnızca `capabilities` ve `can_*` alanlarından gelir; rol adına göre `if` yazılmaz.
@@ -34,4 +34,4 @@
 1. İlgili testler yazıldı ve CI yeşil.
 2. Değiştirici uç ekleniyorsa yetki testi ve denetim kaydı var.
 3. Belgeyle çelişki yok.
-4. Yalnızca issue kapsamındaki dosyalar değişti.
+4. Yalnızca paketin kapsamındaki dosyalar değişti.

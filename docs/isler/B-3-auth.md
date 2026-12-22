@@ -20,6 +20,7 @@ Kullanıcı hesabı ve oturum uçlarını tamamlamak.
 - [11 API Sözleşmesi](../11-api-sozlesmesi.md)
 - [12 Kurulum ve Yayın](../12-kurulum-ve-yayin.md)
 - [18 Metinler](../18-metinler.md)
+- [Modül: Denetim Kaydı](../moduller/denetim-kaydi.md)
 - [08 Kodlama Standartları](../08-kodlama-standartlari.md)
 - [09 Test Stratejisi](../09-test-stratejisi.md)
 
@@ -42,6 +43,6 @@ Kullanıcı hesabı ve oturum uçlarını tamamlamak.
 - [ ] CI yeşil; PR açıklamasında çalıştırılan test komutları ve sonuçları var.
 
 ## Dosya sınırı
-`backend/`, `deploy/docker-compose*.yml`, `.env.example`. Dışına çıkma; gerekiyorsa sor. İşinle ilgili belge düzeltmesi serbesttir, `docs/04`, `06` ve `11` hariç.
+`backend/`, `deploy/docker-compose*.yml`, `.env.example`. Dışına çıkma; gerekiyorsa sor. İşinle ilgili belge düzeltmesi serbesttir, `docs/04`, `06`, `11` ve `18` hariç.
 
 Belgelerde yanıtı olmayan bir karar gerekiyorsa varsayımla ilerleme: GitHub issue'suna yaz; GitHub kullanılmıyorsa proje sahibine sor.

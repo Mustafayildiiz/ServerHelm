@@ -144,7 +144,7 @@ Onay: <img src="ekranlar/durum-onay-durdur.png" width="190" alt="Durdurma onayı
 |---|---|---|---|---|
 | `running`, `unhealthy` | - | ✓ | ✓ | ✓ |
 | `stopped` | ✓ | - | - | ✓ |
-| `restarting` | - | - | - | ✓ |
+| `restarting` | - | - | ✓ | ✓ |
 | `missing` | - | - | - | - |
 
 - Durum görsellerindeki "Rol: …" hapı yalnızca anlatım içindir, **uygulanmaz**.

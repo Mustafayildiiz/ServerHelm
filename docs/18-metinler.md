@@ -185,7 +185,7 @@ Bekleniyor... İptal için Ctrl+C
 | Yazma izni yok | `✗ Anahtar yazılamadı: {STATE_DIR}. Komutu sudo ile çalıştır.` | 1 |
 | Ctrl+C | `İptal edildi.` | 130 |
 
-`status` çıktısı: `Sürüm`, `Sunucu adresi`, `Eşleşme` (var / yok), `Docker` (erişilebilir / ulaşılamıyor), `Etiketli konteyner` sayısı. Anahtarı hiçbir biçimde yazmaz. Backend'e bağlıysa 0, değilse 1 ile çıkar.
+`status` çıktısı: `Sürüm`, `Sunucu adresi`, `Eşleşme` (var / yok), `Docker` (erişilebilir / ulaşılamıyor), `Etiketli konteyner` sayısı. Anahtarı hiçbir biçimde yazmaz. Backend yalnızca `GET /healthz` ile denetlenir; heartbeat **gönderilmez** (duran ajanı çevrimiçi gösterirdi). Anahtar varsa ve `/healthz` 200 ise 0, değilse 1 ile çıkar.
 
 `run`, eşleştirme durumu **değiştiğinde** tek bir uyarı satırı yazar (her denemede değil): `Ajan eşleştirilmemiş. Bekleniyor: sudo serverhelm-agent pair`.
 

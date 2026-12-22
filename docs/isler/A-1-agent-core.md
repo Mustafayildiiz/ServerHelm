@@ -24,7 +24,7 @@ Ajanı backend'e bağlamak. Backend beklenmez; testler `httptest` ile 11'e göre
 - [09 Test Stratejisi](../09-test-stratejisi.md)
 
 ## Yapılacaklar
-- [ ] Alt komutlar: `pair`, `run`, `status`, `version`. Ayarlar 12 - Ajan bölümündeki değişkenlerden.
+- [ ] Alt komutlar: `pair`, `run`, `status`, `version` (`status`'un Docker satırları A-3'te eklenir). Ayarlar 12 - Ajan bölümündeki değişkenlerden.
 - [ ] Ajan `/etc/serverhelm/agent.env` dosyasını **kendisi** okur (`sudo serverhelm-agent pair` systemd ortamını görmez). Öncelik: bayrak > ortam değişkeni > dosya.
 - [ ] API istemcisi ve tipleri `/agent/v1` uçlarının **tamamını** kapsar (metrik, servis, komut dahil); A-2 - A-5 yalnızca davranış ekler. Zaman aşımı, 1-60 sn rastgele sapmalı artan bekleme. `http://` yalnızca `localhost` için kabul edilir.
 - [ ] `pair`: terminalde QR (`serverhelm://pair?code=…`) ve kod, `pair/status` long-poll, süre dolunca hata. Metinler: [ajan terminali](../18-metinler.md#ajan-terminali).
@@ -43,6 +43,6 @@ Ajanı backend'e bağlamak. Backend beklenmez; testler `httptest` ile 11'e göre
 - [ ] CI yeşil; PR açıklamasında çalıştırılan test komutları ve sonuçları var.
 
 ## Dosya sınırı
-`agent/`, `deploy/agent/`. Dışına çıkma; gerekiyorsa sor. İşinle ilgili belge düzeltmesi serbesttir, `docs/04`, `06` ve `11` hariç.
+`agent/`, `deploy/agent/`. Dışına çıkma; gerekiyorsa sor. İşinle ilgili belge düzeltmesi serbesttir, `docs/04`, `06`, `11` ve `18` hariç.
 
 Belgelerde yanıtı olmayan bir karar gerekiyorsa varsayımla ilerleme: GitHub issue'suna yaz; GitHub kullanılmıyorsa proje sahibine sor.

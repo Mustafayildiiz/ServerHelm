@@ -38,6 +38,6 @@
 - [ ] PR açıklamasında çalıştırılan komutlar ve sonuçları var.
 
 ## Dosya sınırı
-Kök dosyalar, `.github/` ve ilk iskelet. Dışına çıkma; gerekiyorsa sor. İşinle ilgili belge düzeltmesi serbesttir, `docs/04`, `06` ve `11` hariç.
+Kök dosyalar, `.github/` ve ilk iskelet. Dışına çıkma; gerekiyorsa sor. İşinle ilgili belge düzeltmesi serbesttir, `docs/04`, `06`, `11` ve `18` hariç.
 
 Belgelerde yanıtı olmayan bir karar gerekiyorsa varsayımla ilerleme: GitHub issue'suna yaz; GitHub kullanılmıyorsa proje sahibine sor.

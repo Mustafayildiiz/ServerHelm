@@ -5,7 +5,7 @@ ServerHelm: ev sunucularını mobilden izleme ve yetki bazlı paylaşma uygulama
 ## İşe başlamadan
 1. İş paketini [docs/isler/](docs/isler/README.md) altından seç; dosyasını ve "Önce oku" listesini oku. GitHub issue'su aynı metnin kopyasıdır. Belge dizini: [docs/README.md](docs/README.md).
 2. Her kod işinde ayrıca [08 - Kodlama Standartları](docs/08-kodlama-standartlari.md) ve [09 - Test Stratejisi](docs/09-test-stratejisi.md) okunur.
-3. Paketin bağımlı olduğu işler `main`'de değilse başlama, bildir.
+3. Paketin bağımlı olduğu işler `main`'de değilse başlama, bildir. P-1 insan işidir ve repoda iz bırakmaz; bittiğini proje sahibine sor.
 4. Figma'ya erişmen gerekmez: ekranlar [17](docs/17-ekran-ayrintilari.md), metinler [18](docs/18-metinler.md), ölçüler [BILESENLER](design-system/serverhelm/BILESENLER.md).
 
 ## Paralel çalışma kuralları
@@ -19,7 +19,7 @@ ServerHelm: ev sunucularını mobilden izleme ve yetki bazlı paylaşma uygulama
 | **A** Ajan | `agent/`, `deploy/agent/` |
 | **M** Mobil | `mobile/` |
 
-- **Belge değişikliği:** [04 şema](docs/04-veritabani.md), [06 yetki](docs/06-kimlik-ve-yetki.md) ve [11 API](docs/11-api-sozlesmesi.md) ortak sözleşmedir; kod PR'ında değişmez. Eksik veya hatalıysa dur ve öneriyi bildir; onaylanırsa ayrı bir belge PR'ı ile değişir. Diğer belgelerde kendi işinle ilgili düzeltmeyi aynı PR'da yapabilirsin.
+- **Belge değişikliği:** [04 şema](docs/04-veritabani.md), [06 yetki](docs/06-kimlik-ve-yetki.md), [11 API](docs/11-api-sozlesmesi.md) ve [18 metinler](docs/18-metinler.md) ortak sözleşmedir; kod PR'ında değişmez. Eksik veya hatalıysa dur ve öneriyi bildir; onaylanırsa ayrı bir belge PR'ı ile değişir. Diğer belgelerde kendi işinle ilgili düzeltmeyi aynı PR'da yapabilirsin.
 - `docs/15-prompt-kayit-defteri.md` dosyasını değiştirme.
 
 ## Değişmez kurallar

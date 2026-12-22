@@ -39,6 +39,6 @@ Ekran 12, 13, 14 ve 25'i yapmak.
 - [ ] CI yeşil; PR açıklamasında çalıştırılan test komutları ve sonuçları var.
 
 ## Dosya sınırı
-`mobile/`. Dışına çıkma; gerekiyorsa sor. İşinle ilgili belge düzeltmesi serbesttir, `docs/04`, `06` ve `11` hariç.
+`mobile/`. Dışına çıkma; gerekiyorsa sor. İşinle ilgili belge düzeltmesi serbesttir, `docs/04`, `06`, `11` ve `18` hariç.
 
 Belgelerde yanıtı olmayan bir karar gerekiyorsa varsayımla ilerleme: GitHub issue'suna yaz; GitHub kullanılmıyorsa proje sahibine sor.

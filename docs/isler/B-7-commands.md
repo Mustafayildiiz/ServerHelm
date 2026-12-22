@@ -19,6 +19,8 @@ Projenin kalbi: servis listesini ve güvenli komut hattını kurmak.
 - [Modül: Telemetri](../moduller/telemetri.md)
 - [11 API Sözleşmesi](../11-api-sozlesmesi.md)
 - [03 Mimari](../03-mimari.md)
+- [Modül: Denetim Kaydı](../moduller/denetim-kaydi.md)
+- [06 Kimlik ve Yetki](../06-kimlik-ve-yetki.md)
 - [08 Kodlama Standartları](../08-kodlama-standartlari.md)
 - [09 Test Stratejisi](../09-test-stratejisi.md)
 
@@ -42,6 +44,6 @@ Projenin kalbi: servis listesini ve güvenli komut hattını kurmak.
 - [ ] CI yeşil; PR açıklamasında çalıştırılan test komutları ve sonuçları var.
 
 ## Dosya sınırı
-`backend/`, `deploy/docker-compose*.yml`, `.env.example`. Dışına çıkma; gerekiyorsa sor. İşinle ilgili belge düzeltmesi serbesttir, `docs/04`, `06` ve `11` hariç.
+`backend/`, `deploy/docker-compose*.yml`, `.env.example`. Dışına çıkma; gerekiyorsa sor. İşinle ilgili belge düzeltmesi serbesttir, `docs/04`, `06`, `11` ve `18` hariç.
 
 Belgelerde yanıtı olmayan bir karar gerekiyorsa varsayımla ilerleme: GitHub issue'suna yaz; GitHub kullanılmıyorsa proje sahibine sor.

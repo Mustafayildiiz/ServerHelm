@@ -16,7 +16,7 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 
 **2-3 agent ile:** T-1 ve T-2 bittikten sonra Backend, Ajan ve Mobil kulvarları aynı anda ilerler; bir kulvarda aynı anda tek agent çalışır.
 
-**P-1 yalnızca insan tarafından yapılır** (hesap açma, anahtar üretme). Ubuntu maddesi A-2'den, kalanı E-2'den önce gerekir. Diğer paketler P-1'i beklemeden kodlanabilir.
+**P-1 yalnızca insan tarafından yapılır** (hesap açma, anahtar üretme). Repoda iz bırakmaz; bittiğini proje sahibine sor. Ubuntu maddesi A-2'den, kalanı E-2'den önce gerekir. Diğer paketler P-1'i beklemeden kodlanabilir.
 
 ## Temel (sırayla)
 | Paket | İş | Bağımlı |

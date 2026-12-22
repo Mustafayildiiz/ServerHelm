@@ -80,7 +80,7 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 }
 ```
 - `status`: `running | stopped | restarting | unhealthy | missing`
-- `capabilities`: `service.start`, `service.stop`, `service.restart`, `logs.read` alt kümesi. Yalnızca **yetkiyi** gösterir; mobil bunu durumla birleştirir (durmuş serviste yalnızca Başlat, çalışanda Durdur ve Yeniden başlat).
+- `capabilities`: `service.start`, `service.stop`, `service.restart`, `logs.read` alt kümesi. Yalnızca **yetkiyi** gösterir; mobil bunu durumla birleştirir (durmuş serviste yalnızca Başlat, çalışanda Durdur ve Yeniden başlat; tam tablo: [17](17-ekran-ayrintilari.md#9-servis-detayı)).
 - `active_command`: bitmemiş başlat/durdur/yeniden başlat komutu veya `null`.
 
 ### Command
@@ -266,7 +266,7 @@ Davet hataları: 404 `invite_not_found`; 410 `invite_expired`, `invite_revoked`,
 | `POST /notifications/{id}/read` | kendi | - | 204 |
 | `POST /notifications/read-all` | kendi | - | 204 |
 
-**FCM iletisi:** `notification: {title, body}` ([metin](18-metinler.md#bildirim-ve-uyarı-metinleri)), `data: {type: "alert", alert_id, server_id}`. Dokununca `/alerts/{alert_id}` açılır.
+**FCM iletisi:** `notification: {title, body}` ([metin](18-metinler.md#bildirim-ve-uyarı-metinleri)), `data: {type: "alert", alert_id, server_id}`, `android.notification.channel_id: "alerts"`. Dokununca `/alerts/{alert_id}` açılır.
 
 ## Denetim ucu
 | Uç | İzin | Sorgu |
