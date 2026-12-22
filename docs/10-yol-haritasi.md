@@ -1,6 +1,6 @@
 # 10 - Yol Haritası
 
-Takvim yoktur; sıra **bağımlılıkla** belirlenir. Temel aşamadan sonra iş üç kulvarda, aynı anda 2-3 agent ile ilerler. Issue'lar bu iş paketlerinden bölünür.
+Takvim yoktur; sıra **bağımlılıkla** belirlenir. Temel aşamadan sonra iş üç kulvarda, aynı anda 2-3 agent ile ilerler. Her paketin ayrıntılı görev tanımı: [docs/isler](isler/README.md).
 
 ## Kulvarlar
 | Kulvar | Sahip olduğu klasörler |
@@ -68,4 +68,4 @@ Mobil paketleri `USE_FAKE_API` ile backend'i beklemeden biter.
 | E-3 | Demo senaryosu provası | E-2 |
 
 ## Aşama 5: V2
-Zamanlanmış görevler, yedek takibi, oyuncu sayısı, AI özeti. Bu aşama için issue açılmaz.
+Zamanlanmış görevler, yedek takibi, oyuncu sayısı, AI özeti. Bu aşama için iş paketi yoktur.
