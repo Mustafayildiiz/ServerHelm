@@ -36,6 +36,8 @@ import (
 const (
 	testPassword = "correct horse battery"
 	testBaseURL  = "https://serverhelm.test"
+	// testCleanupBatch is so small that a few rows need several batches.
+	testCleanupBatch = 2
 )
 
 // outbox records messages instead of sending them.
@@ -85,6 +87,7 @@ type env struct {
 	services *service.Services
 	commands *service.Commands
 	metrics  *service.Metrics
+	cleanup  *service.Cleanup
 	api      *handler.API
 	server   http.Handler
 	logs     *bytes.Buffer
@@ -142,6 +145,10 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	e.metrics = service.NewMetrics(store, e.clk)
+	e.cleanup, err = service.NewCleanup(store, e.clk, testCleanupBatch)
+	if err != nil {
+		t.Fatal(err)
+	}
 	e.api = handler.NewAPI(handler.Config{
 		Accounts: accounts, Servers: service.NewServers(store, e.clk, e.polls), Agents: e.agents, Members: members,
 		Services: e.services, Commands: e.commands, Metrics: e.metrics, Clock: e.clk,

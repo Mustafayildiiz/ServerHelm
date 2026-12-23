@@ -26,6 +26,7 @@ func TestJobTimes(t *testing.T) {
 		"offline detection": {offlineJob, []time.Duration{90 * time.Second, 100 * time.Second, 110 * time.Second}},
 		"command timeouts":  {commandTimeoutJob, []time.Duration{0, 10 * time.Second, 20 * time.Second}},
 		"metric rollup":     {rollupJob, []time.Duration{0, 5 * time.Minute, 10 * time.Minute}},
+		"cleanup":           {cleanupJob, []time.Duration{0, time.Hour, 2 * time.Hour}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
