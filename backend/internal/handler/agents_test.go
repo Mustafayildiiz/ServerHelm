@@ -723,6 +723,12 @@ func TestLateAgentRequests(t *testing.T) {
 			_, err := e.agents.Heartbeat(ctx, agent, service.Heartbeat{})
 			return err
 		},
+		"metrics": func(agent service.AgentPrincipal) error {
+			_, err := e.metrics.Ingest(ctx, agent, []service.Sample{{
+				TS: e.clk.Now(), CPUPct: new(34.0), MemPct: new(61.0), DiskPct: new(72.0), NetRxBps: new(int64(1)), NetTxBps: new(int64(1)),
+			}})
+			return err
+		},
 		"sync": func(agent service.AgentPrincipal) error { return e.services.Sync(ctx, agent, nil) },
 		"poll": func(agent service.AgentPrincipal) error {
 			_, err := e.commands.Poll(ctx, agent)
@@ -759,6 +765,9 @@ func TestLateAgentRequests(t *testing.T) {
 	}
 	if e.count(`SELECT count(*) FROM services WHERE status = 'missing'`) != 0 {
 		t.Error("a late sync changed the services")
+	}
+	if e.count(`SELECT count(*) FROM metric_samples`) != 0 {
+		t.Error("a late sample was stored")
 	}
 }
 

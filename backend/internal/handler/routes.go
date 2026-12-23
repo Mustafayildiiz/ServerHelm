@@ -57,6 +57,7 @@ type API struct {
 	members      *service.Members
 	services     *service.Services
 	commands     *service.Commands
+	metrics      *service.Metrics
 	clk          clock.Clock
 	trustCF      bool
 	userRequests *httpx.RateLimiter
@@ -72,6 +73,7 @@ type Config struct {
 	Members        *service.Members
 	Services       *service.Services
 	Commands       *service.Commands
+	Metrics        *service.Metrics
 	Clock          clock.Clock
 	TrustCFHeaders bool
 }
@@ -85,11 +87,12 @@ func NewAPI(cfg Config) *API {
 		members:      cfg.Members,
 		services:     cfg.Services,
 		commands:     cfg.Commands,
+		metrics:      cfg.Metrics,
 		clk:          cfg.Clock,
 		trustCF:      cfg.TrustCFHeaders,
 		userRequests: httpx.NewRateLimiter(cfg.Clock, userRequestLimit, userRequestWindow),
 	}
-	a.userTable = slices.Concat(a.accountRoutes(), a.serverRoutes(), a.memberRoutes(), a.inviteRoutes(), a.serviceRoutes(), a.commandRoutes())
+	a.userTable = slices.Concat(a.accountRoutes(), a.serverRoutes(), a.memberRoutes(), a.inviteRoutes(), a.serviceRoutes(), a.commandRoutes(), a.metricRoutes())
 	a.agentTable = a.agentRoutes()
 	return a
 }

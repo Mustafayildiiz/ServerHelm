@@ -37,6 +37,10 @@ const (
 
 	offlineCheckInterval = 10 * time.Second
 	timeoutCheckInterval = 10 * time.Second
+	rollupInterval       = 5 * time.Minute
+	cleanupInterval      = time.Hour
+	// cleanupBatchSize keeps the statements of the cleanup short.
+	cleanupBatchSize = 1000
 	// restartGrace gives agents time to reconnect after a backend restart, before
 	// their silence counts.
 	restartGrace = 90 * time.Second
@@ -206,6 +210,17 @@ func commandTimeoutJob(timeout func(ctx context.Context) error) worker.Job {
 	return worker.Job{Name: "command timeout", Interval: timeoutCheckInterval, Run: timeout}
 }
 
+// rollupJob summarizes metrics by the hour.
+func rollupJob(rollUp func(ctx context.Context) error) worker.Job {
+	return worker.Job{Name: "metric rollup", Interval: rollupInterval, Run: rollUp}
+}
+
+// cleanupJob removes expired data. It also runs at every start, because the backend may
+// never be up for a whole interval.
+func cleanupJob(clean func(ctx context.Context) error) worker.Job {
+	return worker.Job{Name: "cleanup", Interval: cleanupInterval, Run: clean}
+}
+
 // newHTTPServer returns a server whose shutdown ends the waits in polls. It sets no
 // ReadTimeout or WriteTimeout: one that is not longer than longpoll.MaxWait would
 // cut waiting requests.
@@ -287,6 +302,11 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("set up commands: %w", err)
 	}
+	metrics := service.NewMetrics(store, clock.System{})
+	cleanup, err := service.NewCleanup(store, clock.System{}, cleanupBatchSize)
+	if err != nil {
+		return fmt.Errorf("set up cleanup: %w", err)
+	}
 	pages, err := web.New(web.Config{
 		PublicBaseURL: cfg.PublicBaseURL, AndroidPackage: cfg.AndroidPackage, AndroidCertSHA256: cfg.AndroidCertSHA256,
 	})
@@ -297,6 +317,8 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 	jobs := worker.NewRunner(logger)
 	jobs.Register(offlineJob(agents.MarkSilentOffline))
 	jobs.Register(commandTimeoutJob(commands.TimeoutOverdue))
+	jobs.Register(rollupJob(metrics.RollUp))
+	jobs.Register(cleanupJob(cleanup.Run))
 	jobsCtx, stopJobs := context.WithCancel(ctx)
 	jobsDone := make(chan struct{})
 	go func() {
@@ -318,6 +340,7 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 		Members:        members,
 		Services:       service.NewServices(store, clock.System{}),
 		Commands:       commands,
+		Metrics:        metrics,
 		Clock:          clock.System{},
 		TrustCFHeaders: cfg.TrustCFHeaders,
 	}).Register(mux)
