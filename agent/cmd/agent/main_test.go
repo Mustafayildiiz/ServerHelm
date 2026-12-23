@@ -311,11 +311,18 @@ func TestPairHeartbeatRevokeRepair(t *testing.T) {
 	ag.pair()
 	ag.advance(unpaired, 2*time.Second)
 	ag.wantHeartbeat("shagt_test-1")
-	for range 3 {
+	for range 2 {
 		ag.advance(connected, 30*time.Second)
 		ag.wantHeartbeat("shagt_test-1")
 	}
 
+	// The service list is sent every 60 seconds. A list that is on its way when
+	// the token is revoked is canceled, and the backend could count it late. So
+	// wait for the last one; the next request is a heartbeat alone.
+	ag.backend.WaitUntilIdle()
+	if err := ag.clock.BlockUntil(ag.ctx, connected); err != nil {
+		t.Fatal(err)
+	}
 	ag.backend.RevokeAll()
 	ag.advance(connected, 30*time.Second)
 	ag.wantWarnings(2)
@@ -397,11 +404,14 @@ func TestTokenReplacedOrRemovedWhileConnected(t *testing.T) {
 	const first, second = "shagt_first", "shagt_second"
 	ag := startAgent(t, first)
 	ag.wantHeartbeat(first)
+	const each = 3 // requests of a new session: heartbeat, service list, commands
+	ag.backend.WaitForRequests(each)
 
 	ag.backend.AddToken(second)
 	ag.save(second)
 	ag.advance(connected, 2*time.Second)
 	ag.wantHeartbeat(second)
+	ag.backend.WaitForRequests(2 * each)
 	ag.wantWarnings(0)
 
 	if err := os.Remove(filepath.Join(ag.env["STATE_DIR"], "agent.token")); err != nil {
@@ -599,6 +609,10 @@ func TestStopAndRevokeDuringACommand(t *testing.T) {
 
 	t.Run("revoke", func(t *testing.T) {
 		ag, release := begin(t)
+		// Otherwise the service list could be the request that is refused.
+		if err := ag.clock.BlockUntil(ag.ctx, connected); err != nil {
+			t.Fatal(err)
+		}
 		ag.backend.RevokeAll()
 		ag.advance(connected, 30*time.Second)
 		if err := ag.clock.BlockUntil(ag.ctx, 0); err != nil {

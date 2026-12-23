@@ -46,6 +46,7 @@ type Backend struct {
 	pairings []*pairing
 	revoked  map[string]bool // every issued token; true once revoked
 	requests int
+	arrived  chan struct{} // closed by the next request
 	reject   func(w http.ResponseWriter)
 	now      func() time.Time
 	commands commands
@@ -70,6 +71,7 @@ func New(t testing.TB) *Backend {
 		t:          t,
 		addr:       "127.0.0.1:0",
 		revoked:    make(map[string]bool),
+		arrived:    make(chan struct{}),
 		now:        func() time.Time { return time.Date(2026, 1, 31, 14, 32, 0, 0, time.UTC) },
 		commands:   newCommands(),
 	}
@@ -113,6 +115,8 @@ func (b *Backend) Start() {
 	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b.mu.Lock()
 		b.requests++
+		close(b.arrived)
+		b.arrived = make(chan struct{})
 		fail := b.takeFault(r.URL.Path)
 		b.mu.Unlock()
 		if fail != nil {
@@ -160,6 +164,21 @@ func (b *Backend) Requests() int {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.requests
+}
+
+// WaitForRequests waits until n requests have been received. A request that the
+// agent cancels right after sending it is otherwise counted at any later time.
+func (b *Backend) WaitForRequests(n int) {
+	b.t.Helper()
+	for {
+		b.mu.Lock()
+		received, arrived := b.requests, b.arrived
+		b.mu.Unlock()
+		if received >= n {
+			return
+		}
+		receive(b.t, arrived, "a request")
+	}
 }
 
 // RejectPairing makes pair/start fail with 429 and the given error.
