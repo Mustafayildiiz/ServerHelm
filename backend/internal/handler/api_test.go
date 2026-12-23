@@ -84,6 +84,7 @@ type env struct {
 	agents   *service.Agents
 	services *service.Services
 	commands *service.Commands
+	metrics  *service.Metrics
 	api      *handler.API
 	server   http.Handler
 	logs     *bytes.Buffer
@@ -140,9 +141,10 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
+	e.metrics = service.NewMetrics(store, e.clk)
 	e.api = handler.NewAPI(handler.Config{
 		Accounts: accounts, Servers: service.NewServers(store, e.clk, e.polls), Agents: e.agents, Members: members,
-		Services: e.services, Commands: e.commands, Clock: e.clk,
+		Services: e.services, Commands: e.commands, Metrics: e.metrics, Clock: e.clk,
 	})
 	pages, err := web.New(web.Config{PublicBaseURL: testBaseURL + "/", AndroidPackage: "com.serverhelm.app"})
 	if err != nil {
@@ -344,6 +346,8 @@ type routeRule struct {
 	permission authz.Permission
 	// hidden is set when a member without the permission gets 404 instead of 403.
 	hidden bool
+	// query is a valid query string for a route that needs one.
+	query string
 	// body is a valid request body, so that only the permission can reject the call.
 	body any
 	// prepare creates the body when it needs data in the database.
@@ -397,6 +401,8 @@ var expectedAccess = map[string]routeRule{
 	// The command of the test belongs to somebody else.
 	"GET /api/v1/commands/{command_id}": {access: handler.AccessVerified, permission: authz.CommandHistory, hidden: true},
 	"GET /api/v1/servers/{id}/commands": {access: handler.AccessVerified, permission: authz.ServerView},
+
+	"GET /api/v1/servers/{id}/metrics": {access: handler.AccessVerified, permission: authz.ServerView, query: "range=1h"},
 }
 
 // expectedAgentAccess lists every /agent/v1 route.
@@ -404,6 +410,7 @@ var expectedAgentAccess = map[string]routeRule{
 	"POST /agent/v1/pair/start": {access: handler.AccessPublic},
 	"GET /agent/v1/pair/status": {access: handler.AccessPairing},
 	"POST /agent/v1/heartbeat":  {access: handler.AccessAgent},
+	"POST /agent/v1/metrics":    {access: handler.AccessAgent},
 
 	"PUT /agent/v1/services":                      {access: handler.AccessAgent},
 	"GET /agent/v1/commands/poll":                 {access: handler.AccessAgent},
@@ -553,11 +560,11 @@ func unknownPath(rt handler.Route) string {
 	return pathParameter.ReplaceAllString(rt.Path, uuid.NewString())
 }
 
-// routePath fills a route pattern with a server and new resources on it. Every call
-// needs its own path, because a request may delete what the path names.
+// routePath fills a route pattern with a server and new resources on it, and adds the
+// query. Every call needs its own path, because a request may delete what the path names.
 func (e *env) routePath(rt handler.Route, serverID string) string {
 	e.t.Helper()
-	return pathParameter.ReplaceAllStringFunc(rt.Path, func(name string) string {
+	path := pathParameter.ReplaceAllStringFunc(rt.Path, func(name string) string {
 		switch name {
 		case "{id}":
 			return serverID
@@ -575,6 +582,10 @@ func (e *env) routePath(rt handler.Route, serverID string) string {
 			return ""
 		}
 	})
+	if query := expectedAccess[rt.Method+" "+rt.Path].query; query != "" {
+		path += "?" + query
+	}
+	return path
 }
 
 // createServer adds a server through the API and returns its id.

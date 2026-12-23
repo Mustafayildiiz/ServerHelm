@@ -25,6 +25,7 @@ func TestJobTimes(t *testing.T) {
 		// Agents that could not reach a stopped backend get 90 s to come back.
 		"offline detection": {offlineJob, []time.Duration{90 * time.Second, 100 * time.Second, 110 * time.Second}},
 		"command timeouts":  {commandTimeoutJob, []time.Duration{0, 10 * time.Second, 20 * time.Second}},
+		"metric rollup":     {rollupJob, []time.Duration{0, 5 * time.Minute, 10 * time.Minute}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
