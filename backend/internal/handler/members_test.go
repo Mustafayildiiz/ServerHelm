@@ -2,17 +2,12 @@ package handler_test
 
 import (
 	"context"
-	"errors"
 	"reflect"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-
-	"github.com/Mustafayildiiz/ServerHelm/backend/internal/apperr"
-	"github.com/Mustafayildiiz/ServerHelm/backend/internal/authz"
-	"github.com/Mustafayildiiz/ServerHelm/backend/internal/repository"
 )
 
 // roleCeiling is copied by hand from docs/06-kimlik-ve-yetki.md: the roles that the
@@ -61,6 +56,13 @@ func (e *env) roleOf(serverID, userID string) string {
 // so each must notice what the ones ahead of it changed.
 func (e *env) race(serverID string, requests ...func() response) []response {
 	e.t.Helper()
+	return e.raceBehind(`SELECT pg_backend_pid() FROM servers WHERE id = $1 FOR UPDATE`, list(serverID), requests...)
+}
+
+// raceBehind is race behind the locks of another statement, which returns its
+// pg_backend_pid() and is committed before the requests go on.
+func (e *env) raceBehind(lock string, args []any, requests ...func() response) []response {
+	e.t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	tx, err := e.pool.Begin(ctx)
@@ -69,7 +71,7 @@ func (e *env) race(serverID string, requests ...func() response) []response {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	var holder int
-	if err := tx.QueryRow(ctx, `SELECT pg_backend_pid() FROM servers WHERE id = $1 FOR UPDATE`, serverID).Scan(&holder); err != nil {
+	if err := tx.QueryRow(ctx, lock, args...).Scan(&holder); err != nil {
 		e.t.Fatal(err)
 	}
 
@@ -484,8 +486,7 @@ func TestServicePermissions(t *testing.T) {
 }
 
 // Roles and permissions are read for every request, so that a change needs neither a
-// new token nor a wait. The routes that use a service permission come with B-7; until
-// then the Authorizer, the only place that decides, answers for them.
+// new token nor a wait.
 func TestChangesApplyToTheNextRequest(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)
@@ -495,20 +496,13 @@ func TestChangesApplyToTheNextRequest(t *testing.T) {
 	minecraft := e.service(id, "minecraft", "running")
 	e.addMember(id, member, "operator")
 
-	auth := authz.New(repository.New(e.pool))
-	serviceID := uuid.MustParse(minecraft)
-	wantStart := func(want error) {
-		t.Helper()
-		err := auth.Can(context.Background(), uuid.MustParse(member.userID), uuid.MustParse(id), authz.ServiceStart, &serviceID)
-		if !errors.Is(err, want) {
-			t.Errorf("service.start = %v, want %v", err, want)
-		}
-	}
-	wantStart(apperr.ErrForbidden)
-	e.setGrants(owner, id, member.userID, grant(minecraft, "can_start")).want(200)
-	wantStart(nil)
+	// The access token stays the same all the time.
+	readLogs := func() response { return e.command(member, minecraft, "logs_tail") }
+	readLogs().wantError(403, "forbidden")
+	e.setGrants(owner, id, member.userID, grant(minecraft, "can_logs")).want(200)
+	readLogs().want(202)
 	e.setGrants(owner, id, member.userID, grant(minecraft, "can_stop")).want(200)
-	wantStart(apperr.ErrForbidden)
+	readLogs().wantError(403, "forbidden")
 
 	listMembers := func() response { return e.do("GET", "/api/v1/servers/"+id+"/members", member.access, nil) }
 	setRole := func(role string) {
@@ -518,13 +512,13 @@ func TestChangesApplyToTheNextRequest(t *testing.T) {
 	listMembers().wantError(403, "forbidden")
 	setRole("admin")
 	listMembers().want(200)
-	wantStart(nil)
+	readLogs().want(202)
 	setRole("viewer")
 	listMembers().wantError(403, "forbidden")
-	wantStart(apperr.ErrForbidden)
+	readLogs().wantError(403, "forbidden")
 	e.do("DELETE", memberPath(id, member.userID), owner.access, nil).want(204)
 	listMembers().wantError(404, "not_found")
-	wantStart(apperr.ErrNotFound)
+	readLogs().wantError(404, "not_found")
 }
 
 // An admin who loses the role while their request waits gets nothing done.
