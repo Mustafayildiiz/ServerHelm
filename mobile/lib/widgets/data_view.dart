@@ -37,7 +37,7 @@ class DataView<T> extends StatefulWidget {
 
 class _DataViewState<T> extends State<DataView<T>> {
   ApiException? get _error => switch (widget.value.error) {
-    final error? => toApiException(error),
+    final error? => findApiException(error) ?? const ApiException.unreadable(),
     null => null,
   };
 

@@ -256,6 +256,56 @@ void main() {
     });
   });
 
+  group('an error behind a watched provider', () {
+    for (final (name, create) in <(String, FutureProvider<String> Function())>[
+      (
+        'a future',
+        () {
+          final source = FutureProvider<String>(
+            (_) async =>
+                loads > 1 ? throw const ApiException.network() : 'source',
+          );
+          return FutureProvider((ref) {
+            loads++;
+            ref.invalidate(source);
+            return ref.watch(source.future);
+          });
+        },
+      ),
+      (
+        // Riverpod wraps the error of this one in a `ProviderException`.
+        'a value',
+        () {
+          final source = Provider.family<String, int>(
+            (_, load) =>
+                load > 1 ? throw const ApiException.network() : 'source',
+          );
+          return FutureProvider((ref) async => ref.watch(source(++loads)));
+        },
+      ),
+    ]) {
+      testWidgets('is handled when it is $name', (tester) async {
+        provider = create();
+        await start(tester, every: _halfMinute);
+        expect(find.text('source'), findsOneWidget);
+
+        await tester.pump(_halfMinute);
+        await tester.pump(const Duration(seconds: 1));
+        expect(loads, greaterThan(1));
+        expect(tester.takeException(), isNull);
+        expect(find.text('source'), findsOneWidget);
+        expect(find.text(Strings.errorNetwork), findsNothing);
+
+        await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.takeException(), isNull);
+        expect(find.text('source'), findsOneWidget);
+        expect(find.text(Strings.errorNetwork), findsOneWidget);
+      });
+    }
+  });
+
   group('DataView', () {
     testWidgets('shows loading, error and data', (tester) async {
       var answer = Completer<String>();

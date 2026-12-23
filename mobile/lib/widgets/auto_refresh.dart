@@ -109,29 +109,32 @@ class _AutoRefreshState extends State<AutoRefresh> {
     }
   }
 
-  /// Joins a refresh that is still running.
-  Future<void> _refresh() =>
-      _running ??= widget.onRefresh().whenComplete(() => _running = null);
-
-  Future<void> _refreshQuietly() async {
-    if (!mounted) return;
+  /// Runs [AutoRefresh.onRefresh], or joins a run that has not ended yet. Returns why
+  /// it failed.
+  Future<ApiException?> _refresh() async {
     try {
-      await _refresh();
-    } on ApiException {
-      // The provider holds the error, and `DataView` keeps the data.
+      await (_running ??= widget.onRefresh().whenComplete(
+        () => _running = null,
+      ));
+      return null;
+    } on Exception catch (error) {
+      final known = findApiException(error);
+      if (known == null) rethrow;
+      return known;
     }
   }
 
+  /// Errors are left to the provider and `DataView`, which keeps the data.
+  Future<void> _refreshQuietly() async {
+    if (mounted) await _refresh();
+  }
+
   Future<void> _pull() async {
-    try {
-      await _refresh();
-    } on ApiException catch (error) {
-      // `DataView` handles these two.
-      if (error.code case ApiErrorCode.notFound || ApiErrorCode.forbidden) {
-        return;
-      }
-      if (mounted) showApiError(context, error);
-    }
+    final error = await _refresh();
+    if (error == null || !mounted) return;
+    // `DataView` handles these two.
+    if (error.code case ApiErrorCode.notFound || ApiErrorCode.forbidden) return;
+    showApiError(context, error);
   }
 
   @override

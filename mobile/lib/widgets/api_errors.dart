@@ -40,11 +40,11 @@ void leaveToList(BuildContext context, String list) {
   context.go(list);
 }
 
-/// The [ApiException] behind the error of a provider. Anything else is a mistake in the
-/// app and gets the general text.
-ApiException toApiException(Object error) => switch (error) {
+/// The [ApiException] behind the error of a provider, or `null` when the error is a
+/// mistake in the app.
+ApiException? findApiException(Object error) => switch (error) {
   final ApiException known => known,
   // Riverpod wraps the error of a provider that another provider watches.
-  ProviderException(:final exception) => toApiException(exception),
-  _ => const ApiException.unreadable(),
+  ProviderException(:final exception) => findApiException(exception),
+  _ => null,
 };
