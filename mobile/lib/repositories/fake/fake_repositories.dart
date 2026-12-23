@@ -210,7 +210,6 @@ class FakeServerRepository implements ServerRepository {
         final id = _backend.newId();
         final now = FakeBackend.iso(_backend.now());
         final row = <String, Object?>{
-          ..._backend.servers.first,
           'id': id,
           'name': name.trim(),
           'description': description?.trim(),

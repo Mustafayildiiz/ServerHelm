@@ -470,6 +470,21 @@ void main() {
       );
     });
 
+    test('can be created after the last one was deleted', () async {
+      await api.signIn(ownerEmail);
+      for (final server in await repositories.servers.servers()) {
+        await repositories.servers.delete(server.id);
+      }
+      expect(await repositories.servers.servers(), isEmpty);
+      expect((await repositories.alerts.alerts()).items, isEmpty);
+
+      await repositories.servers.create(name: 'Yeni', description: 'Test');
+      final server = (await repositories.servers.servers()).single;
+      expect(server.description, 'Test');
+      expect(server.memberCount, 1);
+      expect(server.serviceCount, 0);
+    });
+
     test('lose their description when it is emptied', () async {
       await api.signIn(ownerEmail);
       final server = await serverNamed('Ev Sunucusu');

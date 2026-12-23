@@ -1,10 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:serverhelm/core/bundled_licenses.dart';
 import 'package:serverhelm/core/strings.dart';
 import 'package:serverhelm/core/theme/theme.dart';
 import 'package:serverhelm/providers/app_providers.dart';
+import 'package:serverhelm/repositories/fake/fake_backend.dart';
+import 'package:serverhelm/services/secure_store.dart';
+import 'package:serverhelm/services/session.dart';
 
 import 'support/fake_api.dart';
 import 'support/test_app.dart';
@@ -33,6 +37,13 @@ void main() {
       app.container.read(repositoriesProvider).servers.servers(),
     );
     expect(servers.map((server) => server.name), contains('Ev Sunucusu'));
+  });
+
+  test('the sample data is part of the app bundle', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final session = SessionManager(MemorySecureStore());
+    final backend = await FakeBackend.load(rootBundle, session: session);
+    expect(backend.servers, isNotEmpty);
   });
 
   testWidgets('theme follows the system brightness', (tester) async {
