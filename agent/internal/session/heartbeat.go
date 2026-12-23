@@ -14,16 +14,18 @@ import (
 const heartbeatInterval = 30 * time.Second
 
 // Heartbeat returns a task that reports the agent as online every 30 seconds.
-// info is called for every request.
-func Heartbeat(clk clock.Clock, logger *slog.Logger, info func() api.HeartbeatRequest) Task {
+// info is called for every request. The answers keep server up to date.
+func Heartbeat(clk clock.Clock, server *clock.Server, logger *slog.Logger, info func() api.HeartbeatRequest) Task {
 	return func(ctx context.Context, client *api.AgentClient) error {
 		var backoff api.Backoff
 		connected, failing := false, false
 		for {
 			wait := heartbeatInterval
-			_, err := client.Heartbeat(ctx, info())
+			sentAt := clk.Now()
+			resp, err := client.Heartbeat(ctx, info())
 			switch {
 			case err == nil:
+				server.Sync(sentAt, resp.ServerTime)
 				backoff.Reset()
 				if !connected {
 					logger.Info("connected to backend")
