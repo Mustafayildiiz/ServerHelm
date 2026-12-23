@@ -2,11 +2,15 @@
 package dockertest
 
 import (
+	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
+	"fmt"
 	"io"
 	"maps"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -34,17 +38,37 @@ type Container struct {
 	Memory int64
 	State  container.ContainerState
 	Health container.HealthStatus
+	// ID is "id-of-" and the name if it is not set.
+	ID   string
+	TTY  bool
+	Logs []Output
 }
 
-// Engine is an in-memory Docker Engine. Unlike Docker it ignores the filters,
-// so that a test notices when the agent relies on them alone.
+func (c Container) id() string {
+	if c.ID != "" {
+		return c.ID
+	}
+	return "id-of-" + c.Name
+}
+
+// Output is something a container wrote. Without a TTY Docker sends each one as
+// a frame that says whether it went to stderr.
+type Output struct {
+	Stderr bool
+	Text   string
+}
+
+// Engine is an in-memory Docker Engine. Unlike Docker it ignores filters and
+// the requested number of log lines, so that a test notices when the agent
+// relies on them alone.
 type Engine struct {
 	t testing.TB
 
 	mu         sync.Mutex
 	stopped    bool
 	containers map[string]Container // by name
-	inspected  []string
+	calls      []string
+	onCall     func(ctx context.Context, call string) error
 	streams    map[*stream]struct{}
 }
 
@@ -80,12 +104,16 @@ func (e *Engine) Remove(name string) {
 // Emit sends an event to every open stream and returns once it was received.
 func (e *Engine) Emit(action events.Action) {
 	e.t.Helper()
+	if e.Streams() == 0 {
+		e.t.Errorf("nobody listens to the event %q", action)
+	}
+	e.emit(action)
+}
+
+func (e *Engine) emit(action events.Action) {
 	e.mu.Lock()
 	streams := slices.Collect(maps.Keys(e.streams))
 	e.mu.Unlock()
-	if len(streams) == 0 {
-		e.t.Errorf("nobody listens to the event %q", action)
-	}
 	for _, s := range streams {
 		select {
 		case s.messages <- events.Message{Type: events.ContainerEventType, Action: action}:
@@ -140,11 +168,39 @@ func (e *Engine) Streams() int {
 	return open
 }
 
-// Inspected returns the names of the containers inspected so far.
-func (e *Engine) Inspected() []string {
+// Calls returns every call so far except those for event streams, for example
+// "list", "inspect web", "start web", "stop web 10s", "restart web 10s" or
+// "logs web 200". A container is called by its name even if the caller used the
+// ID. Failed calls are included.
+func (e *Engine) Calls() []string {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	return slices.Clone(e.inspected)
+	return slices.Clone(e.calls)
+}
+
+// Inspected returns the names of the containers inspected so far.
+func (e *Engine) Inspected() []string {
+	var names []string
+	for _, call := range e.Calls() {
+		if name, ok := strings.CutPrefix(call, "inspect "); ok {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// OnCall makes the engine call f before it answers a call that concerns a
+// container. The call is given as in Calls. If f returns an error the call
+// fails with it. f may block and may use the engine.
+func (e *Engine) OnCall(f func(ctx context.Context, call string) error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.onCall = f
+}
+
+// Error returns what the client returns when Docker answers with a message.
+func Error(message string) error {
+	return errdefs.ErrInternal.WithMessage("Error response from daemon: " + message)
 }
 
 var errStopped = errors.New("the fake Docker is stopped")
@@ -154,6 +210,7 @@ var errStopped = errors.New("the fake Docker is stopped")
 func (e *Engine) ContainerList(ctx context.Context, options client.ContainerListOptions) (client.ContainerListResult, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	e.calls = append(e.calls, "list")
 	if err := e.usable(ctx); err != nil {
 		return client.ContainerListResult{}, err
 	}
@@ -161,38 +218,146 @@ func (e *Engine) ContainerList(ctx context.Context, options client.ContainerList
 	for _, name := range slices.Sorted(maps.Keys(e.containers)) {
 		c := e.containers[name]
 		if options.All || c.State == container.StateRunning {
-			result.Items = append(result.Items, container.Summary{ID: id(name), Names: []string{"/" + name}, Labels: c.Labels})
+			result.Items = append(result.Items, container.Summary{ID: c.id(), Names: []string{"/" + name}, Labels: c.Labels})
 		}
 	}
 	return result, nil
 }
 
-// ContainerInspect implements docker.Engine.
-func (e *Engine) ContainerInspect(ctx context.Context, containerID string, _ client.ContainerInspectOptions) (client.ContainerInspectResult, error) {
+// begin records a call and finds its container. Like Docker it accepts an ID, a
+// name and the beginning of an ID, in this order.
+func (e *Engine) begin(ctx context.Context, ref, operation, detail string) (Container, error) {
+	e.mu.Lock()
+	c, found := e.find(ref)
+	name := ref
+	if found {
+		name = c.Name
+	}
+	call := strings.TrimSpace(operation + " " + name + " " + detail)
+	e.calls = append(e.calls, call)
+	onCall := e.onCall
+	e.mu.Unlock()
+
+	if onCall != nil {
+		if err := onCall(ctx, call); err != nil {
+			return Container{}, err
+		}
+	}
+
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if err := e.usable(ctx); err != nil {
+		return Container{}, err
+	}
+	// Again, because onCall may have changed something.
+	if c, found = e.find(ref); !found {
+		return Container{}, errdefs.ErrNotFound.WithMessage("Error response from daemon: No such container: " + ref)
+	}
+	return c, nil
+}
+
+func (e *Engine) find(ref string) (Container, bool) {
+	matches := []func(Container) bool{
+		func(c Container) bool { return c.id() == ref },
+		func(c Container) bool { return c.Name == ref },
+		func(c Container) bool { return strings.HasPrefix(c.id(), ref) },
+	}
+	for _, match := range matches {
+		for _, c := range e.containers {
+			if match(c) {
+				return c, true
+			}
+		}
+	}
+	return Container{}, false
+}
+
+// ContainerInspect implements docker.Engine.
+func (e *Engine) ContainerInspect(ctx context.Context, containerID string, _ client.ContainerInspectOptions) (client.ContainerInspectResult, error) {
+	c, err := e.begin(ctx, containerID, "inspect", "")
+	if err != nil {
 		return client.ContainerInspectResult{}, err
 	}
-	for name, c := range e.containers {
-		if id(name) != containerID {
-			continue
-		}
-		e.inspected = append(e.inspected, name)
-		state := &container.State{Status: c.State}
-		if c.Health != "" {
-			state.Health = &container.Health{Status: c.Health}
-		}
-		return client.ContainerInspectResult{Container: container.InspectResponse{
-			ID:         containerID,
-			Name:       "/" + name,
-			Image:      "sha256:0123",
-			State:      state,
-			Config:     &container.Config{Image: c.Image, Labels: c.Labels, Env: []string{SecretEnv}},
-			HostConfig: &container.HostConfig{Resources: container.Resources{Memory: c.Memory}},
-		}}, nil
+	state := &container.State{Status: c.State}
+	if c.Health != "" {
+		state.Health = &container.Health{Status: c.Health}
 	}
-	return client.ContainerInspectResult{}, errdefs.ErrNotFound.WithMessage("no such container")
+	return client.ContainerInspectResult{Container: container.InspectResponse{
+		ID:         c.id(),
+		Name:       "/" + c.Name,
+		Image:      "sha256:0123",
+		State:      state,
+		Config:     &container.Config{Image: c.Image, Labels: c.Labels, Tty: c.TTY, Env: []string{SecretEnv}},
+		HostConfig: &container.HostConfig{Resources: container.Resources{Memory: c.Memory}},
+	}}, nil
+}
+
+// ContainerStart implements docker.Engine.
+func (e *Engine) ContainerStart(ctx context.Context, containerID string, _ client.ContainerStartOptions) (client.ContainerStartResult, error) {
+	c, err := e.begin(ctx, containerID, "start", "")
+	if err == nil && c.State != container.StateRunning {
+		e.change(c, container.StateRunning, events.ActionStart)
+	}
+	return client.ContainerStartResult{}, err
+}
+
+// ContainerStop implements docker.Engine.
+func (e *Engine) ContainerStop(ctx context.Context, containerID string, options client.ContainerStopOptions) (client.ContainerStopResult, error) {
+	c, err := e.begin(ctx, containerID, "stop", grace(options.Timeout))
+	if err == nil && c.State == container.StateRunning {
+		e.change(c, container.StateExited, events.ActionStop)
+	}
+	return client.ContainerStopResult{}, err
+}
+
+// ContainerRestart implements docker.Engine.
+func (e *Engine) ContainerRestart(ctx context.Context, containerID string, options client.ContainerRestartOptions) (client.ContainerRestartResult, error) {
+	c, err := e.begin(ctx, containerID, "restart", grace(options.Timeout))
+	if err == nil {
+		e.change(c, container.StateRunning, events.ActionRestart)
+	}
+	return client.ContainerRestartResult{}, err
+}
+
+// ContainerLogs implements docker.Engine.
+func (e *Engine) ContainerLogs(ctx context.Context, containerID string, options client.ContainerLogsOptions) (client.ContainerLogsResult, error) {
+	c, err := e.begin(ctx, containerID, "logs", options.Tail)
+	if err != nil {
+		return nil, err
+	}
+	var data bytes.Buffer
+	for _, output := range c.Logs {
+		switch {
+		case c.TTY:
+			data.WriteString(output.Text)
+		case output.Stderr && options.ShowStderr:
+			data.Write(frame(2, output.Text))
+		case !output.Stderr && options.ShowStdout:
+			data.Write(frame(1, output.Text))
+		}
+	}
+	return io.NopCloser(&data), nil
+}
+
+func (e *Engine) change(c Container, state container.ContainerState, action events.Action) {
+	c.State = state
+	e.Set(c)
+	e.emit(action)
+}
+
+func grace(seconds *int) string {
+	if seconds == nil {
+		return "default"
+	}
+	return fmt.Sprintf("%ds", *seconds)
+}
+
+// frame is the format that Docker uses for the output of a container without a
+// TTY.
+func frame(stream byte, text string) []byte {
+	header := []byte{stream, 0, 0, 0}
+	header = binary.BigEndian.AppendUint32(header, uint32(len(text)))
+	return append(header, text...)
 }
 
 // Events implements docker.Engine. The stream ends when ctx is done or the
@@ -222,8 +387,4 @@ func (e *Engine) usable(ctx context.Context) error {
 		return errStopped
 	}
 	return ctx.Err()
-}
-
-func id(name string) string {
-	return "id-of-" + name
 }
