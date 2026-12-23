@@ -110,6 +110,75 @@ void main() {
     }
   }
 
+  // Status bar and keyboard leave about 90 dp in landscape.
+  for (final scale in [1.0, 1.3]) {
+    for (final (button, action) in [
+      ('Uzun etiketli diyaloğu aç', Strings.cancel),
+      ('Alt sayfayı aç', 'Kaydet'),
+    ]) {
+      testWidgets('$button is usable above the keyboard at $scale', (
+        tester,
+      ) async {
+        setScreen(tester, landscape);
+        tester.view
+          ..padding = const FakeViewPadding(top: 24)
+          ..viewPadding = const FakeViewPadding(top: 24);
+        await tester.pumpWidget(
+          testApp(const ComponentGalleryScreen(), textScale: scale),
+        );
+        await Scrollable.ensureVisible(
+          tester.element(find.text(button)),
+          alignment: 0.5,
+        );
+        await tester.pump();
+        await tester.tap(find.text(button));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        tester.view
+          ..padding = FakeViewPadding.zero
+          ..viewInsets = const FakeViewPadding(bottom: 250);
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+
+        await Scrollable.ensureVisible(
+          tester.element(find.text(action).last),
+          alignment: 0.5,
+        );
+        await tester.pump();
+        expect(find.text(action).last.hitTestable(), findsOneWidget);
+        expect(tester.getRect(find.text(action).last).bottom, lessThan(110));
+      });
+    }
+  }
+
+  testWidgets('a field in the sheet stays focused and visible in landscape', (
+    tester,
+  ) async {
+    setScreen(tester, landscape);
+    await tester.pumpWidget(testApp(const ComponentGalleryScreen()));
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Alt sayfayı aç')),
+      alignment: 0.5,
+    );
+    await tester.pump();
+    await tester.tap(find.text('Alt sayfayı aç'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final field = find.descendant(
+      of: find.byType(GlassSheet),
+      matching: find.byType(TextField),
+    );
+    await tester.showKeyboard(field.last);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 200);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    expect(field.last.hitTestable(), findsOneWidget);
+    expect(tester.getRect(field.last).bottom, lessThanOrEqualTo(160));
+  });
+
   testWidgets('switches change theme, effect and top bar', (tester) async {
     setScreen(tester, portrait);
     await tester.pumpWidget(testApp(const ComponentGalleryScreen()));

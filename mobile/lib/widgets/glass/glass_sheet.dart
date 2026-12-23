@@ -121,7 +121,11 @@ class _SheetFrameState extends State<_SheetFrame> {
 }
 
 /// `Glass/Sheet`: handle, title, scrolling content and buttons. In landscape
-/// the buttons move to a second column. Use [showGlassSheet] to open it.
+/// the buttons move to a second column and scroll with the content. Use
+/// [showGlassSheet] to open it.
+///
+/// Rotation rebuilds [content] in another place of the tree: keep text
+/// controllers outside of it.
 class GlassSheet extends StatelessWidget {
   const GlassSheet({
     super.key,
@@ -144,8 +148,12 @@ class GlassSheet extends StatelessWidget {
       MediaQuery.viewPaddingOf(context).bottom -
           MediaQuery.viewInsetsOf(context).bottom,
     );
+    final bottom = AppSpacing.s24 + systemBar;
 
-    final body = SingleChildScrollView(child: content);
+    final heading = Semantics(
+      header: true,
+      child: Text(title, style: AppText.title),
+    );
     final buttons = Column(
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.s12,
@@ -165,7 +173,7 @@ class GlassSheet extends StatelessWidget {
             AppSpacing.s16,
             AppSpacing.s12,
             AppSpacing.s16,
-            AppSpacing.s24 + systemBar,
+            landscape ? 0 : bottom,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -173,23 +181,36 @@ class GlassSheet extends StatelessWidget {
             spacing: AppSpacing.s16,
             children: [
               const Align(alignment: Alignment.centerLeft, child: _Handle()),
-              Semantics(header: true, child: Text(title, style: AppText.title)),
-              if (actions.isEmpty)
-                Flexible(child: body)
-              else if (landscape)
+              if (landscape)
+                // The keyboard leaves very little height here, so everything
+                // below the handle scrolls together.
                 Flexible(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: AppSpacing.s16,
-                    children: [
-                      Expanded(child: body),
-                      Expanded(child: SingleChildScrollView(child: buttons)),
-                    ],
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.only(bottom: bottom),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.s16,
+                      children: [
+                        heading,
+                        if (actions.isEmpty)
+                          content
+                        else
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: AppSpacing.s16,
+                            children: [
+                              Expanded(child: content),
+                              Expanded(child: buttons),
+                            ],
+                          ),
+                      ],
+                    ),
                   ),
                 )
               else ...[
-                Flexible(child: body),
-                buttons,
+                heading,
+                Flexible(child: SingleChildScrollView(child: content)),
+                if (actions.isNotEmpty) buttons,
               ],
             ],
           ),
