@@ -1,0 +1,83 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/api"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/pair"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/session"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/tokenstore"
+)
+
+func (a *app) pair(ctx context.Context, env *environment) int {
+	command := pair.Command{
+		Flow:      pair.Flow{Client: env.client, Clock: a.clock},
+		Store:     env.store,
+		Info:      api.PairStartRequest{Version: version, OSInfo: a.host.OSInfo()},
+		ServerURL: env.config.ServerURL,
+		Force:     env.force,
+		In:        a.stdin,
+		Out:       a.stdout,
+		Err:       a.stderr,
+	}
+	return command.Run(ctx)
+}
+
+// runAgent works until ctx is done, which systemd requests with SIGTERM.
+func (a *app) runAgent(ctx context.Context, env *environment) int {
+	logger := slog.New(slog.NewJSONHandler(a.stdout, nil))
+	logger.Info("agent started", "version", version, "server_url", env.config.ServerURL)
+
+	runner := session.Runner{
+		Client: env.client,
+		Store:  env.store,
+		Clock:  a.clock,
+		Logger: logger,
+		Tasks: []session.Task{
+			session.Heartbeat(a.clock, logger, func() api.HeartbeatRequest {
+				return api.HeartbeatRequest{Version: version, OSInfo: a.host.OSInfo(), BootedAt: a.host.BootedAt()}
+			}),
+		},
+	}
+	runner.Run(ctx)
+
+	logger.Info("agent stopped")
+	return exitOK
+}
+
+// status sends no heartbeat, because that would show a stopped agent as online.
+func (a *app) status(ctx context.Context, env *environment) int {
+	_, err := env.store.Load()
+	paired := err == nil
+	if err != nil && !errors.Is(err, tokenstore.ErrNoToken) {
+		// Claiming "yok" would be wrong: the state directory is private to the
+		// service user.
+		a.stderr.Fail(fmt.Sprintf("Anahtar okunamadı: %s. Komutu sudo ile çalıştır.", env.store.Dir()))
+		return exitFailed
+	}
+
+	a.statusLine("Sürüm", version)
+	a.statusLine("Sunucu adresi", env.config.ServerURL)
+	if paired {
+		a.statusLine("Eşleşme", "var")
+	} else {
+		a.statusLine("Eşleşme", "yok")
+	}
+
+	if err := env.client.Health(ctx); err != nil {
+		a.stderr.Fail("Sunucuya ulaşılamadı: " + env.config.ServerURL)
+		return exitFailed
+	}
+	if !paired {
+		return exitFailed
+	}
+	return exitOK
+}
+
+func (a *app) statusLine(label, value string) {
+	// Wide enough for the longest label, "Etiketli konteyner:".
+	fmt.Fprintf(a.stdout, "%-20s %s\n", label+":", value)
+}
