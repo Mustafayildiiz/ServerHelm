@@ -12,9 +12,14 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/events"
+
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/api"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/apitest"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/clock"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/docker"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/dockertest"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/sysinfo"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/terminal"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/tokenstore"
@@ -37,6 +42,7 @@ func newApp(t *testing.T, stdout, stderr *apitest.Output, env map[string]string)
 			"etc/os-release": {Data: []byte("NAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\n")},
 			"proc/stat":      {Data: []byte("btime 1769817600\n")},
 		}},
+		docker: func(string) docker.Engine { return dockertest.New(t) },
 	}
 }
 
@@ -101,14 +107,15 @@ func TestSettingsProblems(t *testing.T) {
 func TestStatus(t *testing.T) {
 	const token = "shagt_status"
 	tests := []struct {
-		name            string
-		paired, running bool
-		code            int
-		want            string
+		name                    string
+		paired, running, docker bool
+		code                    int
+		want                    string
 	}{
-		{"paired and reachable", true, true, 0, "var"},
-		{"not paired", false, true, 1, "yok"},
-		{"unreachable", true, false, 1, "var"},
+		{"paired and reachable", true, true, true, 0, "var"},
+		{"not paired", false, true, true, 1, "yok"},
+		{"unreachable", true, false, true, 1, "var"},
+		{"without Docker", true, true, false, 0, "var"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -123,13 +130,32 @@ func TestStatus(t *testing.T) {
 				backend.Stop()
 			}
 			var stdout, stderr apitest.Output
-			a := newApp(t, &stdout, &stderr, map[string]string{"SERVERHELM_URL": backend.URL(), "STATE_DIR": stateDir})
+			a := newApp(t, &stdout, &stderr, map[string]string{
+				"SERVERHELM_URL": backend.URL(), "STATE_DIR": stateDir, "DOCKER_HOST": "tcp://docker.test:2375",
+			})
+			engine := dockertest.New(t,
+				dockertest.Container{Name: "web", Labels: dockertest.Labels, State: container.StateRunning},
+				dockertest.Container{Name: "db", Labels: dockertest.Labels, State: container.StateExited},
+				dockertest.Container{Name: "private", State: container.StateRunning},
+			)
+			dockerLines := "Docker:              erişilebilir\nEtiketli konteyner:  2\n"
+			if !tt.docker {
+				engine.Stop()
+				dockerLines = "Docker:              ulaşılamıyor\nEtiketli konteyner:  -\n"
+			}
+			a.docker = func(host string) docker.Engine {
+				if host != "tcp://docker.test:2375" {
+					t.Errorf("Docker host = %q", host)
+				}
+				return engine
+			}
 			if code := a.run(testContext(t), []string{"status"}); code != tt.code {
 				t.Errorf("exit code = %d, want %d", code, tt.code)
 			}
 			want := "Sürüm:               dev\n" +
 				"Sunucu adresi:       " + backend.URL() + "\n" +
-				"Eşleşme:             " + tt.want + "\n"
+				"Eşleşme:             " + tt.want + "\n" +
+				dockerLines
 			if got := stdout.String(); got != want {
 				t.Errorf("stdout:\n%s\nwant:\n%s", got, want)
 			}
@@ -140,8 +166,8 @@ func TestStatus(t *testing.T) {
 			if got := stderr.String(); got != wantErr {
 				t.Errorf("stderr = %q, want %q", got, wantErr)
 			}
-			if n := len(backend.Heartbeats); n != 0 {
-				t.Errorf("status sent %d heartbeats", n)
+			if n := len(backend.Heartbeats) + len(backend.Services); n != 0 {
+				t.Errorf("status sent %d heartbeats or service lists", n)
 			}
 		})
 	}
@@ -153,6 +179,7 @@ type agent struct {
 	t       *testing.T
 	ctx     context.Context
 	backend *apitest.Backend
+	docker  *dockertest.Engine
 	clock   *clock.Fake
 	env     map[string]string
 	logs    apitest.Output // stdout and stderr of run
@@ -161,13 +188,14 @@ type agent struct {
 	done    chan int
 }
 
-func startAgent(t *testing.T, savedToken string) *agent {
+func startAgent(t *testing.T, savedToken string, containers ...dockertest.Container) *agent {
 	t.Helper()
 	backend := apitest.New(t)
 	ag := &agent{
 		t:       t,
 		ctx:     testContext(t),
 		backend: backend,
+		docker:  dockertest.New(t, containers...),
 		clock:   clock.NewFake(time.Date(2026, 1, 31, 14, 32, 0, 0, time.UTC)),
 		env:     map[string]string{"SERVERHELM_URL": backend.URL(), "STATE_DIR": t.TempDir()},
 		done:    make(chan int, 1),
@@ -180,6 +208,7 @@ func startAgent(t *testing.T, savedToken string) *agent {
 	ag.stop = stop
 	a := newApp(t, &ag.logs, &ag.logs, ag.env)
 	a.clock = ag.clock
+	a.docker = func(string) docker.Engine { return ag.docker }
 	go func() { ag.done <- a.run(runCtx, []string{"run"}) }()
 	return ag
 }
@@ -203,8 +232,14 @@ func (ag *agent) pair() {
 	}
 }
 
-// advance waits until n timers are pending and then moves the clock. A running
-// session has two timers (heartbeat and token file), a waiting agent has one.
+// Pending timers of an agent that has nothing to do right now.
+const (
+	unpaired   = 1 // token file
+	connected  = 3 // token file, heartbeat and service list
+	collecting = 4 // the same while events are collected for the next list
+)
+
+// advance waits until n timers are pending and then moves the clock.
 func (ag *agent) advance(n int, d time.Duration) {
 	ag.t.Helper()
 	if err := ag.clock.BlockUntil(ag.ctx, n); err != nil {
@@ -243,6 +278,9 @@ func (ag *agent) finish() {
 			ag.t.Error("a credential was written to the output")
 		}
 	}
+	if strings.Contains(ag.logs.String(), dockertest.SecretEnv) {
+		ag.t.Error("the environment of a container was written to the output")
+	}
 }
 
 func (ag *agent) wantWarnings(n int) {
@@ -260,7 +298,7 @@ func TestPairHeartbeatRevokeRepair(t *testing.T) {
 	ag := startAgent(t, "")
 	ag.wantWarnings(1)
 	for range 50 {
-		ag.advance(1, 2*time.Second)
+		ag.advance(unpaired, 2*time.Second)
 	}
 	ag.wantWarnings(1)
 	if n := ag.backend.Requests(); n != 0 {
@@ -268,21 +306,21 @@ func TestPairHeartbeatRevokeRepair(t *testing.T) {
 	}
 
 	ag.pair()
-	ag.advance(1, 2*time.Second)
+	ag.advance(unpaired, 2*time.Second)
 	ag.wantHeartbeat("shagt_test-1")
 	for range 3 {
-		ag.advance(2, 30*time.Second)
+		ag.advance(connected, 30*time.Second)
 		ag.wantHeartbeat("shagt_test-1")
 	}
 
 	ag.backend.RevokeAll()
-	ag.advance(2, 30*time.Second)
+	ag.advance(connected, 30*time.Second)
 	ag.wantWarnings(2)
 	requests := ag.backend.Requests()
 	for range 100 {
-		ag.advance(1, 2*time.Second)
+		ag.advance(unpaired, 2*time.Second)
 	}
-	if err := ag.clock.BlockUntil(ag.ctx, 1); err != nil {
+	if err := ag.clock.BlockUntil(ag.ctx, unpaired); err != nil {
 		t.Fatal(err)
 	}
 	if n := ag.backend.Requests(); n != requests {
@@ -291,7 +329,7 @@ func TestPairHeartbeatRevokeRepair(t *testing.T) {
 	ag.wantWarnings(2)
 
 	ag.pair()
-	ag.advance(1, 2*time.Second)
+	ag.advance(unpaired, 2*time.Second)
 	ag.wantHeartbeat("shagt_test-2")
 	ag.finish()
 	ag.wantWarnings(2)
@@ -301,15 +339,15 @@ func TestReconnectAfterBackendOutage(t *testing.T) {
 	const token = "shagt_outage"
 	ag := startAgent(t, token)
 	ag.wantHeartbeat(token)
-	if err := ag.clock.BlockUntil(ag.ctx, 2); err != nil {
+	if err := ag.clock.BlockUntil(ag.ctx, connected); err != nil {
 		t.Fatal(err)
 	}
 
 	ag.backend.Stop()
 	for range 5 {
-		ag.advance(2, time.Minute)
+		ag.advance(connected, time.Minute)
 	}
-	if err := ag.clock.BlockUntil(ag.ctx, 2); err != nil {
+	if err := ag.clock.BlockUntil(ag.ctx, connected); err != nil {
 		t.Fatal(err)
 	}
 	if n := len(ag.backend.Heartbeats); n != 0 {
@@ -317,9 +355,9 @@ func TestReconnectAfterBackendOutage(t *testing.T) {
 	}
 
 	ag.backend.Start()
-	ag.advance(2, time.Minute) // the longest possible delay between attempts
+	ag.advance(connected, time.Minute) // the longest possible delay between attempts
 	ag.wantHeartbeat(token)
-	ag.advance(2, 30*time.Second)
+	ag.advance(connected, 30*time.Second)
 	ag.wantHeartbeat(token)
 	ag.finish()
 
@@ -343,11 +381,11 @@ func TestStartWhileBackendIsDown(t *testing.T) {
 	ag.backend.Stop()
 	ag.backend.AddToken(token)
 	ag.save(token)
-	ag.advance(1, 2*time.Second)
+	ag.advance(unpaired, 2*time.Second)
 	ag.logs.WaitFor(t, "backend is not reachable", 1)
 
 	ag.backend.Start()
-	ag.advance(2, 2*time.Second) // the first retry comes after at most 2 s
+	ag.advance(connected, 2*time.Second) // the first retry comes after at most 2 s
 	ag.wantHeartbeat(token)
 	ag.finish()
 }
@@ -359,24 +397,83 @@ func TestTokenReplacedOrRemovedWhileConnected(t *testing.T) {
 
 	ag.backend.AddToken(second)
 	ag.save(second)
-	ag.advance(2, 2*time.Second)
+	ag.advance(connected, 2*time.Second)
 	ag.wantHeartbeat(second)
 	ag.wantWarnings(0)
 
 	if err := os.Remove(filepath.Join(ag.env["STATE_DIR"], "agent.token")); err != nil {
 		t.Fatal(err)
 	}
-	ag.advance(2, 2*time.Second)
+	ag.advance(connected, 2*time.Second)
 	ag.wantWarnings(1)
 	requests := ag.backend.Requests()
-	ag.advance(1, time.Minute)
-	if err := ag.clock.BlockUntil(ag.ctx, 1); err != nil {
+	ag.advance(unpaired, time.Minute)
+	if err := ag.clock.BlockUntil(ag.ctx, unpaired); err != nil {
 		t.Fatal(err)
 	}
 	if n := ag.backend.Requests(); n != requests {
 		t.Errorf("%d requests without a token", n-requests)
 	}
 	ag.finish()
+}
+
+// Package docker tests the details; this is the way from the Docker socket to
+// the backend through the run command.
+func TestServicesFollowDocker(t *testing.T) {
+	const token = "shagt_services"
+	web := dockertest.Container{Name: "web", Labels: dockertest.Labels, State: container.StateRunning}
+	private := dockertest.Container{Name: "private", State: container.StateRunning}
+	ag := startAgent(t, token, web, private)
+	wantWeb := func(status string) {
+		t.Helper()
+		services := ag.backend.NextServices()
+		if len(services) != 1 {
+			t.Fatalf("services = %v, want only the labeled one", services)
+		}
+		if got := services[0].(map[string]any); got["external_ref"] != "web" || got["status"] != status {
+			t.Errorf("service = %v, want web to be %s", got, status)
+		}
+	}
+	wantWeb("running")
+
+	web.State = container.StateExited
+	if err := ag.clock.BlockUntil(ag.ctx, connected); err != nil {
+		t.Fatal(err)
+	}
+	ag.docker.Set(web)
+	ag.docker.Emit(events.ActionDie)
+	ag.advance(collecting, time.Second)
+	wantWeb("stopped")
+
+	// Without Docker the heartbeats go on and no list is sent.
+	if err := ag.clock.BlockUntil(ag.ctx, connected); err != nil {
+		t.Fatal(err)
+	}
+	ag.docker.Stop()
+	ag.logs.WaitFor(t, "docker is not reachable", 1)
+	for len(ag.backend.Heartbeats) > 0 {
+		<-ag.backend.Heartbeats
+	}
+	for range 5 {
+		ag.advance(connected, time.Minute)
+		ag.wantHeartbeat(token)
+	}
+	if err := ag.clock.BlockUntil(ag.ctx, connected); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(ag.backend.Services); n != 0 {
+		t.Errorf("%d service lists were sent without Docker", n)
+	}
+
+	web.State = container.StateRunning
+	ag.docker.Set(web)
+	ag.docker.Start()
+	ag.advance(connected, time.Minute)
+	wantWeb("running")
+	ag.finish()
+	if strings.Contains(ag.logs.String(), "private") {
+		t.Errorf("an unlabeled container was logged:\n%s", ag.logs.String())
+	}
 }
 
 func TestRunStopsDuringRequest(t *testing.T) {
