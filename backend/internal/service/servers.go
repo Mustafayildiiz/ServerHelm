@@ -12,6 +12,7 @@ import (
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/apperr"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/authz"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/clock"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/longpoll"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/repository"
 )
 
@@ -102,11 +103,12 @@ type Servers struct {
 	clk   clock.Clock
 	auth  *authz.Authorizer
 	audit *Audit
+	polls *longpoll.Hub
 }
 
 // NewServers returns a Servers service.
-func NewServers(store *repository.Store, clk clock.Clock) *Servers {
-	return &Servers{store: store, clk: clk, auth: authz.New(store), audit: NewAudit(store, clk)}
+func NewServers(store *repository.Store, clk clock.Clock, polls *longpoll.Hub) *Servers {
+	return &Servers{store: store, clk: clk, auth: authz.New(store), audit: NewAudit(store, clk), polls: polls}
 }
 
 // List returns the servers the user is a member of, newest first.
@@ -227,7 +229,7 @@ func (s *Servers) Delete(ctx context.Context, actor Actor, serverID uuid.UUID) e
 	if err := s.auth.Can(ctx, actor.UserID, serverID, authz.ServerManage, nil); err != nil {
 		return err
 	}
-	return s.store.InTx(ctx, func(q *repository.Queries) error {
+	err := s.store.InTx(ctx, func(q *repository.Queries) error {
 		server, err := lockServer(ctx, q, serverID)
 		if err != nil {
 			return err
@@ -241,6 +243,11 @@ func (s *Servers) Delete(ctx context.Context, actor Actor, serverID uuid.UUID) e
 		}
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	s.polls.Wake(serverID) // the agent learns at once that its key is gone
+	return nil
 }
 
 func (s *Servers) record(ctx context.Context, q *repository.Queries, actor Actor, serverID uuid.UUID, action string, metadata map[string]any) error {

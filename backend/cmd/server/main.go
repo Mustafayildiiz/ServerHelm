@@ -36,6 +36,7 @@ const (
 	backgroundCapacity = 256
 
 	offlineCheckInterval = 10 * time.Second
+	timeoutCheckInterval = 10 * time.Second
 	// restartGrace gives agents time to reconnect after a backend restart, before
 	// their silence counts.
 	restartGrace = 90 * time.Second
@@ -199,6 +200,12 @@ func offlineJob(detect func(ctx context.Context) error) worker.Job {
 	return worker.Job{Name: "offline detection", Interval: offlineCheckInterval, InitialDelay: restartGrace, Run: detect}
 }
 
+// commandTimeoutJob ends overdue commands. It does not wait after a start: commands
+// expire at a fixed time, whether or not the backend was running.
+func commandTimeoutJob(timeout func(ctx context.Context) error) worker.Job {
+	return worker.Job{Name: "command timeout", Interval: timeoutCheckInterval, Run: timeout}
+}
+
 // newHTTPServer returns a server whose shutdown ends the waits in polls. It sets no
 // ReadTimeout or WriteTimeout: one that is not longer than longpoll.MaxWait would
 // cut waiting requests.
@@ -274,6 +281,12 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("set up members: %w", err)
 	}
+	commands, err := service.NewCommands(service.CommandsConfig{
+		Store: store, Clock: clock.System{}, Polls: polls, TTL: cfg.CommandTTL, ExecTimeout: cfg.CommandExecTimeout,
+	})
+	if err != nil {
+		return fmt.Errorf("set up commands: %w", err)
+	}
 	pages, err := web.New(web.Config{
 		PublicBaseURL: cfg.PublicBaseURL, AndroidPackage: cfg.AndroidPackage, AndroidCertSHA256: cfg.AndroidCertSHA256,
 	})
@@ -283,6 +296,7 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 
 	jobs := worker.NewRunner(logger)
 	jobs.Register(offlineJob(agents.MarkSilentOffline))
+	jobs.Register(commandTimeoutJob(commands.TimeoutOverdue))
 	jobsCtx, stopJobs := context.WithCancel(ctx)
 	jobsDone := make(chan struct{})
 	go func() {
@@ -299,9 +313,11 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 	pages.Register(mux)
 	handler.NewAPI(handler.Config{
 		Accounts:       accounts,
-		Servers:        service.NewServers(store, clock.System{}),
+		Servers:        service.NewServers(store, clock.System{}, polls),
 		Agents:         agents,
 		Members:        members,
+		Services:       service.NewServices(store, clock.System{}),
+		Commands:       commands,
 		Clock:          clock.System{},
 		TrustCFHeaders: cfg.TrustCFHeaders,
 	}).Register(mux)

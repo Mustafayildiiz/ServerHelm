@@ -17,24 +17,34 @@ import (
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/worker"
 )
 
-// Agents that could not reach a stopped backend get 90 s to come back.
-func TestOfflineJobWaitsAfterStart(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		ctx, stop := context.WithCancel(t.Context())
-		started := time.Now()
-		var runs []time.Duration
-		jobs := worker.NewRunner(nil)
-		jobs.Register(offlineJob(func(context.Context) error {
-			if runs = append(runs, time.Since(started)); len(runs) == 3 {
-				stop()
-			}
-			return nil
-		}))
-		jobs.Run(ctx)
-		if want := []time.Duration{90 * time.Second, 100 * time.Second, 110 * time.Second}; !reflect.DeepEqual(runs, want) {
-			t.Errorf("runs after %v, want %v", runs, want)
-		}
-	})
+func TestJobTimes(t *testing.T) {
+	for name, c := range map[string]struct {
+		job  func(run func(context.Context) error) worker.Job
+		want []time.Duration
+	}{
+		// Agents that could not reach a stopped backend get 90 s to come back.
+		"offline detection": {offlineJob, []time.Duration{90 * time.Second, 100 * time.Second, 110 * time.Second}},
+		"command timeouts":  {commandTimeoutJob, []time.Duration{0, 10 * time.Second, 20 * time.Second}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx, stop := context.WithCancel(t.Context())
+				started := time.Now()
+				var runs []time.Duration
+				jobs := worker.NewRunner(nil)
+				jobs.Register(c.job(func(context.Context) error {
+					if runs = append(runs, time.Since(started)); len(runs) == len(c.want) {
+						stop()
+					}
+					return nil
+				}))
+				jobs.Run(ctx)
+				if !reflect.DeepEqual(runs, c.want) {
+					t.Errorf("runs after %v, want %v", runs, c.want)
+				}
+			})
+		})
+	}
 }
 
 func TestShutdownEndsLongPolls(t *testing.T) {

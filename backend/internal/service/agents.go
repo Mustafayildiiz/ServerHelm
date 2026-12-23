@@ -24,13 +24,9 @@ const (
 	pairingCodeTries = 3
 	maxAgentText     = 200
 
-	auditAgentPaired     = "agent.paired"
-	auditAgentRevoked    = "agent.revoked"
-	auditCommandFinished = "command.finished"
-	auditTargetAgent     = "agent"
-	auditTargetService   = "service"
-
-	commandStatusTimeout = "timeout"
+	auditAgentPaired  = "agent.paired"
+	auditAgentRevoked = "agent.revoked"
+	auditTargetAgent  = "agent"
 )
 
 // PairingState is the progress of a pairing as its agent sees it.
@@ -257,6 +253,7 @@ func (a *Agents) Revoke(ctx context.Context, actor Actor, serverID uuid.UUID) (S
 	if err != nil {
 		return ServerDetails{}, err
 	}
+	a.polls.Wake(serverID) // the agent learns at once that its key is gone
 	return revoked, nil
 }
 
@@ -285,21 +282,7 @@ func (a *Agents) revokeAgent(ctx context.Context, q *repository.Queries, actor A
 	}
 
 	// Nobody is left to run these or to report their result.
-	commands, err := q.TimeoutServerCommands(ctx, repository.TimeoutServerCommandsParams{ServerID: server.ID, Now: now})
-	if err != nil {
-		return fmt.Errorf("time out commands: %w", err)
-	}
-	for _, c := range commands {
-		if err := a.audit.Record(ctx, q, AuditFailed, AuditEntry{
-			// The actor is whoever gave the command, not whoever revoked the agent.
-			Actor: &Actor{UserID: c.RequestedBy}, ServerID: &server.ID, Action: auditCommandFinished,
-			TargetType: auditTargetService, TargetID: &c.ServiceID,
-			Metadata: map[string]any{"service_name": c.ServiceName, "action": c.Action, "command_id": c.ID, "status": commandStatusTimeout},
-		}); err != nil {
-			return err
-		}
-	}
-	return nil
+	return timeoutCommands(ctx, q, a.audit, repository.TimeoutCommandsParams{ServerID: server.ID, Now: now, AllUnfinished: true})
 }
 
 func (a *Agents) record(ctx context.Context, q *repository.Queries, actor Actor, server repository.Server, agentID uuid.UUID, action string) error {
@@ -332,6 +315,26 @@ func (a *Agents) Authenticate(ctx context.Context, key string) (AgentPrincipal, 
 	return AgentPrincipal{ID: agent.ID, ServerID: *agent.ServerID}, nil
 }
 
+// lockAgentServer locks the server of an authenticated agent. The agent may have been
+// revoked or its server deleted since then; it must not change anything any more.
+func lockAgentServer(ctx context.Context, q *repository.Queries, agent AgentPrincipal) (repository.Server, error) {
+	server, err := lockServer(ctx, q, agent.ServerID)
+	if errors.Is(err, apperr.ErrNotFound) {
+		return repository.Server{}, apperr.New(apperr.CodeAgentRevoked)
+	}
+	if err != nil {
+		return repository.Server{}, err
+	}
+	active, err := q.IsAgentActive(ctx, agent.ID)
+	if err != nil {
+		return repository.Server{}, fmt.Errorf("check agent: %w", err)
+	}
+	if !active {
+		return repository.Server{}, apperr.New(apperr.CodeAgentRevoked)
+	}
+	return server, nil
+}
+
 // Heartbeat is what an agent reports about itself and its machine.
 type Heartbeat struct {
 	Version  string
@@ -344,24 +347,15 @@ type Heartbeat struct {
 func (a *Agents) Heartbeat(ctx context.Context, agent AgentPrincipal, hb Heartbeat) (time.Time, error) {
 	var now time.Time
 	err := a.store.InTx(ctx, func(q *repository.Queries) error {
-		server, err := lockServer(ctx, q, agent.ServerID)
-		if errors.Is(err, apperr.ErrNotFound) {
-			return apperr.New(apperr.CodeAgentRevoked)
-		}
+		server, err := lockAgentServer(ctx, q, agent)
 		if err != nil {
 			return err
 		}
 		now = a.clk.Now() // under the lock, so that last_seen_at never goes back
-		// The agent may have been revoked since it was authenticated. Its server
-		// must not come back online then.
-		alive, err := q.SetAgentHeartbeat(ctx, repository.SetAgentHeartbeatParams{
+		if err := q.SetAgentHeartbeat(ctx, repository.SetAgentHeartbeatParams{
 			ID: agent.ID, Version: cleanText(hb.Version, maxAgentText), Now: now,
-		})
-		if err != nil {
+		}); err != nil {
 			return fmt.Errorf("update agent: %w", err)
-		}
-		if alive == 0 {
-			return apperr.New(apperr.CodeAgentRevoked)
 		}
 		if err := q.SetServerHeartbeat(ctx, repository.SetServerHeartbeatParams{
 			ID: server.ID, BootedAt: hb.BootedAt, OsInfo: cleanText(hb.OSInfo, maxAgentText), Now: now,

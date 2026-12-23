@@ -463,6 +463,7 @@ func TestAgentRouteAccess(t *testing.T) {
 	e.revoke(owner, revokedID).want(200)
 	e.do("DELETE", "/api/v1/servers/"+deletedID, owner.access, nil).want(204)
 	secret := e.startPairing().secret
+	e.polls.Close() // long-polls answer at once
 
 	for _, rt := range e.api.AgentRoutes() {
 		if !strings.HasPrefix(rt.Path, "/agent/v1/") {
@@ -602,26 +603,19 @@ func TestRevokeAgent(t *testing.T) {
 	online := e.clk.Now()
 	e.heartbeat(key).want(200)
 
-	command := func(serverID, serviceID, action, status string) string {
-		t.Helper()
-		commandID := uuid.NewString()
-		e.exec(`INSERT INTO commands (id, server_id, service_id, requested_by, action, status, idempotency_key, expires_at)
-			VALUES ($1, $2, $3, $4, $5, $6, gen_random_uuid(), $7)`, commandID, serverID, serviceID, operator.userID, action, status, e.clk.Now().Add(5*time.Minute))
-		return commandID
-	}
 	minecraft, jellyfin := e.service(id, "minecraft", "running"), e.service(id, "jellyfin", "running")
 	unfinished := map[string]auditRow{}
 	for _, c := range []struct{ service, name, action, status string }{
 		{minecraft, "minecraft", "restart", "queued"}, {jellyfin, "jellyfin", "stop", "acked"}, {jellyfin, "jellyfin", "logs_tail", "sent"},
 	} {
-		commandID := command(id, c.service, c.action, c.status)
+		commandID := e.storedCommand(operator, id, c.service, c.action, c.status)
 		unfinished[commandID] = auditRow{
 			Actor: &operator.userID, Server: &id, Target: &c.service, Action: "command.finished", Result: "failed", Type: "service",
 			Metadata: obj{"service_name": c.name, "action": c.action, "command_id": commandID, "status": "timeout"},
 		}
 	}
-	command(id, minecraft, "start", "succeeded")
-	command(other, e.service(other, "minecraft", "running"), "start", "queued")
+	e.storedCommand(operator, id, minecraft, "start", "succeeded")
+	e.storedCommand(operator, other, e.service(other, "minecraft", "running"), "start", "queued")
 
 	e.clk.Advance(20 * time.Second)
 	revokedAt := e.clk.Now()
@@ -715,19 +709,37 @@ func TestRevokeAgentThatIsNotOnline(t *testing.T) {
 	}
 }
 
-// A heartbeat that was authenticated before the agent was revoked or its server
-// deleted arrives too late.
-func TestLateHeartbeat(t *testing.T) {
+// A request that was authenticated before the agent was revoked or its server deleted
+// arrives too late.
+func TestLateAgentRequests(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)
 	owner := e.registerVerified("a@serverhelm.test")
 	ctx := context.Background()
+	e.polls.Close() // a poll that is wrongly admitted answers at once
+	command := uuid.New()
+	requests := map[string]func(agent service.AgentPrincipal) error{
+		"heartbeat": func(agent service.AgentPrincipal) error {
+			_, err := e.agents.Heartbeat(ctx, agent, service.Heartbeat{})
+			return err
+		},
+		"sync": func(agent service.AgentPrincipal) error { return e.services.Sync(ctx, agent, nil) },
+		"poll": func(agent service.AgentPrincipal) error {
+			_, err := e.commands.Poll(ctx, agent)
+			return err
+		},
+		"ack": func(agent service.AgentPrincipal) error { return e.commands.Ack(ctx, agent, command) },
+		"result": func(agent service.AgentPrincipal) error {
+			return e.commands.Finish(ctx, agent, command, service.CommandResult{Outcome: service.CommandFailed})
+		},
+	}
 	for name, end := range map[string]func(id string){
 		"revoked": func(id string) { e.revoke(owner, id).want(200) },
 		"deleted": func(id string) { e.do("DELETE", "/api/v1/servers/"+id, owner.access, nil).want(204) },
 	} {
 		id := e.createServer(owner, "Ev")
 		key := e.pairedAgent(owner, id)
+		e.service(id, "minecraft", "running")
 		agent, err := e.agents.Authenticate(ctx, key)
 		if err != nil {
 			t.Fatal(err)
@@ -736,12 +748,17 @@ func TestLateHeartbeat(t *testing.T) {
 		if _, err := e.agents.Authenticate(ctx, key); !errors.Is(err, apperr.New(apperr.CodeAgentRevoked)) {
 			t.Errorf("%s: key still works: err = %v", name, err)
 		}
-		if _, err := e.agents.Heartbeat(ctx, agent, service.Heartbeat{}); !errors.Is(err, apperr.New(apperr.CodeAgentRevoked)) {
-			t.Errorf("%s: err = %v", name, err)
+		for request, send := range requests {
+			if err := send(agent); !errors.Is(err, apperr.New(apperr.CodeAgentRevoked)) {
+				t.Errorf("%s: %s: err = %v", name, request, err)
+			}
 		}
 	}
 	if e.count(`SELECT count(*) FROM servers WHERE status <> 'pending'`) != 0 || e.count(`SELECT count(*) FROM server_status_events`) != 0 {
 		t.Error("a late heartbeat brought the server online")
+	}
+	if e.count(`SELECT count(*) FROM services WHERE status = 'missing'`) != 0 {
+		t.Error("a late sync changed the services")
 	}
 }
 

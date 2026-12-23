@@ -10,22 +10,204 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const timeoutServerCommands = `-- name: TimeoutServerCommands :many
-UPDATE commands c
-SET status = 'timeout', finished_at = $1::timestamptz
-FROM services s
-WHERE s.id = c.service_id AND c.server_id = $2 AND c.status IN ('queued', 'sent', 'acked')
-RETURNING c.id, c.service_id, c.requested_by, c.action, s.name AS service_name
+const ackCommand = `-- name: AckCommand :one
+UPDATE commands
+SET status = 'acked', acked_at = $1::timestamptz
+WHERE id = $2 AND server_id = $3 AND status = 'sent' AND expires_at > $1
+RETURNING service_id, action
 `
 
-type TimeoutServerCommandsParams struct {
+type AckCommandParams struct {
 	Now      time.Time
+	ID       uuid.UUID
 	ServerID uuid.UUID
 }
 
-type TimeoutServerCommandsRow struct {
+type AckCommandRow struct {
+	ServiceID uuid.UUID
+	Action    string
+}
+
+// Returns no row unless the command is waiting for this and still valid. That and the
+// status condition of every other update keep a command from running twice.
+func (q *Queries) AckCommand(ctx context.Context, arg AckCommandParams) (AckCommandRow, error) {
+	row := q.db.QueryRow(ctx, ackCommand, arg.Now, arg.ID, arg.ServerID)
+	var i AckCommandRow
+	err := row.Scan(&i.ServiceID, &i.Action)
+	return i, err
+}
+
+const createCommand = `-- name: CreateCommand :one
+INSERT INTO commands (server_id, service_id, requested_by, action, args, idempotency_key, created_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (requested_by, idempotency_key) DO NOTHING
+RETURNING id
+`
+
+type CreateCommandParams struct {
+	ServerID       uuid.UUID
+	ServiceID      uuid.UUID
+	RequestedBy    uuid.UUID
+	Action         string
+	Args           []byte
+	IdempotencyKey uuid.UUID
+	CreatedAt      time.Time
+	ExpiresAt      time.Time
+}
+
+// Returns no row when the user already gave a command with this key.
+func (q *Queries) CreateCommand(ctx context.Context, arg CreateCommandParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createCommand,
+		arg.ServerID,
+		arg.ServiceID,
+		arg.RequestedBy,
+		arg.Action,
+		arg.Args,
+		arg.IdempotencyKey,
+		arg.CreatedAt,
+		arg.ExpiresAt,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createCommandResult = `-- name: CreateCommandResult :exec
+INSERT INTO command_results (command_id, success, message, output, finished_at)
+VALUES ($1, $2, $3, $4, $5)
+`
+
+type CreateCommandResultParams struct {
+	CommandID  uuid.UUID
+	Success    bool
+	Message    pgtype.Text
+	Output     pgtype.Text
+	FinishedAt time.Time
+}
+
+func (q *Queries) CreateCommandResult(ctx context.Context, arg CreateCommandResultParams) error {
+	_, err := q.db.Exec(ctx, createCommandResult,
+		arg.CommandID,
+		arg.Success,
+		arg.Message,
+		arg.Output,
+		arg.FinishedAt,
+	)
+	return err
+}
+
+const deliverCommands = `-- name: DeliverCommands :many
+WITH delivered AS (
+    UPDATE commands
+    SET status = 'sent', sent_at = $1::timestamptz
+    WHERE status = 'queued' AND id IN (
+        SELECT c.id FROM commands c
+        WHERE c.server_id = $2 AND c.status = 'queued' AND c.expires_at > $1
+        ORDER BY c.created_at, c.id
+        LIMIT $3)
+    RETURNING id, service_id, action, args, created_at, expires_at
+)
+SELECT d.id, d.action, s.external_ref, d.args, d.expires_at
+FROM delivered d
+JOIN services s ON s.id = d.service_id
+ORDER BY d.created_at, d.id
+`
+
+type DeliverCommandsParams struct {
+	Now      time.Time
+	ServerID uuid.UUID
+	MaxRows  int32
+}
+
+type DeliverCommandsRow struct {
+	ID          uuid.UUID
+	Action      string
+	ExternalRef string
+	Args        []byte
+	ExpiresAt   time.Time
+}
+
+// Hands out the oldest commands. No command is ever handed out again, not even when
+// the response is lost.
+func (q *Queries) DeliverCommands(ctx context.Context, arg DeliverCommandsParams) ([]DeliverCommandsRow, error) {
+	rows, err := q.db.Query(ctx, deliverCommands, arg.Now, arg.ServerID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DeliverCommandsRow{}
+	for rows.Next() {
+		var i DeliverCommandsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Action,
+			&i.ExternalRef,
+			&i.Args,
+			&i.ExpiresAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const findRepeatedCommand = `-- name: FindRepeatedCommand :one
+SELECT id, (service_id = $1 AND action = $2 AND args = $3)::boolean AS same_request
+FROM commands
+WHERE requested_by = $4 AND idempotency_key = $5
+`
+
+type FindRepeatedCommandParams struct {
+	ServiceID      uuid.UUID
+	Action         string
+	Args           []byte
+	RequestedBy    uuid.UUID
+	IdempotencyKey uuid.UUID
+}
+
+type FindRepeatedCommandRow struct {
+	ID          uuid.UUID
+	SameRequest bool
+}
+
+// The command a user gave with this key, and whether it asked for the same thing.
+func (q *Queries) FindRepeatedCommand(ctx context.Context, arg FindRepeatedCommandParams) (FindRepeatedCommandRow, error) {
+	row := q.db.QueryRow(ctx, findRepeatedCommand,
+		arg.ServiceID,
+		arg.Action,
+		arg.Args,
+		arg.RequestedBy,
+		arg.IdempotencyKey,
+	)
+	var i FindRepeatedCommandRow
+	err := row.Scan(&i.ID, &i.SameRequest)
+	return i, err
+}
+
+const finishCommand = `-- name: FinishCommand :one
+UPDATE commands c
+SET status = $1, finished_at = $2::timestamptz
+FROM services s
+WHERE s.id = c.service_id AND c.id = $3 AND c.server_id = $4 AND c.status = $5
+RETURNING c.id, c.service_id, c.requested_by, c.action, s.name AS service_name
+`
+
+type FinishCommandParams struct {
+	Status     string
+	Now        time.Time
+	ID         uuid.UUID
+	ServerID   uuid.UUID
+	FromStatus string
+}
+
+type FinishCommandRow struct {
 	ID          uuid.UUID
 	ServiceID   uuid.UUID
 	RequestedBy uuid.UUID
@@ -33,16 +215,255 @@ type TimeoutServerCommandsRow struct {
 	ServiceName string
 }
 
-// Ends every unfinished command of a server.
-func (q *Queries) TimeoutServerCommands(ctx context.Context, arg TimeoutServerCommandsParams) ([]TimeoutServerCommandsRow, error) {
-	rows, err := q.db.Query(ctx, timeoutServerCommands, arg.Now, arg.ServerID)
+// Returns no row when the command is not in from_status.
+func (q *Queries) FinishCommand(ctx context.Context, arg FinishCommandParams) (FinishCommandRow, error) {
+	row := q.db.QueryRow(ctx, finishCommand,
+		arg.Status,
+		arg.Now,
+		arg.ID,
+		arg.ServerID,
+		arg.FromStatus,
+	)
+	var i FinishCommandRow
+	err := row.Scan(
+		&i.ID,
+		&i.ServiceID,
+		&i.RequestedBy,
+		&i.Action,
+		&i.ServiceName,
+	)
+	return i, err
+}
+
+const getCommandOrigin = `-- name: GetCommandOrigin :one
+SELECT server_id, requested_by
+FROM commands
+WHERE id = $1
+`
+
+type GetCommandOriginRow struct {
+	ServerID    uuid.UUID
+	RequestedBy uuid.UUID
+}
+
+func (q *Queries) GetCommandOrigin(ctx context.Context, id uuid.UUID) (GetCommandOriginRow, error) {
+	row := q.db.QueryRow(ctx, getCommandOrigin, id)
+	var i GetCommandOriginRow
+	err := row.Scan(&i.ServerID, &i.RequestedBy)
+	return i, err
+}
+
+const getCommandStatus = `-- name: GetCommandStatus :one
+SELECT status
+FROM commands
+WHERE id = $1 AND server_id = $2
+`
+
+type GetCommandStatusParams struct {
+	ID       uuid.UUID
+	ServerID uuid.UUID
+}
+
+func (q *Queries) GetCommandStatus(ctx context.Context, arg GetCommandStatusParams) (string, error) {
+	row := q.db.QueryRow(ctx, getCommandStatus, arg.ID, arg.ServerID)
+	var status string
+	err := row.Scan(&status)
+	return status, err
+}
+
+const hasActiveCommand = `-- name: HasActiveCommand :one
+SELECT EXISTS (
+    SELECT 1 FROM commands
+    WHERE service_id = $1 AND action <> 'logs_tail' AND status IN ('queued', 'sent', 'acked')
+)
+`
+
+// Reading logs does not keep anyone from starting or stopping the service.
+func (q *Queries) HasActiveCommand(ctx context.Context, serviceID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, hasActiveCommand, serviceID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const listCommands = `-- name: ListCommands :many
+SELECT c.id, c.server_id, c.service_id, s.name AS service_name, c.action, c.args, c.status,
+       c.requested_by, u.display_name AS requested_by_name,
+       c.created_at, c.sent_at, c.acked_at, c.finished_at, c.expires_at,
+       r.success, r.message, r.output
+FROM commands c
+JOIN services s ON s.id = c.service_id
+JOIN users u ON u.id = c.requested_by
+LEFT JOIN command_results r ON r.command_id = c.id
+WHERE c.server_id = $1
+  AND ($2::uuid IS NULL OR c.id = $2)
+  AND ($3::uuid IS NULL OR c.requested_by = $3)
+  AND ($4::uuid IS NULL OR c.service_id = $4)
+  AND (coalesce(cardinality($5::text[]), 0) = 0 OR c.status = ANY($5::text[]))
+  AND ($6::timestamptz IS NULL OR c.created_at >= $6)
+  AND ($7::timestamptz IS NULL OR c.created_at < $7)
+  AND ($8::timestamptz IS NULL
+       OR (c.created_at, c.id) < ($8::timestamptz, $9::uuid))
+ORDER BY c.created_at DESC, c.id DESC
+LIMIT $10
+`
+
+type ListCommandsParams struct {
+	ServerID      uuid.UUID
+	ID            *uuid.UUID
+	RequestedBy   *uuid.UUID
+	ServiceID     *uuid.UUID
+	Statuses      []string
+	CreatedFrom   *time.Time
+	CreatedBefore *time.Time
+	CursorTime    *time.Time
+	CursorID      *uuid.UUID
+	MaxRows       int32
+}
+
+type ListCommandsRow struct {
+	ID              uuid.UUID
+	ServerID        uuid.UUID
+	ServiceID       uuid.UUID
+	ServiceName     string
+	Action          string
+	Args            []byte
+	Status          string
+	RequestedBy     uuid.UUID
+	RequestedByName string
+	CreatedAt       time.Time
+	SentAt          *time.Time
+	AckedAt         *time.Time
+	FinishedAt      *time.Time
+	ExpiresAt       time.Time
+	Success         pgtype.Bool
+	Message         pgtype.Text
+	Output          pgtype.Text
+}
+
+// Newest first. Every filter but the server is optional. Callers must drop the output
+// for users who may not read the logs of the service.
+func (q *Queries) ListCommands(ctx context.Context, arg ListCommandsParams) ([]ListCommandsRow, error) {
+	rows, err := q.db.Query(ctx, listCommands,
+		arg.ServerID,
+		arg.ID,
+		arg.RequestedBy,
+		arg.ServiceID,
+		arg.Statuses,
+		arg.CreatedFrom,
+		arg.CreatedBefore,
+		arg.CursorTime,
+		arg.CursorID,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []TimeoutServerCommandsRow{}
+	items := []ListCommandsRow{}
 	for rows.Next() {
-		var i TimeoutServerCommandsRow
+		var i ListCommandsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ServerID,
+			&i.ServiceID,
+			&i.ServiceName,
+			&i.Action,
+			&i.Args,
+			&i.Status,
+			&i.RequestedBy,
+			&i.RequestedByName,
+			&i.CreatedAt,
+			&i.SentAt,
+			&i.AckedAt,
+			&i.FinishedAt,
+			&i.ExpiresAt,
+			&i.Success,
+			&i.Message,
+			&i.Output,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listServersWithOverdueCommands = `-- name: ListServersWithOverdueCommands :many
+SELECT DISTINCT server_id
+FROM commands
+WHERE (status IN ('queued', 'sent') AND expires_at <= $1::timestamptz)
+   OR (status = 'acked' AND acked_at <= $2::timestamptz)
+`
+
+type ListServersWithOverdueCommandsParams struct {
+	Now         time.Time
+	AckedBefore time.Time
+}
+
+func (q *Queries) ListServersWithOverdueCommands(ctx context.Context, arg ListServersWithOverdueCommandsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listServersWithOverdueCommands, arg.Now, arg.AckedBefore)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var server_id uuid.UUID
+		if err := rows.Scan(&server_id); err != nil {
+			return nil, err
+		}
+		items = append(items, server_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const timeoutCommands = `-- name: TimeoutCommands :many
+UPDATE commands c
+SET status = 'timeout', finished_at = $1::timestamptz
+FROM services s
+WHERE s.id = c.service_id AND c.server_id = $2 AND c.status IN ('queued', 'sent', 'acked')
+  AND ($3::boolean
+       OR CASE c.status WHEN 'acked' THEN c.acked_at <= $4::timestamptz ELSE c.expires_at <= $1 END)
+RETURNING c.id, c.service_id, c.requested_by, c.action, s.name AS service_name
+`
+
+type TimeoutCommandsParams struct {
+	Now           time.Time
+	ServerID      uuid.UUID
+	AllUnfinished bool
+	AckedBefore   time.Time
+}
+
+type TimeoutCommandsRow struct {
+	ID          uuid.UUID
+	ServiceID   uuid.UUID
+	RequestedBy uuid.UUID
+	Action      string
+	ServiceName string
+}
+
+// Ends the unfinished commands of a server whose time is over, or all of them.
+func (q *Queries) TimeoutCommands(ctx context.Context, arg TimeoutCommandsParams) ([]TimeoutCommandsRow, error) {
+	rows, err := q.db.Query(ctx, timeoutCommands,
+		arg.Now,
+		arg.ServerID,
+		arg.AllUnfinished,
+		arg.AckedBefore,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TimeoutCommandsRow{}
+	for rows.Next() {
+		var i TimeoutCommandsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.ServiceID,
