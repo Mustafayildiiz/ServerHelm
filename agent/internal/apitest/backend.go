@@ -32,6 +32,8 @@ type Backend struct {
 	Codes chan string
 	// Heartbeats receives every accepted heartbeat.
 	Heartbeats chan Request
+	// Services receives every accepted service list.
+	Services chan Request
 
 	t    testing.TB
 	addr string
@@ -57,6 +59,7 @@ func New(t testing.TB) *Backend {
 	b := &Backend{
 		Codes:      make(chan string, 16),
 		Heartbeats: make(chan Request, 1024),
+		Services:   make(chan Request, 1024),
 		t:          t,
 		addr:       "127.0.0.1:0",
 		revoked:    make(map[string]bool),
@@ -89,6 +92,7 @@ func (b *Backend) Start() {
 	mux.HandleFunc("POST /agent/v1/pair/start", b.pairStart)
 	mux.HandleFunc("GET /agent/v1/pair/status", b.pairStatus)
 	mux.HandleFunc("POST /agent/v1/heartbeat", b.heartbeat)
+	mux.HandleFunc("PUT /agent/v1/services", b.services)
 
 	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b.mu.Lock()
@@ -189,6 +193,12 @@ func (b *Backend) NextHeartbeat() Request {
 	return receive(b.t, b.Heartbeats, "a heartbeat")
 }
 
+// NextServices waits for the next accepted service list.
+func (b *Backend) NextServices() []any {
+	b.t.Helper()
+	return receive(b.t, b.Services, "a service list").Body["services"].([]any)
+}
+
 func receive[T any](t testing.TB, c <-chan T, what string) T {
 	t.Helper()
 	select {
@@ -279,6 +289,26 @@ func (b *Backend) heartbeat(w http.ResponseWriter, r *http.Request) {
 	}
 	WriteJSON(w, http.StatusOK, `{"server_time":"2026-01-31T14:32:00Z"}`)
 	b.Heartbeats <- Request{Token: token, Body: body}
+}
+
+func (b *Backend) services(w http.ResponseWriter, r *http.Request) {
+	token, ok := b.Authenticate(w, r)
+	if !ok {
+		return
+	}
+	var body map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		WriteError(w, http.StatusBadRequest, "bad_request", "İstek anlaşılamadı.")
+		return
+	}
+	if _, ok := body["services"].([]any); !ok {
+		WriteError(w, http.StatusUnprocessableEntity, "validation_failed", "Bazı alanlar geçersiz.")
+		return
+	}
+	// Before the response, so that a test finds the list as soon as the agent
+	// is idle again.
+	b.Services <- Request{Token: token, Body: body}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // Authenticate checks the agent token. If it is not valid it writes the

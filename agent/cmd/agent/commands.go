@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/api"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/docker"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/pair"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/session"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/tokenstore"
@@ -40,6 +42,7 @@ func (a *app) runAgent(ctx context.Context, env *environment) int {
 			session.Heartbeat(a.clock, logger, func() api.HeartbeatRequest {
 				return api.HeartbeatRequest{Version: version, OSInfo: a.host.OSInfo(), BootedAt: a.host.BootedAt()}
 			}),
+			docker.Sync(a.docker(env.config.DockerHost), a.clock, logger),
 		},
 	}
 	runner.Run(ctx)
@@ -65,6 +68,13 @@ func (a *app) status(ctx context.Context, env *environment) int {
 		a.statusLine("Eşleşme", "var")
 	} else {
 		a.statusLine("Eşleşme", "yok")
+	}
+	if services, err := docker.Services(ctx, a.docker(env.config.DockerHost)); err == nil {
+		a.statusLine("Docker", "erişilebilir")
+		a.statusLine("Etiketli konteyner", strconv.Itoa(len(services)))
+	} else {
+		a.statusLine("Docker", "ulaşılamıyor")
+		a.statusLine("Etiketli konteyner", "-") // not 0, the number is unknown
 	}
 
 	if err := env.client.Health(ctx); err != nil {
