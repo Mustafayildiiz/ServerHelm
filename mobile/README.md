@@ -1,17 +1,27 @@
-# serverhelm
+# ServerHelm mobil
 
-A new Flutter project.
+Flutter uygulaması. Kurallar: [08 - Kodlama Standartları](../docs/08-kodlama-standartlari.md) · Tasarım: [MASTER](../design-system/serverhelm/MASTER.md), [BILESENLER](../design-system/serverhelm/BILESENLER.md)
 
-## Getting Started
+## Komutlar
+```sh
+flutter pub get
+flutter run                                                    # debug derleme
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test
+flutter test tool/screenshots.dart                             # build/screenshots/ altına PNG yazar
+```
 
-This project is a starting point for a Flutter application.
+## Tema ve bileşenler
+- Renk, yazı, boşluk, yarıçap ve hareket yalnızca `lib/core/theme` içinden gelir. `lib/screens` ve `lib/widgets` içinde ham renk yazılırsa `test/core/raw_values_test.dart` kırılır.
+- Bileşenler `lib/widgets/widgets.dart` ile içe aktarılır. Hepsi **Bileşen galerisi** ekranındadır; ekran yalnızca debug derlemede açılır.
+- Yeni ekranın yerleşimi: `AppShell` > `AppPage` > `AppPageColumns`.
 
-A few resources to get you started if this is your first Flutter project:
+## Gömülü dosyalar
+| Dosya | Kaynak | Lisans |
+|---|---|---|
+| `assets/fonts/inter` | [Inter 4.1](https://github.com/rsms/inter/releases/tag/v4.1) | OFL 1.1 |
+| `assets/fonts/jetbrains_mono` | [JetBrains Mono 2.304](https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304) | OFL 1.1 |
+| Uygulama ve bildirim ikonu | [Phosphor](https://github.com/phosphor-icons/core) `hard-drives` | MIT |
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Lisans metinleri `assets/licenses` altındadır ve uygulamanın lisans sayfasında görünür.

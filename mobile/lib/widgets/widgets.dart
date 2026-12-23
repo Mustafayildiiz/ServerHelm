@@ -1,0 +1,43 @@
+/// Shared components. Figma names map to widgets as in docs/05: `Card/Server`
+/// is `ServerCard`. Names that Material already uses get an `App` prefix.
+library;
+
+export 'alert_row.dart';
+export 'app_button.dart';
+export 'app_filter_chip.dart';
+export 'app_icon_button.dart';
+export 'app_page.dart';
+export 'app_search_bar.dart';
+export 'app_shell.dart';
+export 'app_switch.dart';
+export 'app_text_field.dart';
+export 'audit_row.dart';
+export 'code_field.dart';
+export 'feedback_state.dart';
+export 'glass/glass_context_menu.dart';
+export 'glass/glass_dialog.dart';
+export 'glass/glass_fab.dart';
+export 'glass/glass_nav_item.dart' show AppDestination;
+export 'glass/glass_nav_rail.dart';
+export 'glass/glass_sheet.dart';
+export 'glass/glass_snackbar.dart';
+export 'glass/glass_surface.dart' show GlassSurface;
+export 'glass/glass_tab_bar.dart';
+export 'glass/glass_top_bar.dart';
+export 'icon_tile.dart';
+export 'info_banner.dart';
+export 'leading_circle.dart';
+export 'line_chart.dart';
+export 'list_group.dart';
+export 'log_box.dart';
+export 'member_row.dart';
+export 'meter.dart';
+export 'metric_card.dart';
+export 'permission_row.dart';
+export 'segment.dart';
+export 'server_card.dart';
+export 'service_row.dart';
+export 'setting_row.dart';
+export 'stat_card.dart';
+export 'status_badge.dart';
+export 'tappable.dart' show Tappable;
