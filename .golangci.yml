@@ -22,6 +22,10 @@ linters:
         - fmt.Fprintln
         - (io.Closer).Close
         - (*os.File).Close
+    misspell:
+      # User-visible texts are Turkish; "adres" is not a misspelled "address".
+      ignore-rules:
+        - adres
   exclusions:
     generated: lax
     rules:
