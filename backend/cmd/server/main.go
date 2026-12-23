@@ -20,6 +20,7 @@ import (
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/config"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/handler"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/httpx"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/longpoll"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/mail"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/migrate"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/repository"
@@ -32,6 +33,11 @@ import (
 const (
 	backgroundWorkers  = 4
 	backgroundCapacity = 256
+
+	offlineCheckInterval = 10 * time.Second
+	// restartGrace gives agents time to reconnect after a backend restart, before
+	// their silence counts.
+	restartGrace = 90 * time.Second
 )
 
 const usageText = "usage: server <serve|migrate up|migrate down [steps]|seed>"
@@ -159,13 +165,9 @@ func runSeed(ctx context.Context, logger *slog.Logger) error {
 	return nil
 }
 
-func newAccounts(cfg config.Config, store *repository.Store, background service.Background) (*service.Accounts, error) {
+func newAccounts(cfg config.Config, store *repository.Store, codes *token.CodeHasher, background service.Background) (*service.Accounts, error) {
 	clk := clock.System{}
 	access, err := token.NewAccessTokens(cfg.JWTSecret, cfg.AccessTokenTTL, clk)
-	if err != nil {
-		return nil, err
-	}
-	codes, err := token.NewCodeHasher(cfg.TokenPepper)
 	if err != nil {
 		return nil, err
 	}
@@ -189,6 +191,25 @@ func newAccounts(cfg config.Config, store *repository.Store, background service.
 		PublicBaseURL:   cfg.PublicBaseURL,
 		RefreshTokenTTL: cfg.RefreshTokenTTL,
 	})
+}
+
+// offlineJob runs offline detection, see docs/03-mimari.md.
+func offlineJob(detect func(ctx context.Context) error) worker.Job {
+	return worker.Job{Name: "offline detection", Interval: offlineCheckInterval, InitialDelay: restartGrace, Run: detect}
+}
+
+// newHTTPServer returns a server whose shutdown ends the waits in polls. It sets no
+// ReadTimeout or WriteTimeout: one that is not longer than longpoll.MaxWait would
+// cut waiting requests.
+func newHTTPServer(addr string, h http.Handler, polls *longpoll.Hub) *http.Server {
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           h,
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	srv.RegisterOnShutdown(polls.Close)
+	return srv
 }
 
 func serve(ctx context.Context, logger *slog.Logger) error {
@@ -227,16 +248,45 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 	}()
 
 	store := repository.NewStore(pool)
-	accounts, err := newAccounts(cfg, store, background)
+	codes, err := token.NewCodeHasher(cfg.TokenPepper)
+	if err != nil {
+		return fmt.Errorf("set up code hashing: %w", err)
+	}
+	accounts, err := newAccounts(cfg, store, codes, background)
 	if err != nil {
 		return fmt.Errorf("set up accounts: %w", err)
 	}
+	polls := longpoll.NewHub(clock.System{})
+	agents, err := service.NewAgents(service.AgentsConfig{
+		Store:        store,
+		Clock:        clock.System{},
+		Codes:        codes,
+		Polls:        polls,
+		OfflineAfter: cfg.OfflineAfter,
+	})
+	if err != nil {
+		return fmt.Errorf("set up agents: %w", err)
+	}
+
+	jobs := worker.NewRunner(logger)
+	jobs.Register(offlineJob(agents.MarkSilentOffline))
+	jobsCtx, stopJobs := context.WithCancel(ctx)
+	jobsDone := make(chan struct{})
+	go func() {
+		defer close(jobsDone)
+		jobs.Run(jobsCtx)
+	}()
+	defer func() { // before the pool closes
+		stopJobs()
+		<-jobsDone
+	}()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handler.Health(pool))
 	handler.NewAPI(handler.Config{
 		Accounts:       accounts,
 		Servers:        service.NewServers(store, clock.System{}),
+		Agents:         agents,
 		Clock:          clock.System{},
 		TrustCFHeaders: cfg.TrustCFHeaders,
 	}).Register(mux)
@@ -247,12 +297,7 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 		),
 	)
 
-	srv := &http.Server{
-		Addr:              cfg.HTTPAddr,
-		Handler:           handlerChain,
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       60 * time.Second,
-	}
+	srv := newHTTPServer(cfg.HTTPAddr, handlerChain, polls)
 
 	errCh := make(chan error, 1)
 	go func() {

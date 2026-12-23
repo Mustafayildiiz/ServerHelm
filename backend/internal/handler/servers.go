@@ -22,6 +22,8 @@ func (a *API) serverRoutes() []Route {
 		{Method: http.MethodGet, Path: "/api/v1/servers/{id}", Access: AccessVerified, Handler: a.getServer},
 		{Method: http.MethodPatch, Path: "/api/v1/servers/{id}", Access: AccessVerified, Handler: a.updateServer},
 		{Method: http.MethodDelete, Path: "/api/v1/servers/{id}", Access: AccessVerified, Handler: a.deleteServer},
+		{Method: http.MethodPost, Path: "/api/v1/servers/{id}/pair", Access: AccessVerified, UserLimit: a.limitByUser(10, time.Minute), Handler: a.pairServer},
+		{Method: http.MethodPost, Path: "/api/v1/servers/{id}/agent/revoke", Access: AccessVerified, Handler: a.revokeAgent},
 	}
 }
 
