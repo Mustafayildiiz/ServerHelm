@@ -23,10 +23,9 @@ bool _isBetween(Object? time, DateTime? from, DateTime? to) {
 }
 
 class FakeAuthRepository implements AuthRepository {
-  FakeAuthRepository(this._backend);
+  const FakeAuthRepository(this._backend);
 
   final FakeBackend _backend;
-  final Set<String> _usedResetTokens = {};
 
   AuthResponse _open(Row user) => AuthResponse(
     accessToken: 'fake-access-token',
@@ -91,7 +90,7 @@ class FakeAuthRepository implements AuthRepository {
     required String password,
   }) => _backend.call(access: FakeAccess.public, () {
     if (token == FakeBackend.expiredResetToken ||
-        !_usedResetTokens.add(token)) {
+        !_backend.usedResetTokens.add(token)) {
       throw _backend.error(ApiErrorCode.resetLinkInvalid);
     }
   });

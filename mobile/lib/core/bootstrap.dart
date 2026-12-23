@@ -1,0 +1,55 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../providers/app_providers.dart';
+import '../repositories/fake/fake_backend.dart';
+import '../repositories/repositories.dart';
+import '../services/api_client.dart';
+import '../services/app_links.dart';
+import '../services/secure_store.dart';
+import '../services/session.dart';
+import 'config.dart';
+
+/// Builds everything the app needs before its first frame, and loads the stored session
+/// so that the first screen is already the right one.
+///
+/// The optional parameters are for tests.
+Future<ProviderContainer> createAppContainer(
+  AppConfig config, {
+  SecureStore? store,
+  AssetBundle? assets,
+  HttpClientAdapter? adapter,
+}) async {
+  store ??= config.useFakeApi ? MemorySecureStore() : const DeviceSecureStore();
+  final session = SessionManager(store);
+  final links = AppLinks(store);
+  await Future.wait([session.restore(), links.restore()]);
+
+  final Repositories Function() createRepositories;
+  if (config.useFakeApi) {
+    final backend = await FakeBackend.load(
+      assets ?? rootBundle,
+      session: session,
+    );
+    createRepositories = () => Repositories.fake(backend);
+  } else {
+    final client = ApiClient(
+      baseUrl: config.apiBaseUrl,
+      session: session,
+      adapter: adapter,
+    );
+    createRepositories = () => Repositories.api(client);
+  }
+
+  return ProviderContainer(
+    // Riverpod would repeat failed calls by itself. When to load again is defined in
+    // docs/05, and most errors here do not go away.
+    retry: (_, _) => null,
+    overrides: [
+      sessionManagerProvider.overrideWithValue(session),
+      appLinksProvider.overrideWithValue(links),
+      repositoryFactoryProvider.overrideWithValue(createRepositories),
+    ],
+  );
+}

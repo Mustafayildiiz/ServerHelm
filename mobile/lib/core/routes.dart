@@ -1,0 +1,46 @@
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+
+/// Paths of the 25 screens (docs/05).
+abstract final class AppRoutes {
+  /// Not a screen: leads to the right one for the session.
+  static const start = '/';
+
+  static const login = '/login';
+  static const register = '/register';
+  static const forgotPassword = '/forgot-password';
+  static const forgotPasswordSent = '/forgot-password/sent';
+  static const resetPassword = '/reset-password';
+  static const resetPasswordDone = '/reset-password/done';
+  static const verifyEmail = '/verify-email';
+  static const verifyEmailDone = '/verify-email/done';
+
+  static const home = '/home';
+
+  static const servers = '/servers';
+  static const addServer = '/servers/add';
+  static String server(String id) => '/servers/$id';
+  static String pairServer(String id) => '/servers/$id/pair';
+  static String metrics(String id) => '/servers/$id/metrics';
+  static String services(String id) => '/servers/$id/services';
+  static String members(String id) => '/servers/$id/members';
+  static String servicePermissions(String id, String userId) =>
+      '/servers/$id/members/$userId/permissions';
+  static String createInvite(String id) => '/servers/$id/invite';
+  static String reports(String id) => '/servers/$id/reports';
+  static String audit(String id) => '/servers/$id/audit';
+  static String service(String id) => '/services/$id';
+
+  /// Accept an invite. The code is not part of the path, see `AppLinks`.
+  static const acceptInvite = '/invite';
+
+  static const alerts = '/alerts';
+  static String alert(String id) => '/alerts/$id';
+  static const alertRules = '/alert-rules';
+
+  static const settings = '/settings';
+}
+
+/// Goes back, or to [fallback] when this is the first page, as after a deep link.
+void goBack(BuildContext context, {required String fallback}) =>
+    context.canPop() ? context.pop() : context.go(fallback);

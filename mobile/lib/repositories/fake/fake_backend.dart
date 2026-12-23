@@ -155,6 +155,9 @@ class FakeBackend {
   final Map<String, List<Row>> notifications = {};
   final Map<String, Row> preferences = {};
 
+  /// Reset tokens that were used.
+  final Set<String> usedResetTokens = {};
+
   /// Last verification code sent to a user.
   final Map<String, FakeCode> codes = {};
 

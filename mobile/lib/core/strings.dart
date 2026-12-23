@@ -9,7 +9,32 @@ abstract final class Strings {
   static const navAlerts = 'Uyarılar';
   static const navSettings = 'Ayarlar';
 
+  // Screen titles (docs/17).
+  static const titleLogin = 'Giriş';
+  static const titleRegister = 'Hesap oluştur';
+  static const titleForgotPassword = 'Parolanı sıfırla';
+  static const titleForgotPasswordSent = 'E-postanı kontrol et';
+  static const titleResetPassword = 'Yeni parola belirle';
+  static const titleResetPasswordDone = 'Parolan güncellendi';
+  static const titleVerifyEmail = 'E-postanı doğrula';
+  static const titleVerifyEmailDone = 'E-postan doğrulandı';
+  static const titleAddServer = 'Sunucu ekle';
+  static const titlePairServer = 'Eşleştir';
+  static const titleServer = 'Sunucu detayı';
+  static const titleMetrics = 'Metrikler';
+  static const titleServices = 'Servisler';
+  static const titleService = 'Servis detayı';
+  static const titleMembers = 'Üyeler';
+  static const titleServicePermissions = 'Servis izinleri';
+  static const titleCreateInvite = 'Davet oluştur';
+  static const titleReports = 'Raporlar';
+  static const titleAudit = 'Denetim kaydı';
+  static const titleAcceptInvite = 'Davete katıl';
+  static const titleAlert = 'Uyarı detayı';
+  static const titleAlertRules = 'Uyarı kuralları';
+
   // Common actions.
+  static const continueAction = 'Devam et';
   static const cancel = 'Vazgeç';
   static const delete = 'Sil';
   static const retry = 'Yeniden dene';
