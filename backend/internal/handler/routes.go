@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strings"
 	"time"
 
@@ -45,21 +46,31 @@ const (
 // API serves the /api/v1 endpoints.
 type API struct {
 	accounts     *service.Accounts
+	servers      *service.Servers
 	clk          clock.Clock
 	trustCF      bool
 	userRequests *httpx.RateLimiter
 	routes       []Route
 }
 
+// Config lists the dependencies of API.
+type Config struct {
+	Accounts       *service.Accounts
+	Servers        *service.Servers
+	Clock          clock.Clock
+	TrustCFHeaders bool
+}
+
 // NewAPI builds the /api/v1 route table.
-func NewAPI(accounts *service.Accounts, clk clock.Clock, trustCFHeaders bool) *API {
+func NewAPI(cfg Config) *API {
 	a := &API{
-		accounts:     accounts,
-		clk:          clk,
-		trustCF:      trustCFHeaders,
-		userRequests: httpx.NewRateLimiter(clk, userRequestLimit, userRequestWindow),
+		accounts:     cfg.Accounts,
+		servers:      cfg.Servers,
+		clk:          cfg.Clock,
+		trustCF:      cfg.TrustCFHeaders,
+		userRequests: httpx.NewRateLimiter(cfg.Clock, userRequestLimit, userRequestWindow),
 	}
-	a.routes = a.accountRoutes()
+	a.routes = slices.Concat(a.accountRoutes(), a.serverRoutes())
 	return a
 }
 
@@ -122,6 +133,11 @@ func (a *API) requireUser(access Access, next http.Handler) http.Handler {
 func principal(r *http.Request) service.Principal {
 	p, _ := r.Context().Value(principalKey{}).(service.Principal)
 	return p
+}
+
+// actor identifies the caller for audit records.
+func (a *API) actor(r *http.Request) service.Actor {
+	return service.Actor{UserID: principal(r).User.ID, IP: a.clientAddr(r)}
 }
 
 // clientAddr returns the caller's address for audit records, or nil if unknown.

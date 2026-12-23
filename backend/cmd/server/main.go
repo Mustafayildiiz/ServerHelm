@@ -159,7 +159,7 @@ func runSeed(ctx context.Context, logger *slog.Logger) error {
 	return nil
 }
 
-func newAccounts(cfg config.Config, pool *pgxpool.Pool, background service.Background) (*service.Accounts, error) {
+func newAccounts(cfg config.Config, store *repository.Store, background service.Background) (*service.Accounts, error) {
 	clk := clock.System{}
 	access, err := token.NewAccessTokens(cfg.JWTSecret, cfg.AccessTokenTTL, clk)
 	if err != nil {
@@ -180,7 +180,7 @@ func newAccounts(cfg config.Config, pool *pgxpool.Pool, background service.Backg
 		return nil, err
 	}
 	return service.NewAccounts(service.AccountsConfig{
-		Store:           repository.NewStore(pool),
+		Store:           store,
 		Clock:           clk,
 		AccessTokens:    access,
 		Codes:           codes,
@@ -226,14 +226,20 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 		background.Close(drainCtx)
 	}()
 
-	accounts, err := newAccounts(cfg, pool, background)
+	store := repository.NewStore(pool)
+	accounts, err := newAccounts(cfg, store, background)
 	if err != nil {
 		return fmt.Errorf("set up accounts: %w", err)
 	}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handler.Health(pool))
-	handler.NewAPI(accounts, clock.System{}, cfg.TrustCFHeaders).Register(mux)
+	handler.NewAPI(handler.Config{
+		Accounts:       accounts,
+		Servers:        service.NewServers(store, clock.System{}),
+		Clock:          clock.System{},
+		TrustCFHeaders: cfg.TrustCFHeaders,
+	}).Register(mux)
 
 	handlerChain := httpx.RequestID(
 		httpx.AccessLog(logger, clock.System{}, cfg.TrustCFHeaders)(

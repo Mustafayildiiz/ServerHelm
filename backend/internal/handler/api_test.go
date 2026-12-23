@@ -9,14 +9,18 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/authz"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/clock"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/handler"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/httpx"
@@ -98,8 +102,9 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
+	store := repository.NewStore(e.pool)
 	accounts, err := service.NewAccounts(service.AccountsConfig{
-		Store:           repository.NewStore(e.pool),
+		Store:           store,
 		Clock:           e.clk,
 		AccessTokens:    access,
 		Codes:           codes,
@@ -111,7 +116,7 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.api = handler.NewAPI(accounts, e.clk, false)
+	e.api = handler.NewAPI(handler.Config{Accounts: accounts, Servers: service.NewServers(store, e.clk), Clock: e.clk})
 	mux := http.NewServeMux()
 	e.api.Register(mux)
 	logger := slog.New(slog.NewJSONHandler(e.logs, nil))
@@ -294,20 +299,78 @@ func (e *env) count(sql string, args ...any) int {
 	return n
 }
 
+// routeRule is what a route must demand from its caller.
+type routeRule struct {
+	access handler.Access
+	// permission is the server permission of the route in docs/11-api-sozlesmesi.md.
+	// A route that names a resource must have one.
+	permission authz.Permission
+	// body is a valid request body, so that only the permission can reject the call.
+	body any
+}
+
 // expectedAccess lists every /api/v1 route. A new route must be added here on purpose.
-var expectedAccess = map[string]handler.Access{
-	"POST /api/v1/auth/register":            handler.AccessPublic,
-	"POST /api/v1/auth/login":               handler.AccessPublic,
-	"POST /api/v1/auth/refresh":             handler.AccessPublic,
-	"POST /api/v1/auth/logout":              handler.AccessPublic,
-	"POST /api/v1/auth/forgot-password":     handler.AccessPublic,
-	"POST /api/v1/auth/reset-password":      handler.AccessPublic,
-	"POST /api/v1/auth/verify-email":        handler.AccessSignedIn,
-	"POST /api/v1/auth/resend-verification": handler.AccessSignedIn,
-	"GET /api/v1/me":                        handler.AccessSignedIn,
-	"PATCH /api/v1/me":                      handler.AccessVerified,
-	"PATCH /api/v1/me/email":                handler.AccessSignedIn,
-	"POST /api/v1/me/password":              handler.AccessVerified,
+var expectedAccess = map[string]routeRule{
+	"POST /api/v1/auth/register":            {access: handler.AccessPublic},
+	"POST /api/v1/auth/login":               {access: handler.AccessPublic},
+	"POST /api/v1/auth/refresh":             {access: handler.AccessPublic},
+	"POST /api/v1/auth/logout":              {access: handler.AccessPublic},
+	"POST /api/v1/auth/forgot-password":     {access: handler.AccessPublic},
+	"POST /api/v1/auth/reset-password":      {access: handler.AccessPublic},
+	"POST /api/v1/auth/verify-email":        {access: handler.AccessSignedIn},
+	"POST /api/v1/auth/resend-verification": {access: handler.AccessSignedIn},
+	"GET /api/v1/me":                        {access: handler.AccessSignedIn},
+	"PATCH /api/v1/me":                      {access: handler.AccessVerified},
+	"PATCH /api/v1/me/email":                {access: handler.AccessSignedIn},
+	"POST /api/v1/me/password":              {access: handler.AccessVerified},
+
+	"GET /api/v1/servers":         {access: handler.AccessVerified},
+	"POST /api/v1/servers":        {access: handler.AccessVerified},
+	"GET /api/v1/servers/{id}":    {access: handler.AccessVerified, permission: authz.ServerView},
+	"PATCH /api/v1/servers/{id}":  {access: handler.AccessVerified, permission: authz.ServerManage, body: obj{"name": "Yeni"}},
+	"DELETE /api/v1/servers/{id}": {access: handler.AccessVerified, permission: authz.ServerManage},
+}
+
+// scanRoutes returns every difference between routes and expectedAccess.
+func scanRoutes(routes []handler.Route) []string {
+	var problems []string
+	registered := map[string]bool{}
+	for _, rt := range routes {
+		key := rt.Method + " " + rt.Path
+		registered[key] = true
+		want, ok := expectedAccess[key]
+		switch {
+		case !ok:
+			problems = append(problems, key+" is not in expectedAccess")
+		case rt.Access != want.access:
+			problems = append(problems, fmt.Sprintf("%s access = %v, want %v", key, rt.Access, want.access))
+		case want.permission == "" && strings.Contains(rt.Path, "{"):
+			problems = append(problems, key+" has no expected permission")
+		}
+	}
+	for key := range expectedAccess {
+		if !registered[key] {
+			problems = append(problems, key+" is not registered")
+		}
+	}
+	return problems
+}
+
+func TestRouteScanCatchesDrift(t *testing.T) {
+	t.Parallel()
+	routes := handler.NewAPI(handler.Config{Clock: clock.System{}}).Routes()
+	if problems := scanRoutes(routes); len(problems) != 0 {
+		t.Fatalf("route table and expectedAccess differ: %v", problems)
+	}
+
+	unlisted := append(slices.Clone(routes), handler.Route{Method: "GET", Path: "/api/v1/unlisted"})
+	loosened := slices.Clone(routes)
+	loosened[len(loosened)-1].Access = handler.AccessPublic
+	for name, broken := range map[string][]handler.Route{"unlisted": unlisted, "loosened": loosened, "missing": routes[1:]} {
+		if problems := scanRoutes(broken); len(problems) != 1 {
+			t.Errorf("%s route: problems = %v, want exactly one", name, problems)
+		}
+	}
 }
 
 func TestRouteAccess(t *testing.T) {
@@ -317,34 +380,85 @@ func TestRouteAccess(t *testing.T) {
 	disabled := e.registerVerifiedAs("off@serverhelm.test")
 	e.exec(`UPDATE users SET status = 'disabled' WHERE id = $1`, disabled.userID)
 
-	seen := 0
 	for _, rt := range e.api.Routes() {
-		key := rt.Method + " " + rt.Path
-		want, ok := expectedAccess[key]
-		if !ok {
-			t.Errorf("%s is not in expectedAccess", key)
+		if rt.Access == handler.AccessPublic {
 			continue
 		}
-		seen++
-		if rt.Access != want {
-			t.Errorf("%s access = %v, want %v", key, rt.Access, want)
+		path := routePath(rt, uuid.NewString())
+		e.do(rt.Method, path, "", obj{}).wantError(401, "unauthorized")
+		e.do(rt.Method, path, "shagt_agentkey", obj{}).wantError(401, "unauthorized")
+		e.do(rt.Method, path, disabled.access, obj{}).wantError(401, "account_disabled")
+		if rt.Access == handler.AccessVerified {
+			e.do(rt.Method, path, unverified.access, obj{}).wantError(403, "email_not_verified")
 		}
-		if want == handler.AccessPublic {
-			continue
-		}
-		e.do(rt.Method, rt.Path, "", obj{}).wantError(401, "unauthorized")
-		e.do(rt.Method, rt.Path, "shagt_agentkey", obj{}).wantError(401, "unauthorized")
-		e.do(rt.Method, rt.Path, disabled.access, obj{}).wantError(401, "account_disabled")
-		if want == handler.AccessVerified {
-			e.do(rt.Method, rt.Path, unverified.access, obj{}).wantError(403, "email_not_verified")
-		}
-	}
-	if seen != len(expectedAccess) {
-		t.Errorf("%d of %d expected routes are registered", seen, len(expectedAccess))
 	}
 
 	e.clk.Advance(15 * time.Minute)
 	e.do("GET", "/api/v1/me", unverified.access, nil).wantError(401, "token_expired")
+}
+
+// TestRoutePermissions calls every route that needs a server permission as each role.
+// internal/authz proves the matrix itself; this proves that a route asks for the
+// permission in expectedAccess.
+func TestRoutePermissions(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	outsider := e.registerVerified("outsider@serverhelm.test")
+	users := map[string]session{}
+	for _, role := range []string{"owner", "admin", "operator", "viewer"} {
+		users[role] = e.registerVerified(role + "@serverhelm.test")
+	}
+
+	for _, rt := range e.api.Routes() {
+		key := rt.Method + " " + rt.Path
+		rule := expectedAccess[key]
+		if rule.permission == "" {
+			continue
+		}
+		server := e.createServer(users["owner"], "Ev Sunucusu")
+		path := routePath(rt, server)
+		missing := e.do(rt.Method, routePath(rt, uuid.NewString()), users["owner"].access, rule.body).wantError(404, "not_found")
+		hidden := e.do(rt.Method, path, outsider.access, rule.body).wantError(404, "not_found")
+		if !reflect.DeepEqual(missing, hidden) {
+			t.Errorf("%s tells a hidden server from a missing one: %v / %v", key, hidden, missing)
+		}
+
+		// The owner comes last, because the call may delete the server.
+		for _, role := range []string{"viewer", "operator", "admin", "owner"} {
+			if role != "owner" {
+				e.addMember(server, users[role], role)
+			}
+			allowed := e.count(`
+				SELECT count(*) FROM role_permissions rp
+				JOIN roles r ON r.id = rp.role_id
+				JOIN permissions p ON p.id = rp.permission_id
+				WHERE r.name = $1 AND p.code = $2`, role, string(rule.permission)) == 1
+			r := e.do(rt.Method, path, users[role].access, rule.body)
+			switch {
+			case !allowed:
+				r.wantError(403, "forbidden")
+			case r.status >= 300:
+				t.Errorf("%s as %s = %d %s", key, role, r.status, r.body)
+			}
+		}
+	}
+}
+
+// routePath fills the id of a route pattern.
+func routePath(rt handler.Route, id string) string {
+	return strings.ReplaceAll(rt.Path, "{id}", id)
+}
+
+// createServer adds a server through the API and returns its id.
+func (e *env) createServer(owner session, name string) string {
+	e.t.Helper()
+	id, _ := e.do("POST", "/api/v1/servers", owner.access, obj{"name": name}).want(201).json()["id"].(string)
+	return id
+}
+
+func (e *env) addMember(serverID string, user session, role string) {
+	e.t.Helper()
+	e.exec(`INSERT INTO server_members (server_id, user_id, role_id) SELECT $1, $2, id FROM roles WHERE name = $3`, serverID, user.userID, role)
 }
 
 // registerVerifiedAs is registerVerified with other pending mail discarded first.

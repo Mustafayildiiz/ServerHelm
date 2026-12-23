@@ -65,6 +65,7 @@ type Accounts struct {
 	codes      *token.CodeHasher
 	mailer     mail.Sender
 	background Background
+	audit      *Audit
 	baseURL    string
 	refreshTTL time.Duration
 	dummyHash  string
@@ -99,6 +100,7 @@ func NewAccounts(cfg AccountsConfig) (*Accounts, error) {
 		codes:          cfg.Codes,
 		mailer:         cfg.Mailer,
 		background:     cfg.Background,
+		audit:          NewAudit(cfg.Store, cfg.Clock),
 		baseURL:        strings.TrimRight(cfg.PublicBaseURL, "/"),
 		refreshTTL:     cfg.RefreshTokenTTL,
 		dummyHash:      dummyHash,
@@ -335,12 +337,7 @@ func invalidateTokens(ctx context.Context, q *repository.Queries, userID uuid.UU
 
 // auditAccount records an account event in the caller's transaction.
 func (a *Accounts) auditAccount(ctx context.Context, q *repository.Queries, userID uuid.UUID, action string, ip *netip.Addr) error {
-	if err := q.CreateAuditLog(ctx, repository.CreateAuditLogParams{
-		ActorUserID: &userID, Action: action, Result: "success", Ip: ip, Metadata: []byte("{}"), CreatedAt: a.clk.Now(),
-	}); err != nil {
-		return fmt.Errorf("write audit log: %w", err)
-	}
-	return nil
+	return a.audit.Record(ctx, q, AuditSuccess, AuditEntry{Actor: &Actor{UserID: userID, IP: ip}, Action: action})
 }
 
 func normalizeEmail(email string) string {
