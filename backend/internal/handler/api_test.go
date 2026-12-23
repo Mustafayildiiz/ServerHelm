@@ -30,6 +30,7 @@ import (
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/service"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/testdb"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/token"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/web"
 )
 
 const (
@@ -133,8 +134,13 @@ func newEnv(t *testing.T) *env {
 	e.api = handler.NewAPI(handler.Config{
 		Accounts: accounts, Servers: service.NewServers(store, e.clk), Agents: e.agents, Members: members, Clock: e.clk,
 	})
+	pages, err := web.New(web.Config{PublicBaseURL: testBaseURL + "/", AndroidPackage: "com.serverhelm.app"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	mux := http.NewServeMux()
 	e.api.Register(mux)
+	pages.Register(mux)
 	logger := slog.New(slog.NewJSONHandler(e.logs, nil))
 	e.server = httpx.RequestID(httpx.AccessLog(logger, e.clk, false)(httpx.Recover(logger)(mux)))
 	return e

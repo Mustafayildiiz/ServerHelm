@@ -147,6 +147,27 @@ func TestInvite(t *testing.T) {
 	}
 }
 
+// The link in an invite opens a page that works for every code alike.
+func TestInviteLink(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	owner := e.registerVerified("a@serverhelm.test")
+	v := e.do("POST", "/api/v1/servers/"+e.createServer(owner, "Gizli Sunucu")+"/invites", owner.access, obj{"role": "viewer"}).want(201).json()
+	code, link := v["code"].(string), v["url"].(string)
+
+	page := string(e.do("GET", strings.TrimPrefix(link, testBaseURL), "", nil).want(200).body)
+	if !strings.Contains(page, "<code>"+code+"</code>") || strings.Contains(page, "Gizli") {
+		t.Errorf("page = %s", page)
+	}
+	unknown := string(e.do("GET", "/davet/2222-2222-2222", "", nil).want(200).body)
+	if unknown != strings.ReplaceAll(page, code, "2222-2222-2222") {
+		t.Errorf("the page tells a valid code from an unknown one: %s", unknown)
+	}
+	if strings.Contains(e.logs.String(), code) {
+		t.Error("the code was logged")
+	}
+}
+
 func TestCreateInviteInput(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)

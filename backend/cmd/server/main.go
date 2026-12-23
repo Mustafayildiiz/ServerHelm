@@ -27,6 +27,7 @@ import (
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/seed"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/service"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/token"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/web"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/worker"
 )
 
@@ -273,6 +274,12 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("set up members: %w", err)
 	}
+	pages, err := web.New(web.Config{
+		PublicBaseURL: cfg.PublicBaseURL, AndroidPackage: cfg.AndroidPackage, AndroidCertSHA256: cfg.AndroidCertSHA256,
+	})
+	if err != nil {
+		return fmt.Errorf("set up link pages: %w", err)
+	}
 
 	jobs := worker.NewRunner(logger)
 	jobs.Register(offlineJob(agents.MarkSilentOffline))
@@ -289,6 +296,7 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handler.Health(pool))
+	pages.Register(mux)
 	handler.NewAPI(handler.Config{
 		Accounts:       accounts,
 		Servers:        service.NewServers(store, clock.System{}),
