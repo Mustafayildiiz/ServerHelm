@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -200,6 +201,7 @@ func startAgent(t *testing.T, savedToken string, containers ...dockertest.Contai
 		env:     map[string]string{"SERVERHELM_URL": backend.URL(), "STATE_DIR": t.TempDir()},
 		done:    make(chan int, 1),
 	}
+	backend.SetClock(ag.clock.Now)
 	if savedToken != "" {
 		backend.AddToken(savedToken)
 		ag.save(savedToken)
@@ -234,9 +236,10 @@ func (ag *agent) pair() {
 
 // Pending timers of an agent that has nothing to do right now.
 const (
-	unpaired   = 1 // token file
-	connected  = 3 // token file, heartbeat and service list
-	collecting = 4 // the same while events are collected for the next list
+	unpaired     = 1 // token file
+	connected    = 3 // token file, heartbeat and service list; the request for commands is held open
+	collecting   = 4 // the same while events are collected for the next list
+	disconnected = 4 // backend outage: also the next request for commands
 )
 
 // advance waits until n timers are pending and then moves the clock.
@@ -345,9 +348,9 @@ func TestReconnectAfterBackendOutage(t *testing.T) {
 
 	ag.backend.Stop()
 	for range 5 {
-		ag.advance(connected, time.Minute)
+		ag.advance(disconnected, time.Minute)
 	}
-	if err := ag.clock.BlockUntil(ag.ctx, connected); err != nil {
+	if err := ag.clock.BlockUntil(ag.ctx, disconnected); err != nil {
 		t.Fatal(err)
 	}
 	if n := len(ag.backend.Heartbeats); n != 0 {
@@ -355,7 +358,7 @@ func TestReconnectAfterBackendOutage(t *testing.T) {
 	}
 
 	ag.backend.Start()
-	ag.advance(connected, time.Minute) // the longest possible delay between attempts
+	ag.advance(disconnected, time.Minute) // the longest possible delay between attempts
 	ag.wantHeartbeat(token)
 	ag.advance(connected, 30*time.Second)
 	ag.wantHeartbeat(token)
@@ -474,6 +477,142 @@ func TestServicesFollowDocker(t *testing.T) {
 	if strings.Contains(ag.logs.String(), "private") {
 		t.Errorf("an unlabeled container was logged:\n%s", ag.logs.String())
 	}
+}
+
+// Package command tests the details; this is the way from the queue of the
+// backend to Docker and back, on a machine with a wrong clock.
+func TestCommandsThroughRun(t *testing.T) {
+	const token = "shagt_commands"
+	web := dockertest.Container{
+		Name: "web", Labels: dockertest.Labels, State: container.StateRunning,
+		Logs: []dockertest.Output{{Text: "output-secret\n"}},
+	}
+	ag := startAgent(t, token, web, dockertest.Container{Name: "private", State: container.StateRunning})
+	serverNow := func() time.Time { return ag.clock.Now().Add(-3 * time.Hour) }
+	ag.backend.SetClock(serverNow)
+	ag.advance(connected, 30*time.Second) // the heartbeat that reports the time
+	ag.wantHeartbeat(token)
+	ag.wantHeartbeat(token)
+	if err := ag.clock.BlockUntil(ag.ctx, connected); err != nil {
+		t.Fatal(err)
+	}
+	ag.backend.NextServices()
+
+	command := func(id, action, ref string) apitest.Command {
+		return apitest.Command{ID: id, Action: action, Ref: ref, ExpiresAt: serverNow().Add(5 * time.Minute)}
+	}
+	wantResult := func(id, field, want string) {
+		t.Helper()
+		if r := ag.backend.NextResult(); r.ID != id || r.Token != token || r.Body[field] != want {
+			t.Errorf("result = %v, want %s %s", r, id, want)
+		}
+	}
+	stop := command("1", "stop", "web")
+	ag.backend.Queue(stop)
+	wantResult("1", "outcome", "succeeded")
+	// Docker reports the change itself, which leads to a new list.
+	ag.advance(collecting, time.Second)
+	if services := ag.backend.NextServices(); services[0].(map[string]any)["status"] != "stopped" {
+		t.Errorf("services = %v", services)
+	}
+	expired := command("4", "start", "web")
+	expired.ExpiresAt = serverNow()
+	ag.backend.Queue(command("2", "logs_tail", "web"), command("3", "stop", "private"), expired)
+	wantResult("2", "output", "output-secret\n")
+	wantResult("3", "message", "Konteyner artık ServerHelm etiketi taşımıyor")
+	wantResult("4", "message", "Komutun süresi geçmiş")
+
+	// The process remembers its commands when it is paired again.
+	ag.backend.WaitUntilIdle()
+	ag.backend.RevokeAll()
+	ag.advance(connected, 30*time.Second)
+	ag.wantWarnings(1)
+	ag.backend.WaitUntilGone()
+	ag.pair()
+	ag.advance(unpaired, 2*time.Second)
+	ag.backend.WaitUntilIdle()
+	ag.backend.Queue(stop)
+	ag.logs.WaitFor(t, "command was delivered again", 1)
+	ag.finish()
+
+	var executed []string
+	for _, call := range ag.docker.Calls() {
+		if call != "list" && !strings.HasPrefix(call, "inspect ") {
+			executed = append(executed, call)
+		}
+	}
+	if want := []string{"stop web 10s", "logs web 200"}; !slices.Equal(executed, want) {
+		t.Errorf("executed %q, want %q", executed, want)
+	}
+	for _, text := range []string{"output-secret", "private"} {
+		if strings.Contains(ag.logs.String(), text) {
+			t.Errorf("%q was logged:\n%s", text, ag.logs.String())
+		}
+	}
+}
+
+// systemd stops the agent with SIGTERM, for example for an update. A command
+// that is being executed is finished and reported first.
+func TestStopAndRevokeDuringACommand(t *testing.T) {
+	const token = "shagt_busy"
+	begin := func(t *testing.T) (ag *agent, release chan struct{}) {
+		ag = startAgent(t, token, dockertest.Container{Name: "web", Labels: dockertest.Labels, State: container.StateRunning})
+		begun, release := make(chan struct{}), make(chan struct{})
+		ag.docker.OnCall(func(ctx context.Context, call string) error {
+			if call == "restart web 10s" {
+				close(begun)
+				<-release
+			}
+			return ctx.Err()
+		})
+		ag.backend.Queue(apitest.Command{ID: "1", Action: "restart", Ref: "web", ExpiresAt: ag.clock.Now().Add(time.Hour)})
+		<-begun
+		return ag, release
+	}
+	wantRestart := func(t *testing.T, ag *agent) {
+		t.Helper()
+		calls := ag.docker.Calls()
+		if n := len(slices.DeleteFunc(calls, func(call string) bool { return call != "restart web 10s" })); n != 1 {
+			t.Errorf("%d restarts", n)
+		}
+	}
+
+	t.Run("stop", func(t *testing.T) {
+		ag, release := begin(t)
+		ag.stop()
+		// Everything else has ended; only the command is left.
+		if err := ag.clock.BlockUntil(ag.ctx, 0); err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case <-ag.done:
+			t.Fatal("the agent did not wait for the command")
+		default:
+		}
+		close(release)
+		if r := ag.backend.NextResult(); r.ID != "1" || r.Body["outcome"] != "succeeded" {
+			t.Errorf("result = %v", r)
+		}
+		ag.finish()
+		wantRestart(t, ag)
+	})
+
+	t.Run("revoke", func(t *testing.T) {
+		ag, release := begin(t)
+		ag.backend.RevokeAll()
+		ag.advance(connected, 30*time.Second)
+		if err := ag.clock.BlockUntil(ag.ctx, 0); err != nil {
+			t.Fatal(err)
+		}
+		requests := ag.backend.Requests()
+		close(release)
+		ag.wantWarnings(1)
+		if n := ag.backend.Requests(); n != requests {
+			t.Errorf("%d requests with a revoked token", n-requests)
+		}
+		ag.finish()
+		wantRestart(t, ag)
+	})
 }
 
 func TestRunStopsDuringRequest(t *testing.T) {
