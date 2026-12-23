@@ -45,6 +45,7 @@ extension type const Json._(Map<String, Object?> _values) {
 
   /// The object as it is, for free-form fields such as `metadata`.
   Map<String, Object?> map(String key) => _read(key);
+  Map<String, Object?>? mapOrNull(String key) => _read(key);
 
   List<T> list<T>(String key, T Function(Json) parse) => [
     for (final item in _read<List<Object?>>(key)) parse(Json(item)),

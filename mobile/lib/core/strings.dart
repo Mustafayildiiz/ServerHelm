@@ -29,6 +29,14 @@ abstract final class Strings {
   // State/Feedback.
   static const loading = 'Yükleniyor…';
 
+  // Errors made by the app itself (docs/18, API hata mesajları).
+  static const errorNetwork =
+      'Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.';
+  static const errorInternal =
+      'Beklenmeyen bir hata oluştu. Biraz sonra yeniden dene.';
+  static const errorSignedOut = 'Oturum bulunamadı. Yeniden giriş yap.';
+  static const errorNoAccess = 'Bu sunucuya artık erişimin yok.';
+
   // Sheet with unsaved changes (docs/17, common rules).
   static const discardTitle = 'Değişiklikler silinsin mi?';
 
