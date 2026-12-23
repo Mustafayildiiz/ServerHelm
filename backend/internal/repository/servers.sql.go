@@ -165,6 +165,51 @@ func (q *Queries) LockServer(ctx context.Context, id uuid.UUID) (Server, error) 
 	return i, err
 }
 
+const markSilentServersOffline = `-- name: MarkSilentServersOffline :execrows
+WITH silent AS (
+    UPDATE servers
+    SET status = 'offline'
+    WHERE status = 'online' AND last_seen_at < $1::timestamptz
+    RETURNING id, last_seen_at
+)
+INSERT INTO server_status_events (server_id, status, occurred_at)
+SELECT silent.id, 'offline', silent.last_seen_at
+FROM silent
+`
+
+// One statement, so that a heartbeat arriving meanwhile keeps its server online and
+// no change is left without its event.
+func (q *Queries) MarkSilentServersOffline(ctx context.Context, lastSeenBefore time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, markSilentServersOffline, lastSeenBefore)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setServerHeartbeat = `-- name: SetServerHeartbeat :exec
+UPDATE servers
+SET status = 'online', last_seen_at = $1::timestamptz, booted_at = $2, os_info = $3
+WHERE id = $4
+`
+
+type SetServerHeartbeatParams struct {
+	Now      time.Time
+	BootedAt *time.Time
+	OsInfo   pgtype.Text
+	ID       uuid.UUID
+}
+
+func (q *Queries) SetServerHeartbeat(ctx context.Context, arg SetServerHeartbeatParams) error {
+	_, err := q.db.Exec(ctx, setServerHeartbeat,
+		arg.Now,
+		arg.BootedAt,
+		arg.OsInfo,
+		arg.ID,
+	)
+	return err
+}
+
 const setServerInfo = `-- name: SetServerInfo :exec
 UPDATE servers
 SET name = $1, description = $2
@@ -179,5 +224,21 @@ type SetServerInfoParams struct {
 
 func (q *Queries) SetServerInfo(ctx context.Context, arg SetServerInfoParams) error {
 	_, err := q.db.Exec(ctx, setServerInfo, arg.Name, arg.Description, arg.ID)
+	return err
+}
+
+const setServerStatus = `-- name: SetServerStatus :exec
+UPDATE servers
+SET status = $1
+WHERE id = $2
+`
+
+type SetServerStatusParams struct {
+	Status string
+	ID     uuid.UUID
+}
+
+func (q *Queries) SetServerStatus(ctx context.Context, arg SetServerStatusParams) error {
+	_, err := q.db.Exec(ctx, setServerStatus, arg.Status, arg.ID)
 	return err
 }

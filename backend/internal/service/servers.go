@@ -17,6 +17,7 @@ import (
 
 const (
 	serverStatusPending = "pending"
+	serverStatusOnline  = "online"
 	serverStatusOffline = "offline"
 
 	auditServerCreated = "server.created"
