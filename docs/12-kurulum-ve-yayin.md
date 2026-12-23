@@ -57,7 +57,26 @@ go run ./cmd/server serve                                # http://localhost:8080
 - Gelen e-postalar: Mailpit arayüzü `http://localhost:8025`.
 - Örnek veri aşağıdadır; ortak parola `backend/internal/seed` içinde sabittir ve yalnızca geliştirmede geçerlidir.
 - Emülatörden backend adresi `http://10.0.2.2:8080`. HTTP yalnızca debug derlemede açıktır.
-- Ajan olmadan çalışmak için: `cd agent; go run ./cmd/agent-sim --url http://localhost:8080`. Simülatör eşleşir, sahte metrik ve servis üretir, komutlara yanıt verir. Seçenekler: `--fail-rate`, `--offline-after`, `--cpu`.
+- Ajan olmadan çalışmak için: [simülatör](#simülatör).
+
+### Simülatör
+```powershell
+cd agent
+go run ./cmd/agent-sim --url http://localhost:8080
+```
+Gerçek sunucu ve Docker olmadan ajan gibi davranır; Windows'ta da çalışır. Kod gösterip eşleşir, sahte metrik ve servis gönderir, komutlara yanıt verir. Başlatma ve durdurma 2 sn, yeniden başlatma 4 sn sürer; servis durumu değişir ve liste yeniden gönderilir. Anahtar iptal edilirse yeni kod gösterir.
+
+| Seçenek | Anlamı |
+|---|---|
+| `--url` | Backend adresi. Varsayılan `http://localhost:8080` |
+| `--cpu 95` | CPU'yu bu yüzdede sabit tutar (0-100); eşik uyarısını denemek için. Verilmezse bütün metrikler varsayılan uyarı eşiklerinin altında dalgalanır |
+| `--fail-rate 0.3` | Komutların bu oranı `failed` döner (0-1; `1` hepsi) ve servis değişmez |
+| `--offline-after 2m` | Bağlandıktan bu süre sonra çevrimdışı olur: istek göndermeyi keser ve kapanır. Yeniden başlatılınca aynı anahtarla bağlanır |
+| `--state-dir` | Anahtarın klasörü. Varsayılan Windows'ta `%AppData%\serverhelm`, Linux'ta `~/.config/serverhelm` |
+
+- **Servisi dışarıdan durmuş göstermek** (`service_down` uyarısı): simülatörün terminaline `stop minecraft` yazıp Enter'a bas. Backend bunu komut olmadan, yalnızca servis listesinden öğrenir; gerçek sunucudaki `docker stop minecraft` ile aynıdır. `start minecraft` geri başlatır.
+- Anahtar, `--state-dir` klasörünün içindeki `agent-sim` klasöründe durur. Gerçek ajanın klasörü verilse bile onun anahtarı okunmaz ve değiştirilmez. `STATE_DIR` ve `agent.env` kullanılmaz. İki sunucu için iki simülatör, ayrı `--state-dir` ile çalıştırılır.
+- Servis durumları bellektedir; simülatör yeniden başlayınca [örnek verideki](#örnek-veri) hâline döner.
 
 ### Örnek veri
 `seed`, simülatörün varsayılanları ve `mobile/assets/fake/` **aynı adları** kullanır.
