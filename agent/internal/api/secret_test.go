@@ -34,10 +34,12 @@ func TestSecretIsNeverPrinted(t *testing.T) {
 }
 
 func TestIsAgentToken(t *testing.T) {
-	if token := api.Secret("shagt_abc-DEF_123"); !token.IsAgentToken() {
-		t.Error("a valid token was rejected")
+	for _, token := range []api.Secret{"shagt_abc-DEF_123", "shagt_ab+c/d.e=="} {
+		if !token.IsAgentToken() {
+			t.Errorf("%q was rejected", string(token))
+		}
 	}
-	for _, token := range []api.Secret{"", "shagt_", "shagt_abc\r\nX: y", "shagt_abc\n", "test-pairing-secret"} {
+	for _, token := range []api.Secret{"", "shagt_", "shagt_abc\r\nX: y", "shagt_abc\n", "shagt_a b", "shagt_ç", "test-pairing-secret"} {
 		if token.IsAgentToken() {
 			t.Errorf("%q was accepted", string(token))
 		}

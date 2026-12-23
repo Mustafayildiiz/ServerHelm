@@ -33,7 +33,9 @@ func (Secret) MarshalText() ([]byte, error) {
 	return []byte(redacted), nil
 }
 
-var agentTokenPattern = regexp.MustCompile(`^shagt_[A-Za-z0-9_-]{1,256}$`)
+// The contract fixes only the prefix, so any encoding that is safe in an HTTP
+// header is accepted: refusing a token would waste its single delivery.
+var agentTokenPattern = regexp.MustCompile(`^shagt_[!-~]{1,256}$`)
 
 // IsAgentToken reports whether s has the shape of an agent token. The backend
 // answers a token of any other shape with "unauthorized" instead of
