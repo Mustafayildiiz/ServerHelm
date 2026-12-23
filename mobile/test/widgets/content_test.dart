@@ -167,7 +167,13 @@ void main() {
     ];
     expect(sizes, hasLength(2));
     expect(sizes.first, sizes.last);
-    expect(sizes.first.height, greaterThan(120));
+    // The higher card is only as high as its own content: 16 dp of padding and
+    // a few more when the number had to shrink.
+    expect(
+      tester.getRect(find.byType(StatCard).first).bottom -
+          tester.getRect(find.text('Son 30 gün')).bottom,
+      inInclusiveRange(16, 24),
+    );
   });
 
   group('ServiceRow', () {
