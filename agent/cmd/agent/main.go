@@ -2,23 +2,160 @@
 package main
 
 import (
-	"fmt"
+	"context"
+	"errors"
+	"flag"
 	"io"
 	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/api"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/clock"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/config"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/sysinfo"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/terminal"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/tokenstore"
 )
 
 // version is overridden at build time with -ldflags "-X main.version=...".
 var version = "dev"
 
-func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+const (
+	exitOK     = 0
+	exitFailed = 1
+	exitUsage  = 2
+)
+
+const usageText = `Kullanım: serverhelm-agent <komut> [seçenekler]
+
+Komutlar:
+  pair      Ajanı bir sunucu kaydıyla eşleştirir
+  run       Ajanı çalıştırır (systemd bunu kullanır)
+  status    Ajanın durumunu yazar
+  version   Sürümü yazar
+
+Seçenekler (pair, run, status):
+  --url ADRES           SERVERHELM_URL
+  --state-dir KLASÖR    STATE_DIR
+  --disk-path YOL       DISK_PATH
+  --docker-host ADRES   DOCKER_HOST
+  --force               pair: eşleştirilmiş ajanda onay sormaz
+
+Öncelik: seçenek > ortam değişkeni > ` + config.DefaultFile
+
+// app holds everything a command needs from outside, so that tests can replace
+// it.
+type app struct {
+	stdin      io.Reader
+	stdout     terminal.Stream
+	stderr     terminal.Stream
+	lookupEnv  func(string) (string, bool)
+	configFile string
+	clock      clock.Clock
+	host       sysinfo.Host
 }
 
-func run(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 1 && args[0] == "version" {
-		fmt.Fprintf(stdout, "serverhelm-agent %s\n", version)
-		return 0
+func main() {
+	os.Exit(realMain())
+}
+
+func realMain() int {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	a := &app{
+		stdin:      os.Stdin,
+		stdout:     terminal.NewStream(os.Stdout),
+		stderr:     terminal.NewStream(os.Stderr),
+		lookupEnv:  os.LookupEnv,
+		configFile: config.DefaultFile,
+		clock:      clock.System{},
+		host:       sysinfo.Host{FS: os.DirFS("/")},
 	}
-	fmt.Fprintln(stderr, "usage: serverhelm-agent version")
-	return 2
+	return a.run(ctx, os.Args[1:])
+}
+
+func (a *app) run(ctx context.Context, args []string) int {
+	if len(args) == 0 {
+		return a.usage()
+	}
+	switch name, rest := args[0], args[1:]; name {
+	case "pair":
+		return a.withEnvironment(name, rest, func(env *environment) int { return a.pair(ctx, env) })
+	case "run":
+		return a.withEnvironment(name, rest, func(env *environment) int { return a.runAgent(ctx, env) })
+	case "status":
+		return a.withEnvironment(name, rest, func(env *environment) int { return a.status(ctx, env) })
+	case "version":
+		if len(rest) > 0 {
+			return a.usage()
+		}
+		a.stdout.Println("serverhelm-agent " + version)
+		return exitOK
+	case "help", "-h", "--help":
+		a.stdout.Println(usageText)
+		return exitOK
+	default:
+		return a.usage()
+	}
+}
+
+func (a *app) usage() int {
+	a.stderr.Println(usageText)
+	return exitUsage
+}
+
+// environment is what the pair, run and status commands have in common.
+type environment struct {
+	config config.Config
+	client *api.Client
+	store  *tokenstore.Store
+	force  bool
+}
+
+// withEnvironment parses the options of a command, loads the settings and calls
+// command. It explains the problem itself when that fails.
+func (a *app) withEnvironment(name string, args []string, command func(*environment) int) int {
+	var env environment
+	var serverURL, stateDir, diskPath, dockerHost string
+	flags := flag.NewFlagSet(name, flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	flags.StringVar(&serverURL, "url", "", "")
+	flags.StringVar(&stateDir, "state-dir", "", "")
+	flags.StringVar(&diskPath, "disk-path", "", "")
+	flags.StringVar(&dockerHost, "docker-host", "", "")
+	if name == "pair" {
+		flags.BoolVar(&env.force, "force", false, "")
+	}
+	err := flags.Parse(args)
+	if errors.Is(err, flag.ErrHelp) {
+		a.stdout.Println(usageText)
+		return exitOK
+	}
+	if err != nil || flags.NArg() > 0 {
+		return a.usage()
+	}
+
+	env.config, err = config.Load(map[string]string{
+		config.KeyServerURL:  serverURL,
+		config.KeyStateDir:   stateDir,
+		config.KeyDiskPath:   diskPath,
+		config.KeyDockerHost: dockerHost,
+	}, a.lookupEnv, a.configFile)
+	if err == nil {
+		env.client, err = api.New(env.config.ServerURL, version)
+	}
+	switch {
+	case err == nil:
+		env.store = tokenstore.New(env.config.StateDir)
+		return command(&env)
+	case errors.Is(err, config.ErrMissingURL):
+		a.stderr.Fail("SERVERHELM_URL tanımlı değil. " + config.DefaultFile + " dosyasını kontrol et.")
+	case errors.Is(err, config.ErrUnreadableFile):
+		a.stderr.Fail(config.DefaultFile + " okunamadı. Komutu sudo ile çalıştır.")
+	default:
+		a.stderr.Fail("SERVERHELM_URL geçersiz. Adres https:// ile başlamalı; http:// yalnızca localhost için kabul edilir.")
+	}
+	return exitUsage
 }
