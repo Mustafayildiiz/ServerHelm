@@ -716,6 +716,7 @@ func TestLateAgentRequests(t *testing.T) {
 	e := newEnv(t)
 	owner := e.registerVerified("a@serverhelm.test")
 	ctx := context.Background()
+	e.polls.Close() // a poll that is wrongly admitted answers at once
 	command := uuid.New()
 	requests := map[string]func(agent service.AgentPrincipal) error{
 		"heartbeat": func(agent service.AgentPrincipal) error {
