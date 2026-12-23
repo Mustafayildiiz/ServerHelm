@@ -41,3 +41,15 @@ func ParseUUID(raw string) (uuid.UUID, error) {
 	}
 	return id, nil
 }
+
+// Optional is a PATCH body field that tells a missing field from an explicit null.
+type Optional[T any] struct {
+	Set   bool // the field was present
+	Value *T   // nil when it was null
+}
+
+// UnmarshalJSON implements json.Unmarshaler. It is only called for present fields.
+func (o *Optional[T]) UnmarshalJSON(data []byte) error {
+	o.Set = true
+	return json.Unmarshal(data, &o.Value)
+}

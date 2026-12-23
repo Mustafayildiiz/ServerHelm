@@ -2,9 +2,11 @@ package httpx
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -114,5 +116,22 @@ func TestValidator(t *testing.T) {
 	same.QuietHours(&s, &s)
 	if same.Err() == nil {
 		t.Errorf("expected identical quiet hours to fail")
+	}
+}
+
+func TestOptional(t *testing.T) {
+	text := func(s string) *string { return &s }
+	for body, want := range map[string]Optional[string]{
+		`{}`:            {},
+		`{"name":null}`: {Set: true},
+		`{"name":""}`:   {Set: true, Value: text("")},
+		`{"name":"Ev"}`: {Set: true, Value: text("Ev")},
+	} {
+		var got struct {
+			Name Optional[string] `json:"name"`
+		}
+		if err := json.Unmarshal([]byte(body), &got); err != nil || !reflect.DeepEqual(got.Name, want) {
+			t.Errorf("%s = %+v, %v", body, got.Name, err)
+		}
 	}
 }

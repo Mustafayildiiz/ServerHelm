@@ -50,9 +50,7 @@ func (v *Validator) DisplayName(field, value string) {
 	if n < 1 || n > 80 {
 		v.Add(field, "Ad 1-80 karakter olmalı.")
 	}
-	if strings.ContainsRune(value, 0) { // PostgreSQL text cannot store NUL
-		v.Add(field, "Geçersiz değer.")
-	}
+	v.noNUL(field, value)
 }
 
 // Email validates a bare email address up to 254 characters.
@@ -88,12 +86,21 @@ func (v *Validator) ServerName(field, value string) {
 	if n < 1 || n > 60 {
 		v.Add(field, "Sunucu adı 1-60 karakter olmalı.")
 	}
+	v.noNUL(field, value)
 }
 
 // Description validates an optional server description (at most 200 characters).
 func (v *Validator) Description(field, value string) {
 	if utf8.RuneCountInString(value) > 200 {
 		v.Add(field, "Açıklama en çok 200 karakter olabilir.")
+	}
+	v.noNUL(field, value)
+}
+
+// noNUL rejects the one character that PostgreSQL text cannot store.
+func (v *Validator) noNUL(field, value string) {
+	if strings.ContainsRune(value, 0) {
+		v.Add(field, "Geçersiz değer.")
 	}
 }
 
