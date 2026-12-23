@@ -122,6 +122,7 @@ func setProduction(t *testing.T) {
 	t.Setenv("TOKEN_PEPPER", strings.Repeat("p", 32))
 	t.Setenv("SMTP_HOST", "smtp.example.test")
 	t.Setenv("SMTP_FROM", "ServerHelm <no-reply@example.test>")
+	t.Setenv("ANDROID_CERT_SHA256", "00:11")
 }
 
 func TestProductionValid(t *testing.T) {
@@ -142,6 +143,7 @@ func TestProductionValidation(t *testing.T) {
 		{"short pepper", func(t *testing.T) { t.Setenv("TOKEN_PEPPER", "short") }, "TOKEN_PEPPER"},
 		{"missing smtp host", func(t *testing.T) { t.Setenv("SMTP_HOST", "") }, "SMTP_HOST"},
 		{"missing smtp from", func(t *testing.T) { t.Setenv("SMTP_FROM", "") }, "SMTP_FROM"},
+		{"missing certificate", func(t *testing.T) { t.Setenv("ANDROID_CERT_SHA256", "") }, "ANDROID_CERT_SHA256"},
 		{"fcm without credentials", func(t *testing.T) { t.Setenv("PUSH_MODE", "fcm") }, "FCM_CREDENTIALS_FILE"},
 	}
 	for _, tt := range tests {

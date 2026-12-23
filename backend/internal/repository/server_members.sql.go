@@ -35,3 +35,87 @@ func (q *Queries) CreateServerMember(ctx context.Context, arg CreateServerMember
 	)
 	return err
 }
+
+const deleteServerMember = `-- name: DeleteServerMember :exec
+DELETE FROM server_members
+WHERE id = $1
+`
+
+// Takes the member's service permissions along.
+func (q *Queries) DeleteServerMember(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteServerMember, id)
+	return err
+}
+
+const listServerMembers = `-- name: ListServerMembers :many
+SELECT sm.id, sm.user_id, u.display_name, u.email, r.name AS role, sm.created_at AS joined_at,
+       (SELECT count(*) FROM service_permissions sp
+        WHERE sp.server_member_id = sm.id AND (sp.can_start OR sp.can_stop OR sp.can_restart OR sp.can_logs)) AS permitted_service_count
+FROM server_members sm
+JOIN users u ON u.id = sm.user_id
+JOIN roles r ON r.id = sm.role_id
+WHERE sm.server_id = $1
+  AND ($2::uuid IS NULL OR sm.user_id = $2)
+ORDER BY sm.role_id, sm.created_at, sm.id
+`
+
+type ListServerMembersParams struct {
+	ServerID uuid.UUID
+	UserID   *uuid.UUID
+}
+
+type ListServerMembersRow struct {
+	ID                    uuid.UUID
+	UserID                uuid.UUID
+	DisplayName           string
+	Email                 string
+	Role                  string
+	JoinedAt              time.Time
+	PermittedServiceCount int64
+}
+
+// Highest role first, then in the order they joined. Without user_id it returns every member.
+func (q *Queries) ListServerMembers(ctx context.Context, arg ListServerMembersParams) ([]ListServerMembersRow, error) {
+	rows, err := q.db.Query(ctx, listServerMembers, arg.ServerID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListServerMembersRow{}
+	for rows.Next() {
+		var i ListServerMembersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.DisplayName,
+			&i.Email,
+			&i.Role,
+			&i.JoinedAt,
+			&i.PermittedServiceCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setServerMemberRole = `-- name: SetServerMemberRole :exec
+UPDATE server_members sm
+SET role_id = r.id
+FROM roles r
+WHERE sm.id = $1 AND r.name = $2
+`
+
+type SetServerMemberRoleParams struct {
+	ID   uuid.UUID
+	Role string
+}
+
+func (q *Queries) SetServerMemberRole(ctx context.Context, arg SetServerMemberRoleParams) error {
+	_, err := q.db.Exec(ctx, setServerMemberRole, arg.ID, arg.Role)
+	return err
+}

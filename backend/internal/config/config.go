@@ -123,11 +123,12 @@ func Load() (Config, error) {
 func validateProduction(cfg Config) []error {
 	var errs []error
 	required := map[string]string{
-		"PUBLIC_BASE_URL": cfg.PublicBaseURL,
-		"SMTP_HOST":       cfg.SMTPHost,
-		"SMTP_FROM":       cfg.SMTPFrom,
+		"PUBLIC_BASE_URL":     cfg.PublicBaseURL,
+		"SMTP_HOST":           cfg.SMTPHost,
+		"SMTP_FROM":           cfg.SMTPFrom,
+		"ANDROID_CERT_SHA256": cfg.AndroidCertSHA256,
 	}
-	for _, key := range []string{"PUBLIC_BASE_URL", "SMTP_HOST", "SMTP_FROM"} {
+	for _, key := range []string{"PUBLIC_BASE_URL", "SMTP_HOST", "SMTP_FROM", "ANDROID_CERT_SHA256"} {
 		if required[key] == "" {
 			errs = append(errs, fmt.Errorf("%s is required in production", key))
 		}

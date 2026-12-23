@@ -468,7 +468,7 @@ func TestAgentRouteAccess(t *testing.T) {
 		if !strings.HasPrefix(rt.Path, "/agent/v1/") {
 			t.Errorf("%s is not an agent path", rt.Path)
 		}
-		call := func(bearer string) response { return e.do(rt.Method, routePath(rt, uuid.NewString()), bearer, obj{}) }
+		call := func(bearer string) response { return e.do(rt.Method, unknownPath(rt), bearer, obj{}) }
 		switch rt.Access {
 		case handler.AccessPublic:
 		case handler.AccessPairing:
