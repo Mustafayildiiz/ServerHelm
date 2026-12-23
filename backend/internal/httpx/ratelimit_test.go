@@ -92,3 +92,20 @@ func TestClientIP(t *testing.T) {
 		t.Errorf("invalid CF header got %q, want 10.0.0.5", got)
 	}
 }
+
+func TestRateLimiterRefund(t *testing.T) {
+	clk := clock.NewFake(time.Date(2026, 1, 31, 12, 0, 0, 0, time.UTC))
+	rl := NewRateLimiter(clk, 2, time.Minute)
+	rl.Refund("a") // nothing recorded yet
+	for i := range 5 {
+		if ok, _ := rl.Allow("a"); !ok {
+			t.Fatalf("refunded attempt %d still counted", i)
+		}
+		rl.Refund("a")
+	}
+	rl.Allow("a")
+	rl.Allow("a")
+	if ok, _ := rl.Allow("a"); ok {
+		t.Error("limit not enforced after refunds")
+	}
+}

@@ -50,6 +50,9 @@ func (v *Validator) DisplayName(field, value string) {
 	if n < 1 || n > 80 {
 		v.Add(field, "Ad 1-80 karakter olmalı.")
 	}
+	if strings.ContainsRune(value, 0) { // PostgreSQL text cannot store NUL
+		v.Add(field, "Geçersiz değer.")
+	}
 }
 
 // Email validates a bare email address up to 254 characters.

@@ -62,6 +62,20 @@ func (rl *RateLimiter) Allow(key string) (bool, time.Duration) {
 	return true, 0
 }
 
+// Refund gives back the most recent event recorded for key. Callers use it when
+// only some outcomes count, e.g. reserve before a login and refund on success.
+func (rl *RateLimiter) Refund(key string) {
+	rl.mu.Lock()
+	defer rl.mu.Unlock()
+
+	entries := rl.hits[key]
+	if len(entries) <= 1 {
+		delete(rl.hits, key)
+		return
+	}
+	rl.hits[key] = entries[:len(entries)-1]
+}
+
 func (rl *RateLimiter) cleanupLocked(cutoff time.Time) {
 	for k, entries := range rl.hits {
 		pruned := pruneBefore(entries, cutoff)

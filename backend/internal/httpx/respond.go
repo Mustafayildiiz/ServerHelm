@@ -1,7 +1,10 @@
 package httpx
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"math"
 	"net/http"
 	"strconv"
@@ -33,8 +36,17 @@ func NoContent(w http.ResponseWriter) {
 }
 
 // WriteError converts err through apperr.FromError and writes the contract error envelope.
+// The cause of a 500 is logged here because the client never sees it.
 func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 	appErr := apperr.FromError(err)
+
+	if appErr.Status == http.StatusInternalServerError && appErr.Cause != nil && !errors.Is(appErr.Cause, context.Canceled) {
+		slog.Default().ErrorContext(r.Context(), "request failed",
+			"request_id", RequestIDFromContext(r.Context()),
+			"route", routePattern(r),
+			"error", appErr.Cause,
+		)
+	}
 
 	if appErr.Status == http.StatusTooManyRequests {
 		secs := int(math.Ceil(appErr.RetryAfter.Seconds()))
