@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,18 +20,23 @@ enum TestSession { signedOut, unverified, verified }
 
 /// The whole app with the fake API.
 class TestApp {
-  TestApp._(this.tester, this.container, this.store);
+  TestApp._(this.tester, this.container, this.store, this._clock);
 
   /// Starts the app like Android does: with the values left in [store], and with
   /// [link] when a link opened it.
+  ///
+  /// [http] answers instead of the fake API, through the real network layer.
   static Future<TestApp> start(
     WidgetTester tester, {
     TestSession session = TestSession.signedOut,
     MemorySecureStore? store,
     String link = '/',
+    HttpClientAdapter? http,
+    Size size = portrait,
   }) async {
-    setScreen(tester, portrait);
+    setScreen(tester, size);
     store ??= MemorySecureStore();
+    final clock = _AppClock(tester);
     if (session != TestSession.signedOut) {
       final manager = SessionManager(store);
       await manager.open(
@@ -46,10 +52,12 @@ class TestApp {
     final container = await createAppContainer(
       AppConfig(
         apiBaseUrl: Uri.parse('https://serverhelm.invalid'),
-        useFakeApi: true,
+        useFakeApi: http == null,
       ),
       store: store,
       assets: DiskAssets(),
+      adapter: http,
+      now: clock.now,
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(
@@ -59,12 +67,33 @@ class TestApp {
       ),
     );
     await tester.pumpAndSettle();
-    return TestApp._(tester, container, store);
+    return TestApp._(tester, container, store, clock);
   }
 
   final WidgetTester tester;
   final ProviderContainer container;
   final MemorySecureStore store;
+  final _AppClock _clock;
+
+  /// The phone sleeps: time goes on, but no timer runs.
+  Future<void> sleep(Duration time) async {
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    _clock.slept += time;
+    for (final state in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump();
+  }
 
   SessionManager get session => container.read(sessionManagerProvider);
   AppLinks get links => container.read(appLinksProvider);
@@ -113,4 +142,14 @@ class TestApp {
     session.close(reason);
     await tester.pumpAndSettle();
   }
+}
+
+/// Follows the time that a test pumps.
+class _AppClock {
+  _AppClock(this._tester);
+
+  final WidgetTester _tester;
+  Duration slept = Duration.zero;
+
+  DateTime now() => _tester.binding.clock.now().add(slept);
 }

@@ -112,4 +112,7 @@ abstract final class AppSizes {
   /// Content padding of a screen without navigation (identity screens).
   static const double identityTop = 96;
   static const double identityBottom = 32;
+
+  /// Top padding of the identity screens that only show a message.
+  static const double messageTop = 120;
 }

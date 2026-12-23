@@ -38,6 +38,14 @@ class GlassTopBar extends StatelessWidget {
        onNotifications = null,
        hasUnread = false;
 
+  /// Identity screens: only back. The large title belongs to the content.
+  const GlassTopBar.back({super.key, required VoidCallback this.onBack})
+    : title = null,
+      onMore = null,
+      onSearch = null,
+      onNotifications = null,
+      hasUnread = false;
+
   final VoidCallback? onSearch;
   final VoidCallback? onNotifications;
   final bool hasUnread;
@@ -49,7 +57,7 @@ class GlassTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: AppSizes.topBar,
-      child: title == null ? _root(context) : _detail(context),
+      child: onBack == null ? _root(context) : _detail(context),
     );
   }
 
@@ -91,18 +99,21 @@ class GlassTopBar extends StatelessWidget {
           label: Strings.back,
           onTap: (_) => onBack!(),
         ),
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(
-              title!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: AppText.headline,
+        if (title case final title?)
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: AppText.headline,
+              ),
             ),
-          ),
-        ),
+          )
+        else
+          const Spacer(),
         if (onMore case final onMore?)
           _CircleButton(
             icon: AppIcons.dotsThree,

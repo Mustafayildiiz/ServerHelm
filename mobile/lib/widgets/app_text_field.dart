@@ -85,7 +85,9 @@ class _AppTextFieldState extends State<AppTextField> {
             readOnly: widget.readOnly,
             autofocus: widget.autofocus,
             obscureText: _hidden,
-            autocorrect: !widget.obscure,
+            autocorrect:
+                !widget.obscure &&
+                widget.keyboardType != TextInputType.emailAddress,
             enableSuggestions: !widget.obscure,
             keyboardType: widget.keyboardType,
             textInputAction: widget.textInputAction,

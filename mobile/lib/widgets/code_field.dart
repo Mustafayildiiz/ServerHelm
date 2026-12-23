@@ -59,12 +59,22 @@ class _CodeFieldState extends State<CodeField> {
     if (code.length == widget.length) widget.onCompleted?.call(code);
   }
 
+  /// The cursor cannot be seen, so a tap must not put it between two digits. In a full
+  /// field the next digit, or a pasted code, replaces everything.
+  void _handleTap() {
+    final length = _controller.text.length;
+    _controller.selection = TextSelection(
+      baseOffset: length == widget.length ? 0 : length,
+      extentOffset: length,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
-      spacing: AppSpacing.s8,
+      spacing: AppSpacing.s16,
       children: [
         Stack(
           children: [
@@ -153,6 +163,7 @@ class _CodeFieldState extends State<CodeField> {
             LengthLimitingTextInputFormatter(widget.length),
           ],
           onChanged: _handleChanged,
+          onTap: _handleTap,
           showCursor: false,
           expands: true,
           maxLines: null,
