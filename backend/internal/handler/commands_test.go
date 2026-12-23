@@ -748,11 +748,12 @@ func TestConcurrentPolls(t *testing.T) {
 		t.Errorf("next poll = %v, want %v", got, queued[10:])
 	}
 
-	// Many at once, in any order: nothing is delivered twice or lost.
-	for i := range 25 {
+	// Many at once, in any order: nothing is delivered twice or lost. There are more
+	// commands than the older polls can take, so that the newest one finds some, too.
+	pending := make(chan response, 6)
+	for i := range 10 * cap(pending) {
 		e.storedCommand(owner, id, e.service(id, fmt.Sprint("more-", i), "running"), "start", "queued")
 	}
-	pending := make(chan response, 6)
 	for range cap(pending) {
 		go func() { pending <- poll() }()
 	}
