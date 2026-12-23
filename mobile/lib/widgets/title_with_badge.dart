@@ -32,7 +32,9 @@ class TitleWithBadge extends StatelessWidget {
             leadingWidth -
             AppSpacing.s12 -
             _badgeWidth(context);
-        final fits = titleWidth >= AppSizes.minTitle;
+        final fits =
+            titleWidth >=
+            MediaQuery.textScalerOf(context).scale(AppSizes.minTitle);
         return Row(
           spacing: AppSpacing.s12,
           children: [

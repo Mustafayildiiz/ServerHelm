@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/theme/theme.dart';
 import 'list_group.dart';
 
-/// `Card/Stat`: one large number with a label and a caption.
+/// `Card/Stat`: one large number with a label and a caption. Use [StatCardRow]
+/// to put cards side by side.
 class StatCard extends StatelessWidget {
   const StatCard({
     super.key,
@@ -38,6 +39,25 @@ class StatCard extends StatelessWidget {
             Text(caption, style: secondary),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// [StatCard]s side by side with the same width and height, even when the label
+/// of only one of them wraps.
+class StatCardRow extends StatelessWidget {
+  const StatCardRow({super.key, required this.cards});
+
+  final List<StatCard> cards;
+
+  @override
+  Widget build(BuildContext context) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.s16,
+        children: [for (final card in cards) Expanded(child: card)],
       ),
     );
   }

@@ -534,22 +534,17 @@ class _CardsSection extends StatelessWidget {
             ],
           ),
         ),
-        const Row(
-          spacing: AppSpacing.s16,
-          children: [
-            Expanded(
-              child: StatCard(
-                label: 'Çalışma süresi',
-                value: '%99,8',
-                caption: 'Son 30 gün',
-              ),
+        const StatCardRow(
+          cards: [
+            StatCard(
+              label: 'Çalışma süresi',
+              value: '%99,8',
+              caption: 'Son 30 gün',
             ),
-            Expanded(
-              child: StatCard(
-                label: 'Çevrimdışı',
-                value: '1,2 sa',
-                caption: 'Toplam süre',
-              ),
+            StatCard(
+              label: 'Çevrimdışı',
+              value: '1,2 sa',
+              caption: 'Toplam süre',
             ),
           ],
         ),

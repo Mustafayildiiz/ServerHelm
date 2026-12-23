@@ -70,8 +70,8 @@ abstract final class AppSizes {
   static const double brandTile = 64;
   static const double messageTile = 72;
 
-  /// Narrowest title that still reads well next to a badge; below this the
-  /// badge moves under the title.
+  /// Narrowest title that still reads well next to a badge, at text scale 1;
+  /// below this the badge moves under the title.
   static const double minTitle = 96;
 
   static const double topBar = 56;

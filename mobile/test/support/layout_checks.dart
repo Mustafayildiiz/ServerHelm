@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Fails when a text is cut: a line that did not fit, or a box that is lower
-/// than the text in it. Flutter reports neither as an overflow error.
+/// Fails when a text is cut: a line that did not fit, a box that is lower than
+/// the text in it, or a line break inside a word. Flutter reports none of them
+/// as an overflow error.
 ///
 /// Texts below one of the [except] widgets may end with an ellipsis.
 void expectNoCutText(WidgetTester tester, {List<Type> except = const []}) {
@@ -28,6 +29,15 @@ void expectNoCutText(WidgetTester tester, {List<Type> except = const []}) {
       greaterThanOrEqualTo(needed - 0.5),
       reason: 'too low: "$text"',
     );
+    for (final word in _plainWord.allMatches(text)) {
+      final lines = {
+        for (final box in paragraph.getBoxesForSelection(
+          TextSelection(baseOffset: word.start, extentOffset: word.end),
+        ))
+          box.top.round(),
+      };
+      expect(lines, hasLength(1), reason: '"${word[0]}" is split: "$text"');
+    }
     // Word by word: the space at the end of a wrapped line hangs outside.
     final widest = RegExp(r'\S+')
         .allMatches(text)
@@ -46,6 +56,9 @@ void expectNoCutText(WidgetTester tester, {List<Type> except = const []}) {
   }
   expect(checked, isPositive);
 }
+
+/// Words that must stay on one line. Addresses and image names may break.
+final _plainWord = RegExp(r'(?<=^|\s)\p{L}+(?=\s|$)', unicode: true);
 
 /// Checks size (48 dp) and label of every tap target on the screen.
 Future<void> expectAccessibleTargets(WidgetTester tester) async {

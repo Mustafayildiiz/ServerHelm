@@ -144,6 +144,32 @@ void main() {
     });
   });
 
+  testWidgets('StatCardRow keeps its cards equally high', (tester) async {
+    setScreen(tester, portrait);
+    await tester.pumpWidget(
+      testComponent(
+        const StatCardRow(
+          cards: [
+            StatCard(
+              label: 'Çalışma süresi',
+              value: '%99,8',
+              caption: 'Son 30 gün',
+            ),
+            StatCard(label: 'Uyarı', value: '3', caption: 'Toplam'),
+          ],
+        ),
+        textScale: 1.3,
+      ),
+    );
+
+    final sizes = [
+      for (final card in find.byType(StatCard).evaluate()) card.size!,
+    ];
+    expect(sizes, hasLength(2));
+    expect(sizes.first, sizes.last);
+    expect(sizes.first.height, greaterThan(120));
+  });
+
   group('ServiceRow', () {
     const badge = StatusBadge(kind: StatusKind.success, label: 'Çalışıyor');
 

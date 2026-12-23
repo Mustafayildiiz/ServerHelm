@@ -127,6 +127,8 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 Future<void> _save(WidgetTester tester, String name) async {
   await tester.pump();
+  // Moves the spinner past its first frame, which is only a dot.
+  await tester.pump(const Duration(milliseconds: 400));
   final boundary =
       _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   await tester.runAsync(() async {
