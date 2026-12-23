@@ -15,6 +15,10 @@ func (a *API) agentRoutes() []Route {
 		{Method: http.MethodPost, Path: "/agent/v1/pair/start", Access: AccessPublic, Limit: a.limitByIP(10, time.Hour), Handler: a.startPairing},
 		{Method: http.MethodGet, Path: "/agent/v1/pair/status", Access: AccessPairing, Handler: a.pairingStatus},
 		{Method: http.MethodPost, Path: "/agent/v1/heartbeat", Access: AccessAgent, Handler: a.heartbeat},
+		{Method: http.MethodPut, Path: "/agent/v1/services", Access: AccessAgent, Handler: a.syncServices},
+		{Method: http.MethodGet, Path: "/agent/v1/commands/poll", Access: AccessAgent, Handler: a.pollCommands},
+		{Method: http.MethodPost, Path: "/agent/v1/commands/{command_id}/ack", Access: AccessAgent, Handler: a.ackCommand},
+		{Method: http.MethodPost, Path: "/agent/v1/commands/{command_id}/result", Access: AccessAgent, Handler: a.finishCommand},
 	}
 }
 

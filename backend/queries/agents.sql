@@ -45,8 +45,10 @@ SET revoked_at = @now::timestamptz
 WHERE server_id = @server_id::uuid AND revoked_at IS NULL
 RETURNING id;
 
--- name: SetAgentHeartbeat :execrows
--- Changes no row when the agent has been revoked.
+-- name: IsAgentActive :one
+SELECT EXISTS (SELECT 1 FROM agents WHERE id = @id AND revoked_at IS NULL);
+
+-- name: SetAgentHeartbeat :exec
 UPDATE agents
 SET version = @version, last_heartbeat_at = @now::timestamptz
-WHERE id = @id AND revoked_at IS NULL;
+WHERE id = @id;

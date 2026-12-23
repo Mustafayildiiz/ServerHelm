@@ -75,17 +75,19 @@ func (q *manualQueue) pending() int {
 }
 
 type env struct {
-	t      *testing.T
-	pool   *pgxpool.Pool
-	clk    *clock.Fake
-	outbox *outbox
-	queue  *manualQueue
-	polls  *longpoll.Hub
-	agents *service.Agents
-	api    *handler.API
-	server http.Handler
-	logs   *bytes.Buffer
-	nextIP int
+	t        *testing.T
+	pool     *pgxpool.Pool
+	clk      *clock.Fake
+	outbox   *outbox
+	queue    *manualQueue
+	polls    *longpoll.Hub
+	agents   *service.Agents
+	services *service.Services
+	commands *service.Commands
+	api      *handler.API
+	server   http.Handler
+	logs     *bytes.Buffer
+	nextIP   int
 }
 
 func newEnv(t *testing.T) *env {
@@ -131,8 +133,16 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
+	e.services = service.NewServices(store, e.clk)
+	e.commands, err = service.NewCommands(service.CommandsConfig{
+		Store: store, Clock: e.clk, Polls: e.polls, TTL: 5 * time.Minute, ExecTimeout: 120 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	e.api = handler.NewAPI(handler.Config{
-		Accounts: accounts, Servers: service.NewServers(store, e.clk), Agents: e.agents, Members: members, Clock: e.clk,
+		Accounts: accounts, Servers: service.NewServers(store, e.clk, e.polls), Agents: e.agents, Members: members,
+		Services: e.services, Commands: e.commands, Clock: e.clk,
 	})
 	pages, err := web.New(web.Config{PublicBaseURL: testBaseURL + "/", AndroidPackage: "com.serverhelm.app"})
 	if err != nil {
@@ -332,6 +342,8 @@ type routeRule struct {
 	// permission is the server permission of the route in docs/11-api-sozlesmesi.md.
 	// A route that names a resource must have one.
 	permission authz.Permission
+	// hidden is set when a member without the permission gets 404 instead of 403.
+	hidden bool
 	// body is a valid request body, so that only the permission can reject the call.
 	body any
 	// prepare creates the body when it needs data in the database.
@@ -375,6 +387,16 @@ var expectedAccess = map[string]routeRule{
 	"DELETE /api/v1/servers/{id}/invites/{invite_id}": {access: handler.AccessVerified, permission: authz.MemberManage},
 	"POST /api/v1/invites/preview":                    {access: handler.AccessVerified},
 	"POST /api/v1/invites/accept":                     {access: handler.AccessVerified},
+
+	"GET /api/v1/servers/{id}/services": {access: handler.AccessVerified, permission: authz.ServiceView},
+	"GET /api/v1/services/{service_id}": {access: handler.AccessVerified, permission: authz.ServiceView},
+	"POST /api/v1/services/{service_id}/commands": {access: handler.AccessVerified, permission: authz.ServiceStart,
+		prepare: func(*env) any { return obj{"action": "start", "idempotency_key": uuid.NewString()} }},
+	"POST /api/v1/services/{service_id}/logs": {access: handler.AccessVerified, permission: authz.LogsRead,
+		prepare: func(*env) any { return obj{"idempotency_key": uuid.NewString()} }},
+	// The command of the test belongs to somebody else.
+	"GET /api/v1/commands/{command_id}": {access: handler.AccessVerified, permission: authz.CommandHistory, hidden: true},
+	"GET /api/v1/servers/{id}/commands": {access: handler.AccessVerified, permission: authz.ServerView},
 }
 
 // expectedAgentAccess lists every /agent/v1 route.
@@ -382,6 +404,11 @@ var expectedAgentAccess = map[string]routeRule{
 	"POST /agent/v1/pair/start": {access: handler.AccessPublic},
 	"GET /agent/v1/pair/status": {access: handler.AccessPairing},
 	"POST /agent/v1/heartbeat":  {access: handler.AccessAgent},
+
+	"PUT /agent/v1/services":                      {access: handler.AccessAgent},
+	"GET /agent/v1/commands/poll":                 {access: handler.AccessAgent},
+	"POST /agent/v1/commands/{command_id}/ack":    {access: handler.AccessAgent},
+	"POST /agent/v1/commands/{command_id}/result": {access: handler.AccessAgent},
 }
 
 // scanRoutes returns every difference between routes and expected.
@@ -480,7 +507,11 @@ func TestRoutePermissions(t *testing.T) {
 		if rule.prepare != nil {
 			body = rule.prepare(e)
 		}
-		missing := e.do(rt.Method, strings.Replace(path, server, uuid.NewString(), 1), users["owner"].access, body).wantError(404, "not_found")
+		unknown := strings.Replace(path, server, uuid.NewString(), 1)
+		if unknown == path { // the path names no server
+			unknown = unknownPath(rt)
+		}
+		missing := e.do(rt.Method, unknown, users["owner"].access, body).wantError(404, "not_found")
 		hidden := e.do(rt.Method, path, outsider.access, body).wantError(404, "not_found")
 		if !reflect.DeepEqual(missing, hidden) {
 			t.Errorf("%s tells a hidden server from a missing one: %v / %v", key, hidden, missing)
@@ -504,6 +535,8 @@ func TestRoutePermissions(t *testing.T) {
 				WHERE r.name = $1 AND p.code = $2`, role, string(rule.permission)) == 1
 			r := e.do(rt.Method, e.routePath(rt, server), users[role].access, body)
 			switch {
+			case !allowed && rule.hidden:
+				r.wantError(404, "not_found")
 			case !allowed:
 				r.wantError(403, "forbidden")
 			case r.status >= 300:
@@ -532,6 +565,11 @@ func (e *env) routePath(rt handler.Route, serverID string) string {
 			return e.newMember(serverID, "operator")
 		case "{invite_id}":
 			return e.storedInvite(serverID)
+		case "{service_id}":
+			return e.service(serverID, uuid.NewString(), "stopped")
+		case "{command_id}":
+			by := session{userID: e.newMember(serverID, "operator")}
+			return e.storedCommand(by, serverID, e.service(serverID, uuid.NewString(), "stopped"), "start", "queued")
 		default:
 			e.t.Fatalf("%s: no test value for %s", rt.Path, name)
 			return ""

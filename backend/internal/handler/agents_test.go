@@ -9,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
-
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/apperr"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/handler"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/service"
@@ -463,6 +461,7 @@ func TestAgentRouteAccess(t *testing.T) {
 	e.revoke(owner, revokedID).want(200)
 	e.do("DELETE", "/api/v1/servers/"+deletedID, owner.access, nil).want(204)
 	secret := e.startPairing().secret
+	e.polls.Close() // long-polls answer at once
 
 	for _, rt := range e.api.AgentRoutes() {
 		if !strings.HasPrefix(rt.Path, "/agent/v1/") {
@@ -602,26 +601,19 @@ func TestRevokeAgent(t *testing.T) {
 	online := e.clk.Now()
 	e.heartbeat(key).want(200)
 
-	command := func(serverID, serviceID, action, status string) string {
-		t.Helper()
-		commandID := uuid.NewString()
-		e.exec(`INSERT INTO commands (id, server_id, service_id, requested_by, action, status, idempotency_key, expires_at)
-			VALUES ($1, $2, $3, $4, $5, $6, gen_random_uuid(), $7)`, commandID, serverID, serviceID, operator.userID, action, status, e.clk.Now().Add(5*time.Minute))
-		return commandID
-	}
 	minecraft, jellyfin := e.service(id, "minecraft", "running"), e.service(id, "jellyfin", "running")
 	unfinished := map[string]auditRow{}
 	for _, c := range []struct{ service, name, action, status string }{
 		{minecraft, "minecraft", "restart", "queued"}, {jellyfin, "jellyfin", "stop", "acked"}, {jellyfin, "jellyfin", "logs_tail", "sent"},
 	} {
-		commandID := command(id, c.service, c.action, c.status)
+		commandID := e.storedCommand(operator, id, c.service, c.action, c.status)
 		unfinished[commandID] = auditRow{
 			Actor: &operator.userID, Server: &id, Target: &c.service, Action: "command.finished", Result: "failed", Type: "service",
 			Metadata: obj{"service_name": c.name, "action": c.action, "command_id": commandID, "status": "timeout"},
 		}
 	}
-	command(id, minecraft, "start", "succeeded")
-	command(other, e.service(other, "minecraft", "running"), "start", "queued")
+	e.storedCommand(operator, id, minecraft, "start", "succeeded")
+	e.storedCommand(operator, other, e.service(other, "minecraft", "running"), "start", "queued")
 
 	e.clk.Advance(20 * time.Second)
 	revokedAt := e.clk.Now()

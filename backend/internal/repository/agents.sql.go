@@ -121,6 +121,17 @@ func (q *Queries) HasActiveAgent(ctx context.Context, serverID uuid.UUID) (bool,
 	return exists, err
 }
 
+const isAgentActive = `-- name: IsAgentActive :one
+SELECT EXISTS (SELECT 1 FROM agents WHERE id = $1 AND revoked_at IS NULL)
+`
+
+func (q *Queries) IsAgentActive(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, isAgentActive, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const pairAgent = `-- name: PairAgent :one
 UPDATE agents
 SET server_id = $1::uuid, paired_at = $2::timestamptz, pairing_code_hash = NULL
@@ -179,10 +190,10 @@ func (q *Queries) RevokeUndeliveredAgent(ctx context.Context, arg RevokeUndelive
 	return err
 }
 
-const setAgentHeartbeat = `-- name: SetAgentHeartbeat :execrows
+const setAgentHeartbeat = `-- name: SetAgentHeartbeat :exec
 UPDATE agents
 SET version = $1, last_heartbeat_at = $2::timestamptz
-WHERE id = $3 AND revoked_at IS NULL
+WHERE id = $3
 `
 
 type SetAgentHeartbeatParams struct {
@@ -191,11 +202,7 @@ type SetAgentHeartbeatParams struct {
 	ID      uuid.UUID
 }
 
-// Changes no row when the agent has been revoked.
-func (q *Queries) SetAgentHeartbeat(ctx context.Context, arg SetAgentHeartbeatParams) (int64, error) {
-	result, err := q.db.Exec(ctx, setAgentHeartbeat, arg.Version, arg.Now, arg.ID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+func (q *Queries) SetAgentHeartbeat(ctx context.Context, arg SetAgentHeartbeatParams) error {
+	_, err := q.db.Exec(ctx, setAgentHeartbeat, arg.Version, arg.Now, arg.ID)
+	return err
 }
