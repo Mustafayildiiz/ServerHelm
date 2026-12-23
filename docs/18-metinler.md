@@ -181,11 +181,15 @@ Bekleniyor... İptal için Ctrl+C
 | Süre doldu | `✗ Kodun süresi doldu: 10 dakika içinde eşleştirilmedi.` + boş satır + `Yeni kod için komutu tekrar çalıştır:` + `  sudo serverhelm-agent pair` | 1 |
 | Geçerli anahtar var | `Bu ajan zaten eşleştirilmiş. Yeniden eşleştirilsin mi? [e/H]` (`--force` sormaz) | hayır: 0 |
 | Backend'e ulaşılamadı | `✗ Sunucuya ulaşılamadı: {SERVERHELM_URL}` | 1 |
+| Kod isteği reddedildi (4xx, ör. 429) | `✗ ` + API hatasının `message` metni | 1 |
+| Onaylandı ama anahtar ulaşmadı | `✗ Eşleştirme onaylandı ama anahtar alınamadı.` + boş satır + `Mobilde ajan anahtarını iptal et, sonra komutu tekrar çalıştır:` + `  sudo serverhelm-agent pair` | 1 |
 | Ayar eksik | `✗ SERVERHELM_URL tanımlı değil. /etc/serverhelm/agent.env dosyasını kontrol et.` | 2 |
+| Adres geçersiz | `✗ SERVERHELM_URL geçersiz. Adres https:// ile başlamalı; http:// yalnızca localhost için kabul edilir.` | 2 |
+| Ayar dosyası okunamadı | `✗ /etc/serverhelm/agent.env okunamadı. Komutu sudo ile çalıştır.` | 2 |
 | Yazma izni yok | `✗ Anahtar yazılamadı: {STATE_DIR}. Komutu sudo ile çalıştır.` | 1 |
 | Ctrl+C | `İptal edildi.` | 130 |
 
-`status` çıktısı: `Sürüm`, `Sunucu adresi`, `Eşleşme` (var / yok), `Docker` (erişilebilir / ulaşılamıyor), `Etiketli konteyner` sayısı. Anahtarı hiçbir biçimde yazmaz. Backend yalnızca `GET /healthz` ile denetlenir; heartbeat **gönderilmez** (duran ajanı çevrimiçi gösterirdi). Anahtar varsa ve `/healthz` 200 ise 0, değilse 1 ile çıkar.
+`status` çıktısı: `Sürüm`, `Sunucu adresi`, `Eşleşme` (var / yok), `Docker` (erişilebilir / ulaşılamıyor), `Etiketli konteyner` sayısı. Anahtarı hiçbir biçimde yazmaz. Backend yalnızca `GET /healthz` ile denetlenir; heartbeat **gönderilmez** (duran ajanı çevrimiçi gösterirdi). Anahtar varsa ve `/healthz` 200 ise 0, değilse 1 ile çıkar. Anahtar dosyası okunamazsa `✗ Anahtar okunamadı: {STATE_DIR}. Komutu sudo ile çalıştır.` yazar ve 1 ile çıkar.
 
 `run`, eşleştirme durumu **değiştiğinde** tek bir uyarı satırı yazar (her denemede değil): `Ajan eşleştirilmemiş. Bekleniyor: sudo serverhelm-agent pair`.
 
