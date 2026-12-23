@@ -349,7 +349,6 @@ func TestStopExpected(t *testing.T) {
 		"crash without a command":             {false, []step{state("running"), state("stopped")}, false},
 	} {
 		t.Run(name, func(t *testing.T) {
-			e.clk.Advance(time.Minute) // a new window for the rate limit
 			service := e.service(id, name, c.steps[0].state)
 			e.exec(`UPDATE services SET stop_expected = $1 WHERE id = $2`, c.before, service)
 			for _, s := range c.steps[1:] {
