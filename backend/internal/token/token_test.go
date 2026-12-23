@@ -47,6 +47,48 @@ func TestNumericCodeAndHasher(t *testing.T) {
 	}
 }
 
+func TestCodes(t *testing.T) {
+	seen := map[rune]bool{}
+	for range 200 {
+		code, err := token.NewCode(8)
+		if err != nil || !regexp.MustCompile(`^[2-9A-HJKMNP-Z]{8}$`).MatchString(code) {
+			t.Fatalf("NewCode = %q, %v", code, err)
+		}
+		for _, r := range code {
+			seen[r] = true
+		}
+		if got := token.NormalizeCode(token.FormatCode(code)); got != code {
+			t.Fatalf("NormalizeCode(FormatCode(%q)) = %q", code, got)
+		}
+	}
+	if len(seen) != 31 { // each character is missing with probability 1e-23
+		t.Errorf("%d different characters, want 31", len(seen))
+	}
+
+	for code, want := range map[string]string{"K7F29QXM": "K7F2-9QXM", "K7F29QXMK7F2": "K7F2-9QXM-K7F2", "": ""} {
+		if got := token.FormatCode(code); got != want {
+			t.Errorf("FormatCode(%q) = %q, want %q", code, got, want)
+		}
+	}
+	for typed, want := range map[string]string{" k7f2-9qxm\n": "K7F29QXM", "K7F2 9QXM": "K7F29QXM", "--": ""} {
+		if got := token.NormalizeCode(typed); got != want {
+			t.Errorf("NormalizeCode(%q) = %q, want %q", typed, got, want)
+		}
+	}
+}
+
+func TestAgentKey(t *testing.T) {
+	a, err := token.NewAgentKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := token.NewAgentKey()
+	random, _ := token.NewRandom()
+	if a == b || len(a) != len("shagt_")+len(random) || !token.IsAgentKey(a) || token.IsAgentKey("x"+a) || token.IsAgentKey("") {
+		t.Error("agent keys are wrong")
+	}
+}
+
 func TestAccessTokens(t *testing.T) {
 	clk := clock.NewFake(time.Date(2026, 1, 31, 12, 0, 0, 0, time.UTC))
 	at, err := token.NewAccessTokens("test-secret", 15*time.Minute, clk)
