@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -34,6 +35,8 @@ type Backend struct {
 	Heartbeats chan Request
 	// Services receives every accepted service list.
 	Services chan Request
+	// Metrics receives every accepted request with samples.
+	Metrics chan Request
 	// Results receives every accepted command result.
 	Results chan Result
 
@@ -67,6 +70,7 @@ func New(t testing.TB) *Backend {
 		Codes:      make(chan string, 16),
 		Heartbeats: make(chan Request, 1024),
 		Services:   make(chan Request, 1024),
+		Metrics:    make(chan Request, 1024),
 		Results:    make(chan Result, 1024),
 		t:          t,
 		addr:       "127.0.0.1:0",
@@ -108,6 +112,7 @@ func (b *Backend) Start() {
 	mux.HandleFunc("GET /agent/v1/pair/status", b.pairStatus)
 	mux.HandleFunc("POST /agent/v1/heartbeat", b.heartbeat)
 	mux.HandleFunc("PUT /agent/v1/services", b.services)
+	mux.HandleFunc("POST /agent/v1/metrics", b.metrics)
 	mux.HandleFunc("GET /agent/v1/commands/poll", b.pollCommands)
 	mux.HandleFunc("POST /agent/v1/commands/{id}/ack", b.ackCommand)
 	mux.HandleFunc("POST /agent/v1/commands/{id}/result", b.commandResult)
@@ -252,6 +257,12 @@ func (b *Backend) NextServices() []any {
 	return receive(b.t, b.Services, "a service list").Body["services"].([]any)
 }
 
+// NextMetrics waits for the next accepted samples.
+func (b *Backend) NextMetrics() []any {
+	b.t.Helper()
+	return receive(b.t, b.Metrics, "samples").Body["samples"].([]any)
+}
+
 func receive[T any](t testing.TB, c <-chan T, what string) T {
 	t.Helper()
 	select {
@@ -365,6 +376,44 @@ func (b *Backend) services(w http.ResponseWriter, r *http.Request) {
 	// is idle again.
 	b.Services <- Request{Token: token, Body: body}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// maxSamples is the largest number of samples that docs/11 allows in a request.
+const maxSamples = 120
+
+func (b *Backend) metrics(w http.ResponseWriter, r *http.Request) {
+	token, ok := b.Authenticate(w, r)
+	if !ok {
+		return
+	}
+	var body map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		WriteError(w, http.StatusBadRequest, "bad_request", "İstek anlaşılamadı.")
+		return
+	}
+	samples, ok := body["samples"].([]any)
+	if !ok || len(samples) > maxSamples || slices.ContainsFunc(samples, func(v any) bool { return !isSample(v) }) {
+		WriteError(w, http.StatusUnprocessableEntity, "validation_failed", "Bazı alanlar geçersiz.")
+		return
+	}
+	b.Metrics <- Request{Token: token, Body: body}
+	WriteJSON(w, http.StatusOK, fmt.Sprintf(`{"accepted":%d,"dropped":0}`, len(samples)))
+}
+
+// isSample reports whether every field of docs/11 is there. Only temp_c may be
+// null, but it must not be left out.
+func isSample(v any) bool {
+	sample, ok := v.(map[string]any)
+	if _, isTime := sample["ts"].(string); !ok || !isTime {
+		return false
+	}
+	for _, field := range []string{"cpu_pct", "mem_pct", "disk_pct", "net_rx_bps", "net_tx_bps"} {
+		if _, isNumber := sample[field].(float64); !isNumber {
+			return false
+		}
+	}
+	_, ok = sample["temp_c"]
+	return ok
 }
 
 // Authenticate checks the agent token. If it is not valid it writes the
