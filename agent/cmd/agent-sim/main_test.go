@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,8 +21,6 @@ import (
 const (
 	connected = 4 // token file, heartbeat, service list and metrics
 	executing = 5 // the same while a service is being started or stopped
-	// requests that begin a session: heartbeat, service list, commands, metrics
-	perSession = 4
 )
 
 // simulator is a running simulator in front of a fake backend. Nothing in these
@@ -329,6 +328,21 @@ func TestServiceStopsFromOutside(t *testing.T) {
 	s.finish()
 }
 
+// The list that is being sent does not know the change yet.
+func TestChangeWhileAListIsSent(t *testing.T) {
+	s := startPaired(t)
+	s.backend.Fail("/services", func(w http.ResponseWriter, r *http.Request, next http.Handler) {
+		_, _ = io.WriteString(s.console, "stop minecraft\n")
+		s.output.WaitFor(t, "minecraft dışarıdan durduruldu", 1)
+		next.ServeHTTP(w, r)
+	})
+	s.advance(connected, time.Minute)
+	s.wantStatus("minecraft", "running")
+	s.advance(connected+1, time.Second)
+	s.wantStatus("minecraft", "stopped")
+	s.finish()
+}
+
 func TestFailRate(t *testing.T) {
 	s := startPaired(t, "--fail-rate", "1")
 	for _, action := range []string{"stop", "start", "restart", "logs_tail"} {
@@ -357,11 +371,13 @@ func TestFailRate(t *testing.T) {
 
 func TestOfflineAfter(t *testing.T) {
 	s := newSimulator(t)
+	s.backend.Fail("/heartbeat", apitest.Unavailable)
 	s.start("--offline-after", "2m")
 	code := s.backend.NextCode()
-	s.clock.Advance(5 * time.Minute) // the time until the pairing does not count
+	s.clock.Advance(5 * time.Minute)
 	s.backend.Answer(code, "approved")
-	s.backend.WaitForRequests(2 + perSession)
+	// Neither the pairing nor the time until the first heartbeat counts.
+	s.advance(connected, 2*time.Second)
 	s.backend.WaitUntilIdle()
 	s.advance(connected+1, 119*time.Second)
 	s.backend.NextHeartbeat()
