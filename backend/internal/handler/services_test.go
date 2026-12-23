@@ -181,7 +181,9 @@ func TestServiceSyncInput(t *testing.T) {
 		"one bad of two":     list(reported("good", "running"), with("status", "")),
 	} {
 		t.Run(name, func(t *testing.T) {
-			e.do("PUT", "/agent/v1/services", key, obj{"services": services}).wantField("services")
+			r := e.do("PUT", "/agent/v1/services", key, obj{"services": services})
+			r.t = t
+			r.wantField("services")
 		})
 	}
 	e.do("PUT", "/agent/v1/services", key, obj{}).wantField("services")

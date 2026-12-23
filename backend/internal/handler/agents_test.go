@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/apperr"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/handler"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/service"
@@ -707,19 +709,36 @@ func TestRevokeAgentThatIsNotOnline(t *testing.T) {
 	}
 }
 
-// A heartbeat that was authenticated before the agent was revoked or its server
-// deleted arrives too late.
-func TestLateHeartbeat(t *testing.T) {
+// A request that was authenticated before the agent was revoked or its server deleted
+// arrives too late.
+func TestLateAgentRequests(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)
 	owner := e.registerVerified("a@serverhelm.test")
 	ctx := context.Background()
+	command := uuid.New()
+	requests := map[string]func(agent service.AgentPrincipal) error{
+		"heartbeat": func(agent service.AgentPrincipal) error {
+			_, err := e.agents.Heartbeat(ctx, agent, service.Heartbeat{})
+			return err
+		},
+		"sync": func(agent service.AgentPrincipal) error { return e.services.Sync(ctx, agent, nil) },
+		"poll": func(agent service.AgentPrincipal) error {
+			_, err := e.commands.Poll(ctx, agent)
+			return err
+		},
+		"ack": func(agent service.AgentPrincipal) error { return e.commands.Ack(ctx, agent, command) },
+		"result": func(agent service.AgentPrincipal) error {
+			return e.commands.Finish(ctx, agent, command, service.CommandResult{Outcome: service.CommandFailed})
+		},
+	}
 	for name, end := range map[string]func(id string){
 		"revoked": func(id string) { e.revoke(owner, id).want(200) },
 		"deleted": func(id string) { e.do("DELETE", "/api/v1/servers/"+id, owner.access, nil).want(204) },
 	} {
 		id := e.createServer(owner, "Ev")
 		key := e.pairedAgent(owner, id)
+		e.service(id, "minecraft", "running")
 		agent, err := e.agents.Authenticate(ctx, key)
 		if err != nil {
 			t.Fatal(err)
@@ -728,12 +747,17 @@ func TestLateHeartbeat(t *testing.T) {
 		if _, err := e.agents.Authenticate(ctx, key); !errors.Is(err, apperr.New(apperr.CodeAgentRevoked)) {
 			t.Errorf("%s: key still works: err = %v", name, err)
 		}
-		if _, err := e.agents.Heartbeat(ctx, agent, service.Heartbeat{}); !errors.Is(err, apperr.New(apperr.CodeAgentRevoked)) {
-			t.Errorf("%s: err = %v", name, err)
+		for request, send := range requests {
+			if err := send(agent); !errors.Is(err, apperr.New(apperr.CodeAgentRevoked)) {
+				t.Errorf("%s: %s: err = %v", name, request, err)
+			}
 		}
 	}
 	if e.count(`SELECT count(*) FROM servers WHERE status <> 'pending'`) != 0 || e.count(`SELECT count(*) FROM server_status_events`) != 0 {
 		t.Error("a late heartbeat brought the server online")
+	}
+	if e.count(`SELECT count(*) FROM services WHERE status = 'missing'`) != 0 {
+		t.Error("a late sync changed the services")
 	}
 }
 
