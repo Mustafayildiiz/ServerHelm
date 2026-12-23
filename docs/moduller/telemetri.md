@@ -25,7 +25,7 @@ Bağlantı yokken örnekler bellekte tutulur: en fazla 120 örnek (1 saat). Dolu
 | `serverhelm.name` | hayır | Görünen ad; yoksa konteyner adı |
 | `serverhelm.kind=game_server` | hayır | Tür; yoksa `container` |
 
-- `PUT /agent/v1/services` her zaman **tam listedir**: açılışta, her Docker olayında (Docker events akışı; 1 sn içinde gelen olaylar birleştirilir) ve 60 sn'de bir gönderilir.
+- `PUT /agent/v1/services` her zaman **tam listedir**: açılışta, her Docker olayında (Docker events akışı; 1 sn içinde gelen olaylar birleştirilir) ve 60 sn'de bir gönderilir. Tek istisna: `docker compose up` bir konteyneri yenilerken oluşturduğu, henüz başlamamış ve geçici adlı (`<12 hex>_<ad>`) konteyner asıl adını alana kadar listeye girmez; yoksa her yenileme kalıcı bir "Kaldırılmış" servis bırakırdı.
 - Backend listeyi karşılaştırır: yeni servis eklenir, değişen durum `service_events`'e yazılır, listede olmayan servis `missing` yapılır. `missing` servis silinmez; konteyner geri gelirse izinleriyle birlikte döner. Listede "Kaldırılmış" görünür, komut alamaz (409 `service_missing`).
 - **Docker'a ulaşılamazsa** ajan liste göndermez (boş liste de göndermez), artan beklemeyle yeniden dener; heartbeat ve metrik sürer. Servisler son bilinen durumda kalır. Bu sırada gelen komut yürütülmeden `rejected` olur ve mesajı "Docker'a ulaşılamıyor"dur. Boş liste yalnızca Docker yanıt verdiğinde ve etiketli konteyner olmadığında gönderilir.
 
