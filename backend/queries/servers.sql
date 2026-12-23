@@ -36,3 +36,26 @@ WHERE id = @id;
 -- name: DeleteServer :exec
 DELETE FROM servers
 WHERE id = $1;
+
+-- name: SetServerStatus :exec
+UPDATE servers
+SET status = @status
+WHERE id = @id;
+
+-- name: SetServerHeartbeat :exec
+UPDATE servers
+SET status = 'online', last_seen_at = @now::timestamptz, booted_at = @booted_at, os_info = @os_info
+WHERE id = @id;
+
+-- name: MarkSilentServersOffline :execrows
+-- One statement, so that a heartbeat arriving meanwhile keeps its server online and
+-- no change is left without its event.
+WITH silent AS (
+    UPDATE servers
+    SET status = 'offline'
+    WHERE status = 'online' AND last_seen_at < @last_seen_before::timestamptz
+    RETURNING id, last_seen_at
+)
+INSERT INTO server_status_events (server_id, status, occurred_at)
+SELECT silent.id, 'offline', silent.last_seen_at
+FROM silent;

@@ -24,6 +24,7 @@ import (
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/clock"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/handler"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/httpx"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/longpoll"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/mail"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/repository"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/service"
@@ -78,6 +79,8 @@ type env struct {
 	clk    *clock.Fake
 	outbox *outbox
 	queue  *manualQueue
+	polls  *longpoll.Hub
+	agents *service.Agents
 	api    *handler.API
 	server http.Handler
 	logs   *bytes.Buffer
@@ -116,7 +119,14 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.api = handler.NewAPI(handler.Config{Accounts: accounts, Servers: service.NewServers(store, e.clk), Clock: e.clk})
+	e.polls = longpoll.NewHub(e.clk)
+	e.agents, err = service.NewAgents(service.AgentsConfig{
+		Store: store, Clock: e.clk, Codes: codes, Polls: e.polls, OfflineAfter: 90 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.api = handler.NewAPI(handler.Config{Accounts: accounts, Servers: service.NewServers(store, e.clk), Agents: e.agents, Clock: e.clk})
 	mux := http.NewServeMux()
 	e.api.Register(mux)
 	logger := slog.New(slog.NewJSONHandler(e.logs, nil))
@@ -140,6 +150,11 @@ func (e *env) do(method, path, bearer string, body any) response {
 
 func (e *env) doFrom(ip, method, path, bearer string, body any) response {
 	e.t.Helper()
+	return e.doContext(context.Background(), ip, method, path, bearer, body)
+}
+
+func (e *env) doContext(ctx context.Context, ip, method, path, bearer string, body any) response {
+	e.t.Helper()
 	var rd io.Reader
 	if body != nil {
 		raw, err := json.Marshal(body)
@@ -148,7 +163,7 @@ func (e *env) doFrom(ip, method, path, bearer string, body any) response {
 		}
 		rd = bytes.NewReader(raw)
 	}
-	req := httptest.NewRequest(method, path, rd)
+	req := httptest.NewRequestWithContext(ctx, method, path, rd)
 	req.RemoteAddr = ip + ":1234"
 	if bearer != "" {
 		req.Header.Set("Authorization", "Bearer "+bearer)
@@ -307,6 +322,8 @@ type routeRule struct {
 	permission authz.Permission
 	// body is a valid request body, so that only the permission can reject the call.
 	body any
+	// prepare creates the body when it needs data in the database.
+	prepare func(e *env) any
 }
 
 // expectedAccess lists every /api/v1 route. A new route must be added here on purpose.
@@ -329,26 +346,37 @@ var expectedAccess = map[string]routeRule{
 	"GET /api/v1/servers/{id}":    {access: handler.AccessVerified, permission: authz.ServerView},
 	"PATCH /api/v1/servers/{id}":  {access: handler.AccessVerified, permission: authz.ServerManage, body: obj{"name": "Yeni"}},
 	"DELETE /api/v1/servers/{id}": {access: handler.AccessVerified, permission: authz.ServerManage},
+
+	"POST /api/v1/servers/{id}/pair": {access: handler.AccessVerified, permission: authz.ServerManage,
+		prepare: func(e *env) any { return obj{"code": e.startPairing().code} }},
+	"POST /api/v1/servers/{id}/agent/revoke": {access: handler.AccessVerified, permission: authz.ServerManage},
 }
 
-// scanRoutes returns every difference between routes and expectedAccess.
-func scanRoutes(routes []handler.Route) []string {
+// expectedAgentAccess lists every /agent/v1 route.
+var expectedAgentAccess = map[string]routeRule{
+	"POST /agent/v1/pair/start": {access: handler.AccessPublic},
+	"GET /agent/v1/pair/status": {access: handler.AccessPairing},
+	"POST /agent/v1/heartbeat":  {access: handler.AccessAgent},
+}
+
+// scanRoutes returns every difference between routes and expected.
+func scanRoutes(routes []handler.Route, expected map[string]routeRule) []string {
 	var problems []string
 	registered := map[string]bool{}
 	for _, rt := range routes {
 		key := rt.Method + " " + rt.Path
 		registered[key] = true
-		want, ok := expectedAccess[key]
+		want, ok := expected[key]
 		switch {
 		case !ok:
-			problems = append(problems, key+" is not in expectedAccess")
+			problems = append(problems, key+" is not in the expected list")
 		case rt.Access != want.access:
 			problems = append(problems, fmt.Sprintf("%s access = %v, want %v", key, rt.Access, want.access))
-		case want.permission == "" && strings.Contains(rt.Path, "{"):
+		case want.permission == "" && strings.Contains(rt.Path, "{") && rt.Access != handler.AccessAgent:
 			problems = append(problems, key+" has no expected permission")
 		}
 	}
-	for key := range expectedAccess {
+	for key := range expected {
 		if !registered[key] {
 			problems = append(problems, key+" is not registered")
 		}
@@ -358,16 +386,20 @@ func scanRoutes(routes []handler.Route) []string {
 
 func TestRouteScanCatchesDrift(t *testing.T) {
 	t.Parallel()
-	routes := handler.NewAPI(handler.Config{Clock: clock.System{}}).Routes()
-	if problems := scanRoutes(routes); len(problems) != 0 {
+	api := handler.NewAPI(handler.Config{Clock: clock.System{}})
+	routes := api.Routes()
+	if problems := scanRoutes(routes, expectedAccess); len(problems) != 0 {
 		t.Fatalf("route table and expectedAccess differ: %v", problems)
+	}
+	if problems := scanRoutes(api.AgentRoutes(), expectedAgentAccess); len(problems) != 0 {
+		t.Fatalf("agent route table and expectedAgentAccess differ: %v", problems)
 	}
 
 	unlisted := append(slices.Clone(routes), handler.Route{Method: "GET", Path: "/api/v1/unlisted"})
 	loosened := slices.Clone(routes)
 	loosened[len(loosened)-1].Access = handler.AccessPublic
 	for name, broken := range map[string][]handler.Route{"unlisted": unlisted, "loosened": loosened, "missing": routes[1:]} {
-		if problems := scanRoutes(broken); len(problems) != 1 {
+		if problems := scanRoutes(broken, expectedAccess); len(problems) != 1 {
 			t.Errorf("%s route: problems = %v, want exactly one", name, problems)
 		}
 	}
@@ -378,6 +410,8 @@ func TestRouteAccess(t *testing.T) {
 	e := newEnv(t)
 	unverified := e.register("new@serverhelm.test")
 	disabled := e.registerVerifiedAs("off@serverhelm.test")
+	owner := e.registerVerifiedAs("owner@serverhelm.test")
+	agentKey := e.pairedAgent(owner, e.createServer(owner, "Ev"))
 	e.exec(`UPDATE users SET status = 'disabled' WHERE id = $1`, disabled.userID)
 
 	for _, rt := range e.api.Routes() {
@@ -386,7 +420,7 @@ func TestRouteAccess(t *testing.T) {
 		}
 		path := routePath(rt, uuid.NewString())
 		e.do(rt.Method, path, "", obj{}).wantError(401, "unauthorized")
-		e.do(rt.Method, path, "shagt_agentkey", obj{}).wantError(401, "unauthorized")
+		e.do(rt.Method, path, agentKey, obj{}).wantError(401, "unauthorized")
 		e.do(rt.Method, path, disabled.access, obj{}).wantError(401, "account_disabled")
 		if rt.Access == handler.AccessVerified {
 			e.do(rt.Method, path, unverified.access, obj{}).wantError(403, "email_not_verified")
@@ -417,8 +451,12 @@ func TestRoutePermissions(t *testing.T) {
 		}
 		server := e.createServer(users["owner"], "Ev Sunucusu")
 		path := routePath(rt, server)
-		missing := e.do(rt.Method, routePath(rt, uuid.NewString()), users["owner"].access, rule.body).wantError(404, "not_found")
-		hidden := e.do(rt.Method, path, outsider.access, rule.body).wantError(404, "not_found")
+		body := rule.body
+		if rule.prepare != nil {
+			body = rule.prepare(e)
+		}
+		missing := e.do(rt.Method, routePath(rt, uuid.NewString()), users["owner"].access, body).wantError(404, "not_found")
+		hidden := e.do(rt.Method, path, outsider.access, body).wantError(404, "not_found")
 		if !reflect.DeepEqual(missing, hidden) {
 			t.Errorf("%s tells a hidden server from a missing one: %v / %v", key, hidden, missing)
 		}
@@ -433,7 +471,7 @@ func TestRoutePermissions(t *testing.T) {
 				JOIN roles r ON r.id = rp.role_id
 				JOIN permissions p ON p.id = rp.permission_id
 				WHERE r.name = $1 AND p.code = $2`, role, string(rule.permission)) == 1
-			r := e.do(rt.Method, path, users[role].access, rule.body)
+			r := e.do(rt.Method, path, users[role].access, body)
 			switch {
 			case !allowed:
 				r.wantError(403, "forbidden")

@@ -1,5 +1,5 @@
 // Package token creates and hashes the secrets handed out to clients:
-// 32-byte random tokens, short numeric codes, and JWT access tokens.
+// 32-byte random tokens and agent keys, short codes, and JWT access tokens.
 // Hashing rules follow docs/04-veritabani.md ("Bütünlük kuralları", rule 4).
 package token
 
@@ -12,11 +12,19 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strings"
+	"unicode"
 )
 
 const (
 	randomBytes = 32
 	codeDigits  = 6
+
+	// codeAlphabet has no characters that are easily confused, such as 0 and O.
+	codeAlphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+	codeGroup    = 4
+
+	agentKeyPrefix = "shagt_"
 )
 
 // NewRandom returns a URL-safe token carrying 32 random bytes.
@@ -26,6 +34,20 @@ func NewRandom() (string, error) {
 		return "", fmt.Errorf("generate random token: %w", err)
 	}
 	return base64.RawURLEncoding.EncodeToString(b), nil
+}
+
+// NewAgentKey returns the long-lived key of a paired agent.
+func NewAgentKey() (string, error) {
+	random, err := NewRandom()
+	if err != nil {
+		return "", err
+	}
+	return agentKeyPrefix + random, nil
+}
+
+// IsAgentKey reports whether raw has the form of an agent key, valid or not.
+func IsAgentKey(raw string) bool {
+	return strings.HasPrefix(raw, agentKeyPrefix)
 }
 
 // Hash returns the hex SHA-256 of a high-entropy token. Do not use it for short codes.
@@ -41,6 +63,43 @@ func NewNumericCode() (string, error) {
 		return "", fmt.Errorf("generate numeric code: %w", err)
 	}
 	return fmt.Sprintf("%0*d", codeDigits, n.Int64()), nil
+}
+
+// NewCode returns a uniformly random code of n characters that people can read and
+// type. Show it with FormatCode; read it back with NormalizeCode.
+func NewCode(n int) (string, error) {
+	size := big.NewInt(int64(len(codeAlphabet)))
+	code := make([]byte, n)
+	for i := range code {
+		index, err := rand.Int(rand.Reader, size)
+		if err != nil {
+			return "", fmt.Errorf("generate code: %w", err)
+		}
+		code[i] = codeAlphabet[index.Int64()]
+	}
+	return string(code), nil
+}
+
+// FormatCode groups a code for display: K7F29QXM becomes K7F2-9QXM.
+func FormatCode(code string) string {
+	var b strings.Builder
+	for i, c := range []byte(code) {
+		if i > 0 && i%codeGroup == 0 {
+			b.WriteByte('-')
+		}
+		b.WriteByte(c)
+	}
+	return b.String()
+}
+
+// NormalizeCode undoes FormatCode and accepts lower case and stray spaces.
+func NormalizeCode(typed string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '-' || unicode.IsSpace(r) {
+			return -1
+		}
+		return unicode.ToUpper(r)
+	}, typed)
 }
 
 // CodeHasher hashes short codes with HMAC-SHA256 keyed by TOKEN_PEPPER, because

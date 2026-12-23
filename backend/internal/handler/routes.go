@@ -25,17 +25,23 @@ const (
 	AccessSignedIn
 	// AccessPublic needs no token.
 	AccessPublic
+	// AccessAgent requires the key of a paired agent.
+	AccessAgent
+	// AccessPairing requires a pairing secret, which the handler itself checks.
+	AccessPairing
 )
 
-// Route describes one /api/v1 endpoint. http.ServeMux cannot list its patterns,
-// so this table is what tests scan to prove every route is protected.
+// Route describes one endpoint. http.ServeMux cannot list its patterns, so the
+// route tables are what tests scan to prove every route is protected.
 type Route struct {
 	Method string
 	Path   string
 	Access Access
 	// Limit is an optional per-route rate limit, applied before authentication.
-	Limit   func(http.Handler) http.Handler
-	Handler http.HandlerFunc
+	Limit func(http.Handler) http.Handler
+	// UserLimit is an optional per-route rate limit, applied after authentication.
+	UserLimit func(http.Handler) http.Handler
+	Handler   http.HandlerFunc
 }
 
 const (
@@ -43,47 +49,64 @@ const (
 	userRequestWindow = time.Minute
 )
 
-// API serves the /api/v1 endpoints.
+// API serves the /api/v1 endpoints for users and the /agent/v1 endpoints for agents.
 type API struct {
 	accounts     *service.Accounts
 	servers      *service.Servers
+	agents       *service.Agents
 	clk          clock.Clock
 	trustCF      bool
 	userRequests *httpx.RateLimiter
-	routes       []Route
+	userTable    []Route
+	agentTable   []Route
 }
 
 // Config lists the dependencies of API.
 type Config struct {
 	Accounts       *service.Accounts
 	Servers        *service.Servers
+	Agents         *service.Agents
 	Clock          clock.Clock
 	TrustCFHeaders bool
 }
 
-// NewAPI builds the /api/v1 route table.
+// NewAPI builds the route tables.
 func NewAPI(cfg Config) *API {
 	a := &API{
 		accounts:     cfg.Accounts,
 		servers:      cfg.Servers,
+		agents:       cfg.Agents,
 		clk:          cfg.Clock,
 		trustCF:      cfg.TrustCFHeaders,
 		userRequests: httpx.NewRateLimiter(cfg.Clock, userRequestLimit, userRequestWindow),
 	}
-	a.routes = slices.Concat(a.accountRoutes(), a.serverRoutes())
+	a.userTable = slices.Concat(a.accountRoutes(), a.serverRoutes())
+	a.agentTable = a.agentRoutes()
 	return a
 }
 
-// Routes returns the registered route table.
+// Routes returns the /api/v1 route table.
 func (a *API) Routes() []Route {
-	return a.routes
+	return a.userTable
+}
+
+// AgentRoutes returns the /agent/v1 route table.
+func (a *API) AgentRoutes() []Route {
+	return a.agentTable
 }
 
 // Register adds every route to mux.
 func (a *API) Register(mux *http.ServeMux) {
-	for _, rt := range a.routes {
+	for _, rt := range slices.Concat(a.userTable, a.agentTable) {
 		var h http.Handler = rt.Handler
-		if rt.Access != AccessPublic {
+		if rt.UserLimit != nil {
+			h = rt.UserLimit(h)
+		}
+		switch rt.Access {
+		case AccessPublic, AccessPairing:
+		case AccessAgent:
+			h = a.requireAgent(h)
+		default:
 			h = a.requireUser(rt.Access, h)
 		}
 		if rt.Limit != nil {
@@ -100,6 +123,22 @@ func (a *API) limitByIP(limit int, window time.Duration) func(http.Handler) http
 	})
 }
 
+// limitByUser returns a per-user rate limit for one route that requires a user.
+func (a *API) limitByUser(limit int, window time.Duration) func(http.Handler) http.Handler {
+	return httpx.RateLimit(httpx.NewRateLimiter(a.clk, limit, window), func(r *http.Request) string {
+		return principal(r).User.ID.String()
+	})
+}
+
+// bearerToken returns the token of the Authorization header, or "".
+func bearerToken(r *http.Request) string {
+	scheme, raw, _ := strings.Cut(r.Header.Get("Authorization"), " ")
+	if !strings.EqualFold(scheme, "Bearer") {
+		return ""
+	}
+	return raw
+}
+
 type principalKey struct{}
 
 // requireUser authenticates the bearer token and enforces access. It wraps
@@ -107,12 +146,7 @@ type principalKey struct{}
 // the request it passed down, and WithContext below makes a copy.
 func (a *API) requireUser(access Access, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		scheme, raw, _ := strings.Cut(r.Header.Get("Authorization"), " ")
-		if !strings.EqualFold(scheme, "Bearer") || raw == "" {
-			httpx.WriteError(w, r, apperr.ErrUnauthorized)
-			return
-		}
-		p, err := a.accounts.Authenticate(r.Context(), raw)
+		p, err := a.accounts.Authenticate(r.Context(), bearerToken(r))
 		if err != nil {
 			httpx.WriteError(w, r, err)
 			return

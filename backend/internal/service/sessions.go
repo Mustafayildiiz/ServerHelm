@@ -112,7 +112,7 @@ func (a *Accounts) login(ctx context.Context, email, plainPassword, deviceLabel 
 		if err != nil {
 			return fmt.Errorf("update last login: %w", err)
 		}
-		session, err = a.issueSession(ctx, q, locked, uuid.New(), deviceLabelText(deviceLabel))
+		session, err = a.issueSession(ctx, q, locked, uuid.New(), cleanText(deviceLabel, maxDeviceLabel))
 		return err
 	})
 	if err != nil {
@@ -225,11 +225,12 @@ func (a *Accounts) issueSession(ctx context.Context, q *repository.Queries, user
 	return Session{AccessToken: access, ExpiresIn: a.access.TTL(), RefreshToken: refresh, User: user}, nil
 }
 
-// deviceLabelText cleans the informational label rather than rejecting a login over it.
-func deviceLabelText(label string) pgtype.Text {
-	label = strings.TrimSpace(strings.ReplaceAll(label, "\x00", ""))
-	if r := []rune(label); len(r) > maxDeviceLabel {
-		label = string(r[:maxDeviceLabel])
+// cleanText makes informational client text storable instead of rejecting the
+// request over it. Empty text is stored as NULL.
+func cleanText(text string, maxRunes int) pgtype.Text {
+	text = strings.TrimSpace(strings.ReplaceAll(text, "\x00", ""))
+	if r := []rune(text); len(r) > maxRunes {
+		text = string(r[:maxRunes])
 	}
-	return pgtype.Text{String: label, Valid: label != ""}
+	return optionalText(text)
 }
