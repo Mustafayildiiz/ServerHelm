@@ -73,3 +73,71 @@ func TestTasksShareTheSession(t *testing.T) {
 	cancel()
 	<-done
 }
+
+// A task that is about to finish something needs to know whether the token may
+// still be used.
+func TestCauseOfTheEnd(t *testing.T) {
+	const token = "shagt_cause"
+	tests := []struct {
+		name string
+		end  func(backend *apitest.Backend, store *tokenstore.Store, stop func()) error
+		gone bool
+	}{
+		{"agent is stopped", func(_ *apitest.Backend, _ *tokenstore.Store, stop func()) error { stop(); return nil }, false},
+		{"token is revoked", func(b *apitest.Backend, _ *tokenstore.Store, _ func()) error { b.RevokeAll(); return nil }, true},
+		{"token is replaced", func(_ *apitest.Backend, s *tokenstore.Store, _ func()) error { return s.Save("shagt_other") }, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, stop := context.WithCancel(context.Background())
+			defer stop()
+			backend := apitest.New(t)
+			backend.AddToken(token)
+			client, err := api.New(backend.URL(), "test")
+			if err != nil {
+				t.Fatal(err)
+			}
+			store := tokenstore.New(t.TempDir())
+			if err := store.Save(token); err != nil {
+				t.Fatal(err)
+			}
+			clk := clock.NewFake(time.Date(2026, 1, 31, 14, 32, 0, 0, time.UTC))
+			var logs apitest.Output
+			logger := slog.New(slog.NewJSONHandler(&logs, nil))
+			causes := make(chan error, 2) // the replaced token starts a second session
+			runner := Runner{
+				Client: client,
+				Store:  store,
+				Clock:  clk,
+				Logger: logger,
+				Tasks: []Task{
+					Heartbeat(clk, clock.NewServer(clk), logger, func() api.HeartbeatRequest { return api.HeartbeatRequest{} }),
+					func(ctx context.Context, _ *api.AgentClient) error {
+						<-ctx.Done()
+						causes <- context.Cause(ctx)
+						return ctx.Err()
+					},
+				},
+			}
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				runner.Run(ctx)
+			}()
+
+			// The heartbeat and the check of the token file.
+			if err := clk.BlockUntil(ctx, 2); err != nil {
+				t.Fatal(err)
+			}
+			if err := tt.end(backend, store, stop); err != nil {
+				t.Fatal(err)
+			}
+			clk.Advance(heartbeatInterval)
+			if cause := <-causes; errors.Is(cause, ErrTokenGone) != tt.gone {
+				t.Errorf("cause = %v", cause)
+			}
+			stop()
+			<-done
+		})
+	}
+}

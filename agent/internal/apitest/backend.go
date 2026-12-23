@@ -34,16 +34,23 @@ type Backend struct {
 	Heartbeats chan Request
 	// Services receives every accepted service list.
 	Services chan Request
+	// Results receives every accepted command result.
+	Results chan Result
 
 	t    testing.TB
 	addr string
 
 	mu       sync.Mutex
 	server   *httptest.Server
+	down     chan struct{} // closed by Stop
 	pairings []*pairing
 	revoked  map[string]bool // every issued token; true once revoked
 	requests int
+	arrived  chan struct{} // closed by the next request
 	reject   func(w http.ResponseWriter)
+	now      func() time.Time
+	commands commands
+	faults   []fault
 }
 
 type pairing struct {
@@ -60,9 +67,13 @@ func New(t testing.TB) *Backend {
 		Codes:      make(chan string, 16),
 		Heartbeats: make(chan Request, 1024),
 		Services:   make(chan Request, 1024),
+		Results:    make(chan Result, 1024),
 		t:          t,
 		addr:       "127.0.0.1:0",
 		revoked:    make(map[string]bool),
+		arrived:    make(chan struct{}),
+		now:        func() time.Time { return time.Date(2026, 1, 31, 14, 32, 0, 0, time.UTC) },
+		commands:   newCommands(),
 	}
 	b.Start()
 	t.Cleanup(b.Stop)
@@ -85,6 +96,10 @@ func (b *Backend) Start() {
 	}
 	b.addr = listener.Addr().String()
 
+	b.mu.Lock()
+	b.down = make(chan struct{})
+	b.mu.Unlock()
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		WriteJSON(w, http.StatusOK, `{"status":"ok"}`)
@@ -93,11 +108,21 @@ func (b *Backend) Start() {
 	mux.HandleFunc("GET /agent/v1/pair/status", b.pairStatus)
 	mux.HandleFunc("POST /agent/v1/heartbeat", b.heartbeat)
 	mux.HandleFunc("PUT /agent/v1/services", b.services)
+	mux.HandleFunc("GET /agent/v1/commands/poll", b.pollCommands)
+	mux.HandleFunc("POST /agent/v1/commands/{id}/ack", b.ackCommand)
+	mux.HandleFunc("POST /agent/v1/commands/{id}/result", b.commandResult)
 
 	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b.mu.Lock()
 		b.requests++
+		close(b.arrived)
+		b.arrived = make(chan struct{})
+		fail := b.takeFault(r.URL.Path)
 		b.mu.Unlock()
+		if fail != nil {
+			fail(w, r, mux)
+			return
+		}
 		mux.ServeHTTP(w, r)
 	}))
 	_ = server.Listener.Close()
@@ -114,6 +139,11 @@ func (b *Backend) Stop() {
 	b.mu.Lock()
 	server := b.server
 	b.server = nil
+	if server != nil {
+		// Otherwise a poll that arrives right now would be held open and Close
+		// would wait for it.
+		close(b.down)
+	}
 	b.mu.Unlock()
 	if server != nil {
 		server.CloseClientConnections()
@@ -121,11 +151,34 @@ func (b *Backend) Stop() {
 	}
 }
 
+// SetClock sets the clock that server_time is read from. Without it the time
+// stands still.
+func (b *Backend) SetClock(now func() time.Time) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.now = now
+}
+
 // Requests returns the number of requests received so far.
 func (b *Backend) Requests() int {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.requests
+}
+
+// WaitForRequests waits until n requests have been received. A request that the
+// agent cancels right after sending it is otherwise counted at any later time.
+func (b *Backend) WaitForRequests(n int) {
+	b.t.Helper()
+	for {
+		b.mu.Lock()
+		received, arrived := b.requests, b.arrived
+		b.mu.Unlock()
+		if received >= n {
+			return
+		}
+		receive(b.t, arrived, "a request")
+	}
 }
 
 // RejectPairing makes pair/start fail with 429 and the given error.
@@ -287,7 +340,10 @@ func (b *Backend) heartbeat(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, "bad_request", "İstek anlaşılamadı.")
 		return
 	}
-	WriteJSON(w, http.StatusOK, `{"server_time":"2026-01-31T14:32:00Z"}`)
+	b.mu.Lock()
+	now := b.now()
+	b.mu.Unlock()
+	WriteJSON(w, http.StatusOK, fmt.Sprintf(`{"server_time":%q}`, now.UTC().Format(time.RFC3339Nano)))
 	b.Heartbeats <- Request{Token: token, Body: body}
 }
 

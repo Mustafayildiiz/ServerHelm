@@ -8,6 +8,8 @@ import (
 	"strconv"
 
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/api"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/clock"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/command"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/docker"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/pair"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/session"
@@ -33,16 +35,19 @@ func (a *app) runAgent(ctx context.Context, env *environment) int {
 	logger := slog.New(slog.NewJSONHandler(a.stdout, nil))
 	logger.Info("agent started", "version", version, "server_url", env.config.ServerURL)
 
+	engine := a.docker(env.config.DockerHost)
+	serverClock := clock.NewServer(a.clock)
 	runner := session.Runner{
 		Client: env.client,
 		Store:  env.store,
 		Clock:  a.clock,
 		Logger: logger,
 		Tasks: []session.Task{
-			session.Heartbeat(a.clock, logger, func() api.HeartbeatRequest {
+			session.Heartbeat(a.clock, serverClock, logger, func() api.HeartbeatRequest {
 				return api.HeartbeatRequest{Version: version, OSInfo: a.host.OSInfo(), BootedAt: a.host.BootedAt()}
 			}),
-			docker.Sync(a.docker(env.config.DockerHost), a.clock, logger),
+			docker.Sync(engine, a.clock, logger),
+			command.Run(engine, a.clock, serverClock, logger),
 		},
 	}
 	runner.Run(ctx)

@@ -21,6 +21,12 @@ const tokenPollInterval = 2 * time.Second
 // unpairedMessage is defined in docs/18-metinler.md.
 const unpairedMessage = "Ajan eşleştirilmemiş. Bekleniyor: sudo serverhelm-agent pair"
 
+// ErrTokenGone is the cause (context.Cause) of a session that ended because its
+// token was revoked, replaced or removed. The token must not be used any more,
+// not even for a last request. When the agent is stopped the cause is another
+// one.
+var ErrTokenGone = errors.New("agent token is no longer in use")
+
 // Task is a loop that talks to the backend. client is bound to the token of the
 // current session.
 //
@@ -70,8 +76,8 @@ func (r *Runner) Run(ctx context.Context) {
 // runSession runs the tasks until ctx is done, the token file changes or the
 // backend revokes the token. It returns true in the last case.
 func (r *Runner) runSession(ctx context.Context, token api.Secret) (revoked bool) {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
 
 	client := r.Client.Agent(token)
 	results := make(chan error, len(r.Tasks))
@@ -80,7 +86,8 @@ func (r *Runner) runSession(ctx context.Context, token api.Secret) (revoked bool
 		wg.Go(func() { results <- task(ctx, client) })
 	}
 	wg.Go(func() {
-		defer cancel()
+		// Without effect when the agent is being stopped: the first cause counts.
+		defer cancel(ErrTokenGone)
 		r.waitForTokenChange(ctx, token)
 	})
 	go func() {
@@ -91,7 +98,7 @@ func (r *Runner) runSession(ctx context.Context, token api.Secret) (revoked bool
 	for err := range results {
 		if api.IsRevoked(err) {
 			revoked = true
-			cancel()
+			cancel(ErrTokenGone)
 		} else if ctx.Err() == nil {
 			r.Logger.Error("background task ended unexpectedly", "error", err)
 		}
