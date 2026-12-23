@@ -127,6 +127,10 @@ class ApiClient {
   }
 }
 
+/// Several values of one filter, `null` for no filter (docs/11: "virgülle çoklu").
+String? joinCodes(Iterable<ApiEnum> values) =>
+    values.isEmpty ? null : values.map((value) => value.code).join(',');
+
 /// Adds the access token, and renews it once when the backend says that it expired.
 class _SessionInterceptor extends Interceptor {
   _SessionInterceptor(this._client);
