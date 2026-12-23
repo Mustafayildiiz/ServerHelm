@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "user_id": "10000000-0000-0000-0000-000000000001",
+      "display_name": "Derya Aksoy",
+      "email": "sahip@serverhelm.test",
+      "role": "owner",
+      "permitted_service_count": 0,
+      "can_edit": false,
+      "joined_at": "2026-01-01T14:32:00Z"
+    },
+    {
+      "user_id": "10000000-0000-0000-0000-000000000002",
+      "display_name": "Elif Kaya",
+      "email": "yonetici@serverhelm.test",
+      "role": "admin",
+      "permitted_service_count": 0,
+      "can_edit": true,
+      "joined_at": "2026-01-04T14:32:00Z"
+    },
+    {
+      "user_id": "10000000-0000-0000-0000-000000000003",
+      "display_name": "Ahmet Demir",
+      "email": "operator@serverhelm.test",
+      "role": "operator",
+      "permitted_service_count": 2,
+      "can_edit": true,
+      "joined_at": "2026-01-07T14:32:00Z"
+    },
+    {
+      "user_id": "10000000-0000-0000-0000-000000000004",
+      "display_name": "Zeynep Aras",
+      "email": "izleyici@serverhelm.test",
+      "role": "viewer",
+      "permitted_service_count": 0,
+      "can_edit": true,
+      "joined_at": "2026-01-10T14:32:00Z"
+    }
+  ]
+}

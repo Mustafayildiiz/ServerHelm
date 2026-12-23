@@ -1,0 +1,134 @@
+{
+  "bad_request": {
+    "status": 400,
+    "message": "İstek anlaşılamadı."
+  },
+  "unauthorized": {
+    "status": 401,
+    "message": "Oturum bulunamadı. Yeniden giriş yap."
+  },
+  "token_expired": {
+    "status": 401,
+    "message": "Oturumun süresi doldu."
+  },
+  "invalid_credentials": {
+    "status": 401,
+    "message": "E-posta veya parola hatalı."
+  },
+  "refresh_invalid": {
+    "status": 401,
+    "message": "Oturumun sona erdi. Yeniden giriş yap."
+  },
+  "account_disabled": {
+    "status": 401,
+    "message": "Bu hesap devre dışı bırakılmış."
+  },
+  "agent_revoked": {
+    "status": 401,
+    "message": "Ajan anahtarı geçersiz. Sunucuyu yeniden eşleştir."
+  },
+  "forbidden": {
+    "status": 403,
+    "message": "Bu eylem için yetkin yok."
+  },
+  "email_not_verified": {
+    "status": 403,
+    "message": "Devam etmek için e-postanı doğrula."
+  },
+  "role_ceiling": {
+    "status": 403,
+    "message": "Bu rol için işlem yapma yetkin yok."
+  },
+  "not_found": {
+    "status": 404,
+    "message": "Kayıt bulunamadı."
+  },
+  "pairing_code_invalid": {
+    "status": 404,
+    "message": "Kod geçersiz veya süresi dolmuş. Terminalde yeni kod al."
+  },
+  "invite_not_found": {
+    "status": 404,
+    "message": "Davet bulunamadı. Kodu kontrol et."
+  },
+  "email_taken": {
+    "status": 409,
+    "message": "Bu e-posta adresi kullanılıyor."
+  },
+  "email_already_verified": {
+    "status": 409,
+    "message": "E-posta adresin zaten doğrulanmış."
+  },
+  "server_already_paired": {
+    "status": 409,
+    "message": "Bu sunucunun etkin bir ajanı var. Önce ajan anahtarını iptal et."
+  },
+  "already_member": {
+    "status": 409,
+    "message": "Bu sunucunun zaten üyesisin."
+  },
+  "owner_protected": {
+    "status": 409,
+    "message": "Sunucu sahibi çıkarılamaz ve rolü değiştirilemez."
+  },
+  "not_operator": {
+    "status": 409,
+    "message": "Servis izinleri yalnızca operatörler için ayarlanır."
+  },
+  "command_in_progress": {
+    "status": 409,
+    "message": "Bu serviste süren bir komut var. Bitmesini bekle."
+  },
+  "service_missing": {
+    "status": 409,
+    "message": "Bu servis sunucudan kaldırılmış."
+  },
+  "idempotency_conflict": {
+    "status": 409,
+    "message": "İstek tekrarı uyuşmuyor. Yeniden dene."
+  },
+  "command_finished": {
+    "status": 409,
+    "message": "Komut zaten sonuçlanmış."
+  },
+  "alert_already_resolved": {
+    "status": 409,
+    "message": "Bu uyarı zaten çözülmüş."
+  },
+  "code_expired": {
+    "status": 410,
+    "message": "Kodun süresi doldu. Yeni kod iste."
+  },
+  "reset_link_invalid": {
+    "status": 410,
+    "message": "Bu sıfırlama bağlantısı artık geçerli değil."
+  },
+  "invite_expired": {
+    "status": 410,
+    "message": "Davetin süresi dolmuş."
+  },
+  "invite_revoked": {
+    "status": 410,
+    "message": "Bu davet iptal edilmiş."
+  },
+  "invite_exhausted": {
+    "status": 410,
+    "message": "Davetin kullanım hakkı dolmuş."
+  },
+  "validation_failed": {
+    "status": 422,
+    "message": "Bazı alanlar geçersiz."
+  },
+  "code_incorrect": {
+    "status": 422,
+    "message": "Kod hatalı. Kontrol edip tekrar dene."
+  },
+  "rate_limited": {
+    "status": 429,
+    "message": "Çok fazla deneme yaptın. Biraz sonra yeniden dene."
+  },
+  "internal": {
+    "status": 500,
+    "message": "Beklenmeyen bir hata oluştu. Biraz sonra yeniden dene."
+  }
+}

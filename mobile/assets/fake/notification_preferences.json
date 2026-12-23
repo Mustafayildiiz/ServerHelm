@@ -1,0 +1,30 @@
+{
+  "general": {
+    "push_enabled": true,
+    "alert_kinds": [
+      "cpu",
+      "mem",
+      "disk",
+      "temp",
+      "agent_offline",
+      "service_down"
+    ],
+    "quiet_start": null,
+    "quiet_end": null,
+    "timezone": "Europe/Istanbul"
+  },
+  "servers": [
+    {
+      "server_id": "20000000-0000-0000-0000-000000000003",
+      "server_name": "Atölye NAS",
+      "push_enabled": true,
+      "alert_kinds": [
+        "disk",
+        "agent_offline"
+      ],
+      "quiet_start": "23:00",
+      "quiet_end": "07:00",
+      "timezone": "Europe/Istanbul"
+    }
+  ]
+}

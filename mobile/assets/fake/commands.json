@@ -1,0 +1,137 @@
+{
+  "items": [
+    {
+      "id": "50000000-0000-0000-0000-000000000001",
+      "server_id": "20000000-0000-0000-0000-000000000003",
+      "service_id": "40000000-0000-0000-0000-000000000007",
+      "service_name": "samba",
+      "action": "restart",
+      "args": {},
+      "status": "queued",
+      "requested_by": {
+        "id": "10000000-0000-0000-0000-000000000001",
+        "display_name": "Derya Aksoy"
+      },
+      "created_at": "2026-01-31T14:31:00Z",
+      "sent_at": null,
+      "acked_at": null,
+      "finished_at": null,
+      "expires_at": "2026-01-31T14:36:00Z",
+      "result": null
+    },
+    {
+      "id": "50000000-0000-0000-0000-000000000002",
+      "server_id": "20000000-0000-0000-0000-000000000001",
+      "service_id": "40000000-0000-0000-0000-000000000001",
+      "service_name": "minecraft",
+      "action": "start",
+      "args": {},
+      "status": "succeeded",
+      "requested_by": {
+        "id": "10000000-0000-0000-0000-000000000003",
+        "display_name": "Ahmet Demir"
+      },
+      "created_at": "2026-01-31T12:32:00Z",
+      "sent_at": "2026-01-31T12:32:01Z",
+      "acked_at": "2026-01-31T12:32:02Z",
+      "finished_at": "2026-01-31T12:32:06Z",
+      "expires_at": "2026-01-31T12:37:00Z",
+      "result": {
+        "success": true,
+        "message": null,
+        "output": null
+      }
+    },
+    {
+      "id": "50000000-0000-0000-0000-000000000003",
+      "server_id": "20000000-0000-0000-0000-000000000001",
+      "service_id": "40000000-0000-0000-0000-000000000001",
+      "service_name": "minecraft",
+      "action": "logs_tail",
+      "args": {
+        "lines": 200
+      },
+      "status": "succeeded",
+      "requested_by": {
+        "id": "10000000-0000-0000-0000-000000000003",
+        "display_name": "Ahmet Demir"
+      },
+      "created_at": "2026-01-31T09:32:00Z",
+      "sent_at": "2026-01-31T09:32:01Z",
+      "acked_at": "2026-01-31T09:32:01Z",
+      "finished_at": "2026-01-31T09:32:02Z",
+      "expires_at": "2026-01-31T09:37:00Z",
+      "result": {
+        "success": true,
+        "message": null,
+        "output": "[14:30:02] Server started\n[14:31:47] Autosave finished\n"
+      }
+    },
+    {
+      "id": "50000000-0000-0000-0000-000000000004",
+      "server_id": "20000000-0000-0000-0000-000000000001",
+      "service_id": "40000000-0000-0000-0000-000000000003",
+      "service_name": "nextcloud",
+      "action": "restart",
+      "args": {},
+      "status": "failed",
+      "requested_by": {
+        "id": "10000000-0000-0000-0000-000000000002",
+        "display_name": "Elif Kaya"
+      },
+      "created_at": "2026-01-30T14:32:00Z",
+      "sent_at": "2026-01-30T14:32:01Z",
+      "acked_at": "2026-01-30T14:32:02Z",
+      "finished_at": "2026-01-30T14:32:14Z",
+      "expires_at": "2026-01-30T14:37:00Z",
+      "result": {
+        "success": false,
+        "message": "driver failed programming external connectivity: port is already allocated",
+        "output": null
+      }
+    },
+    {
+      "id": "50000000-0000-0000-0000-000000000005",
+      "server_id": "20000000-0000-0000-0000-000000000001",
+      "service_id": "40000000-0000-0000-0000-000000000002",
+      "service_name": "jellyfin",
+      "action": "stop",
+      "args": {},
+      "status": "rejected",
+      "requested_by": {
+        "id": "10000000-0000-0000-0000-000000000003",
+        "display_name": "Ahmet Demir"
+      },
+      "created_at": "2026-01-29T14:32:00Z",
+      "sent_at": "2026-01-29T14:32:01Z",
+      "acked_at": null,
+      "finished_at": "2026-01-29T14:32:02Z",
+      "expires_at": "2026-01-29T14:37:00Z",
+      "result": {
+        "success": false,
+        "message": "Konteyner bulunamadı",
+        "output": null
+      }
+    },
+    {
+      "id": "50000000-0000-0000-0000-000000000006",
+      "server_id": "20000000-0000-0000-0000-000000000001",
+      "service_id": "40000000-0000-0000-0000-000000000002",
+      "service_name": "jellyfin",
+      "action": "restart",
+      "args": {},
+      "status": "timeout",
+      "requested_by": {
+        "id": "10000000-0000-0000-0000-000000000001",
+        "display_name": "Derya Aksoy"
+      },
+      "created_at": "2026-01-28T14:32:00Z",
+      "sent_at": null,
+      "acked_at": null,
+      "finished_at": "2026-01-28T14:37:00Z",
+      "expires_at": "2026-01-28T14:37:00Z",
+      "result": null
+    }
+  ],
+  "next_cursor": null
+}

@@ -18,6 +18,12 @@ dependencies:
   # not compile with this Flutter version because `IconData` became final.
   phosphoricons_flutter: ^1.1.1
 
+  # State, routing, HTTP and token storage (docs/01, 06 and 08).
+  dio: ^5.11.1
+  flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
+  go_router: ^18.2.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -30,6 +36,8 @@ flutter:
 
   assets:
     - assets/licenses/
+    # Sample data of the fake API (USE_FAKE_API=true).
+    - assets/fake/
 
   # Bundled with the app, never downloaded at runtime.
   # Inter 4.1: https://github.com/rsms/inter/releases/tag/v4.1
