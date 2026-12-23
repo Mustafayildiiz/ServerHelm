@@ -1,0 +1,202 @@
+{
+  "items": [
+    {
+      "id": "70000000-0000-0000-0000-000000000001",
+      "server_id": "20000000-0000-0000-0000-000000000001",
+      "service_id": null,
+      "metric": "cpu",
+      "operator": "gt",
+      "threshold": 90,
+      "duration_s": 300,
+      "severity": "warning",
+      "enabled": true
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000002",
+      "server_id": "20000000-0000-0000-0000-000000000001",
+      "service_id": null,
+      "metric": "mem",
+      "operator": "gt",
+      "threshold": 85,
+      "duration_s": 300,
+      "severity": "warning",
+      "enabled": true
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000003",
+      "server_id": "20000000-0000-0000-0000-000000000001",
+      "service_id": null,
+      "metric": "disk",
+      "operator": "gt",
+      "threshold": 90,
+      "duration_s": 300,
+      "severity": "critical",
+      "enabled": true
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000004",
+      "server_id": "20000000-0000-0000-0000-000000000001",
+      "service_id": null,
+      "metric": "temp",
+      "operator": "gt",
+      "threshold": 75,
+      "duration_s": 300,
+      "severity": "warning",
+      "enabled": false
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000005",
+      "server_id": "20000000-0000-0000-0000-000000000001",
+      "service_id": null,
+      "metric": "agent_offline",
+      "operator": null,
+      "threshold": null,
+      "duration_s": 120,
+      "severity": "critical",
+      "enabled": true
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000006",
+      "server_id": "20000000-0000-0000-0000-000000000001",
+      "service_id": null,
+      "metric": "service_down",
+      "operator": null,
+      "threshold": null,
+      "duration_s": 10,
+      "severity": "critical",
+      "enabled": true
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000007",
+      "server_id": "20000000-0000-0000-0000-000000000002",
+      "service_id": null,
+      "metric": "cpu",
+      "operator": "gt",
+      "threshold": 90,
+      "duration_s": 300,
+      "severity": "warning",
+      "enabled": true
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000008",
+      "server_id": "20000000-0000-0000-0000-000000000002",
+      "service_id": null,
+      "metric": "mem",
+      "operator": "gt",
+      "threshold": 85,
+      "duration_s": 300,
+      "severity": "warning",
+      "enabled": true
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000009",
+      "server_id": "20000000-0000-0000-0000-000000000002",
+      "service_id": null,
+      "metric": "disk",
+      "operator": "gt",
+      "threshold": 90,
+      "duration_s": 300,
+      "severity": "critical",
+      "enabled": true
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000010",
+      "server_id": "20000000-0000-0000-0000-000000000002",
+      "service_id": null,
+      "metric": "temp",
+      "operator": "gt",
+      "threshold": 75,
+      "duration_s": 300,
+      "severity": "warning",
+      "enabled": false
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000011",
+      "server_id": "20000000-0000-0000-0000-000000000002",
+      "service_id": null,
+      "metric": "agent_offline",
+      "operator": null,
+      "threshold": null,
+      "duration_s": 120,
+      "severity": "critical",
+      "enabled": true
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000012",
+      "server_id": "20000000-0000-0000-0000-000000000002",
+      "service_id": null,
+      "metric": "service_down",
+      "operator": null,
+      "threshold": null,
+      "duration_s": 10,
+      "severity": "critical",
+      "enabled": true
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000013",
+      "server_id": "20000000-0000-0000-0000-000000000003",
+      "service_id": null,
+      "metric": "cpu",
+      "operator": "gt",
+      "threshold": 90,
+      "duration_s": 300,
+      "severity": "warning",
+      "enabled": true
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000014",
+      "server_id": "20000000-0000-0000-0000-000000000003",
+      "service_id": null,
+      "metric": "mem",
+      "operator": "gt",
+      "threshold": 85,
+      "duration_s": 300,
+      "severity": "warning",
+      "enabled": true
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000015",
+      "server_id": "20000000-0000-0000-0000-000000000003",
+      "service_id": null,
+      "metric": "disk",
+      "operator": "gt",
+      "threshold": 90,
+      "duration_s": 300,
+      "severity": "critical",
+      "enabled": true
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000016",
+      "server_id": "20000000-0000-0000-0000-000000000003",
+      "service_id": null,
+      "metric": "temp",
+      "operator": "gt",
+      "threshold": 75,
+      "duration_s": 300,
+      "severity": "warning",
+      "enabled": false
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000017",
+      "server_id": "20000000-0000-0000-0000-000000000003",
+      "service_id": null,
+      "metric": "agent_offline",
+      "operator": null,
+      "threshold": null,
+      "duration_s": 120,
+      "severity": "critical",
+      "enabled": true
+    },
+    {
+      "id": "70000000-0000-0000-0000-000000000018",
+      "server_id": "20000000-0000-0000-0000-000000000003",
+      "service_id": null,
+      "metric": "service_down",
+      "operator": null,
+      "threshold": null,
+      "duration_s": 10,
+      "severity": "critical",
+      "enabled": true
+    }
+  ]
+}

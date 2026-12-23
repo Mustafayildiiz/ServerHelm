@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "service_id": "40000000-0000-0000-0000-000000000001",
+      "service_name": "minecraft",
+      "can_start": true,
+      "can_stop": true,
+      "can_restart": false,
+      "can_logs": true
+    },
+    {
+      "service_id": "40000000-0000-0000-0000-000000000002",
+      "service_name": "jellyfin",
+      "can_start": false,
+      "can_stop": true,
+      "can_restart": false,
+      "can_logs": false
+    },
+    {
+      "service_id": "40000000-0000-0000-0000-000000000003",
+      "service_name": "nextcloud",
+      "can_start": false,
+      "can_stop": false,
+      "can_restart": false,
+      "can_logs": false
+    }
+  ]
+}

@@ -1,28 +1,99 @@
-import 'package:flutter/foundation.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import 'core/bootstrap.dart';
 import 'core/bundled_licenses.dart';
+import 'core/config.dart';
+import 'core/router.dart';
+import 'core/routes.dart';
 import 'core/strings.dart';
 import 'core/theme/theme.dart';
-import 'screens/debug/component_gallery_screen.dart';
+import 'providers/app_providers.dart';
+import 'services/app_links.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   registerBundledLicenses();
-  runApp(const ServerHelmApp());
+  final container = await createAppContainer(AppConfig.fromEnvironment());
+  unawaited(container.read(authServiceProvider).syncUser());
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: const ServerHelmApp(),
+    ),
+  );
 }
 
-/// Root widget. Routing arrives with M-2.
-class ServerHelmApp extends StatelessWidget {
+/// Root widget: theme, routes and the links that open the app.
+class ServerHelmApp extends ConsumerStatefulWidget {
   const ServerHelmApp({super.key, this.reduceTransparency = false});
 
   /// The user's "Saydamlığı azalt" setting.
   final bool reduceTransparency;
 
   @override
+  ConsumerState<ServerHelmApp> createState() => _ServerHelmAppState();
+}
+
+class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
+    with WidgetsBindingObserver {
+  late final AppLinks _links = ref.read(appLinksProvider);
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    // Before the router registers its own observer: the first one that handles a link
+    // keeps it from the others.
+    WidgetsBinding.instance.addObserver(this);
+    final link = Uri.tryParse(
+      WidgetsBinding.instance.platformDispatcher.defaultRouteName,
+    );
+    _router = createRouter(
+      session: ref.read(sessionManagerProvider).state,
+      links: _links,
+      initialLocation:
+          link != null && _links.open(link) == AppLink.passwordReset
+          ? AppRoutes.resetPassword
+          : AppRoutes.start,
+    );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _router.dispose();
+    super.dispose();
+  }
+
+  /// A link arrived while the app is running. Only the links of docs/05 lead anywhere.
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation information) async {
+    switch (_links.open(information.uri)) {
+      case AppLink.passwordReset:
+        _router.go(AppRoutes.resetPassword);
+      case AppLink.invite:
+        final user = ref.read(currentUserProvider);
+        // Without a verified user the code waits, and the router opens it later. An
+        // open invite screen notices the new code by itself.
+        if (user != null &&
+            user.emailVerified &&
+            _router.state.uri.path != AppRoutes.acceptInvite) {
+          unawaited(_router.push(AppRoutes.acceptInvite));
+        }
+      case null:
+    }
+    return true;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: Strings.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
@@ -30,15 +101,11 @@ class ServerHelmApp extends StatelessWidget {
       locale: const Locale('tr'),
       supportedLocales: const [Locale('tr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      builder: (context, child) =>
-          AppFrame(reduceTransparency: reduceTransparency, child: child!),
-      home: const _PlaceholderScreen(),
-      routes: {
-        // `kDebugMode` is a constant, so the compiler drops the gallery from
-        // profile and release builds.
-        if (kDebugMode)
-          ComponentGalleryScreen.route: (_) => const ComponentGalleryScreen(),
-      },
+      builder: (context, child) => AppFrame(
+        reduceTransparency: widget.reduceTransparency,
+        child: child!,
+      ),
+      routerConfig: _router,
     );
   }
 }
@@ -62,33 +129,6 @@ class AppFrame extends StatelessWidget {
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: AppText.maxScale,
         child: AppEffects(reduceTransparency: reduceTransparency, child: child),
-      ),
-    );
-  }
-}
-
-/// Stands in until M-2 adds the real start screen.
-class _PlaceholderScreen extends StatelessWidget {
-  const _PlaceholderScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.s16,
-          children: [
-            const Text(Strings.appName, style: AppText.largeTitle),
-            if (kDebugMode)
-              TextButton(
-                onPressed: () =>
-                    Navigator.of(context)
-                        .pushNamed(ComponentGalleryScreen.route),
-                child: const Text(ComponentGalleryScreen.title),
-              ),
-          ],
-        ),
       ),
     );
   }

@@ -1,0 +1,127 @@
+{
+  "items": [
+    {
+      "id": "40000000-0000-0000-0000-000000000001",
+      "server_id": "20000000-0000-0000-0000-000000000001",
+      "name": "minecraft",
+      "kind": "game_server",
+      "image": "itzg/minecraft-server",
+      "mem_limit_bytes": 2147483648,
+      "status": "running",
+      "last_seen_at": "2026-01-31T14:31:30Z",
+      "capabilities": [
+        "service.start",
+        "service.stop",
+        "service.restart",
+        "logs.read"
+      ],
+      "active_command": null
+    },
+    {
+      "id": "40000000-0000-0000-0000-000000000002",
+      "server_id": "20000000-0000-0000-0000-000000000001",
+      "name": "jellyfin",
+      "kind": "container",
+      "image": "jellyfin/jellyfin",
+      "mem_limit_bytes": null,
+      "status": "running",
+      "last_seen_at": "2026-01-31T14:31:30Z",
+      "capabilities": [
+        "service.start",
+        "service.stop",
+        "service.restart",
+        "logs.read"
+      ],
+      "active_command": null
+    },
+    {
+      "id": "40000000-0000-0000-0000-000000000003",
+      "server_id": "20000000-0000-0000-0000-000000000001",
+      "name": "nextcloud",
+      "kind": "container",
+      "image": "nextcloud",
+      "mem_limit_bytes": 1073741824,
+      "status": "stopped",
+      "last_seen_at": "2026-01-31T14:31:30Z",
+      "capabilities": [
+        "service.start",
+        "service.stop",
+        "service.restart",
+        "logs.read"
+      ],
+      "active_command": null
+    },
+    {
+      "id": "40000000-0000-0000-0000-000000000004",
+      "server_id": "20000000-0000-0000-0000-000000000002",
+      "name": "homeassistant",
+      "kind": "container",
+      "image": "homeassistant/home-assistant",
+      "mem_limit_bytes": 1610612736,
+      "status": "unhealthy",
+      "last_seen_at": "2026-01-31T14:31:19Z",
+      "capabilities": [
+        "service.start",
+        "service.stop",
+        "service.restart",
+        "logs.read"
+      ],
+      "active_command": null
+    },
+    {
+      "id": "40000000-0000-0000-0000-000000000005",
+      "server_id": "20000000-0000-0000-0000-000000000002",
+      "name": "mosquitto",
+      "kind": "container",
+      "image": "eclipse-mosquitto",
+      "mem_limit_bytes": null,
+      "status": "restarting",
+      "last_seen_at": "2026-01-31T14:31:19Z",
+      "capabilities": [
+        "service.start",
+        "service.stop",
+        "service.restart",
+        "logs.read"
+      ],
+      "active_command": null
+    },
+    {
+      "id": "40000000-0000-0000-0000-000000000006",
+      "server_id": "20000000-0000-0000-0000-000000000002",
+      "name": "grafana",
+      "kind": "container",
+      "image": "grafana/grafana",
+      "mem_limit_bytes": 536870912,
+      "status": "missing",
+      "last_seen_at": "2026-01-29T14:32:00Z",
+      "capabilities": [
+        "service.start",
+        "service.stop",
+        "service.restart",
+        "logs.read"
+      ],
+      "active_command": null
+    },
+    {
+      "id": "40000000-0000-0000-0000-000000000007",
+      "server_id": "20000000-0000-0000-0000-000000000003",
+      "name": "samba",
+      "kind": "container",
+      "image": "dperson/samba",
+      "mem_limit_bytes": null,
+      "status": "running",
+      "last_seen_at": "2026-01-31T11:32:00Z",
+      "capabilities": [
+        "service.start",
+        "service.stop",
+        "service.restart",
+        "logs.read"
+      ],
+      "active_command": {
+        "id": "50000000-0000-0000-0000-000000000001",
+        "action": "restart",
+        "status": "queued"
+      }
+    }
+  ]
+}

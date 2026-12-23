@@ -1,8 +1,21 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Domain of the invite and password reset links. It is private, so it comes from
+// the git-ignored local.properties. Without it the app still builds and links open
+// nothing: `.invalid` is reserved and never resolves (RFC 2606).
+val localProperties =
+    Properties().apply {
+        val file = rootProject.file("local.properties")
+        if (file.exists()) file.inputStream().use { load(it) }
+    }
+val linkHost: String =
+    localProperties.getProperty("serverhelm.linkHost")?.trim().orEmpty().ifEmpty { "serverhelm.invalid" }
 
 android {
     namespace = "com.serverhelm.app"
@@ -26,6 +39,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["linkHost"] = linkHost
     }
 
     buildTypes {
