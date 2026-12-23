@@ -24,6 +24,16 @@ const (
 	RoleViewer   Role = "viewer"
 )
 
+// Valid reports whether r is a known role.
+func (r Role) Valid() bool {
+	switch r {
+	case RoleOwner, RoleAdmin, RoleOperator, RoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Permission is a permission code from the role matrix.
 type Permission string
 
@@ -161,6 +171,12 @@ func (m Membership) AssignableRoles() []Role {
 		}
 	}
 	return []Role{}
+}
+
+// MayAssign reports whether the role ceiling lets this member give role, and so
+// also edit the members who have it. It is never true for the member's own role.
+func (m Membership) MayAssign(role Role) bool {
+	return slices.Contains(m.AssignableRoles(), role)
 }
 
 // Membership returns the user's membership of the server, or apperr.ErrNotFound.

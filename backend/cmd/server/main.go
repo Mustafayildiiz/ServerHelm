@@ -267,6 +267,12 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("set up agents: %w", err)
 	}
+	members, err := service.NewMembers(service.MembersConfig{
+		Store: store, Clock: clock.System{}, Codes: codes, PublicBaseURL: cfg.PublicBaseURL,
+	})
+	if err != nil {
+		return fmt.Errorf("set up members: %w", err)
+	}
 
 	jobs := worker.NewRunner(logger)
 	jobs.Register(offlineJob(agents.MarkSilentOffline))
@@ -287,6 +293,7 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 		Accounts:       accounts,
 		Servers:        service.NewServers(store, clock.System{}),
 		Agents:         agents,
+		Members:        members,
 		Clock:          clock.System{},
 		TrustCFHeaders: cfg.TrustCFHeaders,
 	}).Register(mux)

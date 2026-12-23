@@ -126,7 +126,13 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.api = handler.NewAPI(handler.Config{Accounts: accounts, Servers: service.NewServers(store, e.clk), Agents: e.agents, Clock: e.clk})
+	members, err := service.NewMembers(service.MembersConfig{Store: store, Clock: e.clk, Codes: codes, PublicBaseURL: testBaseURL + "/"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.api = handler.NewAPI(handler.Config{
+		Accounts: accounts, Servers: service.NewServers(store, e.clk), Agents: e.agents, Members: members, Clock: e.clk,
+	})
 	mux := http.NewServeMux()
 	e.api.Register(mux)
 	logger := slog.New(slog.NewJSONHandler(e.logs, nil))
@@ -350,6 +356,19 @@ var expectedAccess = map[string]routeRule{
 	"POST /api/v1/servers/{id}/pair": {access: handler.AccessVerified, permission: authz.ServerManage,
 		prepare: func(e *env) any { return obj{"code": e.startPairing().code} }},
 	"POST /api/v1/servers/{id}/agent/revoke": {access: handler.AccessVerified, permission: authz.ServerManage},
+
+	"GET /api/v1/servers/{id}/members":                               {access: handler.AccessVerified, permission: authz.MemberManage},
+	"PATCH /api/v1/servers/{id}/members/{user_id}":                   {access: handler.AccessVerified, permission: authz.MemberManage, body: obj{"role": "viewer"}},
+	"DELETE /api/v1/servers/{id}/members/{user_id}":                  {access: handler.AccessVerified, permission: authz.MemberManage},
+	"GET /api/v1/servers/{id}/members/{user_id}/service-permissions": {access: handler.AccessVerified, permission: authz.MemberManage},
+	"PUT /api/v1/servers/{id}/members/{user_id}/service-permissions": {access: handler.AccessVerified, permission: authz.MemberManage,
+		body: obj{"items": list()}},
+
+	"GET /api/v1/servers/{id}/invites":                {access: handler.AccessVerified, permission: authz.MemberManage},
+	"POST /api/v1/servers/{id}/invites":               {access: handler.AccessVerified, permission: authz.MemberManage, body: obj{"role": "viewer"}},
+	"DELETE /api/v1/servers/{id}/invites/{invite_id}": {access: handler.AccessVerified, permission: authz.MemberManage},
+	"POST /api/v1/invites/preview":                    {access: handler.AccessVerified},
+	"POST /api/v1/invites/accept":                     {access: handler.AccessVerified},
 }
 
 // expectedAgentAccess lists every /agent/v1 route.
@@ -418,7 +437,7 @@ func TestRouteAccess(t *testing.T) {
 		if rt.Access == handler.AccessPublic {
 			continue
 		}
-		path := routePath(rt, uuid.NewString())
+		path := unknownPath(rt)
 		e.do(rt.Method, path, "", obj{}).wantError(401, "unauthorized")
 		e.do(rt.Method, path, agentKey, obj{}).wantError(401, "unauthorized")
 		e.do(rt.Method, path, disabled.access, obj{}).wantError(401, "account_disabled")
@@ -450,15 +469,21 @@ func TestRoutePermissions(t *testing.T) {
 			continue
 		}
 		server := e.createServer(users["owner"], "Ev Sunucusu")
-		path := routePath(rt, server)
+		path := e.routePath(rt, server)
 		body := rule.body
 		if rule.prepare != nil {
 			body = rule.prepare(e)
 		}
-		missing := e.do(rt.Method, routePath(rt, uuid.NewString()), users["owner"].access, body).wantError(404, "not_found")
+		missing := e.do(rt.Method, strings.Replace(path, server, uuid.NewString(), 1), users["owner"].access, body).wantError(404, "not_found")
 		hidden := e.do(rt.Method, path, outsider.access, body).wantError(404, "not_found")
 		if !reflect.DeepEqual(missing, hidden) {
 			t.Errorf("%s tells a hidden server from a missing one: %v / %v", key, hidden, missing)
+		}
+		if strings.Count(rt.Path, "{") > 1 {
+			// Even with every permission, one server does not lead to a resource of another.
+			other := e.createServer(users["owner"], "Diğer")
+			foreign := strings.Replace(e.routePath(rt, other), other, server, 1)
+			e.do(rt.Method, foreign, users["owner"].access, body).wantError(404, "not_found")
 		}
 
 		// The owner comes last, because the call may delete the server.
@@ -471,7 +496,7 @@ func TestRoutePermissions(t *testing.T) {
 				JOIN roles r ON r.id = rp.role_id
 				JOIN permissions p ON p.id = rp.permission_id
 				WHERE r.name = $1 AND p.code = $2`, role, string(rule.permission)) == 1
-			r := e.do(rt.Method, path, users[role].access, body)
+			r := e.do(rt.Method, e.routePath(rt, server), users[role].access, body)
 			switch {
 			case !allowed:
 				r.wantError(403, "forbidden")
@@ -482,9 +507,30 @@ func TestRoutePermissions(t *testing.T) {
 	}
 }
 
-// routePath fills the id of a route pattern.
-func routePath(rt handler.Route, id string) string {
-	return strings.ReplaceAll(rt.Path, "{id}", id)
+var pathParameter = regexp.MustCompile(`\{\w+\}`)
+
+// unknownPath fills a route pattern with an id that nothing has.
+func unknownPath(rt handler.Route) string {
+	return pathParameter.ReplaceAllString(rt.Path, uuid.NewString())
+}
+
+// routePath fills a route pattern with a server and new resources on it. Every call
+// needs its own path, because a request may delete what the path names.
+func (e *env) routePath(rt handler.Route, serverID string) string {
+	e.t.Helper()
+	return pathParameter.ReplaceAllStringFunc(rt.Path, func(name string) string {
+		switch name {
+		case "{id}":
+			return serverID
+		case "{user_id}":
+			return e.newMember(serverID, "operator")
+		case "{invite_id}":
+			return e.storedInvite(serverID)
+		default:
+			e.t.Fatalf("%s: no test value for %s", rt.Path, name)
+			return ""
+		}
+	})
 }
 
 // createServer adds a server through the API and returns its id.
@@ -497,6 +543,15 @@ func (e *env) createServer(owner session, name string) string {
 func (e *env) addMember(serverID string, user session, role string) {
 	e.t.Helper()
 	e.exec(`INSERT INTO server_members (server_id, user_id, role_id) SELECT $1, $2, id FROM roles WHERE name = $3`, serverID, user.userID, role)
+}
+
+// newMember adds a member whose user never signs in, and returns the user's id.
+func (e *env) newMember(serverID, role string) string {
+	e.t.Helper()
+	id := uuid.NewString()
+	e.exec(`INSERT INTO users (id, email, password_hash, display_name) VALUES ($1, $2, 'h', 'Zeynep')`, id, id+"@serverhelm.test")
+	e.addMember(serverID, session{userID: id}, role)
+	return id
 }
 
 // registerVerifiedAs is registerVerified with other pending mail discarded first.

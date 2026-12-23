@@ -283,6 +283,11 @@ func TestAssignableRoles(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		for _, other := range append(slices.Clone(roles), "", "root") {
+			if m.MayAssign(other) != slices.Contains(m.AssignableRoles(), other) {
+				t.Errorf("MayAssign and AssignableRoles disagree for %s giving %q", role, other)
+			}
+		}
 		return m.AssignableRoles()
 	}
 	for _, role := range roles {
