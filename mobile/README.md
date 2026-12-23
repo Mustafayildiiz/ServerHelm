@@ -5,12 +5,49 @@ Flutter uygulaması. Kurallar: [08 - Kodlama Standartları](../docs/08-kodlama-s
 ## Komutlar
 ```sh
 flutter pub get
-flutter run                                                    # debug derleme
+flutter run                                                    # debug derleme, backend: http://10.0.2.2:8080
+flutter run --dart-define=USE_FAKE_API=true                    # backend olmadan, örnek veriyle
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
 flutter test tool/screenshots.dart                             # build/screenshots/ altına PNG yazar
 ```
+
+## Derleme ayarları
+| Ayar | Nerede | Verilmezse |
+|---|---|---|
+| `API_BASE_URL` | `--dart-define`, yolsuz adres | debug: `http://10.0.2.2:8080`, diğer: `https://serverhelm.invalid` |
+| `USE_FAKE_API` | `--dart-define` | `false` |
+| `serverhelm.linkHost` | `android/local.properties` (git dışında) | `serverhelm.invalid`; davet ve sıfırlama bağlantıları uygulamayı açmaz |
+
+Düz HTTP yalnızca debug derlemede çalışır. Manifest bunu Dart soketlerinde uygulamadığı için `lib/core/config.dart` da denetler.
+
+## Yapı
+| Klasör | İçerik |
+|---|---|
+| `lib/models` | [11](../docs/11-api-sozlesmesi.md)'deki nesneler. Tanınmayan enum değeri `unknown` olur, tanınmayan izin kodu atlanır. |
+| `lib/services` | `ApiClient` (tek ağ noktası), `SessionManager` (token'lar), `AuthService`, `AppLinks` |
+| `lib/repositories` | Alan başına arayüz ve gerçek uygulama; `fake/` altında sahte uygulama |
+| `lib/providers` | Riverpod girişleri: `repositoriesProvider`, `authServiceProvider`, `sessionProvider`, `currentUserProvider` |
+| `lib/core/router.dart` | Rotalar ve açılış yönlendirmesi; yollar `routes.dart` içinde |
+
+- **Hatalar:** Ağ katmanından yalnızca `ApiException` çıkar. Eylem hatası `showApiError`, yükleme hatası `DataView` ile gösterilir; 403 ve 404 davranışı ikisinde de hazırdır.
+- **Yenileme:** `AutoRefresh` (öne gelme, aşağı çekme, isteğe bağlı aralık). Riverpod'un kendi yeniden denemesi kapalıdır.
+- **Oturum:** Yönlendirici oturumu izler; ekran giriş veya çıkıştan sonra yönlendirme yapmaz.
+- **Gizli değerler:** Davet kodu, sıfırlama token'ı ve e-posta rotaya, `extra` alanına veya loga yazılmaz. Bağlantıdaki değerler `inviteCodeProvider` ve `resetTokenProvider` ile okunur.
+
+## Sahte API
+Veri `assets/fake/` içindedir, [11](../docs/11-api-sozlesmesi.md) ile aynı biçimdedir (`test/models/contract_test.dart` karşılaştırır) ve zamanları açılış anına kaydırılır. Değişiklikler ve oturum uygulama kapanınca silinir.
+
+| Ne | Değer |
+|---|---|
+| Kullanıcılar | [12 - Örnek veri](../docs/12-kurulum-ve-yayin.md#örnek-veri)'deki dört adres; 10 karakter ve üstü her parola geçerlidir |
+| Doğrulama kodu | `123456` |
+| Eşleştirme kodu | `K7F2-9QXM` |
+| Davet kodları | geçerli `AAAA-BBBB-CCCC` · süresi dolmuş `DDDD-DDDD-DDDD` · iptal `EEEE-EEEE-EEEE` · tükenmiş `FFFF-FFFF-FFFF` |
+| Sıfırlama token'ı | `expired` reddedilir, diğerleri bir kez çalışır |
+
+Komutlar 1, 2 ve 5 saniyede ilerler; çevrimdışı sunucuda 5 dakika sonra zaman aşımına düşer. Testlerde `test/support/fake_api.dart` saati elle ilerletir; `failNext` ve `planNextCommand` hata üretir. Denetim kaydı sabittir, uygulamadaki eylemler ona eklenmez.
 
 ## Tema ve bileşenler
 - Renk, yazı, boşluk, yarıçap ve hareket yalnızca `lib/core/theme` içinden gelir. `lib/screens` ve `lib/widgets` içinde ham renk yazılırsa `test/core/raw_values_test.dart` kırılır.
