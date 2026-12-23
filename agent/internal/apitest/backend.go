@@ -1,0 +1,317 @@
+// Package apitest provides a fake backend for tests. It follows
+// docs/11-api-sozlesmesi.md and writes the JSON by hand instead of using the
+// types of package api, so that a mistake in those types is noticed.
+package apitest
+
+import (
+	"encoding/json"
+	"fmt"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+// ServerName is the name of the server that every pairing is approved for.
+const ServerName = "Ev Sunucusu"
+
+const eventTimeout = 20 * time.Second
+
+// Request is an authenticated request that the backend received.
+type Request struct {
+	Token string
+	Body  map[string]any
+}
+
+// Backend is a fake backend. It keeps its state while it is stopped.
+type Backend struct {
+	// Codes receives the code of every started pairing.
+	Codes chan string
+	// Heartbeats receives every accepted heartbeat.
+	Heartbeats chan Request
+
+	t    testing.TB
+	addr string
+
+	mu       sync.Mutex
+	server   *httptest.Server
+	pairings []*pairing
+	revoked  map[string]bool // every issued token; true once revoked
+	requests int
+	reject   func(w http.ResponseWriter)
+}
+
+type pairing struct {
+	code    string
+	secret  string
+	answers chan string
+	token   string
+}
+
+// New starts a backend that is stopped when the test ends.
+func New(t testing.TB) *Backend {
+	t.Helper()
+	b := &Backend{
+		Codes:      make(chan string, 16),
+		Heartbeats: make(chan Request, 1024),
+		t:          t,
+		addr:       "127.0.0.1:0",
+		revoked:    make(map[string]bool),
+	}
+	b.Start()
+	t.Cleanup(b.Stop)
+	return b
+}
+
+// URL returns the address for SERVERHELM_URL. It does not change when the
+// backend is stopped and started.
+func (b *Backend) URL() string {
+	return "http://" + strings.Replace(b.addr, "127.0.0.1", "localhost", 1)
+}
+
+// Start accepts connections again after Stop.
+func (b *Backend) Start() {
+	b.t.Helper()
+	var lc net.ListenConfig
+	listener, err := lc.Listen(b.t.Context(), "tcp", b.addr)
+	if err != nil {
+		b.t.Fatalf("start fake backend: %v", err)
+	}
+	b.addr = listener.Addr().String()
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		WriteJSON(w, http.StatusOK, `{"status":"ok"}`)
+	})
+	mux.HandleFunc("POST /agent/v1/pair/start", b.pairStart)
+	mux.HandleFunc("GET /agent/v1/pair/status", b.pairStatus)
+	mux.HandleFunc("POST /agent/v1/heartbeat", b.heartbeat)
+
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b.mu.Lock()
+		b.requests++
+		b.mu.Unlock()
+		mux.ServeHTTP(w, r)
+	}))
+	_ = server.Listener.Close()
+	server.Listener = listener
+	server.Start()
+
+	b.mu.Lock()
+	b.server = server
+	b.mu.Unlock()
+}
+
+// Stop closes the port and every connection. It may be called repeatedly.
+func (b *Backend) Stop() {
+	b.mu.Lock()
+	server := b.server
+	b.server = nil
+	b.mu.Unlock()
+	if server != nil {
+		server.CloseClientConnections()
+		server.Close()
+	}
+}
+
+// Requests returns the number of requests received so far.
+func (b *Backend) Requests() int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.requests
+}
+
+// RejectPairing makes pair/start fail with 429 and the given error.
+func (b *Backend) RejectPairing(code, message string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.reject = func(w http.ResponseWriter) { WriteError(w, http.StatusTooManyRequests, code, message) }
+}
+
+// Answer lets one pair/status request for code return with the given status:
+// "pending", "approved" or "expired". "lost" approves the pairing but breaks
+// the connection before the response is complete.
+func (b *Backend) Answer(code, status string) {
+	b.t.Helper()
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for _, p := range b.pairings {
+		if p.code == code {
+			p.answers <- status
+			return
+		}
+	}
+	b.t.Errorf("no pairing with code %s", code)
+}
+
+// AddToken registers an agent token as if it came from an earlier pairing.
+func (b *Backend) AddToken(token string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.revoked[token] = false
+}
+
+// RevokeAll revokes every token issued so far.
+func (b *Backend) RevokeAll() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for token := range b.revoked {
+		b.revoked[token] = true
+	}
+}
+
+// Secrets returns every credential the backend has handed out.
+func (b *Backend) Secrets() []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	var secrets []string
+	for token := range b.revoked {
+		secrets = append(secrets, token)
+	}
+	for _, p := range b.pairings {
+		secrets = append(secrets, p.secret)
+	}
+	return secrets
+}
+
+// NextCode waits for a pairing to start and returns its code.
+func (b *Backend) NextCode() string {
+	b.t.Helper()
+	return receive(b.t, b.Codes, "a pairing")
+}
+
+// NextHeartbeat waits for the next accepted heartbeat.
+func (b *Backend) NextHeartbeat() Request {
+	b.t.Helper()
+	return receive(b.t, b.Heartbeats, "a heartbeat")
+}
+
+func receive[T any](t testing.TB, c <-chan T, what string) T {
+	t.Helper()
+	select {
+	case v := <-c:
+		return v
+	case <-time.After(eventTimeout):
+		t.Fatalf("timed out waiting for %s", what)
+		panic("unreachable")
+	}
+}
+
+func (b *Backend) pairStart(w http.ResponseWriter, r *http.Request) {
+	var body map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body["version"] == nil || body["os_info"] == nil {
+		WriteError(w, http.StatusUnprocessableEntity, "validation_failed", "Bazı alanlar geçersiz.")
+		return
+	}
+	b.mu.Lock()
+	if reject := b.reject; reject != nil {
+		b.mu.Unlock()
+		reject(w)
+		return
+	}
+	n := len(b.pairings) + 1
+	p := &pairing{
+		code:    fmt.Sprintf("K7F2-9QX%d", n+1),
+		secret:  fmt.Sprintf("test-pairing-%d", n),
+		answers: make(chan string, 16),
+	}
+	b.pairings = append(b.pairings, p)
+	b.mu.Unlock()
+
+	WriteJSON(w, http.StatusCreated, fmt.Sprintf(
+		`{"code":%q,"pairing_secret":%q,"expires_at":"2026-01-31T14:42:00Z"}`, p.code, p.secret))
+	b.Codes <- p.code
+}
+
+func (b *Backend) pairStatus(w http.ResponseWriter, r *http.Request) {
+	p := b.findPairing(bearer(r))
+	if p == nil {
+		WriteError(w, http.StatusUnauthorized, "unauthorized", "Oturum bulunamadı. Yeniden giriş yap.")
+		return
+	}
+	select {
+	case <-r.Context().Done():
+	case status := <-p.answers:
+		if status != "approved" && status != "lost" {
+			WriteJSON(w, http.StatusOK, fmt.Sprintf(`{"status":%q}`, status))
+			return
+		}
+		b.mu.Lock()
+		p.token = fmt.Sprintf("shagt_test-%d", len(b.revoked)+1)
+		b.revoked[p.token] = false
+		b.mu.Unlock()
+		if status == "lost" {
+			// Without a partial body net/http would silently repeat the GET.
+			WriteJSON(w, http.StatusOK, `{"status":`)
+			_ = http.NewResponseController(w).Flush()
+			panic(http.ErrAbortHandler)
+		}
+		WriteJSON(w, http.StatusOK, fmt.Sprintf(
+			`{"status":"approved","agent_token":%q,"server_name":%q}`, p.token, ServerName))
+	}
+}
+
+// findPairing returns nil for an unknown secret and for a pairing whose token
+// was already delivered.
+func (b *Backend) findPairing(secret string) *pairing {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for _, p := range b.pairings {
+		if p.secret == secret && p.token == "" {
+			return p
+		}
+	}
+	return nil
+}
+
+func (b *Backend) heartbeat(w http.ResponseWriter, r *http.Request) {
+	token, ok := b.Authenticate(w, r)
+	if !ok {
+		return
+	}
+	var body map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		WriteError(w, http.StatusBadRequest, "bad_request", "İstek anlaşılamadı.")
+		return
+	}
+	WriteJSON(w, http.StatusOK, `{"server_time":"2026-01-31T14:32:00Z"}`)
+	b.Heartbeats <- Request{Token: token, Body: body}
+}
+
+// Authenticate checks the agent token. If it is not valid it writes the
+// documented 401 response and returns false.
+func (b *Backend) Authenticate(w http.ResponseWriter, r *http.Request) (string, bool) {
+	token := bearer(r)
+	if !strings.HasPrefix(token, "shagt_") {
+		WriteError(w, http.StatusUnauthorized, "unauthorized", "Oturum bulunamadı. Yeniden giriş yap.")
+		return "", false
+	}
+	b.mu.Lock()
+	revoked, known := b.revoked[token]
+	b.mu.Unlock()
+	if !known || revoked {
+		WriteError(w, http.StatusUnauthorized, "agent_revoked", "Ajan anahtarı geçersiz. Sunucuyu yeniden eşleştir.")
+		return "", false
+	}
+	return token, true
+}
+
+func bearer(r *http.Request) string {
+	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	return token
+}
+
+// WriteJSON writes a raw JSON response.
+func WriteJSON(w http.ResponseWriter, status int, body string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_, _ = w.Write([]byte(body))
+}
+
+// WriteError writes the error envelope of docs/11.
+func WriteError(w http.ResponseWriter, status int, code, message string) {
+	WriteJSON(w, status, fmt.Sprintf(`{"error":{"code":%q,"message":%q},"request_id":"test-request"}`, code, message))
+}
