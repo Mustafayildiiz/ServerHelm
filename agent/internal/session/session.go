@@ -54,7 +54,7 @@ func (r *Runner) Run(ctx context.Context) {
 		token, err := r.Store.Load()
 		if err == nil && token != revoked {
 			warned = false
-			if r.runSession(ctx, token) {
+			if r.RunSession(ctx, token) {
 				revoked = token
 			}
 			continue
@@ -73,9 +73,9 @@ func (r *Runner) Run(ctx context.Context) {
 	}
 }
 
-// runSession runs the tasks until ctx is done, the token file changes or the
+// RunSession runs the tasks until ctx is done, the token file changes or the
 // backend revokes the token. It returns true in the last case.
-func (r *Runner) runSession(ctx context.Context, token api.Secret) (revoked bool) {
+func (r *Runner) RunSession(ctx context.Context, token api.Secret) (revoked bool) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 
