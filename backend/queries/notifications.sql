@@ -18,34 +18,36 @@ INSERT INTO notifications (user_id, alert_id, title, body, push_status, created_
 VALUES (@user_id, @alert_id::uuid, @title, @body, @push_status, @created_at);
 
 -- name: ListNotifications :many
--- Newest first. server_ids are the servers the Authorizer allowed: the alerts of a
--- server are not for somebody who has left it.
-SELECT n.id, n.alert_id, n.title, n.body, n.read_at, n.created_at
-FROM notifications n
-LEFT JOIN alerts a ON a.id = n.alert_id
-WHERE n.user_id = @user_id AND (n.alert_id IS NULL OR a.server_id = ANY(@server_ids::uuid[]))
+-- Newest first.
+SELECT id, alert_id, title, body, read_at, created_at
+FROM notifications
+WHERE user_id = @user_id
   AND (sqlc.narg(cursor_time)::timestamptz IS NULL
-       OR (n.created_at, n.id) < (sqlc.narg(cursor_time)::timestamptz, sqlc.narg(cursor_id)::uuid))
-ORDER BY n.created_at DESC, n.id DESC
+       OR (created_at, id) < (sqlc.narg(cursor_time)::timestamptz, sqlc.narg(cursor_id)::uuid))
+ORDER BY created_at DESC, id DESC
 LIMIT @max_rows;
 
 -- name: CountUnreadNotifications :one
 SELECT count(*)
-FROM notifications n
-LEFT JOIN alerts a ON a.id = n.alert_id
-WHERE n.user_id = @user_id AND n.read_at IS NULL AND (n.alert_id IS NULL OR a.server_id = ANY(@server_ids::uuid[]));
+FROM notifications
+WHERE user_id = $1 AND read_at IS NULL;
 
 -- name: MarkNotificationRead :execrows
 -- Changes no row when the user has no such notification. The first time counts.
-UPDATE notifications n
-SET read_at = coalesce(n.read_at, @now::timestamptz)
-WHERE n.id = @id AND n.user_id = @user_id
-  AND (n.alert_id IS NULL OR n.alert_id IN (SELECT a.id FROM alerts a WHERE a.server_id = ANY(@server_ids::uuid[])));
+UPDATE notifications
+SET read_at = coalesce(read_at, @now::timestamptz)
+WHERE id = @id AND user_id = @user_id;
 
 -- name: MarkAllNotificationsRead :exec
 UPDATE notifications
 SET read_at = @now::timestamptz
 WHERE user_id = @user_id AND read_at IS NULL;
+
+-- name: DeleteServerNotifications :exec
+-- What a user was told about the alerts of a server.
+DELETE FROM notifications n
+USING alerts a
+WHERE a.id = n.alert_id AND a.server_id = @server_id AND n.user_id = @user_id;
 
 -- name: SkipOldPushes :exec
 UPDATE notifications

@@ -145,8 +145,8 @@ func (m *Members) ChangeRole(ctx context.Context, actor Actor, serverID, userID 
 }
 
 // Remove ends a membership together with the member's service permissions, usable
-// invites and notification preference for the server. Commands they already gave
-// still run.
+// invites, notifications and notification preference for the server. Commands they
+// already gave still run.
 func (m *Members) Remove(ctx context.Context, actor Actor, serverID, userID uuid.UUID) error {
 	return m.manage(ctx, actor, serverID, func(q *repository.Queries, manager authz.Membership) error {
 		target, err := editableMember(ctx, q, manager, userID)
@@ -165,6 +165,10 @@ func (m *Members) Remove(ctx context.Context, actor Actor, serverID, userID uuid
 			UserID: userID, ServerID: serverID,
 		}); err != nil {
 			return fmt.Errorf("delete notification preference: %w", err)
+		}
+		// Hiding them would not last: they lose their server when it is deleted.
+		if err := q.DeleteServerNotifications(ctx, repository.DeleteServerNotificationsParams{UserID: userID, ServerID: serverID}); err != nil {
+			return fmt.Errorf("delete notifications: %w", err)
 		}
 		return m.revokeInvitesOf(ctx, q, actor, serverID, userID)
 	})

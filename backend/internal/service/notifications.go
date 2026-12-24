@@ -133,14 +133,9 @@ func NewNotifications(store *repository.Store, clk clock.Clock) *Notifications {
 	return &Notifications{store: store, clk: clk, auth: authz.New(store)}
 }
 
-// List returns the user's notifications, newest first, and how many are unread. Those
-// about a server that the user has left are not included.
+// List returns the user's notifications, newest first, and how many are unread.
 func (n *Notifications) List(ctx context.Context, userID uuid.UUID, page httpx.PageParams) (list httpx.Page[repository.ListNotificationsRow], unread int64, err error) {
-	servers, err := n.serversOf(ctx, userID)
-	if err != nil {
-		return list, 0, err
-	}
-	params := repository.ListNotificationsParams{UserID: userID, ServerIds: servers, MaxRows: int32(page.Limit) + 1}
+	params := repository.ListNotificationsParams{UserID: userID, MaxRows: int32(page.Limit) + 1}
 	if page.Cursor != nil {
 		params.CursorTime, params.CursorID = &page.Cursor.Time, &page.Cursor.ID
 	}
@@ -148,7 +143,7 @@ func (n *Notifications) List(ctx context.Context, userID uuid.UUID, page httpx.P
 	if err != nil {
 		return list, 0, fmt.Errorf("load notifications: %w", err)
 	}
-	unread, err = n.store.CountUnreadNotifications(ctx, repository.CountUnreadNotificationsParams{UserID: userID, ServerIds: servers})
+	unread, err = n.store.CountUnreadNotifications(ctx, userID)
 	if err != nil {
 		return list, 0, fmt.Errorf("count unread notifications: %w", err)
 	}
@@ -158,12 +153,8 @@ func (n *Notifications) List(ctx context.Context, userID uuid.UUID, page httpx.P
 
 // MarkRead notes that the user has read a notification.
 func (n *Notifications) MarkRead(ctx context.Context, userID, notificationID uuid.UUID) error {
-	servers, err := n.serversOf(ctx, userID)
-	if err != nil {
-		return err
-	}
 	changed, err := n.store.MarkNotificationRead(ctx, repository.MarkNotificationReadParams{
-		ID: notificationID, UserID: userID, ServerIds: servers, Now: n.clk.Now(),
+		ID: notificationID, UserID: userID, Now: n.clk.Now(),
 	})
 	if err != nil {
 		return fmt.Errorf("mark notification as read: %w", err)
@@ -182,14 +173,6 @@ func (n *Notifications) MarkAllRead(ctx context.Context, userID uuid.UUID) error
 	return nil
 }
 
-func (n *Notifications) serversOf(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error) {
-	members, err := n.auth.Memberships(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	return serverIDs(members), nil
-}
-
 // ServerPreference is a preference that replaces the general one for a server.
 type ServerPreference struct {
 	ServerID   uuid.UUID
@@ -199,11 +182,11 @@ type ServerPreference struct {
 
 // Preferences returns the user's general preference and those for single servers.
 func (n *Notifications) Preferences(ctx context.Context, userID uuid.UUID) (general NotificationPreference, perServer []ServerPreference, err error) {
-	servers, err := n.serversOf(ctx, userID)
+	members, err := n.auth.Memberships(ctx, userID)
 	if err != nil {
 		return general, nil, err
 	}
-	rows, err := n.store.ListNotificationPreferences(ctx, repository.ListNotificationPreferencesParams{UserID: userID, ServerIds: servers})
+	rows, err := n.store.ListNotificationPreferences(ctx, repository.ListNotificationPreferencesParams{UserID: userID, ServerIds: serverIDs(members)})
 	if err != nil {
 		return general, nil, fmt.Errorf("load notification preferences: %w", err)
 	}

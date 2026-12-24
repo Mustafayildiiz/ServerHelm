@@ -36,18 +36,12 @@ func (q *Queries) ClaimPush(ctx context.Context, arg ClaimPushParams) (int64, er
 
 const countUnreadNotifications = `-- name: CountUnreadNotifications :one
 SELECT count(*)
-FROM notifications n
-LEFT JOIN alerts a ON a.id = n.alert_id
-WHERE n.user_id = $1 AND n.read_at IS NULL AND (n.alert_id IS NULL OR a.server_id = ANY($2::uuid[]))
+FROM notifications
+WHERE user_id = $1 AND read_at IS NULL
 `
 
-type CountUnreadNotificationsParams struct {
-	UserID    uuid.UUID
-	ServerIds []uuid.UUID
-}
-
-func (q *Queries) CountUnreadNotifications(ctx context.Context, arg CountUnreadNotificationsParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countUnreadNotifications, arg.UserID, arg.ServerIds)
+func (q *Queries) CountUnreadNotifications(ctx context.Context, userID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countUnreadNotifications, userID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -76,6 +70,23 @@ func (q *Queries) CreateNotification(ctx context.Context, arg CreateNotification
 		arg.PushStatus,
 		arg.CreatedAt,
 	)
+	return err
+}
+
+const deleteServerNotifications = `-- name: DeleteServerNotifications :exec
+DELETE FROM notifications n
+USING alerts a
+WHERE a.id = n.alert_id AND a.server_id = $1 AND n.user_id = $2
+`
+
+type DeleteServerNotificationsParams struct {
+	ServerID uuid.UUID
+	UserID   uuid.UUID
+}
+
+// What a user was told about the alerts of a server.
+func (q *Queries) DeleteServerNotifications(ctx context.Context, arg DeleteServerNotificationsParams) error {
+	_, err := q.db.Exec(ctx, deleteServerNotifications, arg.ServerID, arg.UserID)
 	return err
 }
 
@@ -134,19 +145,17 @@ func (q *Queries) ListAlertRecipients(ctx context.Context, serverID uuid.UUID) (
 }
 
 const listNotifications = `-- name: ListNotifications :many
-SELECT n.id, n.alert_id, n.title, n.body, n.read_at, n.created_at
-FROM notifications n
-LEFT JOIN alerts a ON a.id = n.alert_id
-WHERE n.user_id = $1 AND (n.alert_id IS NULL OR a.server_id = ANY($2::uuid[]))
-  AND ($3::timestamptz IS NULL
-       OR (n.created_at, n.id) < ($3::timestamptz, $4::uuid))
-ORDER BY n.created_at DESC, n.id DESC
-LIMIT $5
+SELECT id, alert_id, title, body, read_at, created_at
+FROM notifications
+WHERE user_id = $1
+  AND ($2::timestamptz IS NULL
+       OR (created_at, id) < ($2::timestamptz, $3::uuid))
+ORDER BY created_at DESC, id DESC
+LIMIT $4
 `
 
 type ListNotificationsParams struct {
 	UserID     uuid.UUID
-	ServerIds  []uuid.UUID
 	CursorTime *time.Time
 	CursorID   *uuid.UUID
 	MaxRows    int32
@@ -161,12 +170,10 @@ type ListNotificationsRow struct {
 	CreatedAt time.Time
 }
 
-// Newest first. server_ids are the servers the Authorizer allowed: the alerts of a
-// server are not for somebody who has left it.
+// Newest first.
 func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]ListNotificationsRow, error) {
 	rows, err := q.db.Query(ctx, listNotifications,
 		arg.UserID,
-		arg.ServerIds,
 		arg.CursorTime,
 		arg.CursorID,
 		arg.MaxRows,
@@ -292,27 +299,20 @@ func (q *Queries) MarkAllNotificationsRead(ctx context.Context, arg MarkAllNotif
 }
 
 const markNotificationRead = `-- name: MarkNotificationRead :execrows
-UPDATE notifications n
-SET read_at = coalesce(n.read_at, $1::timestamptz)
-WHERE n.id = $2 AND n.user_id = $3
-  AND (n.alert_id IS NULL OR n.alert_id IN (SELECT a.id FROM alerts a WHERE a.server_id = ANY($4::uuid[])))
+UPDATE notifications
+SET read_at = coalesce(read_at, $1::timestamptz)
+WHERE id = $2 AND user_id = $3
 `
 
 type MarkNotificationReadParams struct {
-	Now       time.Time
-	ID        uuid.UUID
-	UserID    uuid.UUID
-	ServerIds []uuid.UUID
+	Now    time.Time
+	ID     uuid.UUID
+	UserID uuid.UUID
 }
 
 // Changes no row when the user has no such notification. The first time counts.
 func (q *Queries) MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) (int64, error) {
-	result, err := q.db.Exec(ctx, markNotificationRead,
-		arg.Now,
-		arg.ID,
-		arg.UserID,
-		arg.ServerIds,
-	)
+	result, err := q.db.Exec(ctx, markNotificationRead, arg.Now, arg.ID, arg.UserID)
 	if err != nil {
 		return 0, err
 	}

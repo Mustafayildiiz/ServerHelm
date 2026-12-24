@@ -102,14 +102,21 @@ func TestNotifications(t *testing.T) {
 	}
 	e.do("GET", path+"?cursor=nope", viewer.access, nil).wantError(400, "bad_request")
 
-	// Who leaves a server is done with its alerts.
+	// Who leaves a server is done with its alerts, also after it is gone. Whoever stayed
+	// keeps what they were told.
+	var officeAlert string
+	e.query(&officeAlert, `SELECT alert_id::text FROM notifications WHERE id = $1`, atOffice)
+	e.notification(owner.userID, officeAlert, "office")
 	e.do("DELETE", "/api/v1/servers/"+office+"/members/"+viewer.userID, owner.access, nil).want(204)
 	want(viewer, 1, "3", "1")
 	e.do("POST", path+"/"+atOffice+"/read", viewer.access, nil).wantError(404, "not_found")
+	e.do("DELETE", "/api/v1/servers/"+office, owner.access, nil).want(204)
+	want(viewer, 1, "3", "1")
+	want(owner, 2, "office", "other")
 
 	e.do("POST", path+"/read-all", viewer.access, nil).want(204)
 	want(viewer, 0, "3", "1")
-	want(owner, 1, "other")
+	want(owner, 2, "office", "other")
 	if n := e.count(`SELECT count(*) FROM notifications WHERE id = $1 AND read_at = $2`, oldest, readAt); n != 1 {
 		t.Error("read-all changed when a notification was read")
 	}
