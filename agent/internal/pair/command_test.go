@@ -18,7 +18,7 @@ import (
 )
 
 const waiting = `Eşleştirme kodu isteniyor...
-Kod hazır. Mobilde Sunucu ekle > QR tara'yı aç.
+Kod hazır. Mobilde Sunucu ekle > Kamerayı aç'a dokun.
 
 Kod:         K7F2-9QX2
 Geçerlilik:  10 dakika, tek kullanımlık

@@ -22,7 +22,7 @@ const (
 // ShowCode tells the user how to approve the pairing. The QR code is drawn only
 // on a terminal.
 func ShowCode(out terminal.Stream, code string) {
-	out.Println("Kod hazır. Mobilde Sunucu ekle > QR tara'yı aç.", "")
+	out.Println("Kod hazır. Mobilde Sunucu ekle > Kamerayı aç'a dokun.", "")
 	if out.IsTerminal {
 		if image, err := renderQR(link(code)); err == nil {
 			out.Println(image)
