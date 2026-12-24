@@ -1,8 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/strings.dart';
 import '../core/wait.dart';
 import '../models/models.dart';
+import '../services/api_exception.dart';
+import '../services/qr_scanner.dart';
 import 'app_providers.dart';
+import 'form_notifier.dart';
+
+/// Names of the form fields in docs/11.
+abstract final class ServerFields {
+  static const name = 'name';
+  static const description = 'description';
+  static const code = 'code';
+}
 
 /// The servers of the user whose name contains a text. [allServers] is every server.
 final serversProvider = FutureProvider.autoDispose.family<List<Server>, String>(
@@ -57,3 +68,157 @@ final agentWaitProvider = Provider.autoDispose.family<Wait?, String>((ref, id) {
   final paired = ref.watch(pairedServerProvider);
   return paired?.id == id ? paired?.wait : null;
 });
+
+// 5. Add and pair.
+
+typedef ServerValues = ({String name, String description});
+
+/// Checks of docs/18, Alan doğrulama. Lengths are counted like in the backend.
+Map<String, String> validateServer(ServerValues values) => {
+  if (values.name.isEmpty || values.name.runes.length > 60)
+    ServerFields.name: Strings.errorServerName,
+  if (values.description.runes.length > 200)
+    ServerFields.description: Strings.errorServerDescription,
+};
+
+final addServerProvider =
+    NotifierProvider.autoDispose<AddServerNotifier, FormStatus>(
+      AddServerNotifier.new,
+    );
+
+class AddServerNotifier extends FormNotifier<ServerValues> {
+  /// The new server, once the form was sent.
+  late final String serverId;
+
+  @override
+  Set<String> get fields => const {ServerFields.name, ServerFields.description};
+
+  @override
+  Map<String, String> validate(ServerValues values) => validateServer(values);
+
+  @override
+  Future<void> send(ServerValues values) async {
+    final server = await ref
+        .read(repositoriesProvider)
+        .servers
+        .create(
+          name: values.name,
+          description: values.description.isEmpty ? null : values.description,
+        );
+    serverId = server.id;
+  }
+}
+
+final qrScannerProvider = Provider<QrScanner>((_) => const CameraQrScanner());
+
+/// Pairs the server with this id.
+final pairServerProvider = NotifierProvider.autoDispose
+    .family<PairServerNotifier, FormStatus, String>(PairServerNotifier.new);
+
+class PairServerNotifier extends FormNotifier<String> {
+  PairServerNotifier(this._serverId);
+
+  final String _serverId;
+
+  @override
+  Set<String> get fields => const {ServerFields.code};
+
+  @override
+  Future<void> send(String code) async {
+    final paired = ref.read(pairedServerProvider.notifier);
+    await ref.read(repositoriesProvider).servers.pair(_serverId, code);
+    paired.set(_serverId);
+  }
+
+  @override
+  Map<String, String> fieldErrors(ApiException error) =>
+      error.code == ApiErrorCode.pairingCodeInvalid
+      ? {ServerFields.code: error.message}
+      : super.fieldErrors(error);
+}
+
+// 6. Detail.
+
+final serverProvider = FutureProvider.autoDispose.family<Server, String>(
+  (ref, id) => ref.watch(repositoriesProvider).servers.server(id),
+);
+
+/// Commands that wait for the agent of a server. The backend leaves out those of others
+/// when the user may not see them.
+final queuedCommandsProvider = FutureProvider.autoDispose
+    .family<List<Command>, String>((ref, serverId) async {
+      final page = await ref
+          .watch(repositoriesProvider)
+          .services
+          .commands(serverId, statuses: {CommandStatus.queued});
+      return page.items;
+    });
+
+final editServerProvider = NotifierProvider.autoDispose
+    .family<EditServerNotifier, FormStatus, String>(EditServerNotifier.new);
+
+class EditServerNotifier extends FormNotifier<ServerValues> {
+  EditServerNotifier(this._serverId);
+
+  final String _serverId;
+
+  @override
+  Set<String> get fields => const {ServerFields.name, ServerFields.description};
+
+  @override
+  Map<String, String> validate(ServerValues values) => validateServer(values);
+
+  @override
+  Future<void> send(ServerValues values) => ref
+      .read(repositoriesProvider)
+      .servers
+      .update(_serverId, name: values.name, description: values.description);
+
+  /// The sheet would cover a snackbar. It closes only when nothing can be changed.
+  @override
+  Map<String, String> fieldErrors(ApiException error) {
+    final known = super.fieldErrors(error);
+    return switch (error.code) {
+      _ when known.isNotEmpty => known,
+      ApiErrorCode.forbidden || ApiErrorCode.notFound => const {},
+      _ => {ServerFields.name: error.message},
+    };
+  }
+}
+
+enum ServerAction { revokeAgent, delete }
+
+/// Runs one confirmed action on the server with this id.
+final serverActionProvider = NotifierProvider.autoDispose
+    .family<ServerActionNotifier, FormStatus, String>(ServerActionNotifier.new);
+
+class ServerActionNotifier extends FormNotifier<ServerAction> {
+  ServerActionNotifier(this._serverId);
+
+  final String _serverId;
+  bool _deleted = false;
+
+  @override
+  Set<String> get fields => const {};
+
+  @override
+  Future<void> send(ServerAction action) async {
+    final servers = ref.read(repositoriesProvider).servers;
+    final paired = ref.read(pairedServerProvider.notifier);
+    switch (action) {
+      case ServerAction.revokeAgent:
+        await servers.revokeAgent(_serverId);
+        paired.clear();
+      case ServerAction.delete:
+        await servers.delete(_serverId);
+        _deleted = true;
+    }
+  }
+
+  /// No button shows a countdown here, so the next try asks the backend again.
+  @override
+  void startWait(Duration time) {}
+
+  @override
+  FormStatus get statusAfterSuccess => FormStatus(busy: _deleted);
+}

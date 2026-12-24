@@ -18,7 +18,7 @@ final _screens = <(int, String, String)>[
   (4, AppRoutes.servers, Strings.navServers),
   (5, AppRoutes.addServer, Strings.titleAddServer),
   (5, AppRoutes.pairServer(homeServer), Strings.titlePairServer),
-  (6, AppRoutes.server(homeServer), Strings.titleServer),
+  (6, AppRoutes.server(homeServer), 'Ev Sunucusu'),
   (7, AppRoutes.metrics(homeServer), Strings.titleMetrics),
   (8, AppRoutes.services(homeServer), Strings.titleServices),
   (9, AppRoutes.service('v1'), Strings.titleService),

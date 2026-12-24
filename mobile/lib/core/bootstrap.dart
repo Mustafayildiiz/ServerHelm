@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../providers/app_providers.dart';
 import '../repositories/fake/fake_backend.dart';
@@ -21,6 +22,7 @@ Future<ProviderContainer> createAppContainer(
   AssetBundle? assets,
   HttpClientAdapter? adapter,
   DateTime Function() now = DateTime.now,
+  List<Override> overrides = const [],
 }) async {
   store ??= config.useFakeApi ? MemorySecureStore() : const DeviceSecureStore();
   final session = SessionManager(store);
@@ -53,6 +55,7 @@ Future<ProviderContainer> createAppContainer(
       appLinksProvider.overrideWithValue(links),
       clockProvider.overrideWithValue(now),
       repositoryFactoryProvider.overrideWithValue(createRepositories),
+      ...overrides,
     ],
   );
 }

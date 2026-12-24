@@ -9,6 +9,7 @@ import 'package:serverhelm/core/strings.dart';
 import 'package:serverhelm/main.dart';
 import 'package:serverhelm/models/models.dart';
 import 'package:serverhelm/providers/app_providers.dart';
+import 'package:serverhelm/providers/server_providers.dart';
 import 'package:serverhelm/repositories/fake/fake_backend.dart';
 import 'package:serverhelm/repositories/fake/fake_repositories.dart';
 import 'package:serverhelm/services/app_links.dart';
@@ -17,6 +18,7 @@ import 'package:serverhelm/services/session.dart';
 
 import 'app.dart';
 import 'fake_api.dart';
+import 'fake_scanner.dart';
 
 /// Signed-in state for a test, or signed out.
 enum TestSession { signedOut, unverified, verified }
@@ -38,6 +40,7 @@ class TestApp {
     MemorySecureStore? store,
     String link = '/',
     HttpClientAdapter? http,
+    FakeScanner? scanner,
     Size size = portrait,
   }) async {
     setScreen(tester, size);
@@ -68,6 +71,9 @@ class TestApp {
       assets: DiskAssets(),
       adapter: http,
       now: clock.now,
+      overrides: [
+        if (scanner != null) qrScannerProvider.overrideWithValue(scanner),
+      ],
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(

@@ -10,6 +10,9 @@ import '../screens/auth/verify_email_screen.dart';
 import '../screens/debug/component_gallery_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/placeholder_screen.dart';
+import '../screens/servers/add_server_screen.dart';
+import '../screens/servers/pair_server_screen.dart';
+import '../screens/servers/server_detail_screen.dart';
 import '../screens/servers/server_list_screen.dart';
 import '../services/app_links.dart';
 import '../services/session.dart';
@@ -116,12 +119,18 @@ GoRouter createRouter({
               ),
               routes: [
                 // Before `:id`, which would match it too.
-                _detail('add', Strings.titleAddServer),
-                _detail(
+                _page('add', (_) => const AddServerScreen()),
+                _page(
                   ':id',
-                  Strings.titleServer,
+                  (state) =>
+                      ServerDetailScreen(serverId: state.pathParameters['id']!),
                   routes: [
-                    _detail('pair', Strings.titlePairServer),
+                    _page(
+                      'pair',
+                      (state) => PairServerScreen(
+                        serverId: state.pathParameters['id']!,
+                      ),
+                    ),
                     _detail('metrics', Strings.titleMetrics),
                     _detail('services', Strings.titleServices),
                     _detail(

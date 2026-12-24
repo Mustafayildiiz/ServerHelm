@@ -67,6 +67,12 @@ abstract final class AppSizes {
   static const double logMaxHeight = 320;
   static const double unreadDot = 8;
 
+  // QR viewfinder, with the corner lines around the place for the code.
+  static const double viewfinderWidth = 280;
+  static const double viewfinderHeight = 240;
+  static const double viewfinderCorner = 30;
+  static const double viewfinderLine = 3;
+
   static const double brandTile = 64;
   static const double messageTile = 72;
 
