@@ -47,12 +47,13 @@ void main() {
   }
 
   group('with the keyboard', () {
-    /// Opens the keyboard and checks that [field] and then [button] can be used.
+    /// Opens the keyboard and checks that [field] and then [button], if any, can be
+    /// used.
     Future<void> check(
       WidgetTester tester,
       Size size,
       Finder Function() field,
-      String button,
+      String? button,
     ) async {
       final height = size.width > size.height ? 200.0 : 300.0;
       for (final scale in [1.0, 2.0]) {
@@ -68,13 +69,18 @@ void main() {
         expect(visible.contains(box.bottomRight), isTrue, reason: '$box');
         expect(field().hitTestable(), findsOneWidget);
 
-        final target = find.widgetWithText(AppButton, button).last;
-        // In the middle: the top bar covers the edge.
-        await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
-        await tester.pumpAndSettle();
-        final reached = tester.getRect(target);
-        expect(visible.contains(reached.center), isTrue, reason: '$reached');
-        expect(target.hitTestable(), findsOneWidget);
+        if (button != null) {
+          final target = find.widgetWithText(AppButton, button).last;
+          // In the middle: the top bar covers the edge.
+          await Scrollable.ensureVisible(
+            tester.element(target),
+            alignment: 0.5,
+          );
+          await tester.pumpAndSettle();
+          final reached = tester.getRect(target);
+          expect(visible.contains(reached.center), isTrue, reason: '$reached');
+          expect(target.hitTestable(), findsOneWidget);
+        }
 
         tester.view.viewInsets = FakeViewPadding.zero;
         await tester.pumpAndSettle();
@@ -136,6 +142,16 @@ void main() {
           tester,
           size: size,
           session: TestSession.verified,
+        );
+        await app.go(AppRoutes.servers);
+        await check(
+          tester,
+          size,
+          () => find.descendant(
+            of: find.byType(AppSearchBar),
+            matching: find.byType(TextField),
+          ),
+          null,
         );
         await app.push(AppRoutes.addServer);
         await check(

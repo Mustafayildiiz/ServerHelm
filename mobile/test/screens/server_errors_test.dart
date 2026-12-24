@@ -327,7 +327,8 @@ void main() {
     });
   }
 
-  // The parts around the servers. Their errors never replace the page.
+  // The parts around the servers. Their errors do not replace the page. docs/11 has no
+  // 404 for them; one from `GET /alerts` would lead to the list, as everywhere.
   for (final (call, path) in [
     ('GET /alerts', AppRoutes.home),
     ('GET /notifications', AppRoutes.home),
