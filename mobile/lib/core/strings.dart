@@ -38,6 +38,9 @@ abstract final class Strings {
   static const delete = 'Sil';
   static const retry = 'Yeniden dene';
   static const save = 'Kaydet';
+  static const all = 'Tümü';
+  static const copy = 'Kopyala';
+  static const openSettings = 'Ayarları aç';
   static const signOut = 'Çıkış yap';
 
   /// Button that opens again after [time] (docs/18, Geri sayım).
@@ -79,15 +82,48 @@ abstract final class Strings {
   // Sheet with unsaved changes (docs/17, common rules).
   static const discardTitle = 'Değişiklikler silinsin mi?';
 
-  // Card/Server.
+  // Labels of API values (docs/18, Durum etiketleri).
+  static const healthOk = 'Çevrimiçi';
+  static const healthWarning = 'Uyarı';
+  static const healthOffline = 'Çevrimdışı';
+  static const healthPending = 'Eşleşme bekliyor';
+  static const severityWarning = 'Uyarı';
+  static const severityCritical = 'Hata';
+  static const commandQueued = 'Kuyrukta';
+
+  // State/Feedback of the servers and alerts (docs/17, common rules).
+  static const serversFailed = 'Sunucular yüklenemedi';
+  static const alertsFailed = 'Uyarılar yüklenemedi';
+  static const noServers = 'Henüz sunucu yok';
+  static const noServersText =
+      'İlk sunucunu eklemek veya davet koduyla katılmak için + düğmesine '
+      'dokun.';
+  static const noResults = 'Sonuç yok';
+  static const noResultsText = 'Aramayı veya filtreyi değiştir.';
+
+  // Card/Server (docs/17, 3).
   static const cpu = 'CPU';
   static const ram = 'RAM';
+  static String lastSeen(String elapsed) => '$elapsed görüldü';
+  static const offlineNote =
+      'Ajan çevrimdışı. Komutlar 5 dakika kuyrukta bekler.';
+  static const pendingNote = 'Eşleştirmeyi tamamlamak için dokun.';
+  static const pendingMemberNote = 'Sahibin eşleştirmesi bekleniyor.';
 
   // Row/Service actions (docs/18, Command.action).
   static const actionLog = 'Log';
   static const actionStart = 'Başlat';
   static const actionRestart = 'Yeniden başlat';
   static const actionStop = 'Durdur';
+
+  // Server fields (docs/17, 5 and 6; docs/18, Alan doğrulama).
+  static const serverName = 'Sunucu adı';
+  static const serverNameHint = 'Ev Sunucusu';
+  static const serverDescription = 'Açıklama';
+  static const serverDescriptionHint = 'Salondaki mini PC';
+  static const errorServerName = 'Sunucu adı 1-60 karakter olmalı.';
+  static const errorServerDescription =
+      'Açıklama en çok 200 karakter olabilir.';
 
   // Field/Code.
   static const verificationCode = 'Doğrulama kodu';
@@ -162,4 +198,57 @@ abstract final class Strings {
   // 23. Address verified.
   static const verifyEmailDoneText =
       'Hesabın hazır. Şimdi ilk sunucunu ekleyebilirsin.';
+
+  // 3. Home.
+  static const serverHealth = 'Sunucu sağlığı';
+  static String openAlerts(int count) => 'Açık uyarılar ($count)';
+  static String alertSubtitle(String severity, String server, String elapsed) =>
+      '$severity · $server · $elapsed';
+
+  // 4. Server list.
+  static const searchServers = 'Sunucu ara';
+  static const filterPending = 'Bekleyen';
+  static const joinWithCode = 'Davet koduyla katıl';
+
+  // 5. Pair a server.
+  static const pairCommandText = 'Sunucunda şu komutu çalıştır:';
+  static const pairCommand = 'sudo serverhelm-agent pair';
+  static const qrHint = 'QR kodu ajanın terminalinde';
+  static const openCamera = 'Kamerayı aç';
+  static const cameraDenied =
+      'Kamera izni yok. Kodu elle gir veya ayarlardan izin ver.';
+  static const enterCode = 'Kodu elle gir';
+  static const pairingCode = 'Eşleştirme kodu';
+  static const pairingCodeHint = 'XXXX-XXXX';
+  static const pairingCodeText = 'Kod 10 dakika geçerli ve tek kullanımlıktır.';
+  static const pair = 'Eşleştir';
+  static const foreignQr = 'Bu bir ServerHelm kodu değil';
+  static const paired = 'Eşleştirildi. Ajan bağlanıyor…';
+
+  // 6. Server detail.
+  static String agentInfo(String version) => 'ajan $version';
+  static const monitoring = 'İzleme';
+  static const metricsValue = 'CPU, RAM, Disk';
+  static const management = 'Yönetim (yalnızca sahip)';
+  static const editServer = 'Sunucuyu düzenle';
+  static const deleteServer = 'Sunucuyu sil';
+  static const revokeAgent = 'Ajan anahtarını iptal et';
+  static const pairingUnfinished = 'Eşleştirme tamamlanmadı';
+  static String queuedCount(int count) => '$count komut kuyrukta bekliyor';
+  static const queuedText =
+      'Ajan 5 dakika içinde bağlanmazsa komutlar iptal olur.';
+  static const queuedCommands = 'Kuyruktaki komutlar';
+  static String queuedCommand(String service, String action) =>
+      '$service · $action';
+  static const offlineText =
+      'Metrikler ve servis durumu, ajan bağlanana kadar güncellenmez.';
+  static const revokeTitle = 'Ajan anahtarı iptal edilsin mi?';
+  static const revokeText =
+      'Sunucu izlenemez. Yeniden bağlamak için eşleştirme gerekir.';
+  static const revoke = 'İptal et';
+  static String deleteServerTitle(String server) => '$server silinsin mi?';
+  static const deleteServerText =
+      'Metrikler, servisler, üyeler ve uyarılar kalıcı olarak silinir. '
+      'Onaylamak için sunucu adını yaz.';
+  static const serverDeleted = 'Sunucu silindi';
 }

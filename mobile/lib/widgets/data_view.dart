@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/routes.dart';
+import '../core/theme/theme.dart';
 import '../services/api_exception.dart';
 import 'api_errors.dart';
 import 'feedback_state.dart';
@@ -18,6 +19,8 @@ class DataView<T> extends StatefulWidget {
     required this.errorTitle,
     required this.onRetry,
     required this.builder,
+    this.frame,
+    this.loadingCards = 1,
     this.list = AppRoutes.servers,
   });
 
@@ -29,6 +32,13 @@ class DataView<T> extends StatefulWidget {
 
   /// Also draws the empty state, which differs per screen.
   final Widget Function(BuildContext context, T data) builder;
+
+  /// Puts the loading or error state into the page. For a page that [builder] draws as a
+  /// whole; a section needs none.
+  final Widget Function(Widget state)? frame;
+
+  /// Skeleton cards while loading.
+  final int loadingCards;
   final String list;
 
   @override
@@ -67,13 +77,27 @@ class _DataViewState<T> extends State<DataView<T>> {
     if (value.hasValue && !denied) {
       return widget.builder(context, value.requireValue);
     }
-    if (error == null || (value.isLoading && !value.hasValue)) {
-      return const FeedbackState.loading();
-    }
-    return FeedbackState.error(
-      title: widget.errorTitle,
-      message: error.message,
-      onRetry: widget.onRetry,
-    );
+    final state = error == null || (value.isLoading && !value.hasValue)
+        ? _loading()
+        : FeedbackState.error(
+            title: widget.errorTitle,
+            message: error.message,
+            onRetry: widget.onRetry,
+          );
+    return widget.frame?.call(state) ?? state;
   }
+
+  Widget _loading() => widget.loadingCards == 1
+      ? const FeedbackState.loading()
+      : Column(
+          spacing: AppSpacing.s16,
+          children: [
+            for (var i = 0; i < widget.loadingCards; i++)
+              // A screen reader says it once.
+              ExcludeSemantics(
+                excluding: i > 0,
+                child: const FeedbackState.loading(),
+              ),
+          ],
+        );
 }

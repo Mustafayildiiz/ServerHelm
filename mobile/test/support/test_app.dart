@@ -43,7 +43,11 @@ class TestApp {
         AuthResponse(
           accessToken: 'test-access-1',
           refreshToken: 'test-refresh-1',
-          user: testUser(verified: session == TestSession.verified),
+          user: switch (session) {
+            // A user that the fake API knows.
+            TestSession.verified when http == null => testUser(id: ownerId),
+            _ => testUser(verified: session == TestSession.verified),
+          },
         ),
       );
     }
@@ -128,7 +132,7 @@ class TestApp {
     await tester.pumpAndSettle();
   }
 
-  Future<void> signIn({String id = 'user-1', bool verified = true}) async {
+  Future<void> signIn({String id = ownerId, bool verified = true}) async {
     await session.open(
       AuthResponse(
         accessToken: 'test-access-$id',
