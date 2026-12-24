@@ -412,4 +412,14 @@ func TestStopExpected(t *testing.T) {
 	if e.count(`SELECT count(*) FROM services WHERE id = $1 AND stop_expected`, service) != 0 {
 		t.Error("a rejected stop sets stop_expected")
 	}
+
+	// The lost stop of one service says nothing about another one.
+	shutting := e.service(id, "shutting-down", "running")
+	e.ack(key, e.storedCommand(owner, id, shutting, "stop", "sent")).want(204)
+	e.clk.Advance(time.Second)
+	e.storedCommand(owner, id, e.service(id, "neighbour", "running"), "stop", "timeout")
+	e.sync(key, reported("shutting-down", "running"), reported("neighbour", "running")).want(204)
+	if e.count(`SELECT count(*) FROM services WHERE id = $1 AND stop_expected`, shutting) != 1 {
+		t.Error("the lost stop of another service cleared stop_expected")
+	}
 }
