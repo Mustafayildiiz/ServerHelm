@@ -21,7 +21,7 @@ final _screens = <(int, String, String)>[
   (6, AppRoutes.server(homeServer), 'Ev Sunucusu'),
   (7, AppRoutes.metrics(homeServer), Strings.titleMetrics),
   (8, AppRoutes.services(homeServer), Strings.titleServices),
-  (9, AppRoutes.service('v1'), Strings.titleService),
+  (9, AppRoutes.service(minecraft), 'minecraft'),
   (10, AppRoutes.alertRules, Strings.titleAlertRules),
   (11, AppRoutes.alerts, Strings.navAlerts),
   (12, AppRoutes.members(homeServer), Strings.titleMembers),
@@ -157,7 +157,7 @@ void main() {
     testWidgets('ends at the login when the session ends', (tester) async {
       final app = await TestApp.start(tester, session: TestSession.verified);
       await app.go(AppRoutes.server(homeServer));
-      await app.push(AppRoutes.service('v1'));
+      await app.push(AppRoutes.service(minecraft));
       await app.signOut(SessionEndReason.expired);
 
       expect(app.path, AppRoutes.login);
@@ -227,8 +227,8 @@ void main() {
       await app.go(AppRoutes.alert('a1'));
       await app.push(AppRoutes.server(homeServer));
       expect(app.path, AppRoutes.server(homeServer));
-      await app.push(AppRoutes.service('v1'));
-      expect(app.path, AppRoutes.service('v1'));
+      await app.push(AppRoutes.service(minecraft));
+      expect(app.path, AppRoutes.service(minecraft));
 
       await tester.tap(find.bySemanticsLabel(Strings.back).last);
       await app.settle();
@@ -241,10 +241,10 @@ void main() {
 
     testWidgets('the back button works on a first page', (tester) async {
       final app = await TestApp.start(tester, session: TestSession.verified);
-      await app.go(AppRoutes.service('v1'));
+      await app.go(AppRoutes.service(minecraft));
       await tester.tap(find.bySemanticsLabel(Strings.back).last);
       await app.settle();
-      expect(app.path, AppRoutes.servers);
+      expect(app.path, AppRoutes.services(homeServer));
     });
 
     testWidgets('an unknown route leads to the start', (tester) async {

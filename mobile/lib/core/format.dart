@@ -1,18 +1,45 @@
 /// Value formats of docs/18. Unknown values are shown as `-`.
 library;
 
+import 'dart:math' as math;
+
 const noValue = '-';
 
 /// Whole percentage with a leading sign: `%34`.
 String formatPercent(num? value) =>
     value == null ? noValue : '%${value.round()}';
 
+/// Whole degrees: `54 °C`.
+String formatTemperature(num? celsius) =>
+    celsius == null ? noValue : '${celsius.round()} °C';
+
+/// Memory limit in GB, with one decimal where needed: `2 GB`, `1,5 GB`. A very small one
+/// is not rounded down to nothing.
+String formatMemory(int bytes) {
+  final tenths = math.max(1, (bytes / (1 << 30) * 10).round());
+  final rest = tenths % 10;
+  return '${tenths ~/ 10}${rest == 0 ? '' : ',$rest'} GB';
+}
+
+/// Time of day on the phone: `14:32`.
+String formatClock(DateTime time) {
+  final local = time.toLocal();
+  return '${_twoDigits(local.hour)}:${_twoDigits(local.minute)}';
+}
+
+/// Day on the phone: `12 Ara`.
+String formatDay(DateTime time) {
+  final day = time.toLocal();
+  return '${day.day} ${_months[day.month - 1]}';
+}
+
+String _twoDigits(int value) => '$value'.padLeft(2, '0');
+
 /// Time left as `dd:ss`, for example `00:42`. Started seconds count as whole ones, so
 /// that `00:00` never shows. An hour is `60:00`.
 String formatCountdown(Duration left) {
   final seconds = (left.inMilliseconds / Duration.millisecondsPerSecond).ceil();
-  String twoDigits(int value) => '$value'.padLeft(2, '0');
-  return '${twoDigits(seconds ~/ 60)}:${twoDigits(seconds % 60)}';
+  return '${_twoDigits(seconds ~/ 60)}:${_twoDigits(seconds % 60)}';
 }
 
 /// How long the server has been running, as on the server cards: `12 gün çalışıyor`.
@@ -41,7 +68,7 @@ String formatElapsed(DateTime time, DateTime now) {
   final today = now.toLocal();
   final yesterday = DateTime(today.year, today.month, today.day - 1);
   if (DateTime(day.year, day.month, day.day) == yesterday) return 'dün';
-  final date = '${day.day} ${_months[day.month - 1]}';
+  final date = formatDay(time);
   return day.year == today.year ? date : '$date ${day.year}';
 }
 

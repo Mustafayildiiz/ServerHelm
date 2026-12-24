@@ -213,12 +213,13 @@ enum AuditResult implements ApiEnum {
 
 /// `range` of `GET /servers/{id}/metrics`.
 enum MetricsRange implements ApiEnum {
-  hour('1h'),
-  day('24h'),
-  week('7d');
+  hour('1h', Duration(hours: 1)),
+  day('24h', Duration(hours: 24)),
+  week('7d', Duration(days: 7));
 
-  const MetricsRange(this.code);
+  const MetricsRange(this.code, this.length);
 
   @override
   final String code;
+  final Duration length;
 }

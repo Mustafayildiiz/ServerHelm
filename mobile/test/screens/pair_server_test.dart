@@ -466,6 +466,47 @@ void main() {
       expect(calls, ['isAllowed', 'askPermission', 'openSettings']);
     });
 
+    testWidgets('says so when the camera does not start, and tries again', (
+      tester,
+    ) async {
+      // The view of the package, with an Android side that has no camera.
+      final messenger = tester.binding.defaultBinaryMessenger;
+      const views = SystemChannels.platform_views;
+      messenger.setMockMethodCallHandler(views, (call) async => 0);
+      addTearDown(() => messenger.setMockMethodCallHandler(views, null));
+      var starts = 0;
+      for (var id = 0; id < 10; id++) {
+        final camera = MethodChannel(
+          'net.touchcapture.qr.flutterqrplus/qrview_$id',
+        );
+        messenger.setMockMethodCallHandler(camera, (call) async {
+          if (call.method != 'startScan') return null;
+          starts++;
+          throw PlatformException(code: 'cameraError');
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(camera, null));
+      }
+
+      await tester.pumpWidget(
+        testComponent(
+          SizedBox(
+            width: AppSizes.viewfinderWidth,
+            height: AppSizes.viewfinderHeight,
+            child: scanner.preview(onRead: (_) {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Kamera açılamadı. Kodu elle gir veya yeniden dene.'),
+        findsOneWidget,
+      );
+      expect(starts, 1);
+      await tester.tap(find.text(Strings.retry));
+      await tester.pumpAndSettle();
+      expect(starts, 2);
+    });
+
     testWidgets('without Android the camera is not allowed', (tester) async {
       // The engine answers, outside the time of the test.
       await tester.runAsync(() async {

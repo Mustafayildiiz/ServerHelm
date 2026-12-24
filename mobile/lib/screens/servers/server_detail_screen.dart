@@ -77,7 +77,7 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
           icon: AppIcons.pencil,
           label: Strings.editServer,
         ),
-        if (server.health != ServerHealth.pending)
+        if (server.agentPaired)
           const GlassMenuItem(
             value: _Manage.revoke,
             icon: AppIcons.key,
@@ -131,7 +131,7 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
             onPressed: () => _save(sheet),
           ),
         ),
-        if (server.health != ServerHealth.pending)
+        if (server.agentPaired)
           _SheetButton(
             serverId: _id,
             builder: (form) => AppButton.secondary(
@@ -160,7 +160,9 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
     try {
       if (!await notifier.submit(_values)) return;
       if (sheet.mounted) Navigator.of(sheet).pop();
-      if (mounted) _reload();
+      if (!mounted) return;
+      showGlassSnackbar(context, Strings.serverUpdated);
+      _reload();
     } on ApiException catch (error) {
       // The permission or the server is gone. The sheet would cover the message.
       if (sheet.mounted) Navigator.of(sheet).pop();
@@ -177,7 +179,9 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
       danger: true,
     );
     if (confirmed && mounted && await _send(ServerAction.revokeAgent)) {
-      if (mounted) _reload();
+      if (!mounted) return;
+      showGlassSnackbar(context, Strings.agentRevoked);
+      _reload();
     }
   }
 
@@ -239,7 +243,7 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
           onRefresh: _refresh,
           child: DataView(
             value: value,
-            errorTitle: Strings.serversFailed,
+            errorTitle: Strings.serverFailed,
             onRetry: _reload,
             frame: (state) =>
                 AppPageColumns(padding: padding, leading: [state]),
@@ -257,6 +261,7 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
   List<Widget> _state(Server server, {required bool isConnecting}) {
     final pairs =
         server.health == ServerHealth.pending &&
+        !server.agentPaired &&
         !isConnecting &&
         server.can(Capability.serverManage);
     void pair() => context.push(AppRoutes.pairServer(_id));

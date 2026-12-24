@@ -45,8 +45,8 @@ final unreadCountProvider = FutureProvider.autoDispose<int>((ref) async {
   return page.unreadCount;
 });
 
-/// The server that was paired last. Until its agent reports for the first time the
-/// backend still calls it `pending`, like a server without an agent.
+/// The server that was paired last. Its agent fetches the key a moment later, and until
+/// then the backend still calls the server unpaired.
 final pairedServerProvider =
     NotifierProvider<PairedServer, ({String id, Wait wait})?>(PairedServer.new);
 
@@ -222,3 +222,13 @@ class ServerActionNotifier extends FormNotifier<ServerAction> {
   @override
   FormStatus get statusAfterSuccess => FormStatus(busy: _deleted);
 }
+
+// 7. Metrics.
+
+final metricsProvider = FutureProvider.autoDispose
+    .family<Metrics, ({String serverId, MetricsRange range})>(
+      (ref, key) => ref
+          .watch(repositoriesProvider)
+          .servers
+          .metrics(key.serverId, key.range),
+    );

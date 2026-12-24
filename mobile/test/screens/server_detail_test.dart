@@ -365,6 +365,82 @@ void main() {
       expect(http.count('GET /servers/s1'), 1);
     });
 
+    /// Pairs `s1`, whose agent never reports. [hasKey] says when it has its key.
+    Future<TestApp> pairSilentAgent(
+      WidgetTester tester,
+      bool Function() hasKey,
+    ) async {
+      final http = ServerHttp(servers: [serverJson('s1', health: 'pending')]);
+      Map<String, Object?> server() => serverJson(
+        's1',
+        health: 'pending',
+        values: {'agent_paired': hasKey()},
+      );
+      http.on['GET /servers/s1'] = (_) => jsonAnswer(200, server());
+      http.on['POST /servers/s1/pair'] = (_) => jsonAnswer(200, server());
+      final app = await startWith(tester, http);
+      await app.tap(Strings.pair);
+      await app.enter(Strings.pairingCode, 'K7F2-9QXM');
+      await app.tap(Strings.pair);
+      expect(app.path, AppRoutes.server('s1'));
+      return app;
+    }
+
+    testWidgets('does not ask again before the agent has its key', (
+      tester,
+    ) async {
+      var hasKey = false;
+      final app = await pairSilentAgent(tester, () => hasKey);
+      for (var i = 0; i < 4; i++) {
+        expect(find.text(Strings.pairingUnfinished), findsNothing);
+        expect(find.text(Strings.pendingNote), findsNothing);
+        await tester.pump(const Duration(seconds: 3));
+        await app.settle();
+        hasKey = i >= 1;
+      }
+
+      // With the key it is paired, however long the agent takes.
+      await tester.pump(const Duration(minutes: 2));
+      await app.settle();
+      expect(find.text(Strings.pairingUnfinished), findsNothing);
+      expect(find.text(Strings.paired), findsOneWidget);
+    });
+
+    testWidgets('asks again when the agent never fetched its key', (
+      tester,
+    ) async {
+      final app = await pairSilentAgent(tester, () => false);
+      await tester.pump(const Duration(seconds: 58));
+      expect(find.text(Strings.pairingUnfinished), findsNothing);
+      await tester.pump(const Duration(seconds: 3));
+      await app.settle();
+      expect(find.text(Strings.pairingUnfinished), findsOneWidget);
+    });
+
+    testWidgets('a paired server that never reported is not paired again', (
+      tester,
+    ) async {
+      final http = ServerHttp(
+        servers: [
+          serverJson('s1', health: 'pending', values: {'agent_paired': true}),
+        ],
+      );
+      final app = await startWith(tester, http);
+      expect(find.text(Strings.pairingUnfinished), findsNothing);
+      await app.tap(Strings.paired);
+      expect(app.path, AppRoutes.server('s1'));
+
+      // The way out is to revoke the key.
+      http.on['POST /servers/s1/agent/revoke'] = (_) {
+        http.servers = [serverJson('s1', health: 'pending')];
+        return jsonAnswer(200, http.servers.single);
+      };
+      await app.tap(Strings.editServer);
+      await app.tap(Strings.revokeAgent);
+      await app.tap(Strings.revoke);
+      expect(find.text(Strings.pairingUnfinished), findsOneWidget);
+    });
+
     testWidgets('can be continued later from the detail', (tester) async {
       final app = await TestApp.start(tester, session: TestSession.verified);
       await app.push(AppRoutes.addServer);
@@ -398,6 +474,7 @@ void main() {
       await app.enter(Strings.serverDescription, '');
       await app.tap(Strings.save);
       expect(find.byType(GlassSheet), findsNothing);
+      expect(find.text('Sunucu güncellendi'), findsOneWidget);
       // In the bar and on the card.
       expect(find.text('Yeni ad'), findsNWidgets(2));
       expect(find.textContaining('Salondaki'), findsNothing);
@@ -493,6 +570,7 @@ void main() {
         await openMenu(app);
         await app.tap(Strings.revokeAgent);
         await app.tap(Strings.revoke);
+        expect(find.text('Ajan anahtarı iptal edildi'), findsOneWidget);
         expect(find.text(Strings.healthPending), findsOneWidget);
         expect(find.text(Strings.pairingUnfinished), findsOneWidget);
       });

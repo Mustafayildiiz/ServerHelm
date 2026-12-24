@@ -69,7 +69,7 @@ class _CameraPreviewState extends State<_CameraPreview> {
   Widget build(BuildContext context) => QRView(
     key: _viewKey,
     formatsAllowed: const [BarcodeFormat.qrcode],
-    cameraErrorMessage: Strings.errorInternal,
+    cameraErrorMessage: Strings.cameraFailed,
     cameraRetryLabel: Strings.retry,
     // The view closes this stream and the camera when it goes away.
     onQRViewCreated: (controller) =>

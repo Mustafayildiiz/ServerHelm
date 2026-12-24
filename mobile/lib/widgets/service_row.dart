@@ -79,6 +79,7 @@ class ServiceRow extends StatelessWidget {
             title: Text(name, style: AppText.headline),
             badge: badge,
             badgeLabel: badge.label,
+            unbroken: name,
           ),
           Text(
             detail,

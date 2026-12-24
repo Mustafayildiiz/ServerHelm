@@ -351,6 +351,23 @@ void main() {
       expect(find.text(Strings.pendingNote), findsNothing);
     });
 
+    for (final capabilities in [
+      ['server.view'],
+      ['server.view', 'server.manage'],
+    ]) {
+      testWidgets(
+        'paired, but the agent did not report: ${capabilities.last}',
+        (tester) async {
+          await card(
+            tester,
+            'pending',
+            values: {'agent_paired': true, 'capabilities': capabilities},
+          );
+          expect(find.text('Eşleştirildi. Ajan bağlanıyor…'), findsOneWidget);
+        },
+      );
+    }
+
     testWidgets('a health of a later version is not guessed', (tester) async {
       await card(tester, 'sleeping');
       expect(

@@ -40,6 +40,7 @@ export 'meter.dart';
 export 'metric_card.dart';
 export 'password_rules.dart';
 export 'permission_row.dart';
+export 'repeat.dart';
 export 'segment.dart';
 export 'server_card.dart';
 export 'service_row.dart';

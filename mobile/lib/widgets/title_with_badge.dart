@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
@@ -11,6 +13,7 @@ class TitleWithBadge extends StatelessWidget {
     required this.title,
     required this.badge,
     required this.badgeLabel,
+    this.unbroken = '',
   });
 
   final Widget? leading;
@@ -19,6 +22,9 @@ class TitleWithBadge extends StatelessWidget {
 
   /// Text inside [badge], needed to know its width before layout.
   final String badgeLabel;
+
+  /// Text of [title] whose words must not be broken to make room for the badge.
+  final String unbroken;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +40,10 @@ class TitleWithBadge extends StatelessWidget {
             _badgeWidth(context);
         final fits =
             titleWidth >=
-            MediaQuery.textScalerOf(context).scale(AppSizes.minTitle);
+            math.max(
+              MediaQuery.textScalerOf(context).scale(AppSizes.minTitle),
+              _longestWord(context),
+            );
         return Row(
           spacing: AppSpacing.s12,
           children: [
@@ -54,6 +63,11 @@ class TitleWithBadge extends StatelessWidget {
       },
     );
   }
+
+  double _longestWord(BuildContext context) => unbroken
+      .split(RegExp(r'[\s-]+'))
+      .map((word) => measureTextWidth(context, word, AppText.headline))
+      .reduce(math.max);
 
   double _badgeWidth(BuildContext context) =>
       measureTextWidth(context, badgeLabel, AppText.footnoteStrong) +

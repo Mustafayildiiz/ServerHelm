@@ -11,6 +11,7 @@ import '../test/support/app.dart';
 import '../test/support/auth_scenes.dart';
 import '../test/support/fonts.dart';
 import '../test/support/server_scenes.dart';
+import '../test/support/service_scenes.dart';
 import 'save_screenshot.dart';
 
 void main() {
@@ -19,6 +20,7 @@ void main() {
   for (final MapEntry(key: name, value: scene) in {
     ...authScenes,
     ...serverScenes,
+    ...serviceScenes,
   }.entries) {
     for (final (size, direction) in [
       (portrait, 'dikey'),

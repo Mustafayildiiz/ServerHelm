@@ -19,7 +19,9 @@ class ServerSummaryCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(clockProvider)();
+    // Right after pairing the agent does not have its key yet.
     final connecting =
+        server.agentPaired ||
         !(ref.watch(agentWaitProvider(server.id))?.isOver(now) ?? true);
     final lastSeen = switch (server.lastSeenAt) {
       final time? => Strings.lastSeen(formatElapsed(time, now)),

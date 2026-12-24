@@ -10,6 +10,7 @@ import '../support/auth_steps.dart';
 import '../support/fake_api.dart';
 import '../support/layout_checks.dart';
 import '../support/server_scenes.dart';
+import '../support/service_scenes.dart';
 import '../support/test_app.dart';
 
 void main() {
@@ -19,6 +20,7 @@ void main() {
   for (final MapEntry(key: name, value: scene) in {
     ...authScenes,
     ...serverScenes,
+    ...serviceScenes,
   }.entries) {
     for (final brightness in Brightness.values) {
       testWidgets('$name fits, ${brightness.name}', (tester) async {
@@ -153,6 +155,9 @@ void main() {
           ),
           null,
         );
+        await app.go(AppRoutes.services(homeServer));
+        await check(tester, size, () => find.byType(TextField), null);
+        await app.go(AppRoutes.servers);
         await app.push(AppRoutes.addServer);
         await check(
           tester,
