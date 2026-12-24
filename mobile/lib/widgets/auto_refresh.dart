@@ -22,6 +22,9 @@ class AutoRefresh extends StatefulWidget {
     required this.child,
   });
 
+  /// Interval of the lists and the server detail (docs/05, Yenileme).
+  static const usual = Duration(seconds: 30);
+
   /// Usually `() => ref.refresh(provider.future)`.
   final Future<void> Function() onRefresh;
 

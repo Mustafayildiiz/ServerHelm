@@ -41,7 +41,7 @@ extension AuthSteps on TestApp {
       await tester.pumpAndSettle();
     }
     await tester.tap(target);
-    await tester.pumpAndSettle();
+    await settle();
   }
 
   Future<void> logIn({
@@ -74,7 +74,7 @@ extension AuthSteps on TestApp {
 
   Future<void> enterCode(String code) async {
     await tester.enterText(codeInput, code);
-    await tester.pumpAndSettle();
+    await settle();
   }
 }
 

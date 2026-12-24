@@ -187,6 +187,9 @@ class FakeServerRepository implements ServerRepository {
 
   final FakeBackend _backend;
 
+  /// For tests that start the whole app.
+  FakeBackend get backend => _backend;
+
   Server _view(Row row) => Server.fromJson(Json(_backend.serverView(row)));
 
   @override

@@ -8,7 +8,9 @@ import '../screens/auth/register_screen.dart';
 import '../screens/auth/reset_password_screen.dart';
 import '../screens/auth/verify_email_screen.dart';
 import '../screens/debug/component_gallery_screen.dart';
+import '../screens/home_screen.dart';
 import '../screens/placeholder_screen.dart';
+import '../screens/servers/server_list_screen.dart';
 import '../services/app_links.dart';
 import '../services/session.dart';
 import '../widgets/widgets.dart';
@@ -100,22 +102,16 @@ GoRouter createRouter({
       // In the order of `AppDestination`.
       branches: [
         StatefulShellBranch(
-          routes: [
-            _page(
-              AppRoutes.home,
-              (_) => const PlaceholderScreen.root(title: Strings.navHome),
-            ),
-          ],
+          routes: [_page(AppRoutes.home, (_) => const HomeScreen())],
         ),
         StatefulShellBranch(
           routes: [
             _page(
               AppRoutes.servers,
-              (_) => const PlaceholderScreen.root(
-                title: Strings.navServers,
-                links: {
-                  Strings.titleAddServer: AppRoutes.addServer,
-                  Strings.titleAcceptInvite: AppRoutes.acceptInvite,
+              (state) => ServerListScreen(
+                request: switch (state.extra) {
+                  final ServerListRequest request => request,
+                  _ => null,
                 },
               ),
               routes: [

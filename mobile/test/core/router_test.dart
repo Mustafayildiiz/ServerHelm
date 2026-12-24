@@ -150,7 +150,7 @@ void main() {
       await app.signIn();
       expect(app.path, AppRoutes.verifyEmailDone);
       await tester.tap(find.text(Strings.continueAction));
-      await tester.pumpAndSettle();
+      await app.settle();
       expect(app.path, AppRoutes.home);
     });
 
@@ -173,7 +173,7 @@ void main() {
       expect(app.path, AppRoutes.home);
 
       await tester.tap(find.text(Strings.navServers).last);
-      await tester.pumpAndSettle();
+      await app.settle();
       expect(app.path, AppRoutes.servers);
     });
 
@@ -196,7 +196,7 @@ void main() {
             matching: find.text(label),
           ),
         );
-        await tester.pumpAndSettle();
+        await app.settle();
       }
 
       await app.go(AppRoutes.metrics(homeServer));
@@ -231,7 +231,7 @@ void main() {
       expect(app.path, AppRoutes.service('v1'));
 
       await tester.tap(find.bySemanticsLabel(Strings.back).last);
-      await tester.pumpAndSettle();
+      await app.settle();
       expect(app.path, AppRoutes.server(homeServer));
       await app.back();
       expect(app.path, AppRoutes.alert('a1'));
@@ -243,7 +243,7 @@ void main() {
       final app = await TestApp.start(tester, session: TestSession.verified);
       await app.go(AppRoutes.service('v1'));
       await tester.tap(find.bySemanticsLabel(Strings.back).last);
-      await tester.pumpAndSettle();
+      await app.settle();
       expect(app.path, AppRoutes.servers);
     });
 

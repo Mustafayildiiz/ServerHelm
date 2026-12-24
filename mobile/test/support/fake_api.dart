@@ -29,6 +29,8 @@ const viewerEmail = 'izleyici@serverhelm.test';
 /// Ids of the same users.
 const ownerId = '10000000-0000-0000-0000-000000000001';
 const adminId = '10000000-0000-0000-0000-000000000002';
+const operatorId = '10000000-0000-0000-0000-000000000003';
+const viewerId = '10000000-0000-0000-0000-000000000004';
 
 /// The servers of the sample data. All four users are members of each.
 const homeServer =

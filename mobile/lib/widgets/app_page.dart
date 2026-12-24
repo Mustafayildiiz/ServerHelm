@@ -113,6 +113,17 @@ class AppPage extends StatelessWidget {
   }
 }
 
+/// The large title at the top of a root screen. It belongs to the content.
+class PageTitle extends StatelessWidget {
+  const PageTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(header: true, child: Text(text, style: AppText.largeTitle));
+}
+
 /// Content of an [AppPage]: one column in portrait, two in landscape.
 class AppPageColumns extends StatelessWidget {
   const AppPageColumns({

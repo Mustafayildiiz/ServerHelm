@@ -7,9 +7,10 @@ import '../core/strings.dart';
 import '../core/theme/theme.dart';
 import '../providers/app_providers.dart';
 import '../widgets/widgets.dart';
+import 'root_top_bar.dart';
 
 /// Stands in for a screen until its work package (M-4 to M-8) replaces it.
-class PlaceholderScreen extends StatelessWidget {
+class PlaceholderScreen extends ConsumerWidget {
   /// First screen of a destination.
   const PlaceholderScreen.root({
     super.key,
@@ -35,13 +36,10 @@ class PlaceholderScreen extends StatelessWidget {
   final Map<String, String> links;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return AppPage(
       topBar: switch (_kind) {
-        _Kind.root => GlassTopBar.root(
-          onSearch: () => context.go(AppRoutes.servers),
-          onNotifications: () => context.go(AppRoutes.alerts),
-        ),
+        _Kind.root => rootTopBar(context, ref),
         _Kind.detail => GlassTopBar.detail(
           title: title,
           onBack: () => goBack(context, fallback: parent),
@@ -50,7 +48,7 @@ class PlaceholderScreen extends StatelessWidget {
       builder: (context, padding) => ListView(
         padding: padding,
         children: [
-          if (_kind != _Kind.detail) Text(title, style: AppText.largeTitle),
+          if (_kind != _Kind.detail) PageTitle(title),
           for (final MapEntry(key: label, value: route) in links.entries)
             TextButton(
               onPressed: () => context.push(route),

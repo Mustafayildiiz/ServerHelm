@@ -177,6 +177,10 @@ class FakeBackend {
   /// Makes the next call fail, for example with [error].
   void failNext(ApiException error) => _failures.add(error);
 
+  /// Whether a call is still waiting for its answer.
+  bool get isBusy => _running > 0;
+  int _running = 0;
+
   /// Decides how the next command ends. Later ones succeed again.
   void planNextCommand(CommandResultPlan plan) => _nextPlan = plan;
 
@@ -188,7 +192,11 @@ class FakeBackend {
     FakeAccess access = FakeAccess.verified,
   }) async {
     final session = _session.state.value;
-    if (latency > Duration.zero) await Future<void>.delayed(latency);
+    if (latency > Duration.zero) {
+      _running++;
+      await Future<void>.delayed(latency);
+      _running--;
+    }
     try {
       if (_failures.isNotEmpty) throw _failures.removeAt(0);
       if (access != FakeAccess.public) {
