@@ -92,14 +92,19 @@ GoRouter createRouter({
     StatefulShellRoute.indexedStack(
       pageBuilder: (_, state, shell) => MaterialPage(
         key: state.pageKey,
-        child: AppShell(
-          selectedIndex: shell.currentIndex,
-          // A second tap on the current destination returns to its first page.
-          onDestinationSelected: (index) => shell.goBranch(
-            index,
-            initialLocation: index == shell.currentIndex,
+        // A message is on the page of every branch, and Flutter takes it for a hero.
+        // Leaving the shell must not find the same hero twice.
+        child: HeroMode(
+          enabled: false,
+          child: AppShell(
+            selectedIndex: shell.currentIndex,
+            // A second tap on the current destination returns to its first page.
+            onDestinationSelected: (index) => shell.goBranch(
+              index,
+              initialLocation: index == shell.currentIndex,
+            ),
+            child: shell,
           ),
-          child: shell,
         ),
       ),
       // In the order of `AppDestination`.
