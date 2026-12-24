@@ -272,10 +272,10 @@ void main() {
     });
   }
 
-  for (final (endpoint, path) in [
-    ('GET /servers', AppRoutes.home),
-    ('GET /servers', AppRoutes.servers),
-    ('GET /servers/{id}', AppRoutes.server('s1')),
+  for (final (endpoint, path, title) in [
+    ('GET /servers', AppRoutes.home, 'Sunucular yüklenemedi'),
+    ('GET /servers', AppRoutes.servers, 'Sunucular yüklenemedi'),
+    ('GET /servers/{id}', AppRoutes.server('s1'), 'Sunucu yüklenemedi'),
   ]) {
     final call = endpoint.replaceAll('{id}', 's1');
 
@@ -292,14 +292,14 @@ void main() {
           final http = ServerHttp(servers: [serverJson('s1')])
             ..on[call] = error(code);
           final app = await startAt(tester, path, http);
-          expect(find.text(Strings.serversFailed), findsOneWidget);
+          expect(find.text(title), findsOneWidget);
           expectMessage(messages[code]!, below: false);
           expect(find.byType(ServerCard), findsNothing);
 
           http.on.clear();
           await app.tap(Strings.retry);
           expect(find.byType(ServerCard), findsOneWidget);
-          expect(find.text(Strings.serversFailed), findsNothing);
+          expect(find.text(title), findsNothing);
         });
       }
 
@@ -309,7 +309,7 @@ void main() {
           path,
           ServerHttp()..on[call] = (_) => htmlAnswer(502),
         );
-        expect(find.text(Strings.serversFailed), findsOneWidget);
+        expect(find.text(title), findsOneWidget);
         expectMessage(Strings.errorInternal, below: false);
       });
 

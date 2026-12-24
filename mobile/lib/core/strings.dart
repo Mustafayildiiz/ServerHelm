@@ -93,6 +93,7 @@ abstract final class Strings {
 
   // State/Feedback of the servers and alerts (docs/17, common rules).
   static const serversFailed = 'Sunucular yüklenemedi';
+  static const serverFailed = 'Sunucu yüklenemedi';
   static const alertsFailed = 'Uyarılar yüklenemedi';
   static const noServers = 'Henüz sunucu yok';
   static const noServersText =
@@ -217,6 +218,8 @@ abstract final class Strings {
   static const openCamera = 'Kamerayı aç';
   static const cameraDenied =
       'Kamera izni yok. Kodu elle gir veya ayarlardan izin ver.';
+  static const cameraFailed =
+      'Kamera açılamadı. Kodu elle gir veya yeniden dene.';
   static const enterCode = 'Kodu elle gir';
   static const pairingCode = 'Eşleştirme kodu';
   static const pairingCodeHint = 'XXXX-XXXX';
@@ -251,4 +254,6 @@ abstract final class Strings {
       'Metrikler, servisler, üyeler ve uyarılar kalıcı olarak silinir. '
       'Onaylamak için sunucu adını yaz.';
   static const serverDeleted = 'Sunucu silindi';
+  static const serverUpdated = 'Sunucu güncellendi';
+  static const agentRevoked = 'Ajan anahtarı iptal edildi';
 }
