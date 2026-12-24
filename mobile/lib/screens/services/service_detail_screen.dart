@@ -117,6 +117,10 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
   Widget build(BuildContext context) {
     final value = ref.watch(serviceProvider(_id));
     final service = value.value;
+    // Alive as long as the screen: the log may be requested before it is drawn.
+    ref
+      ..watch(sendCommandProvider(_logLane))
+      ..watch(followedCommandProvider(_logLane));
     return AppPage(
       topBar: GlassTopBar.detail(
         title: service?.name ?? Strings.titleService,
