@@ -37,6 +37,16 @@ func (q *Queries) DeleteUserDeviceToken(ctx context.Context, arg DeleteUserDevic
 	return err
 }
 
+const deleteUserDeviceTokens = `-- name: DeleteUserDeviceTokens :exec
+DELETE FROM device_tokens
+WHERE user_id = $1
+`
+
+func (q *Queries) DeleteUserDeviceTokens(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUserDeviceTokens, userID)
+	return err
+}
+
 const saveDeviceToken = `-- name: SaveDeviceToken :exec
 INSERT INTO device_tokens (user_id, fcm_token, platform, last_used_at, created_at)
 VALUES ($1, $2, $3, $4, $4)

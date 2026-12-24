@@ -65,7 +65,8 @@ func (a *Accounts) sendPasswordReset(ctx context.Context, email string) error {
 }
 
 // ResetPassword sets a new password with a single-use link token, closes every
-// session, and marks the address verified because the link proves access to it.
+// session, and marks the address verified because the link proves access to it. The
+// phones get no more pushes until somebody signs in on them again.
 func (a *Accounts) ResetPassword(ctx context.Context, rawToken, newPassword string, ip *netip.Addr) error {
 	invalid := apperr.New(apperr.CodeResetLinkInvalid)
 	lookup := repository.GetUserTokenByHashParams{Purpose: purposePasswordReset, TokenHash: token.Hash(rawToken)}
@@ -113,6 +114,9 @@ func (a *Accounts) ResetPassword(ctx context.Context, rawToken, newPassword stri
 		}
 		if err := q.RevokeAllRefreshTokens(ctx, repository.RevokeAllRefreshTokensParams{UserID: user.ID, Now: now}); err != nil {
 			return fmt.Errorf("revoke sessions: %w", err)
+		}
+		if err := q.DeleteUserDeviceTokens(ctx, user.ID); err != nil {
+			return fmt.Errorf("delete device tokens: %w", err)
 		}
 		return a.auditAccount(ctx, q, user.ID, auditAccountPasswordReset, ip)
 	})
