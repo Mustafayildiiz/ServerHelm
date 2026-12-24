@@ -47,3 +47,54 @@ String actionLabel(CommandAction action) => switch (action) {
   CommandAction.logsTail => Strings.actionLog,
   CommandAction.unknown => noValue,
 };
+
+String serviceStatusLabel(ServiceStatus status) => switch (status) {
+  ServiceStatus.running => Strings.statusRunning,
+  ServiceStatus.stopped => Strings.statusStopped,
+  ServiceStatus.restarting => Strings.statusRestarting,
+  ServiceStatus.unhealthy => Strings.statusUnhealthy,
+  ServiceStatus.missing => Strings.statusMissing,
+  ServiceStatus.unknown => noValue,
+};
+
+StatusBadge serviceBadge(ServiceStatus status) {
+  final (kind, icon) = switch (status) {
+    ServiceStatus.running => (StatusKind.success, null),
+    ServiceStatus.stopped => (StatusKind.neutral, AppIcons.stop),
+    ServiceStatus.restarting => (StatusKind.warning, AppIcons.arrowClockwise),
+    ServiceStatus.unhealthy => (StatusKind.warning, null),
+    ServiceStatus.missing => (StatusKind.neutral, AppIcons.xCircle),
+    ServiceStatus.unknown => (StatusKind.neutral, AppIcons.info),
+  };
+  return StatusBadge(kind: kind, label: serviceStatusLabel(status), icon: icon);
+}
+
+String serviceKindLabel(ServiceKind kind) => switch (kind) {
+  ServiceKind.container => Strings.kindContainer,
+  ServiceKind.gameServer => Strings.kindGameServer,
+  ServiceKind.unknown => noValue,
+};
+
+String commandStatusLabel(CommandStatus status) => switch (status) {
+  CommandStatus.queued => Strings.commandQueued,
+  CommandStatus.sent => Strings.commandSent,
+  CommandStatus.acked => Strings.commandAcked,
+  CommandStatus.succeeded => Strings.commandSucceeded,
+  CommandStatus.failed => Strings.commandFailed,
+  CommandStatus.rejected => Strings.commandRejected,
+  CommandStatus.timeout => Strings.commandTimeout,
+  CommandStatus.unknown => noValue,
+};
+
+StatusBadge commandBadge(CommandStatus status) {
+  final (kind, icon) = switch (status) {
+    CommandStatus.queued ||
+    CommandStatus.sent ||
+    CommandStatus.acked => (StatusKind.neutral, AppIcons.clock),
+    CommandStatus.succeeded => (StatusKind.success, null),
+    CommandStatus.failed || CommandStatus.rejected => (StatusKind.error, null),
+    CommandStatus.timeout => (StatusKind.warning, null),
+    CommandStatus.unknown => (StatusKind.neutral, AppIcons.info),
+  };
+  return StatusBadge(kind: kind, label: commandStatusLabel(status), icon: icon);
+}

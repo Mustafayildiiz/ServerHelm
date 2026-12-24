@@ -15,6 +15,8 @@ import '../screens/servers/metrics_screen.dart';
 import '../screens/servers/pair_server_screen.dart';
 import '../screens/servers/server_detail_screen.dart';
 import '../screens/servers/server_list_screen.dart';
+import '../screens/services/service_detail_screen.dart';
+import '../screens/services/service_list_screen.dart';
 import '../services/app_links.dart';
 import '../services/session.dart';
 import '../widgets/widgets.dart';
@@ -142,7 +144,12 @@ GoRouter createRouter({
                       (state) =>
                           MetricsScreen(serverId: state.pathParameters['id']!),
                     ),
-                    _detail('services', Strings.titleServices),
+                    _page(
+                      'services',
+                      (state) => ServiceListScreen(
+                        serverId: state.pathParameters['id']!,
+                      ),
+                    ),
                     _detail(
                       'members',
                       Strings.titleMembers,
@@ -160,7 +167,16 @@ GoRouter createRouter({
                 ),
               ],
             ),
-            _detail('/services/:sid', Strings.titleService),
+            _page(
+              '/services/:sid',
+              (state) => ServiceDetailScreen(
+                serviceId: state.pathParameters['sid']!,
+                request: switch (state.extra) {
+                  final ServiceDetailRequest request => request,
+                  _ => null,
+                },
+              ),
+            ),
             _page(
               AppRoutes.acceptInvite,
               (_) => const InvitePlaceholderScreen(),

@@ -280,4 +280,82 @@ abstract final class Strings {
     required String now,
     required String highest,
   }) => '$metric, $range, şu an $now, en yüksek $highest';
+
+  // Labels of docs/18 for services and commands.
+  static const statusRunning = 'Çalışıyor';
+  static const statusStopped = 'Durdu';
+  static const statusRestarting = 'Yeniden başlıyor';
+  static const statusUnhealthy = 'Sağlıksız';
+  static const statusMissing = 'Kaldırılmış';
+  static const kindContainer = 'Konteyner';
+  static const kindGameServer = 'Oyun sunucusu';
+  static const commandSent = 'Ajana iletildi';
+  static const commandAcked = 'Yürütülüyor';
+  static const commandSucceeded = 'Tamamlandı';
+  static const commandFailed = 'Başarısız';
+  static const commandRejected = 'Ajan reddetti';
+  static const commandTimeout = 'Zaman aşımı';
+
+  // 8. Services.
+  static const searchServices = 'Servis ara';
+  static const servicesFailed = 'Servisler yüklenemedi';
+  static const noServices = 'Servis bulunamadı';
+  static const noServicesText =
+      'Ajan bu sunucuda serverhelm.enable=true etiketli konteyner bildirmedi.';
+  static const filterStatus = 'Durum';
+  static const filterKind = 'Tür';
+  static const apply = 'Uygula';
+  static const clear = 'Temizle';
+
+  // 9. Service detail.
+  static const serviceFailed = 'Servis yüklenemedi';
+  static String serviceDetail(String image, String? memory) =>
+      memory == null ? image : '$image · $memory RAM';
+  static String stopTitle(String service) => '$service durdurulsun mu?';
+  static const stopText = 'Bu servisi kullananların bağlantısı kesilir.';
+  static String restartTitle(String service) =>
+      '$service yeniden başlatılsın mı?';
+  static const restartText = 'Servis kısa süre kullanılamaz.';
+
+  /// State of a command that has not ended, below the service.
+  static String inProgress(String status) => '$status…';
+  static const commandAccepted = 'Komut kuyruğa alındı';
+  static const commandOffline =
+      'Ajan çevrimdışı. 5 dakika içinde bağlanmazsa komut iptal olur.';
+  static String serviceStarted(String service) => '$service başlatıldı';
+  static String serviceStopped(String service) => '$service durduruldu';
+  static String serviceRestarted(String service) =>
+      '$service yeniden başlatıldı';
+  static String commandNotDone(String action, String reason) =>
+      '$action tamamlanamadı: $reason';
+  static const denied = 'Bu eylem için yetkin yok (403)';
+  static const deniedTitle = 'İşlem reddedildi (403)';
+  static String _deniedText(String what) =>
+      '$what iznin yok. Sunucu sahibinden izin iste.';
+  static String deniedStart(String service) =>
+      _deniedText('$service servisini başlatma');
+  static String deniedStop(String service) =>
+      _deniedText('$service servisini durdurma');
+  static String deniedRestart(String service) =>
+      _deniedText('$service servisini yeniden başlatma');
+  static String deniedLog(String service) =>
+      _deniedText('$service servisinin logunu okuma');
+  static const serviceGone = 'Servis kaldırılmış';
+  static const serviceGoneText =
+      'Konteyner sunucuda bulunamadı. Geri gelirse izinler korunur.';
+  static const statusOnly = 'Yalnızca durum görünür';
+  static const statusOnlyText =
+      'Bu serviste eylem ve log iznin yok. Yetki için sunucu sahibine başvur.';
+  static const fetchLog = 'Logu getir';
+  static const refreshLog = 'Logu yenile';
+  static const fetchingLog = 'Log isteniyor…';
+  static String logTitle(int lines) => 'Log (son $lines satır)';
+  static const logEmpty = 'Log boş.';
+  static const commandHistory = 'Komut geçmişi';
+  static const historyFailed = 'Komut geçmişi yüklenemedi';
+  static const historyEmpty = 'Henüz komut yok';
+  static const historyHidden =
+      'Komut geçmişi yalnızca yönetici ve sahibe görünür.';
+  static String commandGiven(String user, String action) =>
+      '$user, $action komutunu verdi';
 }
