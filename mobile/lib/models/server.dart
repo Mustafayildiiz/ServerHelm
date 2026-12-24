@@ -12,6 +12,7 @@ class Server {
     required this.bootedAt,
     required this.osInfo,
     required this.agentVersion,
+    required this.agentPaired,
     required this.myRole,
     required this.capabilities,
     required this.assignableRoles,
@@ -32,6 +33,7 @@ class Server {
     bootedAt: json.timeOrNull('booted_at'),
     osInfo: json.stringOrNull('os_info'),
     agentVersion: json.stringOrNull('agent_version'),
+    agentPaired: json.boolean('agent_paired'),
     myRole: Role.parse(json.string('my_role')),
     capabilities: enumsFromCodes(
       Capability.values,
@@ -57,6 +59,10 @@ class Server {
   final DateTime? bootedAt;
   final String? osInfo;
   final String? agentVersion;
+
+  /// Whether an agent has its key. While [health] is `pending` it has not connected yet;
+  /// pairing again would fail.
+  final bool agentPaired;
   final Role myRole;
 
   /// Role permissions on this server. Those on one service are in

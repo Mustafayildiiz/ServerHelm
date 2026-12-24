@@ -390,6 +390,7 @@ class FakeBackend {
         'online' => openAlerts > 0 ? 'warning' : 'ok',
         final status => status,
       },
+      'agent_paired': isPaired(server),
       if (online) 'last_seen_at': iso(now()),
       if (online && sample != null)
         'latest_metrics': {...sample, 'ts': iso(now())},

@@ -441,6 +441,7 @@ void main() {
       expect(created.health, ServerHealth.pending);
       expect(created.myRole, Role.owner);
       expect(created.latestMetrics, isNull);
+      expect(created.agentPaired, isFalse);
       final metrics = await repositories.servers.metrics(
         created.id,
         MetricsRange.hour,
@@ -453,6 +454,7 @@ void main() {
       );
       final paired = await repositories.servers.pair(created.id, 'k7f29qxm');
       expect(paired.status, ServerStatus.pending);
+      expect(paired.agentPaired, isTrue);
       api.pass(const Duration(seconds: 5));
       final online = await repositories.servers.server(created.id);
       expect(online.status, ServerStatus.online);
@@ -463,6 +465,7 @@ void main() {
 
       final revoked = await repositories.servers.revokeAgent(created.id);
       expect(revoked.status, ServerStatus.pending);
+      expect(revoked.agentPaired, isFalse);
       await repositories.servers.delete(created.id);
       await expectLater(
         repositories.servers.server(created.id),

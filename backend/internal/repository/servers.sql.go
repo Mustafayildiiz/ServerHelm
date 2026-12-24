@@ -60,7 +60,7 @@ func (q *Queries) DeleteServer(ctx context.Context, id uuid.UUID) error {
 
 const listServerDetails = `-- name: ListServerDetails :many
 SELECT s.id, s.name, s.description, s.status, s.last_seen_at, s.booted_at, s.os_info, s.created_at,
-       a.version AS agent_version,
+       a.version AS agent_version, (a.token_hash IS NOT NULL)::boolean AS agent_paired,
        (SELECT count(*) FROM alerts al WHERE al.server_id = s.id AND al.status IN ('open', 'acknowledged')) AS open_alert_count,
        (SELECT count(*) FROM services sv WHERE sv.server_id = s.id AND sv.status <> 'missing') AS service_count,
        (SELECT count(*) FROM server_members sm WHERE sm.server_id = s.id) AS member_count,
@@ -90,6 +90,7 @@ type ListServerDetailsRow struct {
 	OsInfo         pgtype.Text
 	CreatedAt      time.Time
 	AgentVersion   pgtype.Text
+	AgentPaired    bool
 	OpenAlertCount int64
 	ServiceCount   int64
 	MemberCount    int64
@@ -121,6 +122,7 @@ func (q *Queries) ListServerDetails(ctx context.Context, arg ListServerDetailsPa
 			&i.OsInfo,
 			&i.CreatedAt,
 			&i.AgentVersion,
+			&i.AgentPaired,
 			&i.OpenAlertCount,
 			&i.ServiceCount,
 			&i.MemberCount,
