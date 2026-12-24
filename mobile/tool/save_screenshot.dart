@@ -1,0 +1,25 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Writes what is inside the outermost [RepaintBoundary] to
+/// `build/screenshots/[name].png`.
+Future<void> saveScreenshot(WidgetTester tester, String name) async {
+  await tester.pump();
+  // Moves the spinner past its first frame, which is only a dot.
+  await tester.pump(const Duration(milliseconds: 400));
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byType(RepaintBoundary).first,
+  );
+  await tester.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 2);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    final file = File('build/screenshots/$name.png');
+    await file.create(recursive: true);
+    await file.writeAsBytes(bytes!.buffer.asUint8List());
+  });
+}

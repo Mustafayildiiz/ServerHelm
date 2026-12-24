@@ -4,20 +4,14 @@
 //
 // Output: build/screenshots/. The files are for people to look at. They are not
 // compared in CI, because text is rasterised differently on every platform.
-import 'dart:io';
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:serverhelm/screens/debug/component_gallery_screen.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
 import '../test/support/app.dart';
 import '../test/support/fonts.dart';
-
-const _pixelRatio = 2.0;
-final _boundary = GlobalKey();
+import 'save_screenshot.dart';
 
 void main() {
   setUpAll(loadAppFonts);
@@ -33,7 +27,7 @@ void main() {
           final step = size.height * 0.75;
           var page = 1;
           while (true) {
-            await _save(tester, 'galeri-$name-$theme-$scale-$page');
+            await saveScreenshot(tester, 'galeri-$name-$theme-$scale-$page');
             if (position.pixels >= position.maxScrollExtent) break;
             position.jumpTo(
               (position.pixels + step).clamp(0, position.maxScrollExtent),
@@ -52,7 +46,7 @@ void main() {
           testWidgets('$layer $name $theme reduced=$reduced', (tester) async {
             await _open(tester, size, dark: dark, reduced: reduced);
             await _tap(tester, find.text(button));
-            await _save(
+            await saveScreenshot(
               tester,
               '$layer-$name-$theme${reduced ? '-dusuk-efekt' : ''}',
             );
@@ -63,22 +57,22 @@ void main() {
       testWidgets('menu $name $theme', (tester) async {
         await _open(tester, size, dark: dark);
         await _tap(tester, find.byType(GlassFab));
-        await _save(tester, 'menu-$name-$theme');
+        await saveScreenshot(tester, 'menu-$name-$theme');
         await _tap(tester, find.text('Ajan anahtarını iptal et').last);
-        await _save(tester, 'snackbar-$name-$theme');
+        await saveScreenshot(tester, 'snackbar-$name-$theme');
       });
 
       testWidgets('detail bar $name $theme', (tester) async {
         await _open(tester, size, dark: dark);
         await _tap(tester, find.text('Detay üst barı'));
         _scrollPosition(tester).jumpTo(150);
-        await _save(tester, 'detay-bar-$name-$theme');
+        await saveScreenshot(tester, 'detay-bar-$name-$theme');
       });
 
       testWidgets('reduced $name $theme', (tester) async {
         await _open(tester, size, dark: dark, reduced: true);
         _scrollPosition(tester).jumpTo(150);
-        await _save(tester, 'galeri-$name-$theme-dusuk-efekt');
+        await saveScreenshot(tester, 'galeri-$name-$theme-dusuk-efekt');
       });
     }
   }
@@ -94,7 +88,6 @@ Future<void> _open(
   setScreen(tester, size);
   await tester.pumpWidget(
     RepaintBoundary(
-      key: _boundary,
       child: testApp(
         ComponentGalleryScreen(initialDark: dark, initialReduced: reduced),
         brightness: dark ? Brightness.dark : Brightness.light,
@@ -123,20 +116,4 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
   await tester.pump(const Duration(milliseconds: 400));
-}
-
-Future<void> _save(WidgetTester tester, String name) async {
-  await tester.pump();
-  // Moves the spinner past its first frame, which is only a dot.
-  await tester.pump(const Duration(milliseconds: 400));
-  final boundary =
-      _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  await tester.runAsync(() async {
-    final image = await boundary.toImage(pixelRatio: _pixelRatio);
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
-    final file = File('build/screenshots/$name.png');
-    await file.create(recursive: true);
-    await file.writeAsBytes(bytes!.buffer.asUint8List());
-  });
 }
