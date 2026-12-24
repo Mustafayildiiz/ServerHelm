@@ -41,24 +41,29 @@ class SettingRow extends StatelessWidget {
             spacing: AppSpacing.s12,
             children: [
               Icon(icon, color: danger ? colors.error : colors.textSecondary),
+              // The value moves below a label that leaves no room for it.
               Expanded(
-                child: Text(
-                  label,
-                  style: AppText.body.copyWith(
-                    color: danger ? colors.error : null,
-                  ),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.s12,
+                  children: [
+                    Text(
+                      label,
+                      style: AppText.body.copyWith(
+                        color: danger ? colors.error : null,
+                      ),
+                    ),
+                    if (value case final value?)
+                      Text(
+                        value,
+                        style: AppText.footnote.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              if (value case final value?)
-                Flexible(
-                  child: Text(
-                    value,
-                    textAlign: TextAlign.end,
-                    style: AppText.footnote.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ),
               if (onTap != null) const RowCaret(),
             ],
           ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../core/strings.dart';
 import '../core/theme/theme.dart';
+import 'app_page.dart';
 import 'field_error.dart';
 import 'tappable.dart';
 
@@ -94,6 +95,7 @@ class _AppTextFieldState extends State<AppTextField> {
             textCapitalization: widget.textCapitalization,
             autofillHints: widget.autofillHints,
             inputFormatters: widget.inputFormatters,
+            scrollPadding: _scrollPadding(context),
             style: AppText.body.copyWith(
               color: widget.enabled ? colors.textPrimary : colors.textTertiary,
             ),
@@ -110,6 +112,19 @@ class _AppTextFieldState extends State<AppTextField> {
         ),
         if (widget.error case final error?) FieldError(error),
       ],
+    );
+  }
+
+  /// Keeps the field clear of the title bar, which floats above the page.
+  EdgeInsets _scrollPadding(BuildContext context) {
+    const space = EdgeInsets.all(AppSpacing.s20);
+    final page = context.findAncestorWidgetOfExactType<AppPage>();
+    if (page?.topBar?.title == null) return space;
+    return space.copyWith(
+      top:
+          MediaQuery.viewPaddingOf(context).top +
+          AppSizes.pageTop +
+          AppSpacing.s12,
     );
   }
 
