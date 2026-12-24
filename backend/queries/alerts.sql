@@ -95,3 +95,9 @@ LEFT JOIN LATERAL (
 ) back ON true
 WHERE s.server_id = $1
 ORDER BY s.name, s.id;
+
+-- name: CountAlerts :one
+-- The alerts opened in a period, and how many of these are resolved by now.
+SELECT count(*) AS opened, count(*) FILTER (WHERE status = 'resolved') AS resolved
+FROM alerts
+WHERE server_id = @server_id AND opened_at BETWEEN @since AND @until;

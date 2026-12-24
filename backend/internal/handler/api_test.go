@@ -161,7 +161,8 @@ func newEnv(t *testing.T) *env {
 	e.api = handler.NewAPI(handler.Config{
 		Accounts: accounts, Servers: service.NewServers(store, e.clk, e.polls), Agents: e.agents, Members: members,
 		Services: e.services, Commands: e.commands, Metrics: e.metrics, Alerts: e.alerts,
-		Notifications: service.NewNotifications(store, e.clk), Clock: e.clk,
+		Notifications: service.NewNotifications(store, e.clk), Audit: service.NewAudit(store, e.clk),
+		Reports: service.NewReports(store, e.clk), Clock: e.clk,
 	})
 	pages, err := web.New(web.Config{PublicBaseURL: testBaseURL + "/", AndroidPackage: "com.serverhelm.app"})
 	if err != nil {
@@ -443,6 +444,9 @@ var expectedAccess = map[string]routeRule{
 		body: preference()},
 	"DELETE /api/v1/me/notification-preferences/servers/{server_id}": {access: handler.AccessVerified, permission: authz.ServerView},
 	"POST /api/v1/devices": {access: handler.AccessVerified},
+
+	"GET /api/v1/servers/{id}/audit-logs": {access: handler.AccessVerified, permission: authz.AuditRead},
+	"GET /api/v1/servers/{id}/reports":    {access: handler.AccessVerified, permission: authz.ReportView, query: "days=7"},
 }
 
 // expectedAgentAccess lists every /agent/v1 route.

@@ -57,6 +57,31 @@ func (q *Queries) ClearAlerts(ctx context.Context, arg ClearAlertsParams) error 
 	return err
 }
 
+const countAlerts = `-- name: CountAlerts :one
+SELECT count(*) AS opened, count(*) FILTER (WHERE status = 'resolved') AS resolved
+FROM alerts
+WHERE server_id = $1 AND opened_at BETWEEN $2 AND $3
+`
+
+type CountAlertsParams struct {
+	ServerID uuid.UUID
+	Since    time.Time
+	Until    time.Time
+}
+
+type CountAlertsRow struct {
+	Opened   int64
+	Resolved int64
+}
+
+// The alerts opened in a period, and how many of these are resolved by now.
+func (q *Queries) CountAlerts(ctx context.Context, arg CountAlertsParams) (CountAlertsRow, error) {
+	row := q.db.QueryRow(ctx, countAlerts, arg.ServerID, arg.Since, arg.Until)
+	var i CountAlertsRow
+	err := row.Scan(&i.Opened, &i.Resolved)
+	return i, err
+}
+
 const createAlert = `-- name: CreateAlert :one
 INSERT INTO alerts (rule_id, server_id, service_id, metric, severity, threshold, value, title, opened_at)
 VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9)
