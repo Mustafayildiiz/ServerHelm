@@ -193,7 +193,12 @@ class _BasicsSectionState extends State<_BasicsSection> {
         ),
         const AppButton(label: 'Kapalı düğme', onPressed: null),
         AppButton(label: 'Kaydet', busy: true, onPressed: () {}),
-        TextButton(onPressed: () {}, child: const Text('Parolamı unuttum')),
+        AppLink(label: 'E-posta adresini değiştir', onPressed: () {}),
+        AppLink.small(label: 'Parolamı unuttum', onPressed: () {}),
+        const AppLink.small(
+          label: 'Kodu tekrar gönder · 00:42',
+          onPressed: null,
+        ),
         Wrap(
           spacing: AppSpacing.s8,
           children: [
@@ -313,6 +318,7 @@ class _FieldsSectionState extends State<_FieldsSection> {
           controller: _wrongCode,
           error: 'Kod hatalı. Kontrol edip tekrar dene.',
         ),
+        const PasswordRules(longEnough: true, matching: false),
         const AppSearchBar(hint: 'Sunucu ara'),
         AppSearchBar(
           hint: 'Kullanıcı veya hedef ara',

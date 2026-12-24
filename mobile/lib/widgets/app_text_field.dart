@@ -85,7 +85,9 @@ class _AppTextFieldState extends State<AppTextField> {
             readOnly: widget.readOnly,
             autofocus: widget.autofocus,
             obscureText: _hidden,
-            autocorrect: !widget.obscure,
+            autocorrect:
+                !widget.obscure &&
+                widget.keyboardType != TextInputType.emailAddress,
             enableSuggestions: !widget.obscure,
             keyboardType: widget.keyboardType,
             textInputAction: widget.textInputAction,
@@ -138,6 +140,8 @@ InputDecoration fieldDecoration(
   final colors = context.colors;
   OutlineInputBorder border(Color? color) => OutlineInputBorder(
     borderRadius: borderRadius,
+    // Would be added to the padding.
+    gapPadding: 0,
     borderSide: color == null
         ? BorderSide.none
         : BorderSide(color: color, width: AppSizes.focusBorder),

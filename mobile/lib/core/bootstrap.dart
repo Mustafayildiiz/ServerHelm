@@ -20,6 +20,7 @@ Future<ProviderContainer> createAppContainer(
   SecureStore? store,
   AssetBundle? assets,
   HttpClientAdapter? adapter,
+  DateTime Function() now = DateTime.now,
 }) async {
   store ??= config.useFakeApi ? MemorySecureStore() : const DeviceSecureStore();
   final session = SessionManager(store);
@@ -31,6 +32,7 @@ Future<ProviderContainer> createAppContainer(
     final backend = await FakeBackend.load(
       assets ?? rootBundle,
       session: session,
+      now: now,
     );
     createRepositories = () => Repositories.fake(backend);
   } else {
@@ -49,6 +51,7 @@ Future<ProviderContainer> createAppContainer(
     overrides: [
       sessionManagerProvider.overrideWithValue(session),
       appLinksProvider.overrideWithValue(links),
+      clockProvider.overrideWithValue(now),
       repositoryFactoryProvider.overrideWithValue(createRepositories),
     ],
   );

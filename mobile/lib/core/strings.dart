@@ -10,7 +10,6 @@ abstract final class Strings {
   static const navSettings = 'Ayarlar';
 
   // Screen titles (docs/17).
-  static const titleLogin = 'Giriş';
   static const titleRegister = 'Hesap oluştur';
   static const titleForgotPassword = 'Parolanı sıfırla';
   static const titleForgotPasswordSent = 'E-postanı kontrol et';
@@ -38,6 +37,11 @@ abstract final class Strings {
   static const cancel = 'Vazgeç';
   static const delete = 'Sil';
   static const retry = 'Yeniden dene';
+  static const save = 'Kaydet';
+  static const signOut = 'Çıkış yap';
+
+  /// Button that opens again after [time] (docs/18, Geri sayım).
+  static String withCountdown(String label, String time) => '$label · $time';
 
   // Spoken labels of icon buttons.
   static const back = 'Geri';
@@ -62,6 +66,16 @@ abstract final class Strings {
   static const errorSignedOut = 'Oturum bulunamadı. Yeniden giriş yap.';
   static const errorNoAccess = 'Bu sunucuya artık erişimin yok.';
 
+  // Why the session ended (docs/18, `refresh_invalid` and `account_disabled`).
+  static const sessionExpired = 'Oturumun sona erdi. Yeniden giriş yap.';
+  static const accountDisabled = 'Bu hesap devre dışı bırakılmış.';
+
+  // Fields checked before sending (docs/18, Alan doğrulama).
+  static const errorDisplayName = 'Ad 1-80 karakter olmalı.';
+  static const errorEmail = 'Geçerli bir e-posta adresi gir.';
+  static const errorPasswordShort = 'Parola en az 10 karakter olmalı.';
+  static const errorPasswordLong = 'Parola en çok 128 karakter olabilir.';
+
   // Sheet with unsaved changes (docs/17, common rules).
   static const discardTitle = 'Değişiklikler silinsin mi?';
 
@@ -77,4 +91,75 @@ abstract final class Strings {
 
   // Field/Code.
   static const verificationCode = 'Doğrulama kodu';
+
+  // Account fields (docs/17, 1, 2, 18, 20 and 22).
+  static const email = 'E-posta';
+  static const emailHint = 'ornek@mail.com';
+  static const password = 'Parola';
+  static const passwordHint = 'Parolan';
+  static const displayName = 'Ad soyad';
+  static const displayNameHint = 'Adın ve soyadın';
+  static const newPassword = 'Yeni parola';
+  static const confirmPassword = 'Parolayı doğrula';
+  static const passwordsDiffer = 'Parolalar eşleşmiyor';
+
+  // Rules below a new password. The first one is also the hint of screen 2.
+  static const ruleLength = 'En az 10 karakter';
+  static const ruleMatch = 'Parolalar eşleşiyor';
+
+  // 1. Login.
+  static const loginText = 'Sunucularını mobilden izle, yetkiyle paylaş.';
+  static const forgotPassword = 'Parolamı unuttum';
+  static const login = 'Giriş yap';
+  static const toRegister = 'Hesabın yok mu? Kayıt ol';
+
+  // 2. Register.
+  static const registerText =
+      'Ev ve ekip sunucularını yetki bazlı paylaşmak için hesap aç.';
+  static const register = 'Hesap oluştur';
+  static const toLogin = 'Zaten hesabın var mı? Giriş yap';
+
+  // 18. Forgot password.
+  static const forgotPasswordText =
+      'Hesabına bağlı e-posta adresini gir. Sıfırlama bağlantısını bu adrese '
+      'göndereceğiz.';
+  static const sendLink = 'Bağlantı gönder';
+  static const backToLogin = 'Girişe dön';
+
+  // 19. Reset link sent. The text must not say whether the account exists.
+  static String forgotPasswordSentText(String email) =>
+      'Bu adrese kayıtlı bir hesap varsa sıfırlama bağlantısı gönderdik: '
+      '$email. Bağlantı 30 dakika geçerlidir ve yalnızca bir kez '
+      'kullanılabilir.';
+  static const openEmailApp = 'E-posta uygulamasını aç';
+  static const sendAgain = 'Tekrar gönder';
+  static const changeEmail = 'E-posta adresini değiştir';
+
+  // 20. New password.
+  static const resetPasswordText =
+      'Parolan en az 10 karakter olmalı. Başka hesaplarda kullandığın bir '
+      'parolayı seçme.';
+  static const updatePassword = 'Parolayı güncelle';
+  static const titleResetLinkInvalid = 'Bağlantının süresi doldu';
+  static const resetLinkInvalidText =
+      'Bu sıfırlama bağlantısı artık geçerli değil. Yeni bir bağlantı iste.';
+  static const requestNewLink = 'Yeni bağlantı iste';
+
+  // 21. Password changed.
+  static const resetPasswordDoneText = 'Yeni parolanla giriş yapabilirsin.';
+
+  // 22. Verify the address.
+  static String verifyEmailText(String email) =>
+      '$email adresine 6 haneli bir kod gönderdik. Kodu aşağıya gir.';
+  static const resendCode = 'Kodu tekrar gönder';
+  static const verify = 'Doğrula';
+  static const codeExpired = 'Kodun süresi doldu.';
+  static const requestNewCode = 'Yeni kod iste';
+  static const newCodeSent = 'Yeni kod gönderildi';
+  static const signOutTitle = 'Çıkış yapılsın mı?';
+  static const signOutText = 'Bu telefona bildirim gelmez.';
+
+  // 23. Address verified.
+  static const verifyEmailDoneText =
+      'Hesabın hazır. Şimdi ilk sunucunu ekleyebilirsin.';
 }

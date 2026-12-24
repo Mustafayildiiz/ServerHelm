@@ -10,7 +10,8 @@ flutter run --dart-define=USE_FAKE_API=true                    # backend olmadan
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
-flutter test tool/screenshots.dart                             # build/screenshots/ altına PNG yazar
+flutter test tool/screenshots.dart                             # bileşen galerisi, build/screenshots/ altına PNG yazar
+flutter test tool/screens.dart                                 # bitmiş ekranlar ve durumları, aynı klasöre
 ```
 
 ## Derleme ayarları
@@ -34,6 +35,8 @@ Düz HTTP yalnızca debug derlemede çalışır. Manifest bunu Dart soketlerinde
 - **Hatalar:** Ağ katmanından yalnızca `ApiException` çıkar. Eylem hatası `showApiError`, yükleme hatası `DataView` ile gösterilir; 403 ve 404 davranışı ikisinde de hazırdır.
 - **Yenileme:** `AutoRefresh` (öne gelme, aşağı çekme, isteğe bağlı aralık). Riverpod'un kendi yeniden denemesi kapalıdır.
 - **Oturum:** Yönlendirici oturumu izler; ekran giriş veya çıkıştan sonra yönlendirme yapmaz.
+- **Formlar:** Ekran başına bir `FormNotifier` (`lib/providers/form_notifier.dart`): alan hataları, tek gönderim, kilit ve 429 sonrası bekleme hazırdır. Düğmesi `SubmitButton`, sonucu `showFormResult`. Örnek: `lib/providers/auth_providers.dart` ve `lib/screens/auth/`.
+- **Geri sayım:** `Wait` başlangıcı ve süreyi tutar, kalanı değil; telefon uyusa da doğru kalır. Saat `clockProvider`'dan okunur, `Countdown` gösterir.
 - **Gizli değerler:** Davet kodu, sıfırlama token'ı ve e-posta rotaya, `extra` alanına veya loga yazılmaz. Bağlantıdaki değerler `inviteCodeProvider` ve `resetTokenProvider` ile okunur.
 
 ## Sahte API
@@ -51,7 +54,7 @@ Komutlar 1, 2 ve 5 saniyede ilerler; çevrimdışı sunucuda 5 dakika sonra zama
 
 ## Tema ve bileşenler
 - Renk, yazı, boşluk, yarıçap ve hareket yalnızca `lib/core/theme` içinden gelir. `lib/screens` ve `lib/widgets` içinde ham renk yazılırsa `test/core/raw_values_test.dart` kırılır.
-- Bileşenler `lib/widgets/widgets.dart` ile içe aktarılır. Hepsi **Bileşen galerisi** ekranındadır; ekran yalnızca debug derlemede açılır.
+- Bileşenler `lib/widgets/widgets.dart` ile içe aktarılır. Hepsi **Bileşen galerisi** ekranındadır; ekran yalnızca debug derlemede, giriş ekranındaki marka karosuna uzun basınca açılır.
 - Yeni ekranın yerleşimi: `AppShell` > `AppPage` > `AppPageColumns`.
 
 ## Gömülü dosyalar

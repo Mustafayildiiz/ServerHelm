@@ -8,16 +8,8 @@ import '../core/theme/theme.dart';
 import '../providers/app_providers.dart';
 import '../widgets/widgets.dart';
 
-/// Stands in for a screen until its work package (M-3 to M-8) replaces it.
+/// Stands in for a screen until its work package (M-4 to M-8) replaces it.
 class PlaceholderScreen extends StatelessWidget {
-  /// A screen without navigation.
-  const PlaceholderScreen.identity({
-    super.key,
-    required this.title,
-    this.links = const {},
-  }) : _kind = _Kind.identity,
-       parent = AppRoutes.start;
-
   /// First screen of a destination.
   const PlaceholderScreen.root({
     super.key,
@@ -46,7 +38,6 @@ class PlaceholderScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppPage(
       topBar: switch (_kind) {
-        _Kind.identity => null,
         _Kind.root => GlassTopBar.root(
           onSearch: () => context.go(AppRoutes.servers),
           onNotifications: () => context.go(AppRoutes.alerts),
@@ -71,7 +62,7 @@ class PlaceholderScreen extends StatelessWidget {
   }
 }
 
-enum _Kind { identity, root, detail }
+enum _Kind { root, detail }
 
 /// Takes the stored invite code over like the real screen will (M-6). Otherwise every
 /// start would lead here.

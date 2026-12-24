@@ -74,3 +74,17 @@ List<String> shapeDifferences(
   }
   return ['$path has another type'];
 }
+
+/// Error codes that docs/11 lists for one endpoint, for example `POST /auth/login`.
+Set<String> documentedErrorsOf(String endpoint) {
+  final row = RegExp(
+    '^\\| `${RegExp.escape(endpoint)}`(.*)\$',
+    multiLine: true,
+  ).firstMatch(_api);
+  if (row == null) throw StateError('docs/11 has no endpoint $endpoint');
+  final codes = documentedErrorCodes().keys.toSet();
+  return {
+    for (final word in RegExp('`([a-z_]+)`').allMatches(row[1]!))
+      if (codes.contains(word[1])) word[1]!,
+  };
+}

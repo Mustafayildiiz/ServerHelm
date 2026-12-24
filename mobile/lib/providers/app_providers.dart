@@ -13,6 +13,9 @@ final repositoryFactoryProvider = Provider<Repositories Function()>(
   _notSupplied,
 );
 
+/// The current time. Tests replace it.
+final clockProvider = Provider<DateTime Function()>((_) => DateTime.now);
+
 /// Whether somebody is signed in, and who.
 final sessionProvider = Provider<SessionState>(
   (ref) => _listen(ref, ref.watch(sessionManagerProvider).state),

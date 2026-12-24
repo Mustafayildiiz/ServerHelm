@@ -18,7 +18,7 @@ void main() {
     tester,
   ) async {
     final app = await TestApp.start(tester);
-    expect(find.text(Strings.titleLogin), findsOneWidget);
+    expect(find.text(Strings.loginText), findsOneWidget);
 
     // The fake API answers after a delay, like a network.
     Future<T> answer<T>(Future<T> call) async {
@@ -32,7 +32,7 @@ void main() {
           .login(email: ownerEmail, password: testPassword),
     );
     await tester.pumpAndSettle();
-    expect(find.text(Strings.titleLogin), findsNothing);
+    expect(find.text(Strings.loginText), findsNothing);
     final servers = await answer(
       app.container.read(repositoriesProvider).servers.servers(),
     );
@@ -48,7 +48,7 @@ void main() {
 
   testWidgets('theme follows the system brightness', (tester) async {
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    AppColors colors() => tester.element(find.text(Strings.titleLogin)).colors;
+    AppColors colors() => tester.element(find.text(Strings.loginText)).colors;
 
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     await TestApp.start(tester);
@@ -62,7 +62,7 @@ void main() {
   testWidgets('text scale is clamped to the supported range', (tester) async {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     double scale() =>
-        MediaQuery.textScalerOf(tester.element(find.text(Strings.titleLogin)))
+        MediaQuery.textScalerOf(tester.element(find.text(Strings.loginText)))
             .scale(10);
 
     tester.platformDispatcher.textScaleFactorTestValue = 1.2;
