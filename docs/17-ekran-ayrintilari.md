@@ -43,7 +43,7 @@ Her ekranın içeriği, metinleri ve davranışı. Rota, izin ve uç listesi: [0
 | 13 | Servis bulunamadı | Ajan bağlanıp servisleri bildirince izin verebilirsin. |
 | 16 | Kayıt yok | Filtreyi veya tarih aralığını değiştir. |
 
-Hata durumu başlıkları: "{Sunucular / Servisler / Metrikler / Uyarılar / Bildirimler / Kurallar / Üyeler / İzinler / Rapor / Denetim kaydı} yüklenemedi" + bağlantı metni + "Yeniden dene".
+Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikler / Uyarılar / Bildirimler / Kurallar / Üyeler / İzinler / Rapor / Denetim kaydı} yüklenemedi" + bağlantı metni + "Yeniden dene".
 
 Örnekler: <img src="ekranlar/durum-sunucular-bos.png" width="170" alt="Sunucu listesi boş"> <img src="ekranlar/durum-sunucular-yukleniyor.png" width="170" alt="Sunucu listesi yükleniyor"> <img src="ekranlar/durum-sunucular-hata.png" width="170" alt="Sunucu listesi hata"> <img src="ekranlar/durum-servisler-bos.png" width="170" alt="Servis listesi boş"> <img src="ekranlar/durum-servisler-yukleniyor.png" width="170" alt="Servis listesi yükleniyor"> <img src="ekranlar/durum-servisler-hata.png" width="170" alt="Servis listesi hata">
 
@@ -73,7 +73,7 @@ Hata durumu başlıkları: "{Sunucular / Servisler / Metrikler / Uyarılar / Bil
 - **SUNUCULAR:** `Card/Server` listesi → 6.
 - Yatayda sol sütun sağlık ve uyarılar, sağ sütun sunucular.
 
-**`Card/Server` kuralları (3, 4, 6):** alt metin çevrimiçiyken çalışma süresi, çevrimdışıyken "{geçen zaman} görüldü". Gösterge düzeyi: < 80 Normal, 80-90 Warning, > 90 Error. `latest_metrics = null` ise değer "-". Çevrimdışı notu: "Ajan çevrimdışı. Komutlar 5 dakika kuyrukta bekler." Eşleşme bekleyen sunucu çevrimdışı düzenini kullanır, not: "Eşleştirmeyi tamamlamak için dokun." (yalnızca `server.manage`; diğerlerinde "Sahibin eşleştirmesi bekleniyor.").
+**`Card/Server` kuralları (3, 4, 6):** alt metin çevrimiçiyken çalışma süresi, çevrimdışıyken "{geçen zaman} görüldü". Gösterge düzeyi: < 80 Normal, 80-90 Warning, > 90 Error. `latest_metrics = null` ise değer "-". Çevrimdışı notu: "Ajan çevrimdışı. Komutlar 5 dakika kuyrukta bekler." Eşleşme bekleyen sunucu çevrimdışı düzenini kullanır, not: "Eşleştirmeyi tamamlamak için dokun." (yalnızca `server.manage`; diğerlerinde "Sahibin eşleştirmesi bekleniyor."). `agent_paired = true` ise herkeste "Eşleştirildi. Ajan bağlanıyor…".
 
 ## 4. Sunucu listesi
 <img src="ekranlar/04-dikey.png" width="220" alt="Sunucu listesi dikey"> <img src="ekranlar/04-yatay.png" width="420" alt="Sunucu listesi yatay">
@@ -89,7 +89,7 @@ Hata durumu başlıkları: "{Sunucular / Servisler / Metrikler / Uyarılar / Bil
 
 **Adım 2 - Eşleştir (görseldeki), `/servers/:id/pair`:** başlık "Eşleştir"
 - Üstte bilgi metni: "Sunucunda şu komutu çalıştır:" + kopyalanabilir Mono `sudo serverhelm-agent pair`
-- Vizör: kamera önizlemesi, "QR kodu ajanın terminalinde". İzin istenmeden önce düğme: "Kamerayı aç". İzin reddedilirse: "Kamera izni yok. Kodu elle gir veya ayarlardan izin ver." + "Ayarları aç".
+- Vizör: kamera önizlemesi, "QR kodu ajanın terminalinde". İzin istenmeden önce düğme: "Kamerayı aç". İzin reddedilirse: "Kamera izni yok. Kodu elle gir veya ayarlardan izin ver." + "Ayarları aç". İzin var ama kamera açılamazsa: "Kamera açılamadı. Kodu elle gir veya yeniden dene." + "Yeniden dene".
 - **KODU ELLE GİR:** Eşleştirme kodu (`XXXX-XXXX`, otomatik büyük harf ve tire) · "Kod 10 dakika geçerli ve tek kullanımlıktır." · **Eşleştir** (8 karakter dolunca açılır)
 - Geçerli QR okununca titreşim ve otomatik gönderim; yabancı QR'da snackbar "Bu bir ServerHelm kodu değil" (aynı içerik için 3 sn'de bir).
 - Başarı → 6 ve snackbar "Eşleştirildi. Ajan bağlanıyor…". Sunucu `online` olana kadar 6, 3 sn'de bir yenilenir (en çok 60 sn).
@@ -109,8 +109,10 @@ Hata durumu başlıkları: "{Sunucular / Servisler / Metrikler / Uyarılar / Bil
 | Denetim kaydı (`shield-check`) → 16 | - | `audit.read` |
 
 - **YÖNETİM (YALNIZCA SAHİP)** grubu, `server.manage`: Sunucuyu düzenle (`pencil-simple`) → alt sayfa · Sunucuyu sil (`trash`, `status/error`) → onay. "Daha fazla" menüsü aynı eylemlere ek olarak "Ajan anahtarını iptal et" (`key`) içerir.
-- **Alt sayfa "Sunucuyu düzenle":** Sunucu adı · Açıklama · **Kaydet** · Ajan anahtarını iptal et (Secondary; `pending` iken gizli) · Sunucuyu sil (Danger)
-- **`pending`:** bilgi kutusu "Eşleştirme tamamlanmadı" + **Eşleştir** → 5 adım 2.
+- **Alt sayfa "Sunucuyu düzenle":** Sunucu adı · Açıklama · **Kaydet** · Ajan anahtarını iptal et (Secondary; `agent_paired = false` iken gizli, "Daha fazla" menüsünde de) · Sunucuyu sil (Danger)
+- **`pending`, `agent_paired = false`:** bilgi kutusu "Eşleştirme tamamlanmadı" + **Eşleştir** → 5 adım 2.
+- **`pending`, `agent_paired = true`:** eşleştirme kutusu yok, karta dokunmak eşleştirmeyi açmaz; kart notu (3 ve 4'te de) "Eşleştirildi. Ajan bağlanıyor…". Ajan hiç bağlanmazsa çıkış yolu anahtarı iptal edip yeniden eşleştirmektir.
+- Kaydettikten sonra snackbar "Sunucu güncellendi"; anahtar iptalinden sonra "Ajan anahtarı iptal edildi".
 - **`offline`:** uyarı kutusu "{n} komut kuyrukta bekliyor" / "Ajan 5 dakika içinde bağlanmazsa komutlar iptal olur." · **KUYRUKTAKİ KOMUTLAR** (`GET servers/{id}/commands?status=queued`; `command.history` yoksa yalnızca kendi komutları gelir ve sayılır): "{servis} · {Eylem}" + "Kuyrukta" · altta "Metrikler ve servis durumu, ajan bağlanana kadar güncellenmez." Kuyruk boşsa kutu ve liste görünmez, alttaki not kalır.
 - Silme sonrası 4 ve snackbar "Sunucu silindi".
 

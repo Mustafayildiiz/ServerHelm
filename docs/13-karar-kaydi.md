@@ -84,3 +84,4 @@ Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx 
 | K-59 | `timeout` olan `stop`'tan sonra servis çalışıyorsa `stop_expected` kalkar | Sonraki gerçek çökme uyarı üretmezdi | S |
 | K-60 | Parola sıfırlanınca cihaz token'ları silinir | Oturumu kapanan telefona bildirim gitmeye devam ederdi | S |
 | K-61 | Sunucudan çıkan üyenin o sunucuya ait bildirimleri silinir | Erişimi biten kişi eski uyarıları görmeye devam ederdi | V |
+| K-62 | `Server.agent_paired` alanı eklenir | Eşleşmiş ama henüz bağlanmamış sunucu, eşleşmemiş gibi görünüyor ve yeniden eşleştirme 409 veriyordu | S |
