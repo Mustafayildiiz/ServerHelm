@@ -2,6 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../screens/auth/forgot_password_screen.dart';
+import '../screens/auth/login_screen.dart';
+import '../screens/auth/register_screen.dart';
+import '../screens/auth/reset_password_screen.dart';
+import '../screens/auth/verify_email_screen.dart';
 import '../screens/debug/component_gallery_screen.dart';
 import '../screens/placeholder_screen.dart';
 import '../services/app_links.dart';
@@ -61,58 +66,18 @@ GoRouter createRouter({
     _page(AppRoutes.start, (_) => const SizedBox.shrink()),
 
     // Without navigation (docs/05).
-    _page(
-      AppRoutes.login,
-      (_) => const PlaceholderScreen.identity(
-        title: Strings.titleLogin,
-        links: {
-          Strings.titleRegister: AppRoutes.register,
-          Strings.titleForgotPassword: AppRoutes.forgotPassword,
-          if (kDebugMode)
-            ComponentGalleryScreen.title: ComponentGalleryScreen.route,
-        },
-      ),
-    ),
-    _page(
-      AppRoutes.register,
-      (_) => const PlaceholderScreen.identity(title: Strings.titleRegister),
-    ),
+    _page(AppRoutes.login, (_) => const LoginScreen()),
+    _page(AppRoutes.register, (_) => const RegisterScreen()),
     _page(
       AppRoutes.forgotPassword,
-      (_) =>
-          const PlaceholderScreen.identity(title: Strings.titleForgotPassword),
-      routes: [
-        _page(
-          'sent',
-          (_) => const PlaceholderScreen.identity(
-            title: Strings.titleForgotPasswordSent,
-          ),
-        ),
-      ],
+      (_) => const ForgotPasswordScreen(),
+      routes: [_page('sent', (_) => const ForgotPasswordSentScreen())],
     ),
-    _page(
-      AppRoutes.resetPassword,
-      (_) =>
-          const PlaceholderScreen.identity(title: Strings.titleResetPassword),
-    ),
+    _page(AppRoutes.resetPassword, (_) => const ResetPasswordScreen()),
     // Next to its form, not below it: the back button must not show the form again.
-    _page(
-      AppRoutes.resetPasswordDone,
-      (_) => const PlaceholderScreen.identity(
-        title: Strings.titleResetPasswordDone,
-      ),
-    ),
-    _page(
-      AppRoutes.verifyEmail,
-      (_) => const PlaceholderScreen.identity(title: Strings.titleVerifyEmail),
-    ),
-    _page(
-      AppRoutes.verifyEmailDone,
-      (_) => const PlaceholderScreen.identity(
-        title: Strings.titleVerifyEmailDone,
-        links: {Strings.continueAction: AppRoutes.start},
-      ),
-    ),
+    _page(AppRoutes.resetPasswordDone, (_) => const ResetPasswordDoneScreen()),
+    _page(AppRoutes.verifyEmail, (_) => const VerifyEmailScreen()),
+    _page(AppRoutes.verifyEmailDone, (_) => const VerifyEmailDoneScreen()),
     if (kDebugMode)
       _page(
         ComponentGalleryScreen.route,

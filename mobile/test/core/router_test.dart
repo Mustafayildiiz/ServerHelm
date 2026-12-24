@@ -10,9 +10,9 @@ import 'package:serverhelm/widgets/widgets.dart';
 import '../support/fake_api.dart';
 import '../support/test_app.dart';
 
-/// The table of docs/05: number, route and title of the placeholder.
+/// The table of docs/05: number, route and title. Screen 20 has no token here.
 final _screens = <(int, String, String)>[
-  (1, AppRoutes.login, Strings.titleLogin),
+  (1, AppRoutes.login, Strings.appName),
   (2, AppRoutes.register, Strings.titleRegister),
   (3, AppRoutes.home, Strings.navHome),
   (4, AppRoutes.servers, Strings.navServers),
@@ -36,7 +36,7 @@ final _screens = <(int, String, String)>[
   (17, AppRoutes.settings, Strings.navSettings),
   (18, AppRoutes.forgotPassword, Strings.titleForgotPassword),
   (19, AppRoutes.forgotPasswordSent, Strings.titleForgotPasswordSent),
-  (20, AppRoutes.resetPassword, Strings.titleResetPassword),
+  (20, AppRoutes.resetPassword, Strings.titleResetLinkInvalid),
   (21, AppRoutes.resetPasswordDone, Strings.titleResetPasswordDone),
   (22, AppRoutes.verifyEmail, Strings.titleVerifyEmail),
   (23, AppRoutes.verifyEmailDone, Strings.titleVerifyEmailDone),
@@ -264,7 +264,7 @@ void main() {
       tester,
     ) async {
       final app = await TestApp.start(tester);
-      await tester.tap(find.text(ComponentGalleryScreen.title));
+      await tester.longPress(find.byType(IconTile));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(app.path, ComponentGalleryScreen.route);

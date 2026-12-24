@@ -10,7 +10,6 @@ abstract final class Strings {
   static const navSettings = 'Ayarlar';
 
   // Screen titles (docs/17).
-  static const titleLogin = 'Giriş';
   static const titleRegister = 'Hesap oluştur';
   static const titleForgotPassword = 'Parolanı sıfırla';
   static const titleForgotPasswordSent = 'E-postanı kontrol et';

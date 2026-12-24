@@ -63,7 +63,8 @@ class TestApp {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const ServerHelmApp(),
+        // For tool/screens.dart.
+        child: const RepaintBoundary(child: ServerHelmApp()),
       ),
     );
     await tester.pumpAndSettle();
