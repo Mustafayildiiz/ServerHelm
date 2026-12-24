@@ -78,14 +78,19 @@ class CommandFollower extends Notifier<FollowedCommand> {
   @override
   FollowedCommand build() => const FollowedCommand();
 
-  void follow(Command command) => state = FollowedCommand(
-    command: ActiveCommand(
-      id: command.id,
-      action: command.action,
-      status: command.status,
-    ),
-    ended: state.ended,
-  );
+  void follow(Command command) {
+    final known = state.command;
+    // Most answers bring nothing new. The screen is not drawn again for them.
+    if (known?.id == command.id && known?.status == command.status) return;
+    state = FollowedCommand(
+      command: ActiveCommand(
+        id: command.id,
+        action: command.action,
+        status: command.status,
+      ),
+      ended: state.ended,
+    );
+  }
 
   /// Asks once for the command [id]. Returns it when it has ended, and only the first
   /// time. An error is not shown: the next call may work.

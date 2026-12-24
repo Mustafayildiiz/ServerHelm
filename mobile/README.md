@@ -38,6 +38,7 @@ Düz HTTP yalnızca debug derlemede çalışır. Manifest bunu Dart soketlerinde
 - **Formlar:** Ekran başına bir `FormNotifier` (`lib/providers/form_notifier.dart`): alan hataları, tek gönderim, kilit ve 429 sonrası bekleme hazırdır. Düğmesi `SubmitButton`, sonucu `showFormResult`. Örnek: `lib/providers/auth_providers.dart` ve `lib/screens/auth/`.
 - **Geri sayım:** `Wait` başlangıcı ve süreyi tutar, kalanı değil; telefon uyusa da doğru kalır. Saat `clockProvider`'dan okunur, `Countdown` gösterir.
 - **Geri dönüş:** Silinen veya erişimi kalkan bir kaydın ekranından `leaveFor` (`routes.dart`) ile çıkılır. `go`, terk edilen sekmenin açık sayfalarını kapatmaz; sekmeye dönünce aynı ekran yeniden gelirdi.
+- **Komutlar:** `sendCommand` (`lib/screens/services/service_commands.dart`) gönderir ve hataları gösterir, `CommandPoll` ekran görünürken son duruma kadar 2 sn'de bir sorar. Durum `lib/providers/service_providers.dart` içindedir; servis listesi ve detayı aynı komutu izler. Görünürlüğe bağlı her zamanlayıcı `Repeat` bileşenini kullanır.
 - **Gizli değerler:** Davet kodu, eşleştirme kodu, sıfırlama token'ı ve e-posta rotaya, `extra` alanına veya loga yazılmaz. Bağlantıdaki değerler `inviteCodeProvider` ve `resetTokenProvider` ile okunur.
 
 ## Kamera ve QR
