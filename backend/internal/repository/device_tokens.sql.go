@@ -7,9 +7,20 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+const deleteDeviceToken = `-- name: DeleteDeviceToken :exec
+DELETE FROM device_tokens
+WHERE fcm_token = $1
+`
+
+func (q *Queries) DeleteDeviceToken(ctx context.Context, fcmToken string) error {
+	_, err := q.db.Exec(ctx, deleteDeviceToken, fcmToken)
+	return err
+}
 
 const deleteUserDeviceToken = `-- name: DeleteUserDeviceToken :exec
 DELETE FROM device_tokens
@@ -23,5 +34,30 @@ type DeleteUserDeviceTokenParams struct {
 
 func (q *Queries) DeleteUserDeviceToken(ctx context.Context, arg DeleteUserDeviceTokenParams) error {
 	_, err := q.db.Exec(ctx, deleteUserDeviceToken, arg.FcmToken, arg.UserID)
+	return err
+}
+
+const saveDeviceToken = `-- name: SaveDeviceToken :exec
+INSERT INTO device_tokens (user_id, fcm_token, platform, last_used_at, created_at)
+VALUES ($1, $2, $3, $4, $4)
+ON CONFLICT (fcm_token) DO UPDATE
+SET user_id = excluded.user_id, platform = excluded.platform, last_used_at = excluded.last_used_at
+`
+
+type SaveDeviceTokenParams struct {
+	UserID   uuid.UUID
+	FcmToken string
+	Platform string
+	Now      time.Time
+}
+
+// A phone has one token. When somebody else signs in on it, it is theirs.
+func (q *Queries) SaveDeviceToken(ctx context.Context, arg SaveDeviceTokenParams) error {
+	_, err := q.db.Exec(ctx, saveDeviceToken,
+		arg.UserID,
+		arg.FcmToken,
+		arg.Platform,
+		arg.Now,
+	)
 	return err
 }

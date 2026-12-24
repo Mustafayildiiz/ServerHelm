@@ -242,23 +242,11 @@ func (m *Members) setServiceGrant(ctx context.Context, q *repository.Queries, ac
 	})
 }
 
-// manage runs fn in a transaction that holds the lock on the server, for an actor
-// who may manage its members. Every change to members, their permissions and
-// invites takes this lock first, so fn sees the result of the change before it.
+// manage runs fn under the lock on the server, for an actor who may manage its members.
+// Every change to members, their permissions and invites takes this lock first.
 func (m *Members) manage(ctx context.Context, actor Actor, serverID uuid.UUID, fn func(q *repository.Queries, manager authz.Membership) error) error {
-	if err := m.auth.Can(ctx, actor.UserID, serverID, authz.MemberManage, nil); err != nil {
-		return err
-	}
-	return m.store.InTx(ctx, func(q *repository.Queries) error {
-		if _, err := lockServer(ctx, q, serverID); err != nil {
-			return err
-		}
-		// The actor may have been demoted or removed while waiting for the lock.
-		auth := authz.New(q)
-		if err := auth.Can(ctx, actor.UserID, serverID, authz.MemberManage, nil); err != nil {
-			return err
-		}
-		manager, err := auth.Membership(ctx, actor.UserID, serverID)
+	return changeServer(ctx, m.store, actor, serverID, authz.MemberManage, func(q *repository.Queries) error {
+		manager, err := authz.New(q).Membership(ctx, actor.UserID, serverID)
 		if err != nil {
 			return err
 		}

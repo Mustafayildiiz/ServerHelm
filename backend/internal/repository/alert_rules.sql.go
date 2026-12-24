@@ -13,9 +13,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const createAlertRule = `-- name: CreateAlertRule :exec
+const createAlertRule = `-- name: CreateAlertRule :one
 INSERT INTO alert_rules (server_id, service_id, metric, operator, threshold, duration_s, severity, enabled, created_by, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+RETURNING id, server_id, service_id, metric, operator, threshold, duration_s, severity, enabled, created_by, created_at
 `
 
 type CreateAlertRuleParams struct {
@@ -31,8 +32,8 @@ type CreateAlertRuleParams struct {
 	CreatedAt time.Time
 }
 
-func (q *Queries) CreateAlertRule(ctx context.Context, arg CreateAlertRuleParams) error {
-	_, err := q.db.Exec(ctx, createAlertRule,
+func (q *Queries) CreateAlertRule(ctx context.Context, arg CreateAlertRuleParams) (AlertRule, error) {
+	row := q.db.QueryRow(ctx, createAlertRule,
 		arg.ServerID,
 		arg.ServiceID,
 		arg.Metric,
@@ -44,5 +45,170 @@ func (q *Queries) CreateAlertRule(ctx context.Context, arg CreateAlertRuleParams
 		arg.CreatedBy,
 		arg.CreatedAt,
 	)
+	var i AlertRule
+	err := row.Scan(
+		&i.ID,
+		&i.ServerID,
+		&i.ServiceID,
+		&i.Metric,
+		&i.Operator,
+		&i.Threshold,
+		&i.DurationS,
+		&i.Severity,
+		&i.Enabled,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const deleteAlertRule = `-- name: DeleteAlertRule :exec
+DELETE FROM alert_rules
+WHERE id = $1
+`
+
+func (q *Queries) DeleteAlertRule(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteAlertRule, id)
 	return err
+}
+
+const getAlertRule = `-- name: GetAlertRule :one
+SELECT id, server_id, service_id, metric, operator, threshold, duration_s, severity, enabled, created_by, created_at
+FROM alert_rules
+WHERE id = $1
+`
+
+func (q *Queries) GetAlertRule(ctx context.Context, id uuid.UUID) (AlertRule, error) {
+	row := q.db.QueryRow(ctx, getAlertRule, id)
+	var i AlertRule
+	err := row.Scan(
+		&i.ID,
+		&i.ServerID,
+		&i.ServiceID,
+		&i.Metric,
+		&i.Operator,
+		&i.Threshold,
+		&i.DurationS,
+		&i.Severity,
+		&i.Enabled,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const listAlertRules = `-- name: ListAlertRules :many
+SELECT id, server_id, service_id, metric, operator, threshold, duration_s, severity, enabled, created_by, created_at
+FROM alert_rules
+WHERE server_id = $1 AND (enabled OR NOT $2::boolean)
+ORDER BY created_at, array_position(ARRAY['cpu', 'mem', 'disk', 'temp', 'agent_offline', 'service_down'], metric), id
+`
+
+type ListAlertRulesParams struct {
+	ServerID    uuid.UUID
+	OnlyEnabled bool
+}
+
+// Oldest first. The rules that come with a server are equally old and keep the order of
+// the documents.
+func (q *Queries) ListAlertRules(ctx context.Context, arg ListAlertRulesParams) ([]AlertRule, error) {
+	rows, err := q.db.Query(ctx, listAlertRules, arg.ServerID, arg.OnlyEnabled)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AlertRule{}
+	for rows.Next() {
+		var i AlertRule
+		if err := rows.Scan(
+			&i.ID,
+			&i.ServerID,
+			&i.ServiceID,
+			&i.Metric,
+			&i.Operator,
+			&i.Threshold,
+			&i.DurationS,
+			&i.Severity,
+			&i.Enabled,
+			&i.CreatedBy,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listServersWithAlertRules = `-- name: ListServersWithAlertRules :many
+SELECT s.id
+FROM servers s
+WHERE s.status <> 'pending' AND EXISTS (SELECT 1 FROM alert_rules r WHERE r.server_id = s.id AND r.enabled)
+ORDER BY s.id
+`
+
+// The servers the alert engine looks at. One without an agent has nothing to look at.
+func (q *Queries) ListServersWithAlertRules(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listServersWithAlertRules)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateAlertRule = `-- name: UpdateAlertRule :one
+UPDATE alert_rules
+SET operator = $1, threshold = $2, duration_s = $3, severity = $4, enabled = $5
+WHERE id = $6
+RETURNING id, server_id, service_id, metric, operator, threshold, duration_s, severity, enabled, created_by, created_at
+`
+
+type UpdateAlertRuleParams struct {
+	Operator  pgtype.Text
+	Threshold pgtype.Float4
+	DurationS int32
+	Severity  string
+	Enabled   bool
+	ID        uuid.UUID
+}
+
+func (q *Queries) UpdateAlertRule(ctx context.Context, arg UpdateAlertRuleParams) (AlertRule, error) {
+	row := q.db.QueryRow(ctx, updateAlertRule,
+		arg.Operator,
+		arg.Threshold,
+		arg.DurationS,
+		arg.Severity,
+		arg.Enabled,
+		arg.ID,
+	)
+	var i AlertRule
+	err := row.Scan(
+		&i.ID,
+		&i.ServerID,
+		&i.ServiceID,
+		&i.Metric,
+		&i.Operator,
+		&i.Threshold,
+		&i.DurationS,
+		&i.Severity,
+		&i.Enabled,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
 }
