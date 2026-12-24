@@ -9,23 +9,6 @@ Ev ve küçük ekip sunucularını mobilden izlemek ve **en az yetki prensibiyle
 
 **Durum:** Tasarım ve belgeler tamam, geliştirme başlamadı.
 
-## Projeyi bir yapay zekâ agent'ına yaptırmak
-Bu depo, projeyi baştan sona geliştirmek için gereken **her şeyi** içerir: gereksinimler, API, şema, ekran görüntüleri, metinler ve 30 iş paketi. GitHub issue'larına veya Figma'ya erişim gerekmez.
-
-1. Agent'a yalnızca `docs/` klasörünü değil **deponun tamamını** ver (`AGENTS.md` ve `design-system/` de gereklidir).
-2. İlk mesaj olarak şunu gönder:
-
-```text
-Önce AGENTS.md, docs/README.md ve docs/isler/README.md dosyalarını oku.
-Bağımlılıkları main'de tamamlanmış ilk iş paketini seç, hangisi olduğunu söyle ve
-yalnızca o paketi yap. "Bitti ölçütü"ndeki her maddeyi çalıştırarak doğrula.
-Belgelerde yanıtı olmayan bir karar gerekirse varsayım yapma, bana sor.
-```
-
-3. Paket bitince sonucu inceleyip birleştir, aynı mesajla sıradakine geç. Birden çok agent için kulvarlar: [docs/isler](docs/isler/README.md).
-
-**İnsanın yapması gerekenler:** hesap açma ve anahtar üretme ([P-1](docs/isler/P-1-accounts.md)), gerçek telefonla denemeler, PR onayı.
-
 ## Depo
 | Klasör | İçerik |
 |---|---|
