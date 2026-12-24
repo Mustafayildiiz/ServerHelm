@@ -40,6 +40,61 @@ func (q *Queries) AckCommand(ctx context.Context, arg AckCommandParams) (AckComm
 	return i, err
 }
 
+const countCommandsPerDay = `-- name: CountCommandsPerDay :many
+SELECT to_char(created_at AT TIME ZONE $1::text, 'YYYY-MM-DD') AS day,
+       count(*) AS total,
+       count(*) FILTER (WHERE status = 'succeeded') AS succeeded,
+       count(*) FILTER (WHERE status IN ('failed', 'rejected', 'timeout')) AS failed
+FROM commands
+WHERE server_id = $2 AND action <> 'logs_tail' AND created_at BETWEEN $3 AND $4
+GROUP BY day
+`
+
+type CountCommandsPerDayParams struct {
+	Timezone string
+	ServerID uuid.UUID
+	Since    time.Time
+	Until    time.Time
+}
+
+type CountCommandsPerDayRow struct {
+	Day       string
+	Total     int64
+	Succeeded int64
+	Failed    int64
+}
+
+// Reading logs does not count. Days without commands are left out.
+func (q *Queries) CountCommandsPerDay(ctx context.Context, arg CountCommandsPerDayParams) ([]CountCommandsPerDayRow, error) {
+	rows, err := q.db.Query(ctx, countCommandsPerDay,
+		arg.Timezone,
+		arg.ServerID,
+		arg.Since,
+		arg.Until,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountCommandsPerDayRow{}
+	for rows.Next() {
+		var i CountCommandsPerDayRow
+		if err := rows.Scan(
+			&i.Day,
+			&i.Total,
+			&i.Succeeded,
+			&i.Failed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createCommand = `-- name: CreateCommand :one
 INSERT INTO commands (server_id, service_id, requested_by, action, args, idempotency_key, created_at, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)

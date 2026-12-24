@@ -87,6 +87,9 @@ type env struct {
 	services *service.Services
 	commands *service.Commands
 	metrics  *service.Metrics
+	alerts   *service.Alerts
+	phones   *phones
+	pushes   *service.Pushes
 	cleanup  *service.Cleanup
 	api      *handler.API
 	server   http.Handler
@@ -102,6 +105,7 @@ func newEnv(t *testing.T) *env {
 		clk:    clock.NewFake(time.Date(2026, 1, 31, 12, 0, 0, 0, time.UTC)),
 		outbox: &outbox{},
 		queue:  &manualQueue{},
+		phones: &phones{fail: map[string]error{}},
 		logs:   &bytes.Buffer{},
 	}
 	access, err := token.NewAccessTokens("test-jwt-secret", 15*time.Minute, e.clk)
@@ -145,13 +149,20 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	e.metrics = service.NewMetrics(store, e.clk)
+	e.alerts, err = service.NewAlerts(store, e.clk, 90*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.pushes = service.NewPushes(store, e.clk, e.phones)
 	e.cleanup, err = service.NewCleanup(store, e.clk, testCleanupBatch)
 	if err != nil {
 		t.Fatal(err)
 	}
 	e.api = handler.NewAPI(handler.Config{
 		Accounts: accounts, Servers: service.NewServers(store, e.clk, e.polls), Agents: e.agents, Members: members,
-		Services: e.services, Commands: e.commands, Metrics: e.metrics, Clock: e.clk,
+		Services: e.services, Commands: e.commands, Metrics: e.metrics, Alerts: e.alerts,
+		Notifications: service.NewNotifications(store, e.clk), Audit: service.NewAudit(store, e.clk),
+		Reports: service.NewReports(store, e.clk), Clock: e.clk,
 	})
 	pages, err := web.New(web.Config{PublicBaseURL: testBaseURL + "/", AndroidPackage: "com.serverhelm.app"})
 	if err != nil {
@@ -349,8 +360,11 @@ func (e *env) count(sql string, args ...any) int {
 type routeRule struct {
 	access handler.Access
 	// permission is the server permission of the route in docs/11-api-sozlesmesi.md.
-	// A route that names a resource must have one.
+	// A route that names a resource must have one, unless it is own.
 	permission authz.Permission
+	// own is set for a route that names something of the caller. It has its own test that
+	// others get 404.
+	own bool
 	// hidden is set when a member without the permission gets 404 instead of 403.
 	hidden bool
 	// query is a valid query string for a route that needs one.
@@ -410,6 +424,29 @@ var expectedAccess = map[string]routeRule{
 	"GET /api/v1/servers/{id}/commands": {access: handler.AccessVerified, permission: authz.ServerView},
 
 	"GET /api/v1/servers/{id}/metrics": {access: handler.AccessVerified, permission: authz.ServerView, query: "range=1h"},
+
+	"GET /api/v1/servers/{id}/alert-rules": {access: handler.AccessVerified, permission: authz.AlertManage},
+	"POST /api/v1/servers/{id}/alert-rules": {access: handler.AccessVerified, permission: authz.AlertManage,
+		body: obj{"metric": "service_down", "duration_s": 10, "severity": "warning"}},
+	"PATCH /api/v1/alert-rules/{rule_id}":     {access: handler.AccessVerified, permission: authz.AlertManage, body: obj{"enabled": false}},
+	"DELETE /api/v1/alert-rules/{rule_id}":    {access: handler.AccessVerified, permission: authz.AlertManage},
+	"GET /api/v1/alerts":                      {access: handler.AccessVerified},
+	"GET /api/v1/alerts/{alert_id}":           {access: handler.AccessVerified, permission: authz.ServerView},
+	"POST /api/v1/alerts/{alert_id}/ack":      {access: handler.AccessVerified, permission: authz.AlertAck},
+	"POST /api/v1/alerts/{alert_id}/resolve":  {access: handler.AccessVerified, permission: authz.AlertAck},
+	"GET /api/v1/notifications":               {access: handler.AccessVerified},
+	"POST /api/v1/notifications/read-all":     {access: handler.AccessVerified},
+	"GET /api/v1/me/notification-preferences": {access: handler.AccessVerified},
+	"PUT /api/v1/me/notification-preferences": {access: handler.AccessVerified},
+	// TestNotifications
+	"POST /api/v1/notifications/{notification_id}/read": {access: handler.AccessVerified, own: true},
+	"PUT /api/v1/me/notification-preferences/servers/{server_id}": {access: handler.AccessVerified, permission: authz.ServerView,
+		body: preference()},
+	"DELETE /api/v1/me/notification-preferences/servers/{server_id}": {access: handler.AccessVerified, permission: authz.ServerView},
+	"POST /api/v1/devices": {access: handler.AccessVerified},
+
+	"GET /api/v1/servers/{id}/audit-logs": {access: handler.AccessVerified, permission: authz.AuditRead},
+	"GET /api/v1/servers/{id}/reports":    {access: handler.AccessVerified, permission: authz.ReportView, query: "days=7"},
 }
 
 // expectedAgentAccess lists every /agent/v1 route.
@@ -438,7 +475,7 @@ func scanRoutes(routes []handler.Route, expected map[string]routeRule) []string 
 			problems = append(problems, key+" is not in the expected list")
 		case rt.Access != want.access:
 			problems = append(problems, fmt.Sprintf("%s access = %v, want %v", key, rt.Access, want.access))
-		case want.permission == "" && strings.Contains(rt.Path, "{") && rt.Access != handler.AccessAgent:
+		case want.permission == "" && !want.own && strings.Contains(rt.Path, "{") && rt.Access != handler.AccessAgent:
 			problems = append(problems, key+" has no expected permission")
 		}
 	}
@@ -573,8 +610,12 @@ func (e *env) routePath(rt handler.Route, serverID string) string {
 	e.t.Helper()
 	path := pathParameter.ReplaceAllStringFunc(rt.Path, func(name string) string {
 		switch name {
-		case "{id}":
+		case "{id}", "{server_id}":
 			return serverID
+		case "{rule_id}":
+			return e.storedRule(serverID, "agent_offline", 90)
+		case "{alert_id}":
+			return e.alert(serverID, "open")
 		case "{user_id}":
 			return e.newMember(serverID, "operator")
 		case "{invite_id}":

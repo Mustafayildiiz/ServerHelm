@@ -15,7 +15,7 @@
 ### Parola sıfırlama
 1. `POST /auth/forgot-password` hesap olsa da olmasa da **202** döner; yanıt süresi ve metni aynıdır (e-posta arka planda gönderilir).
 2. E-postadaki `https://<alan-adı>/sifirla/{token}` bağlantısı uygulamayı açar (Android App Link). Uygulama açılmazsa backend'in basit sayfası "Bağlantıyı telefonunuzda açın" der; web'de parola formu yoktur.
-3. Token 30 dk geçerli ve tek kullanımlıktır. Başarıda **tüm** oturumlar kapanır, kullanıcı yeniden giriş yapar. Doğrulanmamış e-posta da bu yolla doğrulanmış sayılır.
+3. Token 30 dk geçerli ve tek kullanımlıktır. Başarıda **tüm** oturumlar kapanır ve kullanıcının cihaz token'ları silinir; kullanıcı yeniden giriş yapar. Doğrulanmamış e-posta da bu yolla doğrulanmış sayılır.
 
 ## Ajan kimliği
 - Eşleşme sonrası uzun ömürlü ajan anahtarı (`shagt_` + 32 bayt) verilir; veritabanında yalnızca hash durur.

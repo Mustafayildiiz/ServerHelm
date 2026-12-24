@@ -14,6 +14,27 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countDeniedCommands = `-- name: CountDeniedCommands :one
+SELECT count(*)
+FROM audit_logs
+WHERE server_id = $1::uuid AND action = 'command.denied' AND metadata->>'action' <> 'logs_tail'
+  AND created_at BETWEEN $2 AND $3
+`
+
+type CountDeniedCommandsParams struct {
+	ServerID uuid.UUID
+	Since    time.Time
+	Until    time.Time
+}
+
+// Reading logs does not count.
+func (q *Queries) CountDeniedCommands(ctx context.Context, arg CountDeniedCommandsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countDeniedCommands, arg.ServerID, arg.Since, arg.Until)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createAuditLog = `-- name: CreateAuditLog :exec
 INSERT INTO audit_logs (actor_user_id, server_id, action, result, target_type, target_id, ip, metadata, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -44,4 +65,92 @@ func (q *Queries) CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) 
 		arg.CreatedAt,
 	)
 	return err
+}
+
+const listAuditLogs = `-- name: ListAuditLogs :many
+SELECT l.id, l.actor_user_id, u.display_name AS actor_name, l.action, l.result, l.target_type, l.target_id, l.metadata, l.created_at
+FROM audit_logs l
+LEFT JOIN users u ON u.id = l.actor_user_id
+WHERE l.server_id = $1::uuid
+  AND ($2::text = '' OR l.result = $2)
+  AND ($3::text = '' OR l.action = $3)
+  AND ($4::uuid IS NULL OR l.actor_user_id = $4)
+  AND ($5::timestamptz IS NULL OR l.created_at >= $5)
+  AND ($6::timestamptz IS NULL OR l.created_at < $6)
+  AND ($7::text = '' OR EXISTS (
+       SELECT 1
+       FROM unnest(ARRAY[u.display_name, l.metadata->>'name', l.metadata->>'service_name', l.metadata->>'member_name', l.metadata->>'title']) AS named(name)
+       WHERE strpos(lower(translate(named.name, 'İIı', 'iii')), lower(translate($7, 'İIı', 'iii'))) > 0))
+  AND ($8::timestamptz IS NULL
+       OR (l.created_at, l.id) < ($8::timestamptz, $9::uuid))
+ORDER BY l.created_at DESC, l.id DESC
+LIMIT $10
+`
+
+type ListAuditLogsParams struct {
+	ServerID      uuid.UUID
+	Result        string
+	Action        string
+	ActorUserID   *uuid.UUID
+	CreatedFrom   *time.Time
+	CreatedBefore *time.Time
+	NameQuery     string
+	CursorTime    *time.Time
+	CursorID      *uuid.UUID
+	MaxRows       int32
+}
+
+type ListAuditLogsRow struct {
+	ID          uuid.UUID
+	ActorUserID *uuid.UUID
+	ActorName   pgtype.Text
+	Action      string
+	Result      string
+	TargetType  pgtype.Text
+	TargetID    *uuid.UUID
+	Metadata    []byte
+	CreatedAt   time.Time
+}
+
+// Newest first. Every filter but the server is optional. The search looks into each name
+// on its own and compares like the one in ListServerDetails. The ip is left out on purpose.
+func (q *Queries) ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([]ListAuditLogsRow, error) {
+	rows, err := q.db.Query(ctx, listAuditLogs,
+		arg.ServerID,
+		arg.Result,
+		arg.Action,
+		arg.ActorUserID,
+		arg.CreatedFrom,
+		arg.CreatedBefore,
+		arg.NameQuery,
+		arg.CursorTime,
+		arg.CursorID,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAuditLogsRow{}
+	for rows.Next() {
+		var i ListAuditLogsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ActorUserID,
+			&i.ActorName,
+			&i.Action,
+			&i.Result,
+			&i.TargetType,
+			&i.TargetID,
+			&i.Metadata,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

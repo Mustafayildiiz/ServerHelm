@@ -23,6 +23,7 @@ import (
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/longpoll"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/mail"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/migrate"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/push"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/repository"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/seed"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/service"
@@ -37,6 +38,8 @@ const (
 
 	offlineCheckInterval = 10 * time.Second
 	timeoutCheckInterval = 10 * time.Second
+	alertCheckInterval   = 10 * time.Second
+	pushInterval         = 2 * time.Second
 	rollupInterval       = 5 * time.Minute
 	cleanupInterval      = time.Hour
 	// cleanupBatchSize keeps the statements of the cleanup short.
@@ -204,6 +207,29 @@ func offlineJob(detect func(ctx context.Context) error) worker.Job {
 	return worker.Job{Name: "offline detection", Interval: offlineCheckInterval, InitialDelay: restartGrace, Run: detect}
 }
 
+// alertJob runs the alert engine, see docs/moduller/uyarilar-ve-bildirimler.md.
+func alertJob(evaluate func(ctx context.Context) error) worker.Job {
+	return worker.Job{Name: "alert engine", Interval: alertCheckInterval, InitialDelay: restartGrace, Run: evaluate}
+}
+
+// pushJob sends the pushes that wait. Its short interval is part of the 30 seconds in
+// which the stop of a service must reach a phone (NFR-02).
+func pushJob(send func(ctx context.Context) error) worker.Job {
+	return worker.Job{Name: "push sender", Interval: pushInterval, Run: send}
+}
+
+// newPushSender returns the sender that PUSH_MODE asks for.
+func newPushSender(cfg config.Config, logger *slog.Logger) (push.Sender, error) {
+	if cfg.PushMode != "fcm" {
+		return push.NewLogSender(logger), nil
+	}
+	credentials, err := os.ReadFile(cfg.FCMCredentialsFile)
+	if err != nil {
+		return nil, fmt.Errorf("read FCM_CREDENTIALS_FILE: %w", err)
+	}
+	return push.NewFCM(push.FCMConfig{Credentials: credentials, Clock: clock.System{}})
+}
+
 // commandTimeoutJob ends overdue commands. It does not wait after a start: commands
 // expire at a fixed time, whether or not the backend was running.
 func commandTimeoutJob(timeout func(ctx context.Context) error) worker.Job {
@@ -303,6 +329,14 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 		return fmt.Errorf("set up commands: %w", err)
 	}
 	metrics := service.NewMetrics(store, clock.System{})
+	alerts, err := service.NewAlerts(store, clock.System{}, cfg.OfflineAfter)
+	if err != nil {
+		return fmt.Errorf("set up alerts: %w", err)
+	}
+	pushSender, err := newPushSender(cfg, logger)
+	if err != nil {
+		return fmt.Errorf("set up push: %w", err)
+	}
 	cleanup, err := service.NewCleanup(store, clock.System{}, cleanupBatchSize)
 	if err != nil {
 		return fmt.Errorf("set up cleanup: %w", err)
@@ -317,6 +351,8 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 	jobs := worker.NewRunner(logger)
 	jobs.Register(offlineJob(agents.MarkSilentOffline))
 	jobs.Register(commandTimeoutJob(commands.TimeoutOverdue))
+	jobs.Register(alertJob(alerts.Evaluate))
+	jobs.Register(pushJob(service.NewPushes(store, clock.System{}, pushSender).SendPending))
 	jobs.Register(rollupJob(metrics.RollUp))
 	jobs.Register(cleanupJob(cleanup.Run))
 	jobsCtx, stopJobs := context.WithCancel(ctx)
@@ -341,6 +377,10 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 		Services:       service.NewServices(store, clock.System{}),
 		Commands:       commands,
 		Metrics:        metrics,
+		Alerts:         alerts,
+		Notifications:  service.NewNotifications(store, clock.System{}),
+		Audit:          service.NewAudit(store, clock.System{}),
+		Reports:        service.NewReports(store, clock.System{}),
 		Clock:          clock.System{},
 		TrustCFHeaders: cfg.TrustCFHeaders,
 	}).Register(mux)

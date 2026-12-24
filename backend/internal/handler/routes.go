@@ -51,18 +51,22 @@ const (
 
 // API serves the /api/v1 endpoints for users and the /agent/v1 endpoints for agents.
 type API struct {
-	accounts     *service.Accounts
-	servers      *service.Servers
-	agents       *service.Agents
-	members      *service.Members
-	services     *service.Services
-	commands     *service.Commands
-	metrics      *service.Metrics
-	clk          clock.Clock
-	trustCF      bool
-	userRequests *httpx.RateLimiter
-	userTable    []Route
-	agentTable   []Route
+	accounts      *service.Accounts
+	servers       *service.Servers
+	agents        *service.Agents
+	members       *service.Members
+	services      *service.Services
+	commands      *service.Commands
+	metrics       *service.Metrics
+	alerts        *service.Alerts
+	notifications *service.Notifications
+	audit         *service.Audit
+	reports       *service.Reports
+	clk           clock.Clock
+	trustCF       bool
+	userRequests  *httpx.RateLimiter
+	userTable     []Route
+	agentTable    []Route
 }
 
 // Config lists the dependencies of API.
@@ -74,6 +78,10 @@ type Config struct {
 	Services       *service.Services
 	Commands       *service.Commands
 	Metrics        *service.Metrics
+	Alerts         *service.Alerts
+	Notifications  *service.Notifications
+	Audit          *service.Audit
+	Reports        *service.Reports
 	Clock          clock.Clock
 	TrustCFHeaders bool
 }
@@ -81,18 +89,23 @@ type Config struct {
 // NewAPI builds the route tables.
 func NewAPI(cfg Config) *API {
 	a := &API{
-		accounts:     cfg.Accounts,
-		servers:      cfg.Servers,
-		agents:       cfg.Agents,
-		members:      cfg.Members,
-		services:     cfg.Services,
-		commands:     cfg.Commands,
-		metrics:      cfg.Metrics,
-		clk:          cfg.Clock,
-		trustCF:      cfg.TrustCFHeaders,
-		userRequests: httpx.NewRateLimiter(cfg.Clock, userRequestLimit, userRequestWindow),
+		accounts:      cfg.Accounts,
+		servers:       cfg.Servers,
+		agents:        cfg.Agents,
+		members:       cfg.Members,
+		services:      cfg.Services,
+		commands:      cfg.Commands,
+		metrics:       cfg.Metrics,
+		alerts:        cfg.Alerts,
+		notifications: cfg.Notifications,
+		audit:         cfg.Audit,
+		reports:       cfg.Reports,
+		clk:           cfg.Clock,
+		trustCF:       cfg.TrustCFHeaders,
+		userRequests:  httpx.NewRateLimiter(cfg.Clock, userRequestLimit, userRequestWindow),
 	}
-	a.userTable = slices.Concat(a.accountRoutes(), a.serverRoutes(), a.memberRoutes(), a.inviteRoutes(), a.serviceRoutes(), a.commandRoutes(), a.metricRoutes())
+	a.userTable = slices.Concat(a.accountRoutes(), a.serverRoutes(), a.memberRoutes(), a.inviteRoutes(), a.serviceRoutes(), a.commandRoutes(), a.metricRoutes(),
+		a.alertRoutes(), a.notificationRoutes(), a.auditRoutes(), a.reportRoutes())
 	a.agentTable = a.agentRoutes()
 	return a
 }

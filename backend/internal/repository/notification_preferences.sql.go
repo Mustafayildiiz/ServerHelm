@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const deleteServerNotificationPreference = `-- name: DeleteServerNotificationPreference :exec
@@ -23,5 +24,90 @@ type DeleteServerNotificationPreferenceParams struct {
 
 func (q *Queries) DeleteServerNotificationPreference(ctx context.Context, arg DeleteServerNotificationPreferenceParams) error {
 	_, err := q.db.Exec(ctx, deleteServerNotificationPreference, arg.UserID, arg.ServerID)
+	return err
+}
+
+const listNotificationPreferences = `-- name: ListNotificationPreferences :many
+SELECT p.server_id, s.name AS server_name, p.push_enabled, p.alert_kinds, p.quiet_start, p.quiet_end, p.timezone
+FROM notification_preferences p
+LEFT JOIN servers s ON s.id = p.server_id
+WHERE p.user_id = $1 AND (p.server_id IS NULL OR p.server_id = ANY($2::uuid[]))
+ORDER BY p.server_id IS NOT NULL, s.name, s.id
+`
+
+type ListNotificationPreferencesParams struct {
+	UserID    uuid.UUID
+	ServerIds []uuid.UUID
+}
+
+type ListNotificationPreferencesRow struct {
+	ServerID    *uuid.UUID
+	ServerName  pgtype.Text
+	PushEnabled bool
+	AlertKinds  []string
+	QuietStart  pgtype.Time
+	QuietEnd    pgtype.Time
+	Timezone    string
+}
+
+// The general preference of a user, if it was ever saved, and those for the servers the
+// Authorizer allowed. The general one comes first.
+func (q *Queries) ListNotificationPreferences(ctx context.Context, arg ListNotificationPreferencesParams) ([]ListNotificationPreferencesRow, error) {
+	rows, err := q.db.Query(ctx, listNotificationPreferences, arg.UserID, arg.ServerIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNotificationPreferencesRow{}
+	for rows.Next() {
+		var i ListNotificationPreferencesRow
+		if err := rows.Scan(
+			&i.ServerID,
+			&i.ServerName,
+			&i.PushEnabled,
+			&i.AlertKinds,
+			&i.QuietStart,
+			&i.QuietEnd,
+			&i.Timezone,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const saveNotificationPreference = `-- name: SaveNotificationPreference :exec
+INSERT INTO notification_preferences (user_id, server_id, push_enabled, alert_kinds, quiet_start, quiet_end, timezone)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (user_id, server_id) DO UPDATE
+SET push_enabled = excluded.push_enabled, alert_kinds = excluded.alert_kinds, quiet_start = excluded.quiet_start,
+    quiet_end = excluded.quiet_end, timezone = excluded.timezone
+`
+
+type SaveNotificationPreferenceParams struct {
+	UserID      uuid.UUID
+	ServerID    *uuid.UUID
+	PushEnabled bool
+	AlertKinds  []string
+	QuietStart  pgtype.Time
+	QuietEnd    pgtype.Time
+	Timezone    string
+}
+
+// Without server_id this is the general preference.
+func (q *Queries) SaveNotificationPreference(ctx context.Context, arg SaveNotificationPreferenceParams) error {
+	_, err := q.db.Exec(ctx, saveNotificationPreference,
+		arg.UserID,
+		arg.ServerID,
+		arg.PushEnabled,
+		arg.AlertKinds,
+		arg.QuietStart,
+		arg.QuietEnd,
+		arg.Timezone,
+	)
 	return err
 }

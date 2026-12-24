@@ -152,15 +152,17 @@ func (v *Validator) QuietHours(start, end *string) {
 		v.Add("quiet_start", msg)
 		return
 	}
-	if _, err := time.Parse("15:04", *start); err != nil {
+	from, err := time.Parse("15:04", *start)
+	if err != nil {
 		v.Add("quiet_start", "Geçersiz değer.")
 		return
 	}
-	if _, err := time.Parse("15:04", *end); err != nil {
+	to, err := time.Parse("15:04", *end)
+	if err != nil {
 		v.Add("quiet_end", "Geçersiz değer.")
 		return
 	}
-	if *start == *end {
+	if from.Equal(to) {
 		v.Add("quiet_start", msg)
 	}
 }

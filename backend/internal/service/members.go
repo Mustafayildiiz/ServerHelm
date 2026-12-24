@@ -145,8 +145,8 @@ func (m *Members) ChangeRole(ctx context.Context, actor Actor, serverID, userID 
 }
 
 // Remove ends a membership together with the member's service permissions, usable
-// invites and notification preference for the server. Commands they already gave
-// still run.
+// invites, notifications and notification preference for the server. Commands they
+// already gave still run.
 func (m *Members) Remove(ctx context.Context, actor Actor, serverID, userID uuid.UUID) error {
 	return m.manage(ctx, actor, serverID, func(q *repository.Queries, manager authz.Membership) error {
 		target, err := editableMember(ctx, q, manager, userID)
@@ -165,6 +165,10 @@ func (m *Members) Remove(ctx context.Context, actor Actor, serverID, userID uuid
 			UserID: userID, ServerID: serverID,
 		}); err != nil {
 			return fmt.Errorf("delete notification preference: %w", err)
+		}
+		// Hiding them would not last: they lose their server when it is deleted.
+		if err := q.DeleteServerNotifications(ctx, repository.DeleteServerNotificationsParams{UserID: userID, ServerID: serverID}); err != nil {
+			return fmt.Errorf("delete notifications: %w", err)
 		}
 		return m.revokeInvitesOf(ctx, q, actor, serverID, userID)
 	})
@@ -242,23 +246,11 @@ func (m *Members) setServiceGrant(ctx context.Context, q *repository.Queries, ac
 	})
 }
 
-// manage runs fn in a transaction that holds the lock on the server, for an actor
-// who may manage its members. Every change to members, their permissions and
-// invites takes this lock first, so fn sees the result of the change before it.
+// manage runs fn under the lock on the server, for an actor who may manage its members.
+// Every change to members, their permissions and invites takes this lock first.
 func (m *Members) manage(ctx context.Context, actor Actor, serverID uuid.UUID, fn func(q *repository.Queries, manager authz.Membership) error) error {
-	if err := m.auth.Can(ctx, actor.UserID, serverID, authz.MemberManage, nil); err != nil {
-		return err
-	}
-	return m.store.InTx(ctx, func(q *repository.Queries) error {
-		if _, err := lockServer(ctx, q, serverID); err != nil {
-			return err
-		}
-		// The actor may have been demoted or removed while waiting for the lock.
-		auth := authz.New(q)
-		if err := auth.Can(ctx, actor.UserID, serverID, authz.MemberManage, nil); err != nil {
-			return err
-		}
-		manager, err := auth.Membership(ctx, actor.UserID, serverID)
+	return changeServer(ctx, m.store, actor, serverID, authz.MemberManage, func(q *repository.Queries) error {
+		manager, err := authz.New(q).Membership(ctx, actor.UserID, serverID)
 		if err != nil {
 			return err
 		}

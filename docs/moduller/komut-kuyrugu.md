@@ -23,7 +23,11 @@ Durum makinesi: [03](../03-mimari.md#komut-durum-makinesi).
 - Çevrimdışı sunucuya komut verilebilir; 5 dk içinde ajan bağlanmazsa `timeout`.
 - `logs_tail` çıktısı: stdout + stderr, en çok 500 satır ve 64 KB (sondan korunur), geçersiz UTF-8 temizlenir. 24 saat sonra silinir. Logda sır olabileceği için `logs.read` ayrı bir izindir; çıktı backend loglarına yazılmaz.
 - Yetkisiz istek komut satırı **oluşturmaz**; üye ise `command.denied` denetim kaydı yazılır ve 403 döner, üye değilse yalnızca 404.
-- `stop` komutu `acked` olunca `services.stop_expected = true`; `start`/`restart` komutu `acked` olunca veya servis çalışmayan bir durumdan `running`'e **geçince** `false` yapılır (kapanırken gelen `running` senkronu bayrağı bozmaz). `stop` komutu `failed` olursa `false` yapılır.
+- `services.stop_expected`, servisin uygulamadan bilerek durdurulduğunu gösterir. `stop` komutu `acked` olunca `true` yapılır, şu durumlarda `false` olur:
+  - `start` veya `restart` komutu `succeeded` olunca. `failed` veya `timeout` olursa bayrak değişmez; uygulamadan durdurulmuş servis bu yüzden uyarı üretmez.
+  - Servis çalışmayan bir durumdan `running`'e **geçince** (kapanırken gelen `running` senkronu bayrağı bozmaz).
+  - `stop` komutu `failed` olunca.
+  - `stop` komutu `timeout` olduktan sonraki bir senkronda servis hâlâ çalışıyorsa. Servis durmuşsa bayrak kalır.
 
 ## Testler
-Tüm geçerli ve geçersiz durum geçişleri · idempotency (aynı/farklı gövde) · eşzamanlı iki komut · `queued`, `sent`, `acked` zaman aşımı · geç gelen sonuç 409 · `ack` başarısızsa yürütmeme · operatör izin matrisi · izleyici 403 ve denetim kaydı · başka sunucunun ajanı komutu onaylayamaz · etiketi kaldırılmış konteyner `rejected` · log boyut sınırı.
+Tüm geçerli ve geçersiz durum geçişleri · idempotency (aynı/farklı gövde) · eşzamanlı iki komut · `queued`, `sent`, `acked` zaman aşımı · geç gelen sonuç 409 · `ack` başarısızsa yürütmeme · operatör izin matrisi · izleyici 403 ve denetim kaydı · başka sunucunun ajanı komutu onaylayamaz · etiketi kaldırılmış konteyner `rejected` · log boyut sınırı · `stop_expected`: başarısız `start`/`restart`, `timeout` olan `stop` (servis çalışıyor / durmuş / sunucu o sırada çevrimdışı).

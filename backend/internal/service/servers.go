@@ -28,20 +28,20 @@ const (
 )
 
 // defaultAlertRules are added to every new server, see
-// docs/moduller/uyarilar-ve-bildirimler.md. A zero threshold means the metric has none.
+// docs/moduller/uyarilar-ve-bildirimler.md. A zero threshold means the kind has none.
 var defaultAlertRules = []struct {
-	metric    string
+	kind      AlertKind
 	threshold float32
 	durationS int32
 	severity  string
 	enabled   bool
 }{
-	{"cpu", 90, 300, "warning", true},
-	{"mem", 85, 300, "warning", true},
-	{"disk", 90, 300, "critical", true},
-	{"temp", 75, 300, "warning", false},
-	{"agent_offline", 0, 120, "critical", true},
-	{"service_down", 0, 10, "critical", true},
+	{AlertCPU, 90, 300, severityWarning, true},
+	{AlertMem, 85, 300, severityWarning, true},
+	{AlertDisk, 90, 300, severityCritical, true},
+	{AlertTemp, 75, 300, severityWarning, false},
+	{AlertAgentOffline, 0, 120, severityCritical, true},
+	{AlertServiceDown, 0, 10, severityCritical, true},
 }
 
 // Health summarizes a server for lists and filters.
@@ -157,15 +157,15 @@ func (s *Servers) Create(ctx context.Context, actor Actor, name, description str
 		}
 		for _, rule := range defaultAlertRules {
 			params := repository.CreateAlertRuleParams{
-				ServerID: server.ID, Metric: rule.metric, DurationS: rule.durationS,
+				ServerID: server.ID, Metric: string(rule.kind), DurationS: rule.durationS,
 				Severity: rule.severity, Enabled: rule.enabled, CreatedBy: &actor.UserID, CreatedAt: now,
 			}
 			if rule.threshold != 0 {
-				params.Operator = pgtype.Text{String: "gt", Valid: true}
+				params.Operator = pgtype.Text{String: operatorAbove, Valid: true}
 				params.Threshold = pgtype.Float4{Float32: rule.threshold, Valid: true}
 			}
-			if err := q.CreateAlertRule(ctx, params); err != nil {
-				return fmt.Errorf("create default %s rule: %w", rule.metric, err)
+			if _, err := q.CreateAlertRule(ctx, params); err != nil {
+				return fmt.Errorf("create default %s rule: %w", rule.kind, err)
 			}
 		}
 		if err := s.record(ctx, q, actor, server.ID, auditServerCreated, map[string]any{"name": name}); err != nil {
@@ -257,8 +257,30 @@ func (s *Servers) record(ctx context.Context, q *repository.Queries, actor Actor
 	})
 }
 
+// changeServer runs fn in a transaction that holds the lock on the server, for an actor
+// who has the permission on it. fn sees the result of every change before it.
+func changeServer(ctx context.Context, store *repository.Store, actor Actor, serverID uuid.UUID, permission authz.Permission, fn func(q *repository.Queries) error) error {
+	if err := authz.New(store).Can(ctx, actor.UserID, serverID, permission, nil); err != nil {
+		return err
+	}
+	return store.InTx(ctx, func(q *repository.Queries) error {
+		if _, err := lockServer(ctx, q, serverID); err != nil {
+			return err
+		}
+		// The actor may have been demoted or removed while waiting for the lock.
+		if err := authz.New(q).Can(ctx, actor.UserID, serverID, permission, nil); err != nil {
+			return err
+		}
+		return fn(q)
+	})
+}
+
 // lockServer reads a server for update. It may have been deleted since the caller
 // was authorized.
+//
+// To avoid deadlocks, a transaction locks rows in this order: server, agent, members and
+// invites, services, commands, alert rules, alerts, notifications. Whoever changes
+// something that belongs to a server locks the server first, and only one server.
 func lockServer(ctx context.Context, q *repository.Queries, serverID uuid.UUID) (repository.Server, error) {
 	server, err := q.LockServer(ctx, serverID)
 	if errors.Is(err, pgx.ErrNoRows) {
