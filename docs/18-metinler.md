@@ -165,7 +165,7 @@ Tek dosyalık HTML; dış kaynak, betik ve çerez yok. `noindex`, `Referrer-Poli
 
 ```text
 Eşleştirme kodu isteniyor...
-Kod hazır. Mobilde Sunucu ekle > QR tara'yı aç.
+Kod hazır. Mobilde Sunucu ekle > Kamerayı aç'a dokun.
 
 <QR: serverhelm://pair?code=K7F29QXM>
 

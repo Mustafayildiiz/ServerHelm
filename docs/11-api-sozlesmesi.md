@@ -54,7 +54,7 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 {
   "id": "uuid", "name": "Ev Sunucusu", "description": "Salondaki mini PC",
   "status": "online", "health": "ok",
-  "last_seen_at": "…", "booted_at": "…", "os_info": "Ubuntu 24.04", "agent_version": "0.1.0",
+  "last_seen_at": "…", "booted_at": "…", "os_info": "Ubuntu 24.04", "agent_version": "0.1.0", "agent_paired": true,
   "my_role": "owner", "capabilities": ["server.view", "server.manage"], "assignable_roles": ["admin", "operator", "viewer"],
   "open_alert_count": 0, "service_count": 6, "member_count": 4,
   "latest_metrics": { "ts": "…", "cpu_pct": 34.0, "mem_pct": 61.2, "disk_pct": 72.0, "temp_c": 54.0 },
@@ -62,7 +62,8 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 }
 ```
 - `status`: `pending | online | offline`
-- `health`: `pending` (eşleşmemiş) · `offline` · `warning` (çevrimiçi ve çözülmemiş uyarı var) · `ok`
+- `health`: `pending` (eşleşmemiş veya eşleşen ajanın ilk heartbeat'i gelmemiş) · `offline` · `warning` (çevrimiçi ve çözülmemiş uyarı var) · `ok`
+- `agent_paired`: sunucunun anahtarını almış, iptal edilmemiş bir ajanı var. `health = pending` iken `true` ise eşleştirme tamamdır, ajanın ilk heartbeat'i beklenir; `POST /servers/{id}/pair` 409 `server_already_paired` verir. `false` ise sunucu eşleştirilebilir.
 - `capabilities`: kullanıcının bu sunucudaki rol izinleri. Servis bazlı izinler burada değil, `Service.capabilities` içindedir.
 - `assignable_roles`: isteği yapanın [rol tavanına](06-kimlik-ve-yetki.md#rol-tavanı) göre verebileceği roller; `member.manage` yoksa `[]`. Mobil rol çiplerini buradan çizer.
 - `open_alert_count`: `open` + `acknowledged` uyarılar. `service_count`: `missing` olanlar hariç.
