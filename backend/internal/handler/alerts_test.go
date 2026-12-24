@@ -736,3 +736,169 @@ func TestEngineRaces(t *testing.T) {
 	w.race(w.id, func() response { return w.revoke(w.owner, w.id) }, evaluate)[0].want(200)
 	w.wantAlerts(w.id)
 }
+
+func TestListAlerts(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	owner := e.registerVerified("a@serverhelm.test")
+	viewer := e.registerVerified("b@serverhelm.test")
+	home, office := e.createServer(owner, "Ev"), e.createServer(owner, "Ofis")
+	e.addMember(home, viewer, "viewer")
+	names := map[string]string{}
+	add := func(name, serverID, status string, age time.Duration) {
+		id := e.alert(serverID, status)
+		names[id] = name
+		e.exec(`UPDATE alerts SET opened_at = $1 WHERE id = $2`, e.clk.Now().Add(-age), id)
+	}
+	add("open", home, "open", time.Hour)
+	add("seen", home, "acknowledged", 2*time.Hour)
+	add("done", home, "resolved", 3*time.Hour)
+	add("office", office, "open", 90*time.Minute)
+
+	get := func(by session, query string) (got []string, page obj) {
+		page = e.do("GET", "/api/v1/alerts"+query, by.access, nil).want(200).json()
+		for _, item := range page["items"].([]any) {
+			alert := item.(obj)
+			got = append(got, names[alert["id"].(string)])
+			if want := by.userID == owner.userID; alert["can_ack"] != want {
+				t.Errorf("can_ack = %v, want %v", alert["can_ack"], want)
+			}
+		}
+		return got, page
+	}
+	for _, c := range []struct {
+		by    session
+		query string
+		want  []string
+	}{
+		{owner, "", []string{"open", "office", "seen", "done"}},
+		{viewer, "", []string{"open", "seen", "done"}},
+		{owner, "?status=open", []string{"open", "office"}},
+		{owner, "?status=acknowledged,resolved", []string{"seen", "done"}},
+		{owner, "?server_id=" + office, []string{"office"}},
+		{owner, "?server_id=" + home + "&status=resolved", []string{"done"}},
+		{viewer, "?server_id=" + home + "&status=open", []string{"open"}},
+	} {
+		if got, page := get(c.by, c.query); !reflect.DeepEqual(got, c.want) || page["next_cursor"] != nil {
+			t.Errorf("%q = %v, want %v", c.query, got, c.want)
+		}
+	}
+	e.do("GET", "/api/v1/alerts?server_id="+office, viewer.access, nil).wantError(404, "not_found")
+	e.do("GET", "/api/v1/alerts?server_id="+uuid.NewString(), viewer.access, nil).wantError(404, "not_found")
+	for _, query := range []string{"status=closed", "status=open,", "server_id=nope", "limit=0", "cursor=nope"} {
+		e.do("GET", "/api/v1/alerts?"+query, owner.access, nil).wantError(400, "bad_request")
+	}
+
+	// Pages do not skip or repeat alerts of the same moment.
+	e.exec(`UPDATE alerts SET opened_at = $1`, e.clk.Now())
+	seen := map[string]bool{}
+	query := "?limit=1"
+	for range 4 {
+		got, page := get(owner, query)
+		if len(got) != 1 || seen[got[0]] {
+			t.Fatalf("page = %v after %v", got, seen)
+		}
+		seen[got[0]] = true
+		if cursor, more := page["next_cursor"].(string); more != (len(seen) < 4) {
+			t.Fatalf("next_cursor = %v after %d alerts", page["next_cursor"], len(seen))
+		} else if more {
+			query = "?limit=1&cursor=" + cursor
+		}
+	}
+
+	// Who leaves a server does not see its alerts any more.
+	var alertID string
+	e.query(&alertID, `SELECT id::text FROM alerts WHERE server_id = $1 LIMIT 1`, home)
+	e.do("GET", "/api/v1/alerts/"+alertID, viewer.access, nil).want(200)
+	e.do("DELETE", "/api/v1/servers/"+home+"/members/"+viewer.userID, owner.access, nil).want(204)
+	e.do("GET", "/api/v1/alerts/"+alertID, viewer.access, nil).wantError(404, "not_found")
+	if got, _ := get(viewer, ""); got != nil {
+		t.Errorf("alerts after leaving = %v", got)
+	}
+}
+
+func TestAcknowledgeAndResolveAlert(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	owner := e.registerVerified("a@serverhelm.test")
+	operator := e.registerVerified("b@serverhelm.test")
+	viewer := e.registerVerified("c@serverhelm.test")
+	server := e.createServer(owner, "Ev")
+	e.addMember(server, operator, "operator")
+	e.addMember(server, viewer, "viewer")
+	var name string
+	e.query(&name, `SELECT display_name FROM users WHERE id = $1`, operator.userID)
+	by := obj{"id": operator.userID, "display_name": name}
+	id := e.alert(server, "open")
+	path := "/api/v1/alerts/" + id
+
+	want := e.do("GET", path, viewer.access, nil).want(200).json()
+	if want["can_ack"] != false {
+		t.Error("a viewer may handle alerts")
+	}
+	for _, action := range []string{"/ack", "/resolve"} {
+		e.do("POST", path+action, viewer.access, nil).wantError(403, "forbidden")
+	}
+	if got := e.do("GET", path, viewer.access, nil).want(200).json(); !reflect.DeepEqual(got, want) {
+		t.Errorf("a viewer changed the alert: %v", got)
+	}
+
+	acknowledgedAt := e.clk.Now()
+	want["can_ack"], want["status"], want["acknowledged_by"], want["acknowledged_at"] = true, "acknowledged", by, acknowledgedAt.Format(time.RFC3339)
+	if got := e.do("POST", path+"/ack", operator.access, nil).want(200).json(); !reflect.DeepEqual(got, want) {
+		t.Errorf("acknowledged alert =\n%v, want\n%v", got, want)
+	}
+	if v := e.serverJSON(owner, server); v["open_alert_count"] != 1.0 || v["health"] != "pending" {
+		t.Errorf("an acknowledged alert is not over: %v", v["open_alert_count"])
+	}
+	e.clk.Advance(time.Minute)
+	if got := e.do("POST", path+"/ack", owner.access, nil).want(200).json(); !reflect.DeepEqual(got, want) {
+		t.Errorf("the second acknowledgement changed the alert:\n%v, want\n%v", got, want)
+	}
+
+	resolvedAt := e.clk.Now()
+	want["status"], want["resolved_by"], want["resolved_at"] = "resolved", by, resolvedAt.Format(time.RFC3339)
+	if got := e.do("POST", path+"/resolve", operator.access, nil).want(200).json(); !reflect.DeepEqual(got, want) {
+		t.Errorf("resolved alert =\n%v, want\n%v", got, want)
+	}
+	for _, action := range []string{"/ack", "/resolve"} {
+		if v := e.do("POST", path+action, owner.access, nil).wantError(409, "alert_already_resolved"); v["message"] != "Bu uyarı zaten çözülmüş." {
+			t.Errorf("message = %v", v["message"])
+		}
+	}
+	if v := e.serverJSON(owner, server); v["open_alert_count"] != 0.0 {
+		t.Errorf("open_alert_count = %v, want 0", v["open_alert_count"])
+	}
+
+	audit := e.auditRows(`action LIKE 'alert.%'`)
+	for i := range audit {
+		audit[i].IP = ""
+	}
+	row := func(action string, at time.Time) auditRow {
+		return auditRow{Actor: &operator.userID, Server: &server, Target: &id, Action: action, Result: "success", Type: "alert", Metadata: obj{"title": "CPU %92"}, CreatedAt: at}
+	}
+	if want := []auditRow{row("alert.acknowledged", acknowledgedAt), row("alert.resolved", resolvedAt)}; !reflect.DeepEqual(audit, want) {
+		t.Errorf("audit records =\n%+v, want\n%+v", audit, want)
+	}
+	if n := e.count(`SELECT count(*) FROM notifications`); n != 0 {
+		t.Error("handling an alert sent a notification")
+	}
+
+	// Of two who press at once only one resolves it.
+	id = e.alert(server, "open")
+	resolve := func(by session) func() response {
+		return func() response {
+			return e.doFrom("192.0.2.54", "POST", "/api/v1/alerts/"+id+"/resolve", by.access, nil)
+		}
+	}
+	answers := e.race(server, resolve(owner), resolve(operator))
+	answers[0].want(200)
+	answers[1].wantError(409, "alert_already_resolved")
+	// Nor does somebody who lost the permission while waiting.
+	id = e.alert(server, "open")
+	answers = e.race(server, func() response {
+		return e.doFrom("192.0.2.55", "PATCH", "/api/v1/servers/"+server+"/members/"+operator.userID, owner.access, obj{"role": "viewer"})
+	}, resolve(operator))
+	answers[0].want(200)
+	answers[1].wantError(403, "forbidden")
+}
