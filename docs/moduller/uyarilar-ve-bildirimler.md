@@ -24,7 +24,7 @@ Motor 10 sn'de bir çalışır.
 |---|---|---|
 | Metrik | Son `duration_s` içindeki tüm örnekler eşiği aşıyor **ve** beklenen örneğin (30 sn'de bir) en az %80'i gelmiş | Son 2 örnek eşiğin altında |
 | `agent_offline` | Son heartbeat `duration_s`'den eski (en az 90) ve sunucu `pending` değil | Heartbeat geldi |
-| `service_down` | Servis `stopped` veya `missing`; `stop_expected = false`; serviste `sent`/`acked` durumda `stop`/`restart` komutu yok; durum `duration_s` boyunca sürüyor | Servis `running` veya `unhealthy` |
+| `service_down` | Servis `stopped` veya `missing`; `stop_expected = false`; serviste `sent`/`acked` durumda `start`/`stop`/`restart` komutu yok; durum `duration_s` boyunca sürüyor | Servis `running` veya `unhealthy` |
 
 - Sunucu çevrimdışıyken metrik ve `service_down` kuralları **değerlendirilmez** (ne açılır ne çözülür); yalnızca `agent_offline` çalışır.
 - Süre: metrik 60-3600 sn, `agent_offline` 90-3600 sn, `service_down` 10-3600 sn. Eşik: yüzde 1-100, sıcaklık 1-120. Aksi 422.
@@ -45,10 +45,10 @@ Motor 10 sn'de bir çalışır.
 2. Tercih: sunucuya özel satır varsa **tamamen** o geçerlidir, yoksa genel satır, o da yoksa "hepsi açık".
 3. Tür tercihte kapalıysa satır **oluşturulmaz**. Push kapalıysa veya sessiz saatteyse satır oluşur, `push_status = skipped` olur. Sessiz saat gece yarısını aşabilir ve kritik uyarıları da kapsar.
 4. Gönderici `pending` satırları kullanıcının tüm cihazlarına yollar; en az biri başarılıysa `sent`. Hata olursa artan beklemeyle 3 deneme, sonra `failed`. 1 saatten eski `pending` satır gönderilmez, `skipped` olur.
-5. FCM "kayıtlı değil" derse `device_tokens` satırı silinir. Cihaz yoksa `skipped`.
+5. FCM "kayıtlı değil" derse `device_tokens` satırı silinir. Parola sıfırlanınca kullanıcının bütün `device_tokens` satırları silinir; telefon yeniden girişte tekrar kaydolur. Cihaz yoksa `skipped`.
 6. Uygulama açıkken gelen push, uygulama içi snackbar olarak gösterilir.
 
 `PUSH_MODE=log` iken FCM'e gidilmez, ileti loga yazılır (geliştirme ve CI).
 
 ## Testler
-Süre dolmadan açılmama · %80 örnek koşulu · tekilleştirme · elle çözülen uyarının hemen yeniden açılmaması · uygulamadan durdurma uyarı üretmez, `docker stop` üretir · yeniden başlatma uyarı üretmez · çevrimdışıyken `service_down` donması · sessiz saat (gece yarısı aşan) · ölü token temizliği · izleyici onaylayamaz (403) · yeniden başlatma sonrası 90 sn bekleme.
+Süre dolmadan açılmama · %80 örnek koşulu · tekilleştirme · elle çözülen uyarının hemen yeniden açılmaması · uygulamadan durdurma uyarı üretmez, `docker stop` üretir · yeniden başlatma uyarı üretmez · uygulamadan durdurulan serviste başarısız `start` uyarı üretmez · `timeout` olan `stop`'tan sonra çalışmaya devam eden servisin çökmesi uyarı üretir · çevrimdışıyken `service_down` donması · sessiz saat (gece yarısı aşan) · ölü token temizliği · izleyici onaylayamaz (403) · yeniden başlatma sonrası 90 sn bekleme.

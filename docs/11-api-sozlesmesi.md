@@ -160,7 +160,7 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 | `POST /auth/refresh` | `{refresh_token}` | 200 `AuthResponse` · 401 `refresh_invalid` |
 | `POST /auth/logout` | `{refresh_token, fcm_token?}` | 204 (token geçersiz olsa da) |
 | `POST /auth/forgot-password` | `{email}` | 202, her durumda |
-| `POST /auth/reset-password` | `{token, password}` | 204 · 410 `reset_link_invalid` |
+| `POST /auth/reset-password` | `{token, password}` | 204; tüm oturumlar kapanır, cihaz token'ları silinir · 410 `reset_link_invalid` |
 
 `AuthResponse` = `{ "access_token", "access_expires_in": 900, "refresh_token", "user": User }`
 
