@@ -186,8 +186,9 @@ func TestMetricAlert(t *testing.T) {
 func TestMetricConditions(t *testing.T) {
 	t.Parallel()
 	w := newWatched(t)
-	rule := w.ruleID(w.id, "cpu")
-	w.exec(`DELETE FROM alert_rules WHERE id <> $1`, rule)
+	// The rule for memory never finds anything, but it looks back for an hour.
+	w.exec(`DELETE FROM alert_rules WHERE metric NOT IN ('cpu', 'mem')`)
+	w.exec(`UPDATE alert_rules SET duration_s = 3600 WHERE metric = 'mem'`)
 	every30 := func(from, to int) (ages []int) {
 		for age := from; age <= to; age += 30 {
 			ages = append(ages, age)
@@ -227,7 +228,7 @@ func TestMetricConditions(t *testing.T) {
 	// Without a sensor there is no temperature, neither a high nor a good one.
 	w.exec(`DELETE FROM metric_samples`)
 	w.exec(`DELETE FROM alerts`)
-	w.exec(`UPDATE alert_rules SET metric = 'temp', threshold = 75`)
+	w.exec(`UPDATE alert_rules SET metric = 'temp', threshold = 75 WHERE metric = 'cpu'`)
 	for age := 0; age < 300; age += 30 {
 		var temp any
 		if age >= 90 {
