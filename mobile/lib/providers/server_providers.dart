@@ -222,3 +222,13 @@ class ServerActionNotifier extends FormNotifier<ServerAction> {
   @override
   FormStatus get statusAfterSuccess => FormStatus(busy: _deleted);
 }
+
+// 7. Metrics.
+
+final metricsProvider = FutureProvider.autoDispose
+    .family<Metrics, ({String serverId, MetricsRange range})>(
+      (ref, key) => ref
+          .watch(repositoriesProvider)
+          .servers
+          .metrics(key.serverId, key.range),
+    );

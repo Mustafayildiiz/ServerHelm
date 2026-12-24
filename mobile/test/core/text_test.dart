@@ -51,4 +51,25 @@ void main() {
     expect(at(DateTime(2030, 1, 31)), '31 Oca');
     expect(at(DateTime(2029, 12, 12)), '12 Ara 2029');
   });
+
+  test('degrees are whole numbers', () {
+    expect(formatTemperature(53.6), '54 °C');
+    expect(formatTemperature(0), '0 °C');
+    expect(formatTemperature(null), '-');
+  });
+
+  test('memory is in GB, with a decimal where needed', () {
+    const mb = 1 << 20;
+    expect(formatMemory(2048 * mb), '2 GB');
+    expect(formatMemory(1536 * mb), '1,5 GB');
+    expect(formatMemory(512 * mb), '0,5 GB');
+    expect(formatMemory(2047 * mb), '2 GB');
+    expect(formatMemory(16 * mb), '0,1 GB');
+  });
+
+  test('chart times are in the zone of the phone', () {
+    final time = DateTime(2030, 12, 6, 4, 5);
+    expect(formatClock(time.toUtc()), '04:05');
+    expect(formatDay(time.toUtc()), '6 Ara');
+  });
 }

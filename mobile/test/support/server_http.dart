@@ -37,16 +37,102 @@ Map<String, Object?> alertJson(
   ...values,
 };
 
-/// Answers the requests of screens 3 to 6 from a few lists, through the real network
+/// A `Service` as in docs/11 that the user may do everything with.
+Map<String, Object?> serviceJson(
+  String id, {
+  String name = 'minecraft',
+  String status = 'running',
+  List<String> capabilities = allServiceCapabilities,
+  Map<String, Object?>? active,
+  Map<String, Object?> values = const {},
+}) => {
+  ...documentedExample('Service'),
+  'id': id,
+  'server_id': 's1',
+  'name': name,
+  'status': status,
+  'capabilities': capabilities,
+  'active_command': active,
+  ...values,
+};
+
+const allServiceCapabilities = [
+  'service.start',
+  'service.stop',
+  'service.restart',
+  'logs.read',
+];
+
+/// A `Command` of the signed-in user, as in docs/11, without a result unless given.
+Map<String, Object?> commandJson(
+  String id, {
+  String action = 'stop',
+  String status = 'queued',
+  String? message,
+  String? output,
+  String by = 'user-1',
+  Map<String, Object?> values = const {},
+}) => {
+  ...documentedExample('Command'),
+  'id': id,
+  'server_id': 's1',
+  'service_id': 'v1',
+  'action': action,
+  'status': status,
+  'requested_by': {'id': by, 'display_name': 'Derya Aksoy'},
+  'result': const ['succeeded', 'failed', 'rejected'].contains(status)
+      ? {'success': status == 'succeeded', 'message': message, 'output': output}
+      : null,
+  ...values,
+};
+
+/// `Service.active_command` for [command].
+Map<String, Object?> activeJson(Map<String, Object?> command) => {
+  for (final key in ['id', 'action', 'status']) key: command[key],
+};
+
+/// A `Metrics` answer with the given points, see [pointJson].
+Map<String, Object?> metricsJson(
+  List<Map<String, Object?>> points, {
+  int bucketSeconds = 300,
+}) => {'range': '24h', 'bucket_seconds': bucketSeconds, 'points': points};
+
+Map<String, Object?> pointJson(
+  DateTime time, {
+  num cpu = 30,
+  num mem = 60,
+  num disk = 72,
+  num? temperature = 54,
+  num? cpuMax,
+}) => {
+  'ts': time.toUtc().toIso8601String(),
+  'cpu_avg': cpu,
+  'cpu_max': cpuMax ?? cpu,
+  'mem_avg': mem,
+  'mem_max': mem,
+  'disk_max': disk,
+  'temp_max': temperature,
+};
+
+/// Answers the requests of screens 3 to 9 from a few lists, through the real network
 /// layer. [on] replaces the answer to one call.
 class ServerHttp extends FakeHttp {
-  ServerHttp({this.servers = const [], this.alerts = const []})
-    : super((_) => throw StateError('replaced below')) {
+  ServerHttp({
+    this.servers = const [],
+    this.alerts = const [],
+    this.services = const [],
+    this.commands = const [],
+  }) : super((_) => throw StateError('replaced below')) {
     answer = _answer;
   }
 
   List<Map<String, Object?>> servers;
   List<Map<String, Object?>> alerts;
+  List<Map<String, Object?>> services;
+
+  /// History of every service, newest first. A new command does not appear by itself.
+  List<Map<String, Object?>> commands;
+  Map<String, Object?> metrics = documentedExample('Metrics');
   int unread = 0;
 
   /// Per call, for example `GET /servers`.
@@ -60,13 +146,24 @@ class ServerHttp extends FakeHttp {
       if (request.call == 'GET /servers') request.uri.queryParameters['q'],
   ];
 
-  ResponseBody listAnswer(RequestOptions request) {
+  /// Bodies of the requests to [call], in order.
+  List<Map<String, Object?>> bodies(String call) => [
+    for (final request in requests)
+      if (request.call == call) request.body! as Map<String, Object?>,
+  ];
+
+  ResponseBody listAnswer(RequestOptions request) => _found(servers, request);
+
+  ResponseBody servicesAnswer(RequestOptions request) =>
+      _found(services, request);
+
+  /// Those of [rows] with the search text in their name.
+  ResponseBody _found(List<Map<String, Object?>> rows, RequestOptions request) {
     final text = request.uri.queryParameters['q'] ?? '';
     return jsonAnswer(200, {
       'items': [
-        for (final server in servers)
-          if ('${server['name']}'.toLowerCase().contains(text.toLowerCase()))
-            server,
+        for (final row in rows)
+          if ('${row['name']}'.toLowerCase().contains(text.toLowerCase())) row,
       ],
     });
   }
@@ -85,18 +182,27 @@ class ServerHttp extends FakeHttp {
         'next_cursor': null,
         'unread_count': unread,
       }),
+      _ when request.method != 'GET' => _one(request),
+      _ when call.endsWith('/metrics') => jsonAnswer(200, metrics),
+      _ when call.endsWith('/services') => servicesAnswer(request),
       _ when call.endsWith('/commands') => jsonAnswer(200, {
-        'items': <Object?>[],
+        'items': commands,
         'next_cursor': null,
       }),
-      _ => _server(request),
+      _ => _one(request),
     };
   }
 
-  ResponseBody _server(RequestOptions request) {
-    for (final server in servers) {
-      if (request.path == '/servers/${server['id']}') {
-        return jsonAnswer(200, server);
+  ResponseBody _one(RequestOptions request) {
+    if (request.method == 'GET') {
+      for (final (path, rows) in [
+        ('/servers', servers),
+        ('/services', services),
+        ('/commands', commands),
+      ]) {
+        for (final row in rows) {
+          if (request.path == '$path/${row['id']}') return jsonAnswer(200, row);
+        }
       }
     }
     return errorAnswer(404, 'not_found');

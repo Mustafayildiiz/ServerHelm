@@ -256,4 +256,28 @@ abstract final class Strings {
   static const serverDeleted = 'Sunucu silindi';
   static const serverUpdated = 'Sunucu güncellendi';
   static const agentRevoked = 'Ajan anahtarı iptal edildi';
+
+  // 7. Metrics.
+  static const disk = 'Disk';
+  static const temperature = 'Sıcaklık';
+  static const metricsFailed = 'Metrikler yüklenemedi';
+  static const noMetrics = 'Henüz metrik yok';
+  static const noMetricsText = 'Ajan veri gönderince grafikler burada görünür.';
+  static const rangeHour = '1 sa';
+  static const rangeDay = '24 sa';
+  static const rangeWeek = '7 gün';
+  static const spokenHour = 'son 1 saat';
+  static const spokenDay = 'son 24 saat';
+  static const spokenWeek = 'son 7 gün';
+  static String spokenPercent(num value) => 'yüzde ${value.round()}';
+  static String spokenDegrees(num value) => '${value.round()} derece';
+  static const spokenUnknown = 'bilinmiyor';
+
+  /// What a screen reader says for a chart.
+  static String chartSummary({
+    required String metric,
+    required String range,
+    required String now,
+    required String highest,
+  }) => '$metric, $range, şu an $now, en yüksek $highest';
 }
