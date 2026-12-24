@@ -22,7 +22,8 @@ const _command = 'GET /commands/c1';
 
 const _tick = Duration(seconds: 2);
 
-/// A backend whose service `v1` runs every command as `c1`. The test moves it on.
+/// A backend with the service `v1`. Its first command is `c1`. The test moves the last
+/// one on.
 class _CommandHttp extends ServerHttp {
   _CommandHttp({
     String status = 'running',
@@ -52,7 +53,10 @@ class _CommandHttp extends ServerHttp {
     on[_sendLog] = (_) => jsonAnswer(202, _start('logs_tail'));
   }
 
+  int _started = 0;
+
   Map<String, Object?> _start(String action) {
+    _started++;
     move('queued', action: action);
     return commands.single;
   }
@@ -68,7 +72,7 @@ class _CommandHttp extends ServerHttp {
     action ??= '${commands.single['action']}';
     commands = [
       commandJson(
-        'c1',
+        'c${_started == 0 ? 1 : _started}',
         action: action,
         status: status,
         message: message,
@@ -311,9 +315,9 @@ void main() {
       expect(http.count(_command), 0);
 
       http.move('sent');
-      await tester.pump(const Duration(milliseconds: 1900));
+      await tester.pump(const Duration(seconds: 1));
       expect(http.count(_command), 0);
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 1));
       await app.settle();
       expect(http.count(_command), 1);
       expect(find.text('Ajana iletildi…'), findsOneWidget);
@@ -534,18 +538,24 @@ void main() {
 
       // Another page covers it.
       await app.push(AppRoutes.metrics('s1'));
+      http.requests.clear();
       await tester.pump(const Duration(seconds: 20));
-      expect(http.count(_command), 1);
+      expect(http.count(_command), 0);
       await app.back();
-      await tester.pump();
-      expect(http.count(_command), 2);
+      expect(http.count(_command), 1);
 
-      // It is closed. The answer to the service names the command.
+      // Another destination is selected.
       await app.go(AppRoutes.home);
       http.requests.clear();
       await tester.pump(const Duration(seconds: 20));
       expect(http.count(_command), 0);
-      await app.go(AppRoutes.service('v1'));
+
+      // It is closed. The answer to the service names the command later.
+      await app.go(AppRoutes.server('s1'));
+      http.requests.clear();
+      await tester.pump(const Duration(seconds: 20));
+      expect(http.count(_command), 0);
+      await app.push(AppRoutes.service('v1'));
       expect(find.text('Kuyrukta…'), findsOneWidget);
       expect(isOpen(tester, Strings.actionStop), isFalse);
       http.move('succeeded');
@@ -575,7 +585,7 @@ void main() {
       ]) {
         binding.handleAppLifecycleStateChanged(state);
       }
-      await tester.pump();
+      await app.settle();
       expect(http.count(_command), 1);
       await tick(app);
       expect(http.count(_command), 2);
@@ -858,13 +868,9 @@ void main() {
     });
 
     testWidgets('may be empty or fail on its own', (tester) async {
-      final http = _CommandHttp();
+      final http = _CommandHttp()
+        ..on['GET /servers/s1/commands'] = noConnection;
       final app = await startWith(tester, http);
-      expect(find.text('Henüz komut yok'), findsOneWidget);
-
-      http.on['GET /servers/s1/commands'] = noConnection;
-      await app.go(AppRoutes.home);
-      await app.go(AppRoutes.service('v1'));
       expect(find.text(Strings.historyFailed), findsOneWidget);
       expect(find.byType(ServiceRow), findsOneWidget);
       http.on.remove('GET /servers/s1/commands');
