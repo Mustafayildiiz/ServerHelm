@@ -320,12 +320,14 @@ func TestStopExpected(t *testing.T) {
 	key := e.pairedAgent(owner, id)
 
 	// Each step is a state the agent reports, or a command that the agent takes and
-	// answers with an outcome ("" leaves it acknowledged).
+	// answers with an outcome: "" leaves it acknowledged, "timeout" lets the time for the
+	// result run out, and "expired" lets it run out before the agent acknowledges.
 	type step struct {
 		state, action, outcome string
 	}
 	state := func(s string) step { return step{state: s} }
 	stop, stopped := step{action: "stop"}, step{action: "stop", outcome: "succeeded"}
+	lost, expired := step{action: "stop", outcome: "timeout"}, step{action: "stop", outcome: "expired"}
 	for name, c := range map[string]struct {
 		before bool // the flag before the steps
 		steps  []step
@@ -334,10 +336,28 @@ func TestStopExpected(t *testing.T) {
 		"stop acknowledged":                   {false, []step{state("running"), stop}, true},
 		"stop succeeded":                      {false, []step{state("running"), stopped, state("stopped")}, true},
 		"stop failed":                         {false, []step{state("running"), {action: "stop", outcome: "failed"}}, false},
-		"start acknowledged":                  {true, []step{state("stopped"), {action: "start"}}, false},
-		"start failed":                        {true, []step{state("stopped"), {action: "start", outcome: "failed"}}, false},
-		"restart acknowledged":                {true, []step{state("stopped"), {action: "restart"}}, false},
-		"restart failed":                      {false, []step{state("running"), {action: "restart", outcome: "failed"}}, false},
+		"start acknowledged":                  {true, []step{state("stopped"), {action: "start"}}, true},
+		"start succeeded":                     {true, []step{state("stopped"), {action: "start", outcome: "succeeded"}}, false},
+		"start failed":                        {true, []step{state("stopped"), {action: "start", outcome: "failed"}}, true},
+		"start timed out":                     {true, []step{state("stopped"), {action: "start", outcome: "timeout"}, state("stopped")}, true},
+		"start timed out but worked":          {true, []step{state("stopped"), {action: "start", outcome: "timeout"}, state("running")}, false},
+		"restart acknowledged":                {true, []step{state("stopped"), {action: "restart"}}, true},
+		"restart succeeded":                   {true, []step{state("stopped"), {action: "restart", outcome: "succeeded"}}, false},
+		"restart failed":                      {true, []step{state("stopped"), {action: "restart", outcome: "failed"}}, true},
+		"restart timed out":                   {true, []step{state("stopped"), {action: "restart", outcome: "timeout"}, state("stopped")}, true},
+		"restart of a running service failed": {false, []step{state("running"), {action: "restart", outcome: "failed"}}, false},
+		"stop timed out":                      {false, []step{state("running"), lost}, true},
+		"stop timed out, still running":       {false, []step{state("running"), lost, state("running")}, false},
+		"stop timed out, still unhealthy":     {false, []step{state("running"), lost, state("unhealthy")}, false},
+		"stop timed out, stopped":             {false, []step{state("running"), lost, state("stopped")}, true},
+		"stop timed out, then removed":        {false, []step{state("running"), lost, state("missing")}, true},
+		"stop and restart timed out, running": {false, []step{state("running"), lost, {action: "restart", outcome: "timeout"}, state("running")}, false},
+		"stop timed out, logs read since":     {false, []step{state("running"), lost, {action: "logs_tail", outcome: "succeeded"}, state("running")}, false},
+		"stop timed out, next one rejected":   {false, []step{state("running"), lost, {action: "stop", outcome: "rejected"}, state("running")}, false},
+		"stop timed out, next one runs":       {false, []step{state("running"), lost, stop, state("running")}, true},
+		"stop timed out, next one succeeded":  {false, []step{state("running"), lost, stopped, state("running")}, true},
+		"stop expired, still running":         {false, []step{state("running"), stopped, expired, state("running")}, false},
+		"stop expired before a wanted stop":   {false, []step{state("running"), expired, stopped, state("running")}, true},
 		"logs read":                           {true, []step{state("stopped"), {action: "logs_tail", outcome: "failed"}}, true},
 		"started by hand":                     {true, []step{state("stopped"), state("running")}, false},
 		"started by hand but unhealthy":       {true, []step{state("stopped"), state("unhealthy")}, false},
@@ -354,13 +374,28 @@ func TestStopExpected(t *testing.T) {
 			service := e.service(id, name, c.steps[0].state)
 			e.exec(`UPDATE services SET stop_expected = $1 WHERE id = $2`, c.before, service)
 			for _, s := range c.steps[1:] {
+				if s.state == "missing" {
+					e.sync(key).want(204)
+					continue
+				}
 				if s.state != "" {
 					e.sync(key, reported(name, s.state)).want(204)
 					continue
 				}
+				e.clk.Advance(time.Second) // commands of a service follow each other
 				command := e.storedCommand(owner, id, service, s.action, "sent")
-				e.ack(key, command).want(204)
-				if s.outcome != "" {
+				if s.outcome != "expired" && s.outcome != "rejected" {
+					e.ack(key, command).want(204)
+				}
+				switch s.outcome {
+				case "":
+				case "timeout", "expired":
+					e.clk.Advance(5 * time.Minute)
+					e.timeOut()
+					if got := e.commandStatus(command); got != "timeout" {
+						t.Fatalf("the command is %s, want timeout", got)
+					}
+				default:
 					e.finish(key, command, obj{"outcome": s.outcome}).want(204)
 				}
 			}
@@ -376,5 +411,15 @@ func TestStopExpected(t *testing.T) {
 	e.finish(key, e.storedCommand(owner, id, service, "stop", "sent"), obj{"outcome": "rejected"}).want(204)
 	if e.count(`SELECT count(*) FROM services WHERE id = $1 AND stop_expected`, service) != 0 {
 		t.Error("a rejected stop sets stop_expected")
+	}
+
+	// The lost stop of one service says nothing about another one.
+	shutting := e.service(id, "shutting-down", "running")
+	e.ack(key, e.storedCommand(owner, id, shutting, "stop", "sent")).want(204)
+	e.clk.Advance(time.Second)
+	e.storedCommand(owner, id, e.service(id, "neighbour", "running"), "stop", "timeout")
+	e.sync(key, reported("shutting-down", "running"), reported("neighbour", "running")).want(204)
+	if e.count(`SELECT count(*) FROM services WHERE id = $1 AND stop_expected`, shutting) != 1 {
+		t.Error("the lost stop of another service cleared stop_expected")
 	}
 }

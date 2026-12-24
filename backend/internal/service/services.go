@@ -97,16 +97,15 @@ func (s *Services) Sync(ctx context.Context, agent AgentPrincipal, reported []Re
 			gone[service.ExternalRef] = service
 		}
 		for _, service := range reported {
-			before, known := gone[service.ExternalRef]
+			before := gone[service.ExternalRef]
 			delete(gone, service.ExternalRef)
 			id, err := q.SaveReportedService(ctx, reportedServiceParams(agent.ServerID, service, now))
 			if err != nil {
 				return fmt.Errorf("save service: %w", err)
 			}
-			// It was started, so its next stop is not the one somebody asked for.
-			if known && !RunState(before.Status).up() && service.Status.up() {
-				if err := q.ClearStopExpectedAfterStart(ctx, id); err != nil {
-					return fmt.Errorf("clear expected stop: %w", err)
+			if before.StopExpected && service.Status.up() {
+				if err := clearOldStop(ctx, q, id, !RunState(before.Status).up()); err != nil {
+					return err
 				}
 			}
 			if err := recordState(ctx, q, id, before.Status, service.Status, now); err != nil {
@@ -123,6 +122,21 @@ func (s *Services) Sync(ctx context.Context, agent AgentPrincipal, reported []Re
 		}
 		return nil
 	})
+}
+
+// clearOldStop drops the mark of an expected stop from a service that runs, unless it is
+// still being stopped. If it runs again, its next stop is not the one somebody asked for.
+// If it never stopped, that is only certain once the time of the stop is over. This is
+// decided here and not when it runs out, because the agent may be offline then.
+func clearOldStop(ctx context.Context, q *repository.Queries, serviceID uuid.UUID, cameBack bool) error {
+	last, err := q.GetLastStopStatus(ctx, serviceID)
+	if err != nil {
+		return fmt.Errorf("load last stop: %w", err)
+	}
+	if status := CommandStatus(last); status == CommandTimeout || (cameBack && status != CommandAcked) {
+		return setStopExpected(ctx, q, serviceID, false)
+	}
+	return nil
 }
 
 // reportedServiceParams cleans the free texts instead of rejecting them, because one

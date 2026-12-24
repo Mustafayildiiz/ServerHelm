@@ -504,15 +504,105 @@ func TestAppCommandsRaiseNoAlert(t *testing.T) {
 		w.finish(w.key, id, succeeded).want(204)
 		w.after(24 * time.Hour)
 		id = give("start")
-		w.ack(w.key, id).want(204) // from here on, a stop is not expected any more
+		w.ack(w.key, id).want(204)
 		w.after(20 * time.Second)
 		w.wantAlerts(w.id)
-		w.finish(w.key, id, succeeded).want(204)
+		w.finish(w.key, id, succeeded).want(204) // from here on, a stop is not expected any more
 		w.after(9 * time.Second)
 		w.wantAlerts(w.id)
 		state("running")
 		w.after(time.Minute)
 		w.wantAlerts(w.id)
+	})
+
+	// A service that was stopped in the app stays stopped when it cannot be started.
+	for _, action := range []string{"start", "restart"} {
+		for _, outcome := range []string{"failed", "timeout"} {
+			t.Run(action+" "+outcome+" after a stop", func(t *testing.T) {
+				t.Parallel()
+				w, state, give := start(t)
+				id := give("stop")
+				w.ack(w.key, id).want(204)
+				state("stopped")
+				w.finish(w.key, id, succeeded).want(204)
+				w.after(time.Hour)
+				id = give(action)
+				w.ack(w.key, id).want(204)
+				if outcome == "failed" {
+					w.finish(w.key, id, obj{"outcome": "failed", "message": "port in use"}).want(204)
+				} else {
+					w.after(2 * time.Minute)
+					w.timeOut()
+				}
+				if got := w.commandStatus(id); got != outcome {
+					t.Fatalf("the command is %s, want %s", got, outcome)
+				}
+				state("stopped")
+				w.after(24 * time.Hour)
+				w.wantAlerts(w.id)
+
+				// Later it does start, and crashes.
+				state("running")
+				w.after(time.Minute)
+				state("stopped")
+				w.after(10 * time.Second)
+				w.wantAlerts(w.id, openAlert("minecraft durdu", w.clk.Now()))
+			})
+		}
+	}
+
+	// The agent acknowledged a stop and was not heard of for a while.
+	lose := func(t *testing.T) (w *watched, state func(string)) {
+		w, state, give := start(t)
+		w.do("DELETE", "/api/v1/alert-rules/"+w.ruleID(w.id, "agent_offline"), w.signIn().access, nil).want(204)
+		w.ack(w.key, give("stop")).want(204)
+		w.clk.Advance(2 * time.Minute)
+		if err := w.agents.MarkSilentOffline(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		if n := w.count(`SELECT count(*) FROM servers WHERE id = $1 AND status = 'offline'`, w.id); n != 1 {
+			t.Fatal("the server is not offline")
+		}
+		w.timeOut()
+		if n := w.count(`SELECT count(*) FROM commands WHERE status = 'timeout'`); n != 1 {
+			t.Fatal("the stop did not time out")
+		}
+		w.evaluate()
+		w.clk.Advance(time.Hour)
+		return w, state
+	}
+	t.Run("lost stop of a service that still runs", func(t *testing.T) {
+		t.Parallel()
+		w, state := lose(t)
+		w.after(0)
+		state("running")
+		w.after(time.Minute)
+		w.wantAlerts(w.id)
+		state("stopped") // a crash
+		w.after(10 * time.Second)
+		w.wantAlerts(w.id, openAlert("minecraft durdu", w.clk.Now()))
+	})
+	t.Run("lost stop of a service that stopped", func(t *testing.T) {
+		t.Parallel()
+		w, state := lose(t)
+		w.after(0)
+		state("stopped")
+		w.after(24 * time.Hour)
+		w.wantAlerts(w.id)
+	})
+	t.Run("stop that times out online", func(t *testing.T) {
+		t.Parallel()
+		w, state, give := start(t)
+		w.ack(w.key, give("stop")).want(204)
+		state("running") // still shutting down
+		w.after(2 * time.Minute)
+		w.timeOut()
+		state("running")
+		w.after(time.Minute)
+		w.wantAlerts(w.id)
+		state("stopped")
+		w.after(10 * time.Second)
+		w.wantAlerts(w.id, openAlert("minecraft durdu", w.clk.Now()))
 	})
 }
 

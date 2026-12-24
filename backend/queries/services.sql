@@ -20,7 +20,7 @@ WHERE s.server_id = @server_id
 ORDER BY s.name, s.id;
 
 -- name: ListServiceStates :many
-SELECT id, external_ref, status
+SELECT id, external_ref, status, stop_expected
 FROM services
 WHERE server_id = $1;
 
@@ -42,11 +42,3 @@ WHERE id = $1;
 UPDATE services
 SET stop_expected = @stop_expected
 WHERE id = @id;
-
--- name: ClearStopExpectedAfterStart :exec
--- A service that is being stopped can still be reported as running, for example one
--- that crashes and restarts. It did not come back then.
-UPDATE services s
-SET stop_expected = false
-WHERE s.id = @id
-  AND NOT EXISTS (SELECT 1 FROM commands c WHERE c.service_id = s.id AND c.action = 'stop' AND c.status = 'acked');

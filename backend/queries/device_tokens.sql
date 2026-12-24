@@ -9,6 +9,10 @@ SET user_id = excluded.user_id, platform = excluded.platform, last_used_at = exc
 DELETE FROM device_tokens
 WHERE fcm_token = @fcm_token AND user_id = @user_id;
 
+-- name: DeleteUserDeviceTokens :exec
+DELETE FROM device_tokens
+WHERE user_id = $1;
+
 -- name: DeleteDeviceToken :exec
 DELETE FROM device_tokens
 WHERE fcm_token = $1;

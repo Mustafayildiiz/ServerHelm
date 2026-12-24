@@ -445,6 +445,67 @@ func TestResetPassword(t *testing.T) {
 	reset(expired, newPassword).wantError(410, "reset_link_invalid")
 }
 
+// A phone that a reset signed out gets no more pushes. Changing the password while signed
+// in, and a reset that fails, leave the phones alone.
+func TestResetPasswordRemovesDevices(t *testing.T) {
+	t.Parallel()
+	e, owner, server, alert := pushEnv(t)
+	guest := e.registerVerified("b@serverhelm.test")
+	e.addMember(server, guest, "viewer")
+	register := func(by session, token string) {
+		t.Helper()
+		e.do("POST", "/api/v1/devices", by.access, obj{"fcm_token": token, "platform": "android"}).want(204)
+	}
+	devices := func(want ...string) {
+		t.Helper()
+		var got []string
+		e.query(&got, `SELECT coalesce(array_agg(fcm_token ORDER BY fcm_token), '{}') FROM device_tokens`)
+		if !slices.Equal(got, want) {
+			t.Fatalf("devices = %v, want %v", got, want)
+		}
+	}
+	// pushed returns the devices that a new notification of the owner reaches.
+	pushed := func() []string {
+		t.Helper()
+		e.notification(owner.userID, alert, "CPU %92")
+		e.sendPushes()
+		return e.phones.tried()
+	}
+	register(owner, "phone")
+	register(owner, "tablet")
+	register(guest, "guest-phone")
+
+	const newPassword = "another good password"
+	e.do("POST", "/api/v1/me/password", owner.access, obj{"current_password": testPassword, "new_password": newPassword}).want(204)
+	devices("guest-phone", "phone", "tablet")
+
+	e.do("POST", "/api/v1/auth/forgot-password", "", obj{"email": "a@serverhelm.test"}).want(202)
+	link := e.mailedResetToken("a@serverhelm.test")
+	reset := func() response {
+		return e.do("POST", "/api/v1/auth/reset-password", "", obj{"token": link, "password": testPassword})
+	}
+	// Without its audit record the whole reset is undone.
+	e.exec(`ALTER TABLE audit_logs ADD CONSTRAINT block_writes CHECK (false) NOT VALID`)
+	reset().wantError(500, "internal")
+	devices("guest-phone", "phone", "tablet")
+	e.exec(`ALTER TABLE audit_logs DROP CONSTRAINT block_writes`)
+
+	waiting := e.notification(owner.userID, alert, "CPU %92")
+	reset().want(204)
+	devices("guest-phone")
+	e.sendPushes()
+	e.wantPush(waiting, "skipped", 1) // looked for a phone once
+	if reached := pushed(); len(reached) != 0 {
+		t.Errorf("a push reached %v after the reset", reached)
+	}
+
+	register(e.login("a@serverhelm.test", testPassword).session(200), "phone")
+	devices("guest-phone", "phone")
+	if reached := pushed(); !slices.Equal(reached, []string{"phone"}) {
+		t.Errorf("a push reached %v, want the phone that signed in again", reached)
+	}
+}
+
 func TestProfile(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)

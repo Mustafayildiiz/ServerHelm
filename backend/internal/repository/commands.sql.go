@@ -326,6 +326,22 @@ func (q *Queries) GetCommandStatus(ctx context.Context, arg GetCommandStatusPara
 	return status, err
 }
 
+const getLastStopStatus = `-- name: GetLastStopStatus :one
+SELECT coalesce((
+    SELECT c.status FROM commands c
+    WHERE c.service_id = $1 AND c.action = 'stop' AND (c.acked_at IS NOT NULL OR c.status = 'timeout')
+    ORDER BY c.created_at DESC, c.id DESC LIMIT 1), '')::text
+`
+
+// The status of the last stop that an agent acknowledged or that timed out, or ” if there
+// is none. One that is still waiting or was rejected has not touched the service.
+func (q *Queries) GetLastStopStatus(ctx context.Context, serviceID uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, getLastStopStatus, serviceID)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const hasActiveCommand = `-- name: HasActiveCommand :one
 SELECT EXISTS (
     SELECT 1 FROM commands
