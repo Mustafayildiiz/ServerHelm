@@ -44,3 +44,19 @@ abstract final class AppRoutes {
 /// Goes back, or to [fallback] when this is the first page, as after a deep link.
 void goBack(BuildContext context, {required String fallback}) =>
     context.canPop() ? context.pop() : context.go(fallback);
+
+/// Opens [location] and closes the current page for good, for example after its server
+/// was deleted.
+///
+/// `go` alone leaves a page open that was pushed on top of another destination: every
+/// destination keeps its pages, and would show this one again.
+void leaveFor(BuildContext context, String location) {
+  final router = GoRouter.of(context);
+  final shell = StatefulNavigationShell.maybeOf(context);
+  if (shell == null) return router.go(location);
+  shell.goBranch(shell.currentIndex, initialLocation: true);
+  // The destination takes over its new pages with the next frame.
+  WidgetsBinding.instance
+    ..addPostFrameCallback((_) => router.go(location))
+    ..scheduleFrame();
+}

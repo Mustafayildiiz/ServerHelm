@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderException;
-import 'package:go_router/go_router.dart';
 
 import '../core/routes.dart';
 import '../core/strings.dart';
@@ -34,11 +33,15 @@ void showApiError(
 
 /// Waits for `FormNotifier.submit` and returns whether the form was sent. An error that
 /// belongs to no field is shown with [showApiError].
-Future<bool> showFormResult(BuildContext context, Future<bool> result) async {
+Future<bool> showFormResult(
+  BuildContext context,
+  Future<bool> result, {
+  VoidCallback? reload,
+}) async {
   try {
     return await result;
   } on ApiException catch (error) {
-    if (context.mounted) showApiError(context, error);
+    if (context.mounted) showApiError(context, error, reload: reload);
     return false;
   }
 }
@@ -48,7 +51,7 @@ void leaveToList(BuildContext context, String list) {
   // Before the change of page: afterwards this context is gone. The message stays,
   // because the messenger is above all pages.
   showGlassSnackbar(context, Strings.errorNoAccess, kind: SnackbarKind.error);
-  context.go(list);
+  leaveFor(context, list);
 }
 
 /// The [ApiException] behind the error of a provider, or `null` when the error is a
