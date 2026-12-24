@@ -2,9 +2,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 	"testing/synctest"
@@ -13,7 +17,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/clock"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/config"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/longpoll"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/push"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/worker"
 )
 
@@ -48,6 +54,24 @@ func TestJobTimes(t *testing.T) {
 				}
 			})
 		})
+	}
+}
+
+func TestNewPushSender(t *testing.T) {
+	sender, err := newPushSender(config.Config{PushMode: "log"}, slog.Default())
+	if _, ok := sender.(*push.LogSender); err != nil || !ok {
+		t.Errorf("log: %T, err = %v", sender, err)
+	}
+	// Without its credentials the backend must not start and stay silent.
+	file := filepath.Join(t.TempDir(), "fcm.json")
+	if _, err := newPushSender(config.Config{PushMode: "fcm", FCMCredentialsFile: file}, slog.Default()); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("fcm without a file: err = %v", err)
+	}
+	if err := os.WriteFile(file, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := newPushSender(config.Config{PushMode: "fcm", FCMCredentialsFile: file}, slog.Default()); err == nil {
+		t.Error("fcm with an empty key: no error")
 	}
 }
 
