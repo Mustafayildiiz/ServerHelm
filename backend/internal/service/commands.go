@@ -295,7 +295,7 @@ func (c *Commands) List(ctx context.Context, userID, serverID uuid.UUID, filter 
 	}
 	params := repository.ListCommandsParams{
 		ServerID: serverID, ServiceID: filter.ServiceID, CreatedFrom: filter.From, CreatedBefore: filter.To,
-		MaxRows: int32(page.Limit) + 1, // one more tells whether there is a next page
+		MaxRows: int32(page.Limit) + 1,
 	}
 	if !readsAll {
 		params.RequestedBy = &userID
@@ -310,14 +310,18 @@ func (c *Commands) List(ctx context.Context, userID, serverID uuid.UUID, filter 
 	if err != nil {
 		return none, err
 	}
-	var next *string
-	if len(commands) > page.Limit {
-		commands = commands[:page.Limit]
-		last := commands[page.Limit-1]
-		cursor := httpx.EncodeCursor(last.CreatedAt, last.ID)
-		next = &cursor
+	return firstPage(commands, page.Limit, func(c repository.ListCommandsRow) (time.Time, uuid.UUID) { return c.CreatedAt, c.ID }), nil
+}
+
+// firstPage cuts rows to a page. A query must ask for one row more than limit, which
+// tells whether there is a next page. position returns what the rows are sorted by.
+func firstPage[T any](rows []T, limit int, position func(T) (time.Time, uuid.UUID)) httpx.Page[T] {
+	if len(rows) <= limit {
+		return httpx.NewPage(rows, nil)
 	}
-	return httpx.NewPage(commands, next), nil
+	rows = rows[:limit]
+	next := httpx.EncodeCursor(position(rows[limit-1]))
+	return httpx.NewPage(rows, &next)
 }
 
 func (c *Commands) readsHistory(ctx context.Context, userID, serverID uuid.UUID) (bool, error) {

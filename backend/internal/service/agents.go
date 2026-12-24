@@ -281,7 +281,11 @@ func (a *Agents) revokeAgent(ctx context.Context, q *repository.Queries, actor A
 		return err
 	}
 
-	// Nobody is left to run these or to report their result.
+	// Nobody is left to report that a condition ended.
+	if err := q.ClearAlerts(ctx, repository.ClearAlertsParams{ServerID: server.ID, Now: &now}); err != nil {
+		return fmt.Errorf("resolve alerts: %w", err)
+	}
+	// Nor to run these or to report their result.
 	return timeoutCommands(ctx, q, a.audit, repository.TimeoutCommandsParams{ServerID: server.ID, Now: now, AllUnfinished: true})
 }
 

@@ -111,11 +111,14 @@ func TestValidator(t *testing.T) {
 		t.Errorf("password >128 message = %q", msg)
 	}
 
-	// Identical quiet hours rejected.
-	same := NewValidator()
-	same.QuietHours(&s, &s)
-	if same.Err() == nil {
-		t.Errorf("expected identical quiet hours to fail")
+	// Identical quiet hours rejected, however they are written.
+	short := "7:00"
+	for _, pair := range [][2]*string{{&s, &s}, {&short, &e}} {
+		same := NewValidator()
+		same.QuietHours(pair[0], pair[1])
+		if same.Err() == nil {
+			t.Errorf("expected %q and %q as quiet hours to fail", *pair[0], *pair[1])
+		}
 	}
 }
 
