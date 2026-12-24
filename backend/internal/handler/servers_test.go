@@ -87,7 +87,7 @@ func TestCreateServer(t *testing.T) {
 	id, _ := v["id"].(string)
 	want := obj{
 		"id": id, "name": "Ev Sunucusu", "description": "Salondaki mini PC", "status": "pending", "health": "pending",
-		"last_seen_at": nil, "booted_at": nil, "os_info": nil, "agent_version": nil,
+		"last_seen_at": nil, "booted_at": nil, "os_info": nil, "agent_version": nil, "agent_paired": false,
 		"my_role": "owner", "capabilities": ownerCapabilities, "assignable_roles": list("admin", "operator", "viewer"),
 		"open_alert_count": 0.0, "service_count": 0.0, "member_count": 1.0, "latest_metrics": nil,
 		"created_at": "2026-01-31T12:00:00Z",
@@ -180,7 +180,7 @@ func TestServerFields(t *testing.T) {
 	e.exec(`UPDATE servers SET status = 'online', last_seen_at = $2, booted_at = $3, os_info = 'Ubuntu 24.04' WHERE id = $1`,
 		id, now, now.Add(-12*24*time.Hour))
 	// Only the active agent counts, not a revoked one.
-	e.exec(`INSERT INTO agents (server_id, pairing_secret_hash, pairing_expires_at, version, revoked_at) VALUES ($1, 'x', $2, '0.0.9', $2), ($1, 'y', $2, '0.1.0', NULL)`, id, now)
+	e.exec(`INSERT INTO agents (server_id, token_hash, pairing_secret_hash, pairing_expires_at, version, revoked_at) VALUES ($1, 'old', 'x', $2, '0.0.9', $2), ($1, 'new', 'y', $2, '0.1.0', NULL)`, id, now)
 	for ts, cpu := range map[time.Time]float64{now.Add(-time.Minute): 99, now: 34} {
 		e.exec(`INSERT INTO metric_samples (server_id, ts, cpu_pct, mem_pct, disk_pct, temp_c, net_rx_bps, net_tx_bps) VALUES ($1, $2, $3, 61.2, 72, 54.5, 1, 1)`, id, ts, cpu)
 	}
@@ -193,7 +193,7 @@ func TestServerFields(t *testing.T) {
 
 	want := obj{
 		"id": id, "name": "Ev Sunucusu", "description": nil, "status": "online", "health": "warning",
-		"last_seen_at": "2026-01-31T12:00:00Z", "booted_at": "2026-01-19T12:00:00Z", "os_info": "Ubuntu 24.04", "agent_version": "0.1.0",
+		"last_seen_at": "2026-01-31T12:00:00Z", "booted_at": "2026-01-19T12:00:00Z", "os_info": "Ubuntu 24.04", "agent_version": "0.1.0", "agent_paired": true,
 		"my_role": "owner", "capabilities": ownerCapabilities, "assignable_roles": list("admin", "operator", "viewer"),
 		"open_alert_count": 2.0, "service_count": 2.0, "member_count": 2.0,
 		"latest_metrics": obj{"ts": "2026-01-31T12:00:00Z", "cpu_pct": 34.0, "mem_pct": 61.2, "disk_pct": 72.0, "temp_c": 54.5},

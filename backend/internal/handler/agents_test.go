@@ -167,7 +167,8 @@ func TestPairing(t *testing.T) {
 	// Lower case without the dash is what a person may type.
 	e.clk.Advance(10*time.Minute - time.Second)
 	paired := e.doFrom("192.0.2.5", "POST", "/api/v1/servers/"+id+"/pair", owner.access, obj{"code": " " + strings.ToLower(raw)}).want(200).json()
-	if want := e.serverJSON(owner, id); !reflect.DeepEqual(paired, want) || paired["status"] != "pending" || paired["agent_version"] != "0.1.0" {
+	if want := e.serverJSON(owner, id); !reflect.DeepEqual(paired, want) || paired["status"] != "pending" || paired["agent_version"] != "0.1.0" ||
+		paired["agent_paired"] != false { // the agent has not fetched its key yet, so another one may still pair
 		t.Errorf("pair = %v, want %v", paired, want)
 	}
 	var agentID string
@@ -189,6 +190,9 @@ func TestPairing(t *testing.T) {
 	}
 	if r.header.Get("Cache-Control") != "no-store" {
 		t.Error("the agent key may be cached")
+	}
+	if v := e.serverJSON(owner, id); v["agent_paired"] != true || v["health"] != "pending" {
+		t.Errorf("server before the first heartbeat = %v", v)
 	}
 	e.pairStatus(p.secret).wantError(401, "unauthorized")
 
@@ -620,7 +624,7 @@ func TestRevokeAgent(t *testing.T) {
 	e.clk.Advance(20 * time.Second)
 	revokedAt := e.clk.Now()
 	v := e.doFrom("192.0.2.8", "POST", "/api/v1/servers/"+id+"/agent/revoke", owner.access, nil).want(200).json()
-	if want := e.serverJSON(owner, id); !reflect.DeepEqual(v, want) || v["status"] != "pending" || v["health"] != "pending" || v["agent_version"] != nil {
+	if want := e.serverJSON(owner, id); !reflect.DeepEqual(v, want) || v["status"] != "pending" || v["health"] != "pending" || v["agent_version"] != nil || v["agent_paired"] != false {
 		t.Errorf("revoke = %v, want %v", v, want)
 	}
 	// Like every offline event it carries the time of the last heartbeat.

@@ -37,6 +37,7 @@ type serverResponse struct {
 	BootedAt        *time.Time         `json:"booted_at"`
 	OSInfo          *string            `json:"os_info"`
 	AgentVersion    *string            `json:"agent_version"`
+	AgentPaired     bool               `json:"agent_paired"`
 	MyRole          authz.Role         `json:"my_role"`
 	Capabilities    []authz.Permission `json:"capabilities"`
 	AssignableRoles []authz.Role       `json:"assignable_roles"`
@@ -67,6 +68,7 @@ func newServerResponse(s service.ServerDetails) serverResponse {
 		BootedAt:        utcPtr(s.BootedAt),
 		OSInfo:          textPtr(s.OsInfo),
 		AgentVersion:    textPtr(s.AgentVersion),
+		AgentPaired:     s.AgentPaired,
 		MyRole:          s.Membership.Role,
 		Capabilities:    s.Membership.Capabilities(),
 		AssignableRoles: s.Membership.AssignableRoles(),

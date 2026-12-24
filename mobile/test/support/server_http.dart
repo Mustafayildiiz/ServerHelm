@@ -18,6 +18,7 @@ Map<String, Object?> serverJson(
     'ok' || 'warning' => 'online',
     _ => health,
   },
+  'agent_paired': health != 'pending',
   ...values,
 };
 
