@@ -2,7 +2,7 @@
   "items": [
     {
       "user_id": "10000000-0000-0000-0000-000000000001",
-      "display_name": "Derya Aksoy",
+      "display_name": "Mustafa Yıldız",
       "email": "sahip@serverhelm.test",
       "role": "owner",
       "permitted_service_count": 0,
@@ -11,7 +11,7 @@
     },
     {
       "user_id": "10000000-0000-0000-0000-000000000002",
-      "display_name": "Elif Kaya",
+      "display_name": "Levent Yıldız",
       "email": "yonetici@serverhelm.test",
       "role": "admin",
       "permitted_service_count": 0,
@@ -20,7 +20,7 @@
     },
     {
       "user_id": "10000000-0000-0000-0000-000000000003",
-      "display_name": "Ahmet Demir",
+      "display_name": "Emre Tiryaki",
       "email": "operator@serverhelm.test",
       "role": "operator",
       "permitted_service_count": 2,
@@ -29,7 +29,7 @@
     },
     {
       "user_id": "10000000-0000-0000-0000-000000000004",
-      "display_name": "Zeynep Aras",
+      "display_name": "Akif Güneş",
       "email": "izleyici@serverhelm.test",
       "role": "viewer",
       "permitted_service_count": 0,

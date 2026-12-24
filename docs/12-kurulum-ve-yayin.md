@@ -83,10 +83,10 @@ Gerçek sunucu ve Docker olmadan ajan gibi davranır; Windows'ta da çalışır.
 
 | Kullanıcı | Ad | Rol |
 |---|---|---|
-| `sahip@serverhelm.test` | Derya Aksoy | sahip |
-| `yonetici@serverhelm.test` | Elif Kaya | yönetici |
-| `operator@serverhelm.test` | Ahmet Demir | operatör |
-| `izleyici@serverhelm.test` | Zeynep Aras | izleyici |
+| `sahip@serverhelm.test` | Mustafa Yıldız | sahip |
+| `yonetici@serverhelm.test` | Levent Yıldız | yönetici |
+| `operator@serverhelm.test` | Emre Tiryaki | operatör |
+| `izleyici@serverhelm.test` | Akif Güneş | izleyici |
 
 - **Sunucu:** "Ev Sunucusu" ("Salondaki mini PC"), `pending`; simülatör veya gerçek ajanla eşleştirilir. Varsayılan 6 uyarı kuralı vardır.
 - **Servisler** (`external_ref` = ad): `minecraft` (`game_server`, `itzg/minecraft-server`, 2 GB), `jellyfin` (`container`, `jellyfin/jellyfin`, limitsiz), `nextcloud` (`container`, `nextcloud`, 1 GB). `seed` hepsini `stopped` yazar; simülatör `minecraft` ve `jellyfin`'i çalışır bildirir.

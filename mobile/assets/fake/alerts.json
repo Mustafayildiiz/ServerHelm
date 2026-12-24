@@ -56,7 +56,7 @@
       "opened_at": "2026-01-31T08:32:00Z",
       "acknowledged_by": {
         "id": "10000000-0000-0000-0000-000000000002",
-        "display_name": "Elif Kaya"
+        "display_name": "Levent Yıldız"
       },
       "acknowledged_at": "2026-01-31T09:32:00Z",
       "resolved_by": null,
@@ -99,12 +99,12 @@
       "opened_at": "2026-01-27T14:32:00Z",
       "acknowledged_by": {
         "id": "10000000-0000-0000-0000-000000000003",
-        "display_name": "Ahmet Demir"
+        "display_name": "Emre Tiryaki"
       },
       "acknowledged_at": "2026-01-27T14:35:00Z",
       "resolved_by": {
         "id": "10000000-0000-0000-0000-000000000002",
-        "display_name": "Elif Kaya"
+        "display_name": "Levent Yıldız"
       },
       "resolved_at": "2026-01-27T14:52:00Z",
       "can_ack": true

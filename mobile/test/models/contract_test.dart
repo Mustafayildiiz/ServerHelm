@@ -124,7 +124,7 @@ void main() {
     final preview = InvitePreview.fromJson(Json(_fake('invite_preview')));
 
     expect(preview.role, Role.operator);
-    expect(preview.invitedBy.displayName, 'Derya Aksoy');
+    expect(preview.invitedBy.displayName, 'Mustafa Yıldız');
     expect(preview.alreadyMember, isFalse);
   });
 

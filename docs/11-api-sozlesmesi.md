@@ -88,7 +88,7 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 {
   "id": "uuid", "server_id": "uuid", "service_id": "uuid", "service_name": "minecraft",
   "action": "start", "args": {}, "status": "succeeded",
-  "requested_by": { "id": "uuid", "display_name": "Ahmet" },
+  "requested_by": { "id": "uuid", "display_name": "Emre" },
   "created_at": "…", "sent_at": "…", "acked_at": "…", "finished_at": "…", "expires_at": "…",
   "result": { "success": true, "message": null, "output": null }
 }
@@ -97,7 +97,7 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 
 ### Member
 ```json
-{ "user_id": "uuid", "display_name": "Ahmet Demir", "email": "…", "role": "operator", "permitted_service_count": 2, "can_edit": true, "joined_at": "…" }
+{ "user_id": "uuid", "display_name": "Emre Tiryaki", "email": "…", "role": "operator", "permitted_service_count": 2, "can_edit": true, "joined_at": "…" }
 ```
 `can_edit`: isteği yapan, rol tavanına göre bu üyeyi düzenleyebilir mi.
 
@@ -142,7 +142,7 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 ### AuditLog
 ```json
 {
-  "id": "uuid", "actor": { "id": "uuid", "display_name": "Ahmet" },
+  "id": "uuid", "actor": { "id": "uuid", "display_name": "Emre" },
   "action": "command.denied", "result": "denied",
   "target_type": "service", "target_id": "uuid",
   "metadata": { "service_name": "jellyfin", "action": "stop" }, "created_at": "…"
