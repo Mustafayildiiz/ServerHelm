@@ -117,7 +117,7 @@ void main() {
     await login();
     http.answer = noConnection;
     await auth().syncUser();
-    expect(user()!.displayName, 'Mustafa Yıldız');
+    expect(user()!.displayName, 'Derya Aksoy');
 
     http.answer = (_) => jsonAnswer(200, userJson(name: 'Yeni Ad'));
     await auth().syncUser();
