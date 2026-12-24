@@ -52,6 +52,12 @@ class _ServerListScreenState extends ConsumerState<ServerListScreen> {
   void initState() {
     super.initState();
     if (widget.request case final request?) _follow(request);
+    // The home screen has loaded the servers before. Show them and load them again.
+    if (ref.read(serversProvider(allServers)).hasValue) {
+      scheduleMicrotask(() {
+        if (mounted) _refresh().ignore();
+      });
+    }
   }
 
   @override
@@ -100,7 +106,10 @@ class _ServerListScreenState extends ConsumerState<ServerListScreen> {
 
   Future<void> _refresh() {
     ref.invalidate(unreadCountProvider);
-    return ref.refresh(serversProvider(_query).future);
+    return Future.wait([
+      for (final query in {_query, allServers})
+        ref.refresh(serversProvider(query).future),
+    ]);
   }
 
   Future<void> _openMenu(BuildContext anchor) async {
