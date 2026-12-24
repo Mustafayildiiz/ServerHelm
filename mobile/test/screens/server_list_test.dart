@@ -209,6 +209,25 @@ void main() {
     });
   });
 
+  testWidgets('shows what the home screen has loaded, and loads it again', (
+    tester,
+  ) async {
+    final http = ServerHttp(servers: servers);
+    final app = await TestApp.start(
+      tester,
+      session: TestSession.verified,
+      http: http,
+    );
+    http.requests.clear();
+    http.servers = [serverJson('s1', name: 'Yeni ad')];
+    app.router.go(AppRoutes.servers);
+    await tester.pump();
+    expect(find.text(Strings.loading), findsNothing);
+    await app.settle();
+    expect(http.count('GET /servers'), 1);
+    expect(shown(tester), ['Yeni ad']);
+  });
+
   group('"+" menu', () {
     for (final (label, icon, route) in [
       (Strings.titleAddServer, AppIcons.hardDrives, AppRoutes.addServer),
