@@ -68,6 +68,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(sessionProvider, (_, session) {
+      if (session is SignedIn) savePassword();
+    });
     final form = ref.watch(loginProvider);
     return IdentityPage.entrance(
       tile: GestureDetector(
@@ -80,7 +83,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
       title: Strings.appName,
       text: Strings.loginText,
-      savesInput: ref.watch(sessionProvider) is SignedIn,
       children: [
         EmailField(
           controller: _email,

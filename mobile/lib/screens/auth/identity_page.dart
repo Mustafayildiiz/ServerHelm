@@ -16,7 +16,6 @@ class IdentityPage extends StatelessWidget {
     this.tile,
     required this.title,
     required this.text,
-    this.savesInput = false,
     required this.children,
   }) : _kind = _Kind.entrance,
        onBack = null,
@@ -28,7 +27,6 @@ class IdentityPage extends StatelessWidget {
     required VoidCallback this.onBack,
     required this.title,
     required this.text,
-    this.savesInput = false,
     this.endGap = 0,
     required this.children,
   }) : _kind = _Kind.form,
@@ -43,17 +41,13 @@ class IdentityPage extends StatelessWidget {
     required this.text,
     this.endGap = 0,
     required this.children,
-  }) : _kind = _Kind.message,
-       savesInput = false;
+  }) : _kind = _Kind.message;
 
   final _Kind _kind;
   final VoidCallback? onBack;
   final Widget? tile;
   final String title;
   final String text;
-
-  /// Whether the system may offer to save the typed password when the screen closes.
-  final bool savesInput;
 
   /// `AppLink.gap` of a link at the end of [children]. The layout measures from its
   /// text and not from its touch area.
@@ -93,9 +87,8 @@ class IdentityPage extends StatelessWidget {
                 ),
               ),
               child: AutofillGroup(
-                onDisposeAction: savesInput
-                    ? AutofillContextAction.commit
-                    : AutofillContextAction.cancel,
+                // An accepted password was already saved, see [savePassword].
+                onDisposeAction: AutofillContextAction.cancel,
                 // The same widgets in both directions: rotating the phone must not
                 // replace the fields.
                 child: Flex(

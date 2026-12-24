@@ -24,7 +24,6 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
   final _confirmationFocus = FocusNode();
-  bool _sent = false;
 
   @override
   void initState() {
@@ -65,7 +64,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       ref.read(resetPasswordProvider.notifier).submit(_password.text),
     );
     if (!sent || !mounted) return;
-    setState(() => _sent = true);
+    savePassword();
     context.go(AppRoutes.resetPasswordDone);
   }
 
@@ -82,7 +81,6 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       onBack: _back,
       title: Strings.titleResetPassword,
       text: Strings.resetPasswordText,
-      savesInput: _sent,
       children: [
         PasswordField.fresh(
           label: Strings.newPassword,

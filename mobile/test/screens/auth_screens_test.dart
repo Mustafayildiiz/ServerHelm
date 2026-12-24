@@ -71,7 +71,7 @@ void main() {
   List<String>? hints(WidgetTester tester, Finder field) =>
       tester.widget<TextField>(field).autofillHints?.toList();
 
-  /// Whether the system was asked to save the typed password, per closed form.
+  /// Whether the system was asked to save the typed password, in order.
   List<Object?> savedPasswords(WidgetTester tester) => [
     for (final call in tester.testTextInput.log)
       if (call.method == 'TextInput.finishAutofillContext') call.arguments,
@@ -198,25 +198,49 @@ void main() {
       }
     });
 
-    testWidgets('a password is saved only when it was accepted', (
+    // The first call decides: it ends what the system knows about the typed values.
+    testWidgets('a refused password is not saved', (tester) async {
+      final app = await TestApp.start(tester);
+      await app.logIn(email: _address);
+      expect(savedPasswords(tester), isEmpty);
+      await app.go(AppRoutes.register);
+      expect(savedPasswords(tester), [false]);
+    });
+
+    testWidgets('an accepted password is saved, 1', (tester) async {
+      final app = await TestApp.start(tester);
+      await app.logIn();
+      expect(savedPasswords(tester).first, isTrue);
+    });
+
+    testWidgets('an accepted password is saved, 2 above 1', (tester) async {
+      final app = await TestApp.start(tester);
+      await app.tap(Strings.toRegister);
+      await app.register(email: _address);
+      expect(app.path, AppRoutes.verifyEmail);
+      expect(savedPasswords(tester).first, isTrue);
+    });
+
+    testWidgets('an accepted password is saved, 2 alone', (tester) async {
+      final app = await TestApp.start(tester);
+      await app.go(AppRoutes.register);
+      tester.testTextInput.log.clear();
+      await app.register(email: _address);
+      expect(savedPasswords(tester).first, isTrue);
+    });
+
+    testWidgets('an accepted password is saved, 20 after 18 and 19', (
       tester,
     ) async {
       final app = await TestApp.start(tester);
-      await app.enter(Strings.email, _address);
-      await app.enter(Strings.password, 'yanlis-parola');
-      await app.go(AppRoutes.register);
-      expect(savedPasswords(tester), [false]);
-
+      await app.enter(Strings.email, ownerEmail);
+      await app.tap(Strings.forgotPassword);
+      await app.tap(Strings.sendLink);
+      await app.openLink(resetLink);
       tester.testTextInput.log.clear();
-      await app.register(email: _address);
-      expect(app.path, AppRoutes.verifyEmail);
-      expect(savedPasswords(tester), [true]);
-    });
-
-    testWidgets('the new password of 20 is saved', (tester) async {
-      final app = await TestApp.start(tester, link: resetLink);
       await app.resetPassword();
-      expect(savedPasswords(tester), [true]);
+      expect(app.path, AppRoutes.resetPasswordDone);
+      expect(savedPasswords(tester).first, isTrue);
     });
   });
 

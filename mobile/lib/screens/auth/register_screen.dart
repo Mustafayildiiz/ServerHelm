@@ -48,11 +48,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(sessionProvider, (_, session) {
+      if (session is SignedIn) savePassword();
+    });
     final form = ref.watch(registerProvider);
     return IdentityPage.entrance(
       title: Strings.titleRegister,
       text: Strings.registerText,
-      savesInput: ref.watch(sessionProvider) is SignedIn,
       children: [
         AppTextField(
           label: Strings.displayName,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/strings.dart';
 import '../../widgets/widgets.dart';
@@ -41,6 +42,11 @@ class EmailField extends StatelessWidget {
     );
   }
 }
+
+/// Lets the system offer to save the typed password. Call it as soon as the backend has
+/// accepted it: when the screen closes it is too late, because the screens below close
+/// too and drop what was typed.
+void savePassword() => TextInput.finishAutofillContext();
 
 /// A password with a show/hide button.
 class PasswordField extends StatelessWidget {
