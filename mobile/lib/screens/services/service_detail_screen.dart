@@ -218,6 +218,8 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
         lane: _logLane,
         commandId: command?.id,
         onEnded: (command) => _logEnded(service, command),
+        // The user is no member any more. The service says so too.
+        onUnreadable: () async => _reload(),
         child: SubmitButton(
           label: command != null
               ? Strings.fetchingLog

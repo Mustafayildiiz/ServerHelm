@@ -815,6 +815,18 @@ void main() {
       });
     }
 
+    testWidgets('of a server that is gone leads to the list', (tester) async {
+      final http = _CommandHttp();
+      final app = await startWith(tester, http);
+      await app.tap(Strings.fetchLog);
+      for (final call in [_command, _service, 'GET /servers/s1']) {
+        http.on[call] = (_) => errorAnswer(404, 'not_found');
+      }
+      await tick(app);
+      expect(app.path, AppRoutes.servers);
+      expect(find.text(Strings.errorNoAccess), findsOneWidget);
+    });
+
     testWidgets('disappears with the permission', (tester) async {
       final http = _CommandHttp();
       final app = await startWith(tester, http);
