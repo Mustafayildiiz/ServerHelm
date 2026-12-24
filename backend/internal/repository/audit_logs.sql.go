@@ -45,3 +45,91 @@ func (q *Queries) CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) 
 	)
 	return err
 }
+
+const listAuditLogs = `-- name: ListAuditLogs :many
+SELECT l.id, l.actor_user_id, u.display_name AS actor_name, l.action, l.result, l.target_type, l.target_id, l.metadata, l.created_at
+FROM audit_logs l
+LEFT JOIN users u ON u.id = l.actor_user_id
+WHERE l.server_id = $1::uuid
+  AND ($2::text = '' OR l.result = $2)
+  AND ($3::text = '' OR l.action = $3)
+  AND ($4::uuid IS NULL OR l.actor_user_id = $4)
+  AND ($5::timestamptz IS NULL OR l.created_at >= $5)
+  AND ($6::timestamptz IS NULL OR l.created_at < $6)
+  AND ($7::text = '' OR EXISTS (
+       SELECT 1
+       FROM unnest(ARRAY[u.display_name, l.metadata->>'name', l.metadata->>'service_name', l.metadata->>'member_name', l.metadata->>'title']) AS named(name)
+       WHERE strpos(lower(translate(named.name, 'İIı', 'iii')), lower(translate($7, 'İIı', 'iii'))) > 0))
+  AND ($8::timestamptz IS NULL
+       OR (l.created_at, l.id) < ($8::timestamptz, $9::uuid))
+ORDER BY l.created_at DESC, l.id DESC
+LIMIT $10
+`
+
+type ListAuditLogsParams struct {
+	ServerID      uuid.UUID
+	Result        string
+	Action        string
+	ActorUserID   *uuid.UUID
+	CreatedFrom   *time.Time
+	CreatedBefore *time.Time
+	NameQuery     string
+	CursorTime    *time.Time
+	CursorID      *uuid.UUID
+	MaxRows       int32
+}
+
+type ListAuditLogsRow struct {
+	ID          uuid.UUID
+	ActorUserID *uuid.UUID
+	ActorName   pgtype.Text
+	Action      string
+	Result      string
+	TargetType  pgtype.Text
+	TargetID    *uuid.UUID
+	Metadata    []byte
+	CreatedAt   time.Time
+}
+
+// Newest first. Every filter but the server is optional. The search looks into each name
+// on its own and compares like the one in ListServerDetails. The ip is left out on purpose.
+func (q *Queries) ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([]ListAuditLogsRow, error) {
+	rows, err := q.db.Query(ctx, listAuditLogs,
+		arg.ServerID,
+		arg.Result,
+		arg.Action,
+		arg.ActorUserID,
+		arg.CreatedFrom,
+		arg.CreatedBefore,
+		arg.NameQuery,
+		arg.CursorTime,
+		arg.CursorID,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAuditLogsRow{}
+	for rows.Next() {
+		var i ListAuditLogsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ActorUserID,
+			&i.ActorName,
+			&i.Action,
+			&i.Result,
+			&i.TargetType,
+			&i.TargetID,
+			&i.Metadata,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

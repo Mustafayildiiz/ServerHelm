@@ -10,7 +10,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/authz"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/clock"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/httpx"
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/repository"
 )
 
@@ -23,6 +25,11 @@ const (
 	AuditDenied  AuditResult = "denied"
 	AuditFailed  AuditResult = "failed"
 )
+
+// Valid reports whether r is a known value.
+func (r AuditResult) Valid() bool {
+	return r == AuditSuccess || r == AuditDenied || r == AuditFailed
+}
 
 // deniedAuditTimeout bounds the write of a denial, which outlives its request.
 const deniedAuditTimeout = 5 * time.Second
@@ -45,15 +52,16 @@ type AuditEntry struct {
 	Metadata   map[string]any
 }
 
-// Audit writes audit records.
+// Audit writes and lists audit records.
 type Audit struct {
 	store *repository.Store
 	clk   clock.Clock
+	auth  *authz.Authorizer
 }
 
-// NewAudit returns an audit writer.
+// NewAudit returns an Audit service.
 func NewAudit(store *repository.Store, clk clock.Clock) *Audit {
-	return &Audit{store: store, clk: clk}
+	return &Audit{store: store, clk: clk, auth: authz.New(store)}
 }
 
 // Record writes e through q, the transaction of the work it describes. The caller
@@ -97,4 +105,34 @@ func (a *Audit) RecordDenied(ctx context.Context, e AuditEntry) error {
 type AuditChange struct {
 	Old any `json:"old"`
 	New any `json:"new"`
+}
+
+// AuditFilter narrows a list of audit records. Zero values do not filter.
+type AuditFilter struct {
+	Name    string // part of the name of the actor or the target, case-insensitive
+	Result  AuditResult
+	Action  string
+	ActorID *uuid.UUID
+	From    *time.Time // inclusive
+	To      *time.Time // exclusive
+}
+
+// List returns the audit records of the server, newest first.
+func (a *Audit) List(ctx context.Context, userID, serverID uuid.UUID, filter AuditFilter, page httpx.PageParams) (httpx.Page[repository.ListAuditLogsRow], error) {
+	none := httpx.Page[repository.ListAuditLogsRow]{}
+	if err := a.auth.Can(ctx, userID, serverID, authz.AuditRead, nil); err != nil {
+		return none, err
+	}
+	params := repository.ListAuditLogsParams{
+		ServerID: serverID, NameQuery: filter.Name, Result: string(filter.Result), Action: filter.Action,
+		ActorUserID: filter.ActorID, CreatedFrom: filter.From, CreatedBefore: filter.To, MaxRows: int32(page.Limit) + 1,
+	}
+	if page.Cursor != nil {
+		params.CursorTime, params.CursorID = &page.Cursor.Time, &page.Cursor.ID
+	}
+	logs, err := a.store.ListAuditLogs(ctx, params)
+	if err != nil {
+		return none, fmt.Errorf("load audit logs: %w", err)
+	}
+	return firstPage(logs, page.Limit, func(l repository.ListAuditLogsRow) (time.Time, uuid.UUID) { return l.CreatedAt, l.ID }), nil
 }

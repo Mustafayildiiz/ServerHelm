@@ -379,6 +379,7 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 		Metrics:        metrics,
 		Alerts:         alerts,
 		Notifications:  service.NewNotifications(store, clock.System{}),
+		Audit:          service.NewAudit(store, clock.System{}),
 		Clock:          clock.System{},
 		TrustCFHeaders: cfg.TrustCFHeaders,
 	}).Register(mux)
