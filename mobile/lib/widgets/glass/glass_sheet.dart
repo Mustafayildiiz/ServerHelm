@@ -121,12 +121,9 @@ class _SheetFrameState extends State<_SheetFrame> {
 }
 
 /// `Glass/Sheet`: handle, title, scrolling content and buttons. In landscape
-/// the buttons move to a second column and scroll with the content. Use
-/// [showGlassSheet] to open it.
-///
-/// Rotation rebuilds [content] in another place of the tree: keep text
-/// controllers outside of it.
-class GlassSheet extends StatelessWidget {
+/// the buttons move to a second column. There and above the keyboard, title and
+/// buttons scroll with the content. Use [showGlassSheet] to open it.
+class GlassSheet extends StatefulWidget {
   const GlassSheet({
     super.key,
     required this.title,
@@ -139,20 +136,30 @@ class GlassSheet extends StatelessWidget {
   final List<Widget> actions;
 
   @override
+  State<GlassSheet> createState() => _GlassSheetState();
+}
+
+class _GlassSheetState extends State<GlassSheet> {
+  /// Keeps a field and its focus while the content moves to another layout.
+  final _contentKey = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
+    final actions = widget.actions;
+    final content = KeyedSubtree(key: _contentKey, child: widget.content);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
     // The keyboard already covers the system bar.
     final systemBar = math.max(
       0.0,
-      MediaQuery.viewPaddingOf(context).bottom -
-          MediaQuery.viewInsetsOf(context).bottom,
+      MediaQuery.viewPaddingOf(context).bottom - keyboard,
     );
     final bottom = AppSpacing.s24 + systemBar;
 
     final heading = Semantics(
       header: true,
-      child: Text(title, style: AppText.title),
+      child: Text(widget.title, style: AppText.title),
     );
     final buttons = Column(
       mainAxisSize: MainAxisSize.min,
@@ -164,7 +171,7 @@ class GlassSheet extends StatelessWidget {
       scopesRoute: true,
       namesRoute: true,
       explicitChildNodes: true,
-      label: title,
+      label: widget.title,
       child: GlassSurface(
         kind: GlassKind.sheet,
         borderRadius: AppRadii.r24Top,
@@ -173,7 +180,7 @@ class GlassSheet extends StatelessWidget {
             AppSpacing.s16,
             AppSpacing.s12,
             AppSpacing.s16,
-            landscape ? 0 : bottom,
+            landscape || keyboard > 0 ? 0 : bottom,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -181,9 +188,9 @@ class GlassSheet extends StatelessWidget {
             spacing: AppSpacing.s16,
             children: [
               const Align(alignment: Alignment.centerLeft, child: _Handle()),
-              if (landscape)
-                // The keyboard leaves very little height here, so everything
-                // below the handle scrolls together.
+              if (landscape || keyboard > 0)
+                // Very little height is left, so everything below the handle
+                // scrolls together.
                 Flexible(
                   child: SingleChildScrollView(
                     padding: EdgeInsets.only(bottom: bottom),
@@ -192,9 +199,10 @@ class GlassSheet extends StatelessWidget {
                       spacing: AppSpacing.s16,
                       children: [
                         heading,
-                        if (actions.isEmpty)
-                          content
-                        else
+                        if (actions.isEmpty || !landscape) ...[
+                          content,
+                          if (actions.isNotEmpty) buttons,
+                        ] else
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             spacing: AppSpacing.s16,

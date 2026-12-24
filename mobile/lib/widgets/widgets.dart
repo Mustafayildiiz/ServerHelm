@@ -47,4 +47,4 @@ export 'setting_row.dart';
 export 'stat_card.dart';
 export 'status_badge.dart';
 export 'submit_button.dart';
-export 'tappable.dart' show Tappable;
+export 'tappable.dart' show Tappable, TappableSurface;

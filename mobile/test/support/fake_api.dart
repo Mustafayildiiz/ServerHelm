@@ -26,6 +26,19 @@ const adminEmail = 'yonetici@serverhelm.test';
 const operatorEmail = 'operator@serverhelm.test';
 const viewerEmail = 'izleyici@serverhelm.test';
 
+/// Ids of the same users.
+const ownerId = '10000000-0000-0000-0000-000000000001';
+const adminId = '10000000-0000-0000-0000-000000000002';
+const operatorId = '10000000-0000-0000-0000-000000000003';
+const viewerId = '10000000-0000-0000-0000-000000000004';
+
+/// The servers of the sample data. All four users are members of each.
+const homeServer =
+    '20000000-0000-0000-0000-000000000001'; // Ev Sunucusu, online
+const workshopServer =
+    '20000000-0000-0000-0000-000000000002'; // Atölye Mini PC, warning
+const nasServer = '20000000-0000-0000-0000-000000000003'; // Atölye NAS, offline
+
 /// Any text of 10 or more characters is a password for the fake API.
 const testPassword = 'test-password';
 

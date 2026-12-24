@@ -8,7 +8,12 @@ import '../screens/auth/register_screen.dart';
 import '../screens/auth/reset_password_screen.dart';
 import '../screens/auth/verify_email_screen.dart';
 import '../screens/debug/component_gallery_screen.dart';
+import '../screens/home_screen.dart';
 import '../screens/placeholder_screen.dart';
+import '../screens/servers/add_server_screen.dart';
+import '../screens/servers/pair_server_screen.dart';
+import '../screens/servers/server_detail_screen.dart';
+import '../screens/servers/server_list_screen.dart';
 import '../services/app_links.dart';
 import '../services/session.dart';
 import '../widgets/widgets.dart';
@@ -87,45 +92,50 @@ GoRouter createRouter({
     StatefulShellRoute.indexedStack(
       pageBuilder: (_, state, shell) => MaterialPage(
         key: state.pageKey,
-        child: AppShell(
-          selectedIndex: shell.currentIndex,
-          // A second tap on the current destination returns to its first page.
-          onDestinationSelected: (index) => shell.goBranch(
-            index,
-            initialLocation: index == shell.currentIndex,
+        // A message is on the page of every branch, and Flutter takes it for a hero.
+        // Leaving the shell must not find the same hero twice.
+        child: HeroMode(
+          enabled: false,
+          child: AppShell(
+            selectedIndex: shell.currentIndex,
+            // A second tap on the current destination returns to its first page.
+            onDestinationSelected: (index) => shell.goBranch(
+              index,
+              initialLocation: index == shell.currentIndex,
+            ),
+            child: shell,
           ),
-          child: shell,
         ),
       ),
       // In the order of `AppDestination`.
       branches: [
         StatefulShellBranch(
-          routes: [
-            _page(
-              AppRoutes.home,
-              (_) => const PlaceholderScreen.root(title: Strings.navHome),
-            ),
-          ],
+          routes: [_page(AppRoutes.home, (_) => const HomeScreen())],
         ),
         StatefulShellBranch(
           routes: [
             _page(
               AppRoutes.servers,
-              (_) => const PlaceholderScreen.root(
-                title: Strings.navServers,
-                links: {
-                  Strings.titleAddServer: AppRoutes.addServer,
-                  Strings.titleAcceptInvite: AppRoutes.acceptInvite,
+              (state) => ServerListScreen(
+                request: switch (state.extra) {
+                  final ServerListRequest request => request,
+                  _ => null,
                 },
               ),
               routes: [
                 // Before `:id`, which would match it too.
-                _detail('add', Strings.titleAddServer),
-                _detail(
+                _page('add', (_) => const AddServerScreen()),
+                _page(
                   ':id',
-                  Strings.titleServer,
+                  (state) =>
+                      ServerDetailScreen(serverId: state.pathParameters['id']!),
                   routes: [
-                    _detail('pair', Strings.titlePairServer),
+                    _page(
+                      'pair',
+                      (state) => PairServerScreen(
+                        serverId: state.pathParameters['id']!,
+                      ),
+                    ),
                     _detail('metrics', Strings.titleMetrics),
                     _detail('services', Strings.titleServices),
                     _detail(

@@ -113,6 +113,17 @@ class AppPage extends StatelessWidget {
   }
 }
 
+/// The large title at the top of a root screen. It belongs to the content.
+class PageTitle extends StatelessWidget {
+  const PageTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(header: true, child: Text(text, style: AppText.largeTitle));
+}
+
 /// Content of an [AppPage]: one column in portrait, two in landscape.
 class AppPageColumns extends StatelessWidget {
   const AppPageColumns({
@@ -141,22 +152,30 @@ class AppPageColumns extends StatelessWidget {
       padding: padding,
       // Lets a surrounding RefreshIndicator work with short content too.
       physics: const AlwaysScrollableScrollPhysics(),
-      child: twoColumns
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.s16,
-              children: [
-                Expanded(child: _column(leading)),
-                Expanded(child: _column(trailing)),
-              ],
-            )
-          : _column([...leading, ...trailing]),
+      // The same widgets in both directions: rotating the phone or a new result must
+      // not replace a field that has the focus.
+      child: Flex(
+        direction: twoColumns ? Axis.horizontal : Axis.vertical,
+        crossAxisAlignment: twoColumns
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.stretch,
+        spacing: AppSpacing.s16,
+        children: [
+          _column(leading, twoColumns),
+          if (trailing.isNotEmpty) _column(trailing, twoColumns),
+        ],
+      ),
     );
   }
 
-  Widget _column(List<Widget> children) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: AppSpacing.s16,
-    children: children,
+  Widget _column(List<Widget> children, bool sideBySide) => Flexible(
+    flex: sideBySide ? 1 : 0,
+    fit: sideBySide ? FlexFit.tight : FlexFit.loose,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.s16,
+      children: children,
+    ),
   );
 }

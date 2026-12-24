@@ -15,7 +15,7 @@ class ServerCard extends StatelessWidget {
   const ServerCard({
     super.key,
     required this.name,
-    required this.subtitle,
+    this.subtitle,
     required this.badge,
     this.cpuPercent,
     this.ramPercent,
@@ -24,7 +24,9 @@ class ServerCard extends StatelessWidget {
   });
 
   final String name;
-  final String subtitle;
+
+  /// Uptime or the time of the last contact, `null` when the agent never reported.
+  final String? subtitle;
   final StatusBadge badge;
 
   /// `null` is shown as "-".
@@ -50,10 +52,13 @@ class ServerCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(name, style: AppText.headline),
-                Text(
-                  subtitle,
-                  style: AppText.footnote.copyWith(color: colors.textSecondary),
-                ),
+                if (subtitle case final subtitle?)
+                  Text(
+                    subtitle,
+                    style: AppText.footnote.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
               ],
             ),
           ),

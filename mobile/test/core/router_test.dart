@@ -17,22 +17,22 @@ final _screens = <(int, String, String)>[
   (3, AppRoutes.home, Strings.navHome),
   (4, AppRoutes.servers, Strings.navServers),
   (5, AppRoutes.addServer, Strings.titleAddServer),
-  (5, AppRoutes.pairServer('s1'), Strings.titlePairServer),
-  (6, AppRoutes.server('s1'), Strings.titleServer),
-  (7, AppRoutes.metrics('s1'), Strings.titleMetrics),
-  (8, AppRoutes.services('s1'), Strings.titleServices),
+  (5, AppRoutes.pairServer(homeServer), Strings.titlePairServer),
+  (6, AppRoutes.server(homeServer), 'Ev Sunucusu'),
+  (7, AppRoutes.metrics(homeServer), Strings.titleMetrics),
+  (8, AppRoutes.services(homeServer), Strings.titleServices),
   (9, AppRoutes.service('v1'), Strings.titleService),
   (10, AppRoutes.alertRules, Strings.titleAlertRules),
   (11, AppRoutes.alerts, Strings.navAlerts),
-  (12, AppRoutes.members('s1'), Strings.titleMembers),
+  (12, AppRoutes.members(homeServer), Strings.titleMembers),
   (
     13,
-    AppRoutes.servicePermissions('s1', 'u1'),
+    AppRoutes.servicePermissions(homeServer, 'u1'),
     Strings.titleServicePermissions,
   ),
-  (14, AppRoutes.createInvite('s1'), Strings.titleCreateInvite),
-  (15, AppRoutes.reports('s1'), Strings.titleReports),
-  (16, AppRoutes.audit('s1'), Strings.titleAudit),
+  (14, AppRoutes.createInvite(homeServer), Strings.titleCreateInvite),
+  (15, AppRoutes.reports(homeServer), Strings.titleReports),
+  (16, AppRoutes.audit(homeServer), Strings.titleAudit),
   (17, AppRoutes.settings, Strings.navSettings),
   (18, AppRoutes.forgotPassword, Strings.titleForgotPassword),
   (19, AppRoutes.forgotPasswordSent, Strings.titleForgotPasswordSent),
@@ -150,13 +150,13 @@ void main() {
       await app.signIn();
       expect(app.path, AppRoutes.verifyEmailDone);
       await tester.tap(find.text(Strings.continueAction));
-      await tester.pumpAndSettle();
+      await app.settle();
       expect(app.path, AppRoutes.home);
     });
 
     testWidgets('ends at the login when the session ends', (tester) async {
       final app = await TestApp.start(tester, session: TestSession.verified);
-      await app.go(AppRoutes.server('s1'));
+      await app.go(AppRoutes.server(homeServer));
       await app.push(AppRoutes.service('v1'));
       await app.signOut(SessionEndReason.expired);
 
@@ -167,13 +167,13 @@ void main() {
 
     testWidgets('leaves nothing of the last user behind', (tester) async {
       final app = await TestApp.start(tester, session: TestSession.verified);
-      await app.go(AppRoutes.server('s1'));
+      await app.go(AppRoutes.server(homeServer));
       await app.signOut();
-      await app.signIn(id: 'user-2');
+      await app.signIn(id: adminId);
       expect(app.path, AppRoutes.home);
 
       await tester.tap(find.text(Strings.navServers).last);
-      await tester.pumpAndSettle();
+      await app.settle();
       expect(app.path, AppRoutes.servers);
     });
 
@@ -196,28 +196,28 @@ void main() {
             matching: find.text(label),
           ),
         );
-        await tester.pumpAndSettle();
+        await app.settle();
       }
 
-      await app.go(AppRoutes.metrics('s1'));
+      await app.go(AppRoutes.metrics(homeServer));
       await select(Strings.navSettings);
       expect(app.path, AppRoutes.settings);
       await select(Strings.navServers);
-      expect(app.path, AppRoutes.metrics('s1'));
+      expect(app.path, AppRoutes.metrics(homeServer));
       await select(Strings.navServers);
       expect(app.path, AppRoutes.servers);
     });
 
     testWidgets('back leads through the parents', (tester) async {
       final app = await TestApp.start(tester, session: TestSession.verified);
-      await app.go(AppRoutes.servicePermissions('s1', 'u1'));
+      await app.go(AppRoutes.servicePermissions(homeServer, 'u1'));
       final paths = <String>[];
       while (await app.back()) {
         paths.add(app.path);
       }
       expect(paths, [
-        AppRoutes.members('s1'),
-        AppRoutes.server('s1'),
+        AppRoutes.members(homeServer),
+        AppRoutes.server(homeServer),
         AppRoutes.servers,
       ]);
     });
@@ -225,14 +225,14 @@ void main() {
     testWidgets('back returns from another destination', (tester) async {
       final app = await TestApp.start(tester, session: TestSession.verified);
       await app.go(AppRoutes.alert('a1'));
-      await app.push(AppRoutes.server('s1'));
-      expect(app.path, AppRoutes.server('s1'));
+      await app.push(AppRoutes.server(homeServer));
+      expect(app.path, AppRoutes.server(homeServer));
       await app.push(AppRoutes.service('v1'));
       expect(app.path, AppRoutes.service('v1'));
 
       await tester.tap(find.bySemanticsLabel(Strings.back).last);
-      await tester.pumpAndSettle();
-      expect(app.path, AppRoutes.server('s1'));
+      await app.settle();
+      expect(app.path, AppRoutes.server(homeServer));
       await app.back();
       expect(app.path, AppRoutes.alert('a1'));
       await app.back();
@@ -243,7 +243,7 @@ void main() {
       final app = await TestApp.start(tester, session: TestSession.verified);
       await app.go(AppRoutes.service('v1'));
       await tester.tap(find.bySemanticsLabel(Strings.back).last);
-      await tester.pumpAndSettle();
+      await app.settle();
       expect(app.path, AppRoutes.servers);
     });
 
@@ -255,7 +255,7 @@ void main() {
 
     testWidgets('pages have the transition of Material', (tester) async {
       final app = await TestApp.start(tester, session: TestSession.verified);
-      await app.go(AppRoutes.server('s1'));
+      await app.go(AppRoutes.server(homeServer));
       final route = ModalRoute.of(tester.element(find.byType(AppPage)));
       expect(route, isA<MaterialRouteTransitionMixin<Object?>>());
     });

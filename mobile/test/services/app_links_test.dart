@@ -4,6 +4,7 @@ import 'package:serverhelm/core/routes.dart';
 import 'package:serverhelm/services/app_links.dart';
 import 'package:serverhelm/services/secure_store.dart';
 
+import '../support/fake_api.dart';
 import '../support/test_app.dart';
 
 const _host = 'https://serverhelm.invalid';
@@ -150,14 +151,14 @@ void main() {
 
   testWidgets('a second invite replaces the first one', (tester) async {
     final app = await TestApp.start(tester, session: TestSession.verified);
-    await app.go(AppRoutes.server('s1'));
+    await app.go(AppRoutes.server(homeServer));
     await app.openLink('$_host/davet/$_code');
     await app.openLink('$_host/davet/DDDD-DDDD-DDDD');
     expect(find.text('DDDD-DDDD-DDDD'), findsOneWidget);
     expect(find.text(_code), findsNothing);
 
     expect(await app.back(), isTrue);
-    expect(app.path, AppRoutes.server('s1'));
+    expect(app.path, AppRoutes.server(homeServer));
   });
 
   testWidgets('no secret reaches a route or the console', (tester) async {

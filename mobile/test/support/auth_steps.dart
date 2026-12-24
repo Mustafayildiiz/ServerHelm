@@ -30,18 +30,24 @@ extension AuthSteps on TestApp {
     await tester.pump();
   }
 
-  /// Taps the button or link with this text, wherever it is on the page. A title with
-  /// the same text comes before it.
+  /// Taps the button or link with this text, wherever it is on the page, and not a
+  /// title with the same text.
   Future<void> tap(String label) async {
     // A focused field may still scroll into view.
     await tester.pumpAndSettle();
-    final target = find.text(label).last;
+    final target = find.byElementPredicate((element) {
+      if (element.widget case Text(data: final text)) {
+        return text == label &&
+            element.findAncestorWidgetOfExactType<GlassTopBar>() == null;
+      }
+      return false;
+    }, description: 'button "$label"').last;
     if (target.hitTestable().evaluate().isEmpty) {
       await tester.ensureVisible(target);
       await tester.pumpAndSettle();
     }
     await tester.tap(target);
-    await tester.pumpAndSettle();
+    await settle();
   }
 
   Future<void> logIn({
@@ -74,7 +80,7 @@ extension AuthSteps on TestApp {
 
   Future<void> enterCode(String code) async {
     await tester.enterText(codeInput, code);
-    await tester.pumpAndSettle();
+    await settle();
   }
 }
 
