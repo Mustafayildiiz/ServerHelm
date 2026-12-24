@@ -10,12 +10,16 @@ import 'package:flutter_test/flutter_test.dart';
 import '../test/support/app.dart';
 import '../test/support/auth_scenes.dart';
 import '../test/support/fonts.dart';
+import '../test/support/server_scenes.dart';
 import 'save_screenshot.dart';
 
 void main() {
   setUpAll(loadAppFonts);
 
-  for (final MapEntry(key: name, value: scene) in authScenes.entries) {
+  for (final MapEntry(key: name, value: scene) in {
+    ...authScenes,
+    ...serverScenes,
+  }.entries) {
     for (final (size, direction) in [
       (portrait, 'dikey'),
       (landscape, 'yatay'),

@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:serverhelm/core/routes.dart';
 import 'package:serverhelm/core/strings.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
 import '../support/app.dart';
 import '../support/auth_scenes.dart';
 import '../support/auth_steps.dart';
+import '../support/fake_api.dart';
 import '../support/layout_checks.dart';
+import '../support/server_scenes.dart';
 import '../support/test_app.dart';
 
 void main() {
   const smallPortrait = Size(360, 640);
   const smallLandscape = Size(640, 360);
 
-  for (final MapEntry(key: name, value: scene) in authScenes.entries) {
+  for (final MapEntry(key: name, value: scene) in {
+    ...authScenes,
+    ...serverScenes,
+  }.entries) {
     for (final brightness in Brightness.values) {
       testWidgets('$name fits, ${brightness.name}', (tester) async {
         final platform = tester.platformDispatcher;
@@ -60,9 +66,11 @@ void main() {
         final box = tester.getRect(field());
         expect(visible.contains(box.topLeft), isTrue, reason: '$box');
         expect(visible.contains(box.bottomRight), isTrue, reason: '$box');
+        expect(field().hitTestable(), findsOneWidget);
 
         final target = find.widgetWithText(AppButton, button).last;
-        await tester.ensureVisible(target);
+        // In the middle: the top bar covers the edge.
+        await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
         await tester.pumpAndSettle();
         final reached = tester.getRect(target);
         expect(visible.contains(reached.center), isTrue, reason: '$reached');
@@ -119,6 +127,50 @@ void main() {
           size,
           () => app.field(Strings.confirmPassword),
           Strings.updatePassword,
+        );
+      });
+
+      testWidgets('also on the server screens, $name', (tester) async {
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        final app = await TestApp.start(
+          tester,
+          size: size,
+          session: TestSession.verified,
+        );
+        await app.push(AppRoutes.addServer);
+        await check(
+          tester,
+          size,
+          () => app.field(Strings.serverDescription),
+          Strings.continueAction,
+        );
+        await app.enter(Strings.serverName, 'Depo');
+        await app.tap(Strings.continueAction);
+        await check(
+          tester,
+          size,
+          () => app.field(Strings.pairingCode),
+          Strings.pair,
+        );
+
+        await app.go(AppRoutes.server(homeServer));
+        await app.tap(Strings.editServer);
+        for (final button in [Strings.save, Strings.deleteServer]) {
+          await check(
+            tester,
+            size,
+            () => app.field(Strings.serverDescription),
+            button,
+          );
+        }
+        await app.back();
+
+        await app.tap(Strings.deleteServer);
+        await check(
+          tester,
+          size,
+          () => app.field(Strings.serverName),
+          Strings.delete,
         );
       });
     }
