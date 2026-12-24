@@ -76,3 +76,11 @@ Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx 
 | K-55 | Doğrulama kodu e-posta konusuna yazılmaz | Kilit ekranında görünürdü | V |
 | K-56 | Uygulama ikonu Phosphor `hard-drives` | Figma'da ikon çizilmedi; marka karosunda bu simge var | V |
 | K-57 | Çizilmemiş yüzeyler (kural formu, tercihler, filtreler, etkin davetler, ekran 25) [17](17-ekran-ayrintilari.md)'de tarif edildi | Agent'lar varsayım yapmasın | V |
+
+## Geliştirme sırasında alınanlar
+| No | Karar | Neden | Kaynak |
+|---|---|---|---|
+| K-58 | Başarısız `start`/`restart`, `stop_expected` bayrağını değiştirmez | Uygulamadan durdurulan servis için yanlış "durdu" uyarısı gelirdi | S |
+| K-59 | `timeout` olan `stop`'tan sonra servis çalışıyorsa `stop_expected` kalkar | Sonraki gerçek çökme uyarı üretmezdi | S |
+| K-60 | Parola sıfırlanınca cihaz token'ları silinir | Oturumu kapanan telefona bildirim gitmeye devam ederdi | S |
+| K-61 | Sunucudan çıkan üyenin o sunucuya ait bildirimleri silinir | Erişimi biten kişi eski uyarıları görmeye devam ederdi | V |

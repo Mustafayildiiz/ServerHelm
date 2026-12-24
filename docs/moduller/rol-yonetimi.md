@@ -8,7 +8,7 @@ Matris ve rol tavanı: [06](../06-kimlik-ve-yetki.md#rol--izin-matrisi).
 - Üye listesini yalnızca `member.manage` izni olanlar görür.
 - Rol operatörden başka bir role değişince servis izinleri silinir. Yeniden operatör olunca izinler boş başlar.
 - Sahip çıkarılamaz ve rolü değiştirilemez → 409 `owner_protected`.
-- Üye çıkınca üyelik, servis izinleri, o sunucuya ait bildirim tercihi ve oluşturduğu etkin davetler geçersiz olur. Kuyruktaki komutları çalışmaya devam eder (verildiği anda yetkiliydi).
+- Üye çıkınca üyelik, servis izinleri, o sunucuya ait bildirim tercihi ve oluşturduğu etkin davetler geçersiz olur; o sunucuya ait bildirimleri silinir. Kuyruktaki komutları çalışmaya devam eder (verildiği anda yetkiliydi).
 
 ## Servis izinleri
 - Yalnızca operatör için ayarlanır → aksi 409 `not_operator`.

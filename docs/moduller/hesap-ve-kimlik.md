@@ -10,7 +10,7 @@
 - `invalid_credentials` yanıtı "hesap yok" ile "parola yanlış" durumunu ayırmaz; hesap yokken de sahte argon2id karşılaştırması yapılır.
 - Refresh: gelen token iptal edilir, aynı `family_id` ile yenisi yazılır. İptal edilmiş token gelirse aile iptal edilir ve 401 `refresh_invalid` döner.
 - Çıkış yalnızca o oturum ailesini iptal eder; `fcm_token` verilmişse ve bu kullanıcıya aitse silinir.
-- Parola değiştirme, `fam` dışındaki aileleri iptal eder. Parola sıfırlama tüm aileleri iptal eder.
+- Parola değiştirme, `fam` dışındaki aileleri iptal eder. Parola sıfırlama tüm aileleri iptal eder ve kullanıcının cihaz token'larını siler; oturumu kapanan telefona bildirim gitmez.
 - Doğrulama kodunda her yanlış deneme `attempts`'i artırır; 5. yanlıştan sonra kod geçersizdir (410).
 
 ## E-posta
@@ -18,4 +18,4 @@
 - SMTP üzerinden gönderilir; geliştirmede Mailpit yakalar. Zaman aşımı 10 sn, 3 deneme. Kod ve bağlantı loglanmaz.
 
 ## Testler
-Refresh rotasyonu ve yeniden kullanımda aile iptali · 5 yanlış kod · süresi dolmuş/kullanılmış sıfırlama bağlantısı · olmayan e-postada 202 · doğrulanmamış kullanıcıya 403 `email_not_verified` · `disabled` kullanıcıya 401 · parola değişince diğer oturumların kapanması.
+Refresh rotasyonu ve yeniden kullanımda aile iptali · 5 yanlış kod · süresi dolmuş/kullanılmış sıfırlama bağlantısı · olmayan e-postada 202 · doğrulanmamış kullanıcıya 403 `email_not_verified` · `disabled` kullanıcıya 401 · parola değişince diğer oturumların kapanması · parola sıfırlanınca cihaz token'larının silinmesi.
