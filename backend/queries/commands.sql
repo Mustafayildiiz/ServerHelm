@@ -104,3 +104,13 @@ WHERE s.id = c.service_id AND c.server_id = @server_id AND c.status IN ('queued'
   AND (@all_unfinished::boolean
        OR CASE c.status WHEN 'acked' THEN c.acked_at <= @acked_before::timestamptz ELSE c.expires_at <= @now END)
 RETURNING c.id, c.service_id, c.requested_by, c.action, s.name AS service_name;
+
+-- name: CountCommandsPerDay :many
+-- Reading logs does not count. Days without commands are left out.
+SELECT to_char(created_at AT TIME ZONE @timezone::text, 'YYYY-MM-DD') AS day,
+       count(*) AS total,
+       count(*) FILTER (WHERE status = 'succeeded') AS succeeded,
+       count(*) FILTER (WHERE status IN ('failed', 'rejected', 'timeout')) AS failed
+FROM commands
+WHERE server_id = @server_id AND action <> 'logs_tail' AND created_at BETWEEN @since AND @until
+GROUP BY day;

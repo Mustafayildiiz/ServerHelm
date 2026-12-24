@@ -27,3 +27,45 @@ func (q *Queries) CreateServerStatusEvent(ctx context.Context, arg CreateServerS
 	_, err := q.db.Exec(ctx, createServerStatusEvent, arg.ServerID, arg.Status, arg.OccurredAt)
 	return err
 }
+
+const listServerStatusEvents = `-- name: ListServerStatusEvents :many
+SELECT e.status, e.occurred_at
+FROM server_status_events e
+WHERE e.server_id = $1 AND e.occurred_at <= $2
+  AND e.occurred_at >= coalesce(
+      (SELECT max(b.occurred_at) FROM server_status_events b WHERE b.server_id = $1 AND b.occurred_at < $3), $3)
+ORDER BY e.occurred_at, e.status DESC
+`
+
+type ListServerStatusEventsParams struct {
+	ServerID uuid.UUID
+	Until    time.Time
+	Since    time.Time
+}
+
+type ListServerStatusEventsRow struct {
+	Status     string
+	OccurredAt time.Time
+}
+
+// The events of a period and the last one before it, which tells the state at its start.
+// A server that went silent after its only heartbeat has two events with the same time.
+func (q *Queries) ListServerStatusEvents(ctx context.Context, arg ListServerStatusEventsParams) ([]ListServerStatusEventsRow, error) {
+	rows, err := q.db.Query(ctx, listServerStatusEvents, arg.ServerID, arg.Until, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListServerStatusEventsRow{}
+	for rows.Next() {
+		var i ListServerStatusEventsRow
+		if err := rows.Scan(&i.Status, &i.OccurredAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

@@ -22,3 +22,10 @@ WHERE l.server_id = @server_id::uuid
        OR (l.created_at, l.id) < (sqlc.narg(cursor_time)::timestamptz, sqlc.narg(cursor_id)::uuid))
 ORDER BY l.created_at DESC, l.id DESC
 LIMIT @max_rows;
+
+-- name: CountDeniedCommands :one
+-- Reading logs does not count.
+SELECT count(*)
+FROM audit_logs
+WHERE server_id = @server_id::uuid AND action = 'command.denied' AND metadata->>'action' <> 'logs_tail'
+  AND created_at BETWEEN @since AND @until;

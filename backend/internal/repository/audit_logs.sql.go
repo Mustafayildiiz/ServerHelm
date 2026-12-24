@@ -14,6 +14,27 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countDeniedCommands = `-- name: CountDeniedCommands :one
+SELECT count(*)
+FROM audit_logs
+WHERE server_id = $1::uuid AND action = 'command.denied' AND metadata->>'action' <> 'logs_tail'
+  AND created_at BETWEEN $2 AND $3
+`
+
+type CountDeniedCommandsParams struct {
+	ServerID uuid.UUID
+	Since    time.Time
+	Until    time.Time
+}
+
+// Reading logs does not count.
+func (q *Queries) CountDeniedCommands(ctx context.Context, arg CountDeniedCommandsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countDeniedCommands, arg.ServerID, arg.Since, arg.Until)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createAuditLog = `-- name: CreateAuditLog :exec
 INSERT INTO audit_logs (actor_user_id, server_id, action, result, target_type, target_id, ip, metadata, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
