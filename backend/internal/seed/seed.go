@@ -71,10 +71,10 @@ func Run(ctx context.Context, pool *pgxpool.Pool, appEnv string) error {
 		email string
 		name  string
 	}{
-		{userOwnerID, "sahip@serverhelm.test", "Derya Aksoy"},
-		{userAdminID, "yonetici@serverhelm.test", "Elif Kaya"},
-		{userOperatorID, "operator@serverhelm.test", "Ahmet Demir"},
-		{userViewerID, "izleyici@serverhelm.test", "Zeynep Aras"},
+		{userOwnerID, "sahip@serverhelm.test", "Mustafa Yıldız"},
+		{userAdminID, "yonetici@serverhelm.test", "Levent Yıldız"},
+		{userOperatorID, "operator@serverhelm.test", "Emre Tiryaki"},
+		{userViewerID, "izleyici@serverhelm.test", "Akif Güneş"},
 	}
 	for _, u := range users {
 		if _, err := tx.Exec(ctx, `

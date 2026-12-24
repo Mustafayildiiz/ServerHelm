@@ -10,7 +10,7 @@
       "status": "queued",
       "requested_by": {
         "id": "10000000-0000-0000-0000-000000000001",
-        "display_name": "Derya Aksoy"
+        "display_name": "Mustafa Yıldız"
       },
       "created_at": "2026-01-31T14:31:00Z",
       "sent_at": null,
@@ -29,7 +29,7 @@
       "status": "succeeded",
       "requested_by": {
         "id": "10000000-0000-0000-0000-000000000003",
-        "display_name": "Ahmet Demir"
+        "display_name": "Emre Tiryaki"
       },
       "created_at": "2026-01-31T12:32:00Z",
       "sent_at": "2026-01-31T12:32:01Z",
@@ -54,7 +54,7 @@
       "status": "succeeded",
       "requested_by": {
         "id": "10000000-0000-0000-0000-000000000003",
-        "display_name": "Ahmet Demir"
+        "display_name": "Emre Tiryaki"
       },
       "created_at": "2026-01-31T09:32:00Z",
       "sent_at": "2026-01-31T09:32:01Z",
@@ -77,7 +77,7 @@
       "status": "failed",
       "requested_by": {
         "id": "10000000-0000-0000-0000-000000000002",
-        "display_name": "Elif Kaya"
+        "display_name": "Levent Yıldız"
       },
       "created_at": "2026-01-30T14:32:00Z",
       "sent_at": "2026-01-30T14:32:01Z",
@@ -100,7 +100,7 @@
       "status": "rejected",
       "requested_by": {
         "id": "10000000-0000-0000-0000-000000000003",
-        "display_name": "Ahmet Demir"
+        "display_name": "Emre Tiryaki"
       },
       "created_at": "2026-01-29T14:32:00Z",
       "sent_at": "2026-01-29T14:32:01Z",
@@ -123,7 +123,7 @@
       "status": "timeout",
       "requested_by": {
         "id": "10000000-0000-0000-0000-000000000001",
-        "display_name": "Derya Aksoy"
+        "display_name": "Mustafa Yıldız"
       },
       "created_at": "2026-01-28T14:32:00Z",
       "sent_at": null,

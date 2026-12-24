@@ -54,7 +54,7 @@ void main() {
         email: ' SAHIP@serverhelm.test',
         password: testPassword,
       );
-      expect(response.user.displayName, 'Derya Aksoy');
+      expect(response.user.displayName, 'Mustafa Yıldız');
 
       for (final (email, password) in [
         (ownerEmail, 'short'),
@@ -644,7 +644,7 @@ void main() {
       await api.signIn(operatorEmail);
       final acknowledged = await repositories.alerts.acknowledge(seen.id);
       expect(acknowledged.status, AlertStatus.acknowledged);
-      expect(acknowledged.acknowledgedBy!.displayName, 'Ahmet Demir');
+      expect(acknowledged.acknowledgedBy!.displayName, 'Emre Tiryaki');
       final resolved = await repositories.alerts.resolve(seen.id);
       expect(resolved.status, AlertStatus.resolved);
       await expectLater(
