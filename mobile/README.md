@@ -37,7 +37,13 @@ Düz HTTP yalnızca debug derlemede çalışır. Manifest bunu Dart soketlerinde
 - **Oturum:** Yönlendirici oturumu izler; ekran giriş veya çıkıştan sonra yönlendirme yapmaz.
 - **Formlar:** Ekran başına bir `FormNotifier` (`lib/providers/form_notifier.dart`): alan hataları, tek gönderim, kilit ve 429 sonrası bekleme hazırdır. Düğmesi `SubmitButton`, sonucu `showFormResult`. Örnek: `lib/providers/auth_providers.dart` ve `lib/screens/auth/`.
 - **Geri sayım:** `Wait` başlangıcı ve süreyi tutar, kalanı değil; telefon uyusa da doğru kalır. Saat `clockProvider`'dan okunur, `Countdown` gösterir.
-- **Gizli değerler:** Davet kodu, sıfırlama token'ı ve e-posta rotaya, `extra` alanına veya loga yazılmaz. Bağlantıdaki değerler `inviteCodeProvider` ve `resetTokenProvider` ile okunur.
+- **Geri dönüş:** Silinen veya erişimi kalkan bir kaydın ekranından `leaveFor` (`routes.dart`) ile çıkılır. `go`, terk edilen sekmenin açık sayfalarını kapatmaz; sekmeye dönünce aynı ekran yeniden gelirdi.
+- **Gizli değerler:** Davet kodu, eşleştirme kodu, sıfırlama token'ı ve e-posta rotaya, `extra` alanına veya loga yazılmaz. Bağlantıdaki değerler `inviteCodeProvider` ve `resetTokenProvider` ile okunur.
+
+## Kamera ve QR
+Ekran 5 kamerayı `QrScanner` arayüzünden (`lib/services/qr_scanner.dart`) kullanır; testte yerine `test/support/fake_scanner.dart` geçer. İzin ve "Ayarları aç" `MainActivity.kt` içindeki `serverhelm/camera` kanalındadır. Önizleme yalnızca izin verilmişken ekrandadır; ekran kapanınca, örtülünce veya uygulama arka plana geçince kalkar ve kamera kapanır.
+
+Paket [`qr_code_scanner_plus`](https://pub.dev/packages/qr_code_scanner_plus) (BSD-2): kodu cihazda ZXing ile çözer; Google Play hizmetleri, model indirme ve ağ kullanmaz. `mobile_scanner` seçilmedi, çünkü ML Kit ile uygulamayı birkaç MB büyütür ve ML Kit, Google'ın açıklamasına göre kullanım verisi gönderir. Paketin manifestteki `CaptureActivity` ekranı kullanılmadığı için birleştirmede çıkarılır.
 
 ## Sahte API
 Veri `assets/fake/` içindedir, [11](../docs/11-api-sozlesmesi.md) ile aynı biçimdedir (`test/models/contract_test.dart` karşılaştırır) ve zamanları açılış anına kaydırılır. Değişiklikler ve oturum uygulama kapanınca silinir.
@@ -46,7 +52,7 @@ Veri `assets/fake/` içindedir, [11](../docs/11-api-sozlesmesi.md) ile aynı bi�
 |---|---|
 | Kullanıcılar | [12 - Örnek veri](../docs/12-kurulum-ve-yayin.md#örnek-veri)'deki dört adres; 10 karakter ve üstü her parola geçerlidir |
 | Doğrulama kodu | `123456` |
-| Eşleştirme kodu | `K7F2-9QXM` |
+| Eşleştirme kodu | `K7F2-9QXM`; QR içeriği `serverhelm://pair?code=K7F29QXM` |
 | Davet kodları | geçerli `AAAA-BBBB-CCCC` · süresi dolmuş `DDDD-DDDD-DDDD` · iptal `EEEE-EEEE-EEEE` · tükenmiş `FFFF-FFFF-FFFF` |
 | Sıfırlama token'ı | `expired` reddedilir, diğerleri bir kez çalışır |
 
@@ -55,6 +61,7 @@ Komutlar 1, 2 ve 5 saniyede ilerler; çevrimdışı sunucuda 5 dakika sonra zama
 ## Tema ve bileşenler
 - Renk, yazı, boşluk, yarıçap ve hareket yalnızca `lib/core/theme` içinden gelir. `lib/screens` ve `lib/widgets` içinde ham renk yazılırsa `test/core/raw_values_test.dart` kırılır.
 - Bileşenler `lib/widgets/widgets.dart` ile içe aktarılır. Hepsi **Bileşen galerisi** ekranındadır; ekran yalnızca debug derlemede, giriş ekranındaki marka karosuna uzun basınca açılır.
+- Biten ekranların durumları `test/support/*_scenes.dart` içindedir. `tool/screens.dart` resimlerini çizer, `test/screens/layout_test.dart` küçük ekranda ve 2.0 yazı ölçeğinde taşma arar.
 - Yeni ekranın yerleşimi: `AppShell` > `AppPage` > `AppPageColumns`.
 
 ## Gömülü dosyalar
