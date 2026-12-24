@@ -31,7 +31,7 @@ func NewReports(store *repository.Store, clk clock.Clock) *Reports {
 // Report is the summary of a period that ends now.
 type Report struct {
 	From, To time.Time
-	// UptimePct is nil when the server has never been online.
+	// UptimePct is nil when the server was never online before To.
 	UptimePct *float64
 	Offline   time.Duration
 	Commands  CommandCounts

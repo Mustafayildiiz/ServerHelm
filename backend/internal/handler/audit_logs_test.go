@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/url"
 	"reflect"
@@ -267,6 +268,9 @@ func TestAuditLogKeepsHistory(t *testing.T) {
 	}
 	e.do("DELETE", memberPath(id, admin.userID), owner.access, nil).want(204)
 	e.exec(`UPDATE users SET status = 'disabled' WHERE id = $1`, admin.userID)
+	if _, err := e.pool.Exec(context.Background(), `DELETE FROM users WHERE id = $1`, admin.userID); err == nil {
+		t.Fatal("a user with records was deleted, so nobody knows any more who it was")
+	}
 	e.do("PATCH", "/api/v1/servers/"+id, owner.access, obj{"name": "Yazlık"}).want(200)
 
 	// Neither the rule nor the member is there any more.

@@ -245,15 +245,27 @@ func TestReportOfAnAgent(t *testing.T) {
 	e.heartbeat(key).want(200)
 	want(70.0, 6*time.Hour)
 
-	// The oldest events are gone after a year.
-	e.clk.Advance(364 * 24 * time.Hour)
+	// After a year the cleanup leaves only the newest event, which still tells the state.
+	// Here these are two, as the server went silent right after it came back.
+	e.clk.Advance(2 * time.Minute)
 	if err := e.agents.MarkSilentOffline(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	e.clk.Advance(24 * time.Hour)
+	other := e.createServer(owner, "Diğer")
+	e.storeEvent(other, "offline", e.clk.Now().Add(-time.Hour))
+	e.storeEvent(other, "online", e.clk.Now())
+	e.clk.Advance(400 * 24 * time.Hour)
 	e.cleanUp()
+	if n := e.count(`SELECT count(*) FROM server_status_events WHERE server_id = $1`, id); n != 2 {
+		t.Fatalf("%d events are left, want the last online and offline", n)
+	}
+	if n := e.count(`SELECT count(*) FROM server_status_events WHERE server_id = $1`, other); n != 1 {
+		t.Fatalf("%d events of the other server are left, want the newest", n)
+	}
 	owner = e.login("a@serverhelm.test", testPassword).session(200)
 	want(0.0, 7*24*time.Hour)
+	id = other
+	want(100.0, 0)
 }
 
 func TestReportCommands(t *testing.T) {
