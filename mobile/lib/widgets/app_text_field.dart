@@ -140,6 +140,8 @@ InputDecoration fieldDecoration(
   final colors = context.colors;
   OutlineInputBorder border(Color? color) => OutlineInputBorder(
     borderRadius: borderRadius,
+    // Would be added to the padding.
+    gapPadding: 0,
     borderSide: color == null
         ? BorderSide.none
         : BorderSide(color: color, width: AppSizes.focusBorder),
