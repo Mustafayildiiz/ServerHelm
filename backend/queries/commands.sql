@@ -77,6 +77,14 @@ SELECT status
 FROM commands
 WHERE id = @id AND server_id = @server_id;
 
+-- name: GetLastStopStatus :one
+-- The status of the last stop that an agent acknowledged or that timed out, or '' if there
+-- is none. One that is still waiting or was rejected has not touched the service.
+SELECT coalesce((
+    SELECT c.status FROM commands c
+    WHERE c.service_id = @service_id AND c.action = 'stop' AND (c.acked_at IS NOT NULL OR c.status = 'timeout')
+    ORDER BY c.created_at DESC, c.id DESC LIMIT 1), '')::text;
+
 -- name: FinishCommand :one
 -- Returns no row when the command is not in from_status.
 UPDATE commands c

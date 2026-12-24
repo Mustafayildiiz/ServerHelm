@@ -13,20 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const clearStopExpectedAfterStart = `-- name: ClearStopExpectedAfterStart :exec
-UPDATE services s
-SET stop_expected = false
-WHERE s.id = $1
-  AND NOT EXISTS (SELECT 1 FROM commands c WHERE c.service_id = s.id AND c.action = 'stop' AND c.status = 'acked')
-`
-
-// A service that is being stopped can still be reported as running, for example one
-// that crashes and restarts. It did not come back then.
-func (q *Queries) ClearStopExpectedAfterStart(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, clearStopExpectedAfterStart, id)
-	return err
-}
-
 const getService = `-- name: GetService :one
 SELECT id, server_id, name, status
 FROM services
@@ -53,15 +39,16 @@ func (q *Queries) GetService(ctx context.Context, id uuid.UUID) (GetServiceRow, 
 }
 
 const listServiceStates = `-- name: ListServiceStates :many
-SELECT id, external_ref, status
+SELECT id, external_ref, status, stop_expected
 FROM services
 WHERE server_id = $1
 `
 
 type ListServiceStatesRow struct {
-	ID          uuid.UUID
-	ExternalRef string
-	Status      string
+	ID           uuid.UUID
+	ExternalRef  string
+	Status       string
+	StopExpected bool
 }
 
 func (q *Queries) ListServiceStates(ctx context.Context, serverID uuid.UUID) ([]ListServiceStatesRow, error) {
@@ -73,7 +60,12 @@ func (q *Queries) ListServiceStates(ctx context.Context, serverID uuid.UUID) ([]
 	items := []ListServiceStatesRow{}
 	for rows.Next() {
 		var i ListServiceStatesRow
-		if err := rows.Scan(&i.ID, &i.ExternalRef, &i.Status); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.ExternalRef,
+			&i.Status,
+			&i.StopExpected,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

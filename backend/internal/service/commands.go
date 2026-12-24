@@ -451,12 +451,10 @@ func (c *Commands) Ack(ctx context.Context, agent AgentPrincipal, commandID uuid
 		if err != nil {
 			return fmt.Errorf("acknowledge command: %w", err)
 		}
-		switch action := Action(command.Action); action {
-		case ActionStart, ActionStop, ActionRestart:
-			return setStopExpected(ctx, q, command.ServiceID, action == ActionStop)
-		default:
+		if Action(command.Action) != ActionStop {
 			return nil
 		}
+		return setStopExpected(ctx, q, command.ServiceID, true)
 	})
 }
 
@@ -491,7 +489,7 @@ func (c *Commands) Finish(ctx context.Context, agent AgentPrincipal, commandID u
 		if err != nil {
 			return fmt.Errorf("finish command: %w", err)
 		}
-		if Action(command.Action) == ActionStop && result.Outcome == CommandFailed {
+		if endsExpectedStop(Action(command.Action), result.Outcome) {
 			if err := setStopExpected(ctx, q, command.ServiceID, false); err != nil {
 				return err
 			}
@@ -522,6 +520,19 @@ func commandStatus(ctx context.Context, q *repository.Queries, agent AgentPrinci
 		return "", fmt.Errorf("load command status: %w", err)
 	}
 	return CommandStatus(status), nil
+}
+
+// endsExpectedStop reports whether the service is not stopped on purpose any more after a
+// command with this result. A start that failed leaves a stopped service as it was.
+func endsExpectedStop(action Action, outcome CommandStatus) bool {
+	switch action {
+	case ActionStart, ActionRestart:
+		return outcome == CommandSucceeded
+	case ActionStop:
+		return outcome == CommandFailed
+	default:
+		return false
+	}
 }
 
 func setStopExpected(ctx context.Context, q *repository.Queries, serviceID uuid.UUID, expected bool) error {
