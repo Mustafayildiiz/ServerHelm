@@ -2,18 +2,23 @@
 
 Her ekranın içeriği, metinleri ve davranışı. Rota, izin ve uç listesi: [05](05-ui-ux.md). Bileşen ölçüleri: [BILESENLER](../design-system/serverhelm/BILESENLER.md). Ortak metinler (hata, durum, denetim cümlesi, biçimler): [18](18-metinler.md).
 
-**Görseller yerleşim içindir; metin ve davranışta bu dosya geçerlidir.** Görüntülerdeki örnek veriler ("jellyfin: CPU %92", "2 oyuncu bağlı", `serverhelm.app`, profildeki "Sahip" rozeti) [bilinçli sapmalar](05-ui-ux.md#figmadan-bilinçli-sapmalar) listesindedir. "Çizilmedi" yazan yüzeyler bu dosyadaki tarife göre mevcut bileşenlerle kurulur.
+**Görseller yerleşim içindir; metin ve davranışta bu dosya geçerlidir.** Görüntülerdeki bazı metinler ("12 gündür çalışıyor", `serverhelm.app`) [bilinçli sapmalar](05-ui-ux.md#figmadan-bilinçli-sapmalar) listesindedir. "Çizilmedi" yazan yüzeyler bu dosyadaki tarife göre mevcut bileşenlerle kurulur.
 
 ## Ortak kurallar
 **Üst bar**
 - Kök ekranlar (3, 4, 11, 17): sağda arama ve bildirim. Arama → Sunucular ekranını arama alanı odaklı açar. Bildirim → Uyarılar ekranının **Bildirimler** bölümü; okunmamış varsa ikonda 8 dp `status/error` nokta (`GET /notifications?limit=1` → `unread_count`).
 - Detay ekranları: solda geri, ortada başlık. Sağdaki "daha fazla" düğmesi yalnızca **ekran 6**'da ve `server.manage` varsa görünür; diğerlerinde yeri boş kalır.
+- **Yatay (3-17, 24, 25):** başlık satırı sabittir: geri · başlık · araç · düğmeler ([ölçüler](../design-system/serverhelm/BILESENLER.md#ekran-düzeni)). Araç, ekranın kendi maddesinde yazar. İçerik altında kayar. Sütun dağılımı verilmemişse kartlar soldan sağa, yukarıdan aşağıya iki sütuna dizilir.
+
+**Menü:** seçili sekmeye yeniden dokunmak o sekmenin kök ekranına döner; kökteyse bir şey yapmaz. Alt sayfa, diyalog veya bağlam menüsü açıkken menü opak çizilir ([MASTER §6](../design-system/serverhelm/MASTER.md#6-cam-tarifi)).
+
+**Bölüm başlıkları** cümle düzenindedir ("Komut geçmişi"), büyük harfe çevrilmez.
 
 **Form:** Etiket hep görünür. Alan hatası ilk gönderimde ve sonra her değişiklikte gösterilir. Gönderilirken düğme meşgul olur ve form kilitlenir. Sunucudan gelen `fields` ilgili alana yazılır; diğer hatalar snackbar (Error) olur. 429'da düğme, `Retry-After` süresince geri sayımla kapalı kalır.
 
 **Alt sayfa:** Kaydedilmemiş değişiklik varken kapatılırsa "Değişiklikler silinsin mi?" sorulur (Vazgeç / Sil).
 
-**Onay diyaloğu:** solda Vazgeç, sağda eylemin adı (Danger).
+**Onay diyaloğu:** solda Vazgeç, sağda eylemin adı (dolu Danger; tehlikesiz eylemde Primary). Sayfadaki ve alt sayfadaki tehlikeli düğmeler Danger quiet'tir.
 
 | Eylem | Başlık | Metin | Düğme |
 |---|---|---|---|
@@ -68,17 +73,30 @@ Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikle
 ## 3. Genel
 <img src="ekranlar/03-dikey.png" width="220" alt="Genel dikey"> <img src="ekranlar/03-dikey-acik.png" width="220" alt="Genel dikey açık tema"> <img src="ekranlar/03-yatay.png" width="420" alt="Genel yatay"> <img src="ekranlar/03-yatay-acik.png" width="420" alt="Genel yatay açık tema">
 
-- **SUNUCU SAĞLIĞI:** kart içinde Çevrimiçi / Uyarı / Çevrimdışı satırları ve sayıları (`health` değerinden sayılır); eşleşme bekleyen varsa dördüncü satır. Satıra dokununca 4, o filtreyle açılır.
-- **AÇIK UYARILAR ({n}):** n = sunucuların `open_alert_count` toplamı; altında `open` + `acknowledged`, yeniden eskiye en çok 3 `Row/Alert`; fazlası varsa başlığın sağında "Tümü" → 11. Alt metin: "{Önem} · {sunucu} · {geçen zaman}". Uyarı yoksa bölüm görünmez.
-- **SUNUCULAR:** `Card/Server` listesi → 6.
-- Yatayda sol sütun sağlık ve uyarılar, sağ sütun sunucular.
+Üçten fazla sunucu ve cam efekti kapalı: <img src="ekranlar/durum-genel-cok-sunucu.png" width="190" alt="Genel, yana kayan kadranlar"> <img src="ekranlar/durum-genel-cam-kapali.png" width="190" alt="Genel, cam efekti kapalı">
 
-**`Card/Server` kuralları (3, 4, 6):** alt metin çevrimiçiyken çalışma süresi, çevrimdışıyken "{geçen zaman} görüldü". Gösterge düzeyi: < 80 Normal, 80-90 Warning, > 90 Error. `latest_metrics = null` ise değer "-". Çevrimdışı notu: "Ajan çevrimdışı. Komutlar 5 dakika kuyrukta bekler." Eşleşme bekleyen sunucu çevrimdışı düzenini kullanır, not: "Eşleştirmeyi tamamlamak için dokun." (yalnızca `server.manage`; diğerlerinde "Sahibin eşleştirmesi bekleniyor."). `agent_paired = true` ise herkeste "Eşleştirildi. Ajan bağlanıyor…".
+- **Kadranlar:** tek kartta, her sunucu için bir `Gauge`; sıra "Sunucular" listesiyle aynıdır. Altında not: "Göstergeler anlık işlemci yükünü verir." (yatayda başlık satırında, sığmazsa gizlenir).
+  - Bir sunucuda ortada tek kadran; iki ve üç sunucuda eşit aralıklı; dört ve üstünde 104 genişliğinde, 12 aralıkla **yana kayar** ve sıradaki kadranın ucu görünür.
+  - Değer ve yayın uzunluğu `latest_metrics.cpu_pct`. Yayın ve durum metninin **rengi `health`'ten** gelir (`ok` success, `warning` warning), yük eşiğinden değil: %92 işlemci, sunucu "Uyarı" durumundaysa turuncudur.
+  - `offline`: "Yok", yay çizilmez, durum neutral. `pending`: "Yok" + "Eşleşme bekliyor". Çevrimiçi ama `latest_metrics = null`: "-", yay çizilmez.
+  - Dokununca 6. Ekran okuyucu tek cümle okur: "Ev Sunucusu, Çevrimiçi, işlemci yüzde 34".
+- **"{n} açık uyarı":** n = sunucuların `open_alert_count` toplamı; altında `open` + `acknowledged`, yeniden eskiye en çok 3 `Row/Alert`; fazlası varsa başlığın sağında "Tümü" → 11. Alt metin: "{sunucu}, {geçen zaman}"; önem, ikonun ekran okuyucu metnidir. Uyarı yoksa bölüm görünmez.
+- **Sunucular:** `Card/Server` listesi → 6. Kartta RAM ve Disk vardır; işlemci kadrandadır.
+- Hiç sunucu yoksa kadran kartı ve başlıklar yerine boş durum görünür.
+- **Yatay:** sol sütun kadranlar ve sunucular, sağ sütun uyarılar. Uyarı yoksa sunucular sağ sütuna geçer.
+
+**`Card/Server` kuralları (3, 4, 6)**
+- Durum ikonu ve rengi `health`'ten ([18](18-metinler.md#durum-etiketleri)); ekran okuyucu durum etiketini okur.
+- Alt metin çevrimiçiyken çalışma süresi, çevrimdışıyken "{geçen zaman} görüldü".
+- Gösterge düzeyi: < 80 Normal, 80-90 Warning, > 90 Error. `latest_metrics = null` ise değer "-", dolgu yok.
+- Çevrimdışıyken göstergeler son bilinen değeri neutral renkle gösterir; altında not: "Ajan çevrimdışı. Komutlar 5 dakika kuyrukta bekler."
+- **Kalem düğmesi** yalnızca `server.manage` varsa görünür (ekran okuyucu: "{sunucu}: Sunucuyu düzenle"). [Ekran 6](#6-sunucu-detayı)'daki alt sayfayı bulunulan ekranın üstünde açar. Kaydedince veya anahtar iptal edilince aynı ekranda kalınır ve kart yenilenir; silinince 3 ve 4'te kart listeden kalkar, 6'dan 4'e dönülür.
+- Eşleşme bekleyen sunucuda gösterge çizilmez, yalnızca not vardır: "Eşleştirmeyi tamamlamak için dokun." (yalnızca `server.manage`; diğerlerinde "Sahibin eşleştirmesi bekleniyor."). `agent_paired = true` ise herkeste "Eşleştirildi. Ajan bağlanıyor…".
 
 ## 4. Sunucu listesi
 <img src="ekranlar/04-dikey.png" width="220" alt="Sunucu listesi dikey"> <img src="ekranlar/04-yatay.png" width="420" alt="Sunucu listesi yatay">
 
-- **Sunucular** · arama "Sunucu ara" (300 ms gecikmeli `q`; huni düğmesi **yok**, çipler yeterli)
+- **Sunucular** · arama "Sunucu ara" (300 ms gecikmeli `q`; huni düğmesi **yok**, çipler yeterli). Kartta CPU, RAM ve Disk. Yatayda araç: arama; `+` başlık satırında
 - Çipler: Tümü · Çevrimiçi (`ok`) · Uyarı (`warning`) · Çevrimdışı (`offline`) · Bekleyen (`pending`, yalnızca varsa)
 - **+** düğmesi bağlam menüsü açar (çizilmedi): "Sunucu ekle" (`hard-drives`) → 5 · "Davet koduyla katıl" (`user-plus`) → 25
 
@@ -90,15 +108,15 @@ Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikle
 **Adım 2 - Eşleştir (görseldeki), `/servers/:id/pair`:** başlık "Eşleştir"
 - Üstte bilgi metni: "Sunucunda şu komutu çalıştır:" + kopyalanabilir Mono `sudo serverhelm-agent pair`
 - Vizör: kamera önizlemesi, "QR kodu ajanın terminalinde". İzin istenmeden önce düğme: "Kamerayı aç". İzin reddedilirse: "Kamera izni yok. Kodu elle gir veya ayarlardan izin ver." + "Ayarları aç". İzin var ama kamera açılamazsa: "Kamera açılamadı. Kodu elle gir veya yeniden dene." + "Yeniden dene".
-- **KODU ELLE GİR:** Eşleştirme kodu (`XXXX-XXXX`, otomatik büyük harf ve tire) · "Kod 10 dakika geçerli ve tek kullanımlıktır." · **Eşleştir** (8 karakter dolunca açılır)
+- **Kodu elle gir:** Eşleştirme kodu (`XXXX-XXXX`, otomatik büyük harf ve tire) · "Kod 10 dakika geçerli ve tek kullanımlıktır." · **Eşleştir** (8 karakter dolunca açılır)
 - Geçerli QR okununca titreşim ve otomatik gönderim; yabancı QR'da snackbar "Bu bir ServerHelm kodu değil" (aynı içerik için 3 sn'de bir).
 - Başarı → 6 ve snackbar "Eşleştirildi. Ajan bağlanıyor…". Sunucu `online` olana kadar 6, 3 sn'de bir yenilenir (en çok 60 sn).
 
 ## 6. Sunucu detayı
-<img src="ekranlar/06-dikey.png" width="220" alt="Sunucu detayı ve düzenleme sayfası dikey"> <img src="ekranlar/06-yatay.png" width="420" alt="Sunucu detayı yatay"> <img src="ekranlar/durum-ajan-cevrimdisi.png" width="220" alt="Ajan çevrimdışı durumu">
+<img src="ekranlar/06-dikey.png" width="220" alt="Sunucu detayı ve düzenleme sayfası dikey"> <img src="ekranlar/06-yatay.png" width="420" alt="Sunucu detayı yatay"> <img src="ekranlar/durum-sunucu-duzenle-acik.png" width="220" alt="Sunucuyu düzenle açık tema"> <img src="ekranlar/durum-ajan-cevrimdisi.png" width="220" alt="Ajan çevrimdışı durumu">
 
 - `Card/Server`; altında varsa açıklama ve "{os_info} · ajan {agent_version}" (Footnote)
-- **İZLEME** grubu:
+- **İzleme** grubu:
 
 | Satır (ikon) | Değer | Görünürlük |
 |---|---|---|
@@ -108,18 +126,19 @@ Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikle
 | Raporlar (`file-text`) → 15 | - | `report.view` |
 | Denetim kaydı (`shield-check`) → 16 | - | `audit.read` |
 
-- **YÖNETİM (YALNIZCA SAHİP)** grubu, `server.manage`: Sunucuyu düzenle (`pencil-simple`) → alt sayfa · Sunucuyu sil (`trash`, `status/error`) → onay. "Daha fazla" menüsü aynı eylemlere ek olarak "Ajan anahtarını iptal et" (`key`) içerir.
-- **Alt sayfa "Sunucuyu düzenle":** Sunucu adı · Açıklama · **Kaydet** · Ajan anahtarını iptal et (Secondary; `agent_paired = false` iken gizli, "Daha fazla" menüsünde de) · Sunucuyu sil (Danger)
+- **Yönetim (yalnızca sahip)** grubu, `server.manage`: Sunucuyu düzenle (`pencil-simple`) → alt sayfa · Sunucuyu sil (`trash`, `status/error`) → onay. "Daha fazla" menüsü aynı eylemlere ek olarak "Ajan anahtarını iptal et" (`key`) içerir.
+- **Alt sayfa "Sunucuyu düzenle":** Sunucu adı · Açıklama · **Kaydet** · Ajan anahtarını iptal et (Secondary; `agent_paired = false` iken gizli, "Daha fazla" menüsünde de) · Sunucuyu sil (Danger quiet). Klavye açılınca alt sayfa yukarı çıkar, arkadaki ekran yeniden yerleşmez.
+- **Yatay:** sol sütun kart ve Yönetim, sağ sütun İzleme.
 - **`pending`, `agent_paired = false`:** bilgi kutusu "Eşleştirme tamamlanmadı" + **Eşleştir** → 5 adım 2.
 - **`pending`, `agent_paired = true`:** eşleştirme kutusu yok, karta dokunmak eşleştirmeyi açmaz; kart notu (3 ve 4'te de) "Eşleştirildi. Ajan bağlanıyor…". Ajan hiç bağlanmazsa çıkış yolu anahtarı iptal edip yeniden eşleştirmektir.
 - Kaydettikten sonra snackbar "Sunucu güncellendi"; anahtar iptalinden sonra "Ajan anahtarı iptal edildi".
-- **`offline`:** uyarı kutusu "{n} komut kuyrukta bekliyor" / "Ajan 5 dakika içinde bağlanmazsa komutlar iptal olur." · **KUYRUKTAKİ KOMUTLAR** (`GET servers/{id}/commands?status=queued`; `command.history` yoksa yalnızca kendi komutları gelir ve sayılır): "{servis} · {Eylem}" + "Kuyrukta" · altta "Metrikler ve servis durumu, ajan bağlanana kadar güncellenmez." Kuyruk boşsa kutu ve liste görünmez, alttaki not kalır.
+- **`offline`:** uyarı kutusu "{n} komut kuyrukta bekliyor" / "Ajan 5 dakika içinde bağlanmazsa komutlar iptal olur." · **Kuyruktaki komutlar** (`GET servers/{id}/commands?status=queued`; `command.history` yoksa yalnızca kendi komutları gelir ve sayılır): "{servis} · {Eylem}" + "Kuyrukta" · altta "Metrikler ve servis durumu, ajan bağlanana kadar güncellenmez." Kuyruk boşsa kutu ve liste görünmez, alttaki not kalır.
 - Silme sonrası 4 ve snackbar "Sunucu silindi".
 
 ## 7. Metrik grafikleri
 <img src="ekranlar/07-dikey.png" width="220" alt="Metrik grafikleri dikey"> <img src="ekranlar/07-yatay.png" width="420" alt="Metrik grafikleri yatay">
 
-- Segment: 1 sa · **24 sa** (varsayılan) · 7 gün
+- Segment: 1 sa · **24 sa** (varsayılan) · 7 gün. Yatayda araç: segment; dört kart 2×2, Compact
 - Kartlar: CPU (`cpu`, `cpu_avg`) · RAM (`memory`, `mem_avg`) · Disk (`hard-drives`, `disk_max`) · Sıcaklık (`thermometer`, `temp_max`; tüm noktalar `null` ise kart yok)
 - Başlıktaki değer: son noktanın değeri. Yüzde ekseni 0-100 sabit; sıcaklık ekseni en düşük-en yüksek ± 5.
 - Uyarı rengi: son değer yüzde ≥ 80 veya sıcaklık ≥ 75.
@@ -129,6 +148,7 @@ Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikle
 ## 8. Servis listesi
 <img src="ekranlar/08-dikey.png" width="220" alt="Servis listesi dikey"> <img src="ekranlar/08-yatay.png" width="420" alt="Servis listesi yatay">
 
+- Yatayda araç: arama ve huni
 - Arama "Servis ara" · huni → filtre sayfası (çizilmedi): Durum (Çalışıyor, Durdu, Yeniden başlıyor, Sağlıksız, Kaldırılmış; tek seçim) · Tür (Tümü, Konteyner, Oyun sunucusu) · **Uygula** / Temizle
 - Çipler: Tümü · Çalışıyor · Durdu
 - `Row/Service` → 9. Satırdaki düğmeler ekran 9 ile **aynı** kuralları ve onayları kullanır; log düğmesi 9'u açar ve logu hemen ister.
@@ -138,7 +158,7 @@ Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikle
 <img src="ekranlar/09-dikey.png" width="220" alt="Servis detayı dikey"> <img src="ekranlar/09-dikey-acik.png" width="220" alt="Servis detayı dikey açık tema"> <img src="ekranlar/09-yatay.png" width="420" alt="Servis detayı yatay"> <img src="ekranlar/09-yatay-acik.png" width="420" alt="Servis detayı yatay açık tema">
 
 Role göre: <img src="ekranlar/durum-servis-sahip.png" width="190" alt="Sahip görünümü"> <img src="ekranlar/durum-servis-operator.png" width="190" alt="İzinli operatör görünümü"> <img src="ekranlar/durum-servis-izleyici.png" width="190" alt="İzleyici görünümü"> <img src="ekranlar/durum-yetkisiz-403.png" width="190" alt="403 durumu">
-Onay: <img src="ekranlar/durum-onay-durdur.png" width="190" alt="Durdurma onayı"> <img src="ekranlar/durum-onay-dusuk-efekt.png" width="190" alt="Düşük efektli onay">
+Onay: <img src="ekranlar/durum-onay-durdur.png" width="190" alt="Durdurma onayı"> <img src="ekranlar/durum-onay-cam-kapali.png" width="190" alt="Cam efekti kapalıyken onay">
 
 **Düğmeler** = `capabilities` ∩ durum (görsellerde çalışan serviste Başlat da görünür; uygulanmaz):
 
@@ -152,8 +172,9 @@ Onay: <img src="ekranlar/durum-onay-durdur.png" width="190" alt="Durdurma onayı
 - Durum görsellerindeki "Rol: …" hapı yalnızca anlatım içindir, **uygulanmaz**.
 - **Komut akışı:** (onay) → `POST commands` → düğmeler kapanır, satırın altında durum metni ("Kuyrukta…", "Yürütülüyor…") → son durumda servis yenilenir. Snackbar: gönderilince "Komut kuyruğa alındı"; başarı "{servis} başlatıldı / durduruldu / yeniden başlatıldı"; başarısız "{Eylem} tamamlanamadı: {message veya durum etiketi}". Sunucu çevrimdışıysa gönderince bilgi: "Ajan çevrimdışı. 5 dakika içinde bağlanmazsa komut iptal olur."
 - Ekrandan çıkılırsa sorgu durur; geri gelince `active_command` varsa sürer.
-- **LOG (SON {n} SATIR)** (`logs.read`): ilk durumda yalnızca "Logu getir" (Secondary). İsteyince "Log isteniyor…", sonra kutu (en çok 320 yüksek, içi kayar, en alta kaydırılmış, metin seçilebilir) ve "Logu yenile". `lines` = 200. Boş çıktı: "Log boş."
-- **KOMUT GEÇMİŞİ** (`command.history`): `GET servers/{id}/commands?service_id=` son 20. Cümle: "{ad}, {Eylem} komutunu verdi", alt satır zaman + sonuç rozeti. İzni olmayan ama eylem izni olana: "Komut geçmişi yalnızca yönetici ve sahibe görünür."
+- **Log (son {n} satır)** (`logs.read`): ilk durumda yalnızca "Logu getir" (Secondary). İsteyince "Log isteniyor…", sonra kutu (en çok 320 yüksek, içi kayar, en alta kaydırılmış, metin seçilebilir) ve "Logu yenile". `lines` = 200. Boş çıktı: "Log boş."
+- **Yatay:** sol sütun servis satırı ve komut geçmişi, sağ sütun log; "Logu yenile" log başlığının sağında.
+- **Komut geçmişi** (`command.history`): `GET servers/{id}/commands?service_id=` son 20. Cümle: "{ad}, {Eylem} komutunu verdi", alt satır zaman + sonuç rozeti. İzni olmayan ama eylem izni olana: "Komut geçmişi yalnızca yönetici ve sahibe görünür."
 - **Hiç eylem ve log izni yoksa** bilgi kutusu: "Yalnızca durum görünür" / "Bu serviste eylem ve log iznin yok. Yetki için sunucu sahibine başvur."
 - **403:** snackbar "Bu eylem için yetkin yok (403)" + kalıcı hata kutusu "İşlem reddedildi (403)" / "{servis} servisini {durdurma / başlatma / yeniden başlatma} iznin yok. Sunucu sahibinden izin iste." + servis yeniden yüklenir, düğme kaybolur. Kutu, sonraki başarılı eylemde veya ekrandan çıkınca kalkar.
 - **`missing`:** bilgi kutusu "Servis kaldırılmış" / "Konteyner sunucuda bulunamadı. Geri gelirse izinler korunur."
@@ -163,6 +184,7 @@ Onay: <img src="ekranlar/durum-onay-durdur.png" width="190" alt="Durdurma onayı
 
 - `alert.manage` izni olan her sunucu bir bölümdür (başlık sunucu adı). Satır: kural özeti + Açık/Kapalı + anahtar (`PATCH enabled`; hata olursa geri döner). Satıra dokununca düzenleme sayfası.
 - Özet: "CPU > %90 · 5 dk" · "Sıcaklık > 75 °C · 5 dk" · "Ajan çevrimdışı · 2 dk" · "Servis durdu · tüm servisler" / "Servis durdu · minecraft"
+- Yatayda `+` başlık satırında.
 - Alt not: "Kural tetiklenince sunucu üyelerine, bildirim tercihlerine göre haber gider."
 - **+ / satır → alt sayfa (çizilmedi)** "Kural ekle" / "Kuralı düzenle":
 
@@ -181,17 +203,18 @@ Onay: <img src="ekranlar/durum-onay-durdur.png" width="190" alt="Durdurma onayı
 ## 11. Uyarılar / Bildirimler
 <img src="ekranlar/11-dikey.png" width="220" alt="Uyarılar dikey"> <img src="ekranlar/11-yatay.png" width="420" alt="Uyarılar yatay">
 
-- **Uyarılar** başlığının altında segment (çizilmedi): Uyarılar · Bildirimler ({okunmamış})
-- **Uyarılar:** çipler Açık · Onaylanan · Çözülen; yalnızca seçilen durum listelenir (görseldeki iki bölümün birlikte görünmesi uygulanmaz). `Row/Alert` → 24. `can_ack` ise satırın altında Onayla (Secondary; yalnızca `open`) ve Çöz (Primary). Snackbar: "Uyarı onaylandı" / "Uyarı çözüldü". Çöz onay istemez.
+- **Uyarılar** başlığının altında segment: Uyarılar · Bildirimler ({okunmamış})
+- **Uyarılar:** çipler Açık · Onaylanan · Çözülen; yalnızca seçilen durum listelenir. `Row/Alert` → 24, alt metin "{sunucu}, {geçen zaman}". `can_ack` ise satırın altında Onayla (yalnızca `open`) ve Çöz; ikisi de Secondary (listede art arda dolu düğme olmasın diye; Primary yalnızca 24'tedir). Snackbar: "Uyarı onaylandı" / "Uyarı çözüldü". Çöz onay istemez.
 - Listenin altında "Uyarı kuralları" satırı → 10; yalnızca en az bir sunucuda `alert.manage` varsa. Sayı gösterilmez.
 - **Bildirimler (çizilmedi):** satır: okunmamışsa solda 8 dp accent nokta · başlık (Body Strong) · gövde (Footnote) · zaman. Dokununca okundu işaretlenir ve `alert_id` varsa 24 açılır; `alert_id = null` ise yalnızca okundu olur. Üstte sağda "Tümünü okundu yap".
 - İkisi de sonsuz kaydırma.
+- **Yatay:** araç segment; altında çipler ve sağda "Uyarı kuralları" düğmesi (Secondary, y 40); satırlar tam genişlikte, Onayla ve Çöz satırın içinde sağda.
 
 ## 12. Üyeler ve roller
 <img src="ekranlar/12-dikey.png" width="220" alt="Üyeler dikey"> <img src="ekranlar/12-yatay.png" width="420" alt="Üyeler yatay"> <img src="ekranlar/durum-onay-uye-cikar.png" width="190" alt="Üye çıkarma onayı">
 
 - Üye listesi (`Row/Member`) · **Üye davet et** → 14
-- `can_edit = true` üyeye dokununca **SEÇİLİ ÜYE: {AD}** bölümü açılır (yatayda sağ sütun): rol çipleri (`Server.assignable_roles`) · "Servis izinlerini düzenle" (`key`), değer "{permitted_service_count} servis" → 13, yalnızca operatörde · **Üyeyi çıkar** (Danger)
+- `can_edit = true` üyeye dokununca **Seçili üye: {ad}** bölümü açılır (yatayda sağ sütun): rol çipleri (`Server.assignable_roles`) · "Servis izinlerini düzenle" (`key`), değer "{permitted_service_count} servis" → 13, yalnızca operatörde · **Üyeyi çıkar** (Danger quiet). Yatayda "Üye davet et" başlık satırında
 - Rol çipine dokununca hemen `PATCH`; operatörden veya yöneticiden başka role geçişte önce onay. Snackbar "Rol güncellendi". Üye çıkınca "Üye çıkarıldı".
 
 ## 13. Servis izinleri
@@ -199,20 +222,20 @@ Onay: <img src="ekranlar/durum-onay-durdur.png" width="190" alt="Durdurma onayı
 
 - Üye satırı · "Görme hakkı rolden gelir. Bu izinler yalnızca operatörün yetkisini genişletir."
 - Her servis bir bölüm: Başlat · Durdur · Yeniden başlat · Log okuma; durum metni İzinli / İzin yok
-- **Kaydet** altta sabit, yalnızca değişiklik varken açık. Snackbar "İzinler kaydedildi". Kaydedilmemiş değişiklikle çıkışta uyarı.
+- **Kaydet** dikeyde altta sabit, yatayda başlık satırında; yalnızca değişiklik varken açık. Snackbar "İzinler kaydedildi". Kaydedilmemiş değişiklikle çıkışta uyarı.
 
 ## 14. Davet oluştur
 <img src="ekranlar/14-dikey.png" width="220" alt="Davet oluştur dikey"> <img src="ekranlar/14-yatay.png" width="420" alt="Davet oluştur yatay">
 
-- **ROL:** çipler `Server.assignable_roles`; varsayılan İzleyici · not: "Sahip rolü davetle verilemez." (yönetici için ek: "Yönetici rolünü yalnızca sahip verebilir.")
-- **GEÇERLİLİK SÜRESİ:** 1 gün · **7 gün** · 30 gün · Kullanım sayısı (varsayılan 1) · **Davet bağlantısı oluştur**
+- **Rol:** çipler `Server.assignable_roles`; varsayılan İzleyici · not: "Sahip rolü davetle verilemez." (yönetici için ek: "Yönetici rolünü yalnızca sahip verebilir.")
+- **Geçerlilik süresi:** 1 gün · **7 gün** · 30 gün · Kullanım sayısı (varsayılan 1) · **Davet bağlantısı oluştur** (yatayda başlık satırında; sağ sütunda kullanım sayısı ve sonuç kartı)
 - **Sonuç kartı** (yalnızca bu ekranda ve bir kez): "Davet bağlantısı" · link (Mono) · "Kod: XXXX-XXXX-XXXX" · "{n} gün geçerli · en fazla {n} kullanım · rol: {Rol}" · Kopyala (Secondary) ve Paylaş (Primary) · "Bu bağlantı bir daha gösterilmez." Rol operatörse: "Operatör katıldığında hiçbir servis izni olmaz. İzinleri Üyeler ekranından ver."
-- **ETKİN DAVETLER (çizilmedi):** satır "{Rol} · {used}/{max} kullanım", alt metin "{oluşturan} · {geçerlilik bitişi}", sağda `trash` → onay. Boşsa bölüm görünmez.
+- **Etkin davetler (çizilmedi):** satır "{Rol} · {used}/{max} kullanım", alt metin "{oluşturan} · {geçerlilik bitişi}", sağda `trash` → onay. Boşsa bölüm görünmez.
 
 ## 15. Raporlar
 <img src="ekranlar/15-dikey.png" width="220" alt="Raporlar dikey"> <img src="ekranlar/15-yatay.png" width="420" alt="Raporlar yatay">
 
-- Segment 7 gün · **30 gün** · 90 gün
+- Segment 7 gün · **30 gün** · 90 gün. Yatayda araç: segment; solda dört kart 2×2, sağda grafik
 - Kartlar: Çalışma süresi (`uptime_pct`; alt "Son {n} gün"; `null` ise "-" ve "Henüz veri yok") · Komut sayısı (`total`; alt "{denied} reddedildi") · Açılan uyarı (`opened`; alt "{resolved} çözüldü") · Çevrimdışı (`offline_seconds`; alt "Toplam süre")
 - "Günlük komut sayısı" kartı: değer `total`, `daily_commands` çizgisi; eksende 4 tarih etiketi; dikey eksen 0'dan başlar
 
@@ -220,24 +243,38 @@ Onay: <img src="ekranlar/durum-onay-durdur.png" width="190" alt="Durdurma onayı
 <img src="ekranlar/16-dikey.png" width="220" alt="Denetim kaydı dikey"> <img src="ekranlar/16-yatay.png" width="420" alt="Denetim kaydı yatay">
 
 - Arama "Kullanıcı veya hedef ara" · huni → filtre sayfası (çizilmedi): Başlangıç ve Bitiş tarihi (`calendar-blank`, sistem tarih seçici) · Kullanıcı (üye çipleri, `GET members`) · **Uygula** / Temizle. Etkin filtre varken hunide accent nokta.
-- Çipler: Tümü · Başarılı · Reddedilen
-- Gün başlıkları BUGÜN / DÜN / "12 ARALIK"; satır: avatar (`actor = null` ise `hard-drives` ikonu) · [cümle](18-metinler.md#denetim-cümleleri) · saat · sonuç rozeti. Sunucu adı yazılmaz (ekran zaten tek sunucunun). Sonsuz kaydırma.
+- Çipler: Tümü · Başarılı · Reddedilen. Yatayda araç: arama ve huni; liste tek sütun, tam genişlikte
+- Gün başlıkları Bugün / Dün / "12 Aralık", yeniden eskiye; satır: avatar (`actor = null` ise `hard-drives` ikonu) · [cümle](18-metinler.md#denetim-cümleleri) · saat · sonuç rozeti. Sunucu adı yazılmaz (ekran zaten tek sunucunun). Sonsuz kaydırma.
 
 ## 17. Ayarlar ve profil
-<img src="ekranlar/17-dikey.png" width="220" alt="Ayarlar dikey"> <img src="ekranlar/17-yatay.png" width="420" alt="Ayarlar yatay">
+<img src="ekranlar/17-dikey.png" width="220" alt="Ayarlar dikey"> <img src="ekranlar/17-dikey-alt.png" width="220" alt="Ayarlar dikey, aşağı kaydırılmış"> <img src="ekranlar/17-dikey-acik.png" width="220" alt="Ayarlar dikey açık tema"> <img src="ekranlar/17-yatay.png" width="420" alt="Ayarlar yatay"> <img src="ekranlar/17-yatay-acik.png" width="420" alt="Ayarlar yatay açık tema">
+
+Ana renk örnekleri: <img src="ekranlar/durum-ayarlar-turkuaz.png" width="190" alt="Ana renk Turkuaz"> <img src="ekranlar/durum-ayarlar-mor-acik.png" width="190" alt="Ana renk Mor, açık tema">
 
 - Profil satırı (ad, e-posta; rol rozeti yok)
-- **HESAP:** Profili düzenle (`user`, değer "Ad") · Parolayı değiştir (`lock`)
-- **BİLDİRİMLER:** Uyarı bildirimleri (anahtar = `push_enabled`) · Sessiz saatler {23:00-07:00} (anahtar) · Bildirim tercihleri (`bell`) → alt sayfa
-- **GÖRÜNÜM:** Saydamlığı azalt (düşük efekt) (yalnızca cihazda, `shared_preferences`)
+- **Görünüm** (aşağıdaki tablo)
+- **Bildirimler:** Uyarı bildirimleri (anahtar = `push_enabled`) · Sessiz saatler {23:00-07:00} (anahtar) · Bildirim tercihleri (`bell`) → alt sayfa
+- **Hesap:** Profili düzenle (`user`, değer "Ad") · Parolayı değiştir (`lock`)
 - **Çıkış yap** (Secondary) → onay · en altta sürüm: "ServerHelm {sürüm}"
+- **Yatay:** sol sütun profil ve Görünüm, sağ sütun Bildirimler, Hesap ve çıkış.
+
+| Görünüm ayarı | Bileşen | Seçenekler (varsayılan kalın) | Açıklama metni |
+|---|---|---|---|
+| Tema | `Row/Theme` | **Sistem** · Açık · Koyu | - |
+| Ana renk | `Row/Accent` | **Grafit** · Mavi · Turkuaz · Mor | sağda seçilenin adı |
+| Cam efekti | `Row/Toggle` | **açık** · kapalı | Kapatınca menü düz renk olur, eski telefonlarda daha akıcıdır. |
+| Animasyonlar | `Row/Toggle` | **açık** · kapalı | Kapatınca geçişler anında olur. |
+
+- Seçim hemen uygulanır, kaydet düğmesi yoktur. Yalnızca cihazda saklanır (`shared_preferences`), sunucuya gönderilmez; çıkış yapınca ve hesap değişince kalır. Kayıt okunamaz veya değer tanınmazsa varsayılan geçerlidir.
+- Ayarlar ilk kare çizilmeden okunur; açılışta yanlış tema görünmez. Durum çubuğu ikonlarının rengi telefonun değil, uygulamanın temasını izler.
+- Telefonda "animasyonları kaldır" açıksa "Animasyonlar" anahtarı ne olursa olsun hareket yoktur; anahtar kullanıcının seçimini göstermeye devam eder.
 
 **Alt sayfalar (çizilmedi)**
 - *Profili düzenle:* Ad soyad · E-posta (salt okunur, "E-posta değiştirilemez.") · **Kaydet**
 - *Parolayı değiştir:* Mevcut parola · Yeni parola · Yeni parolayı doğrula · kural listesi (ekran 20'deki gibi) · **Parolayı güncelle**. Başarı: "Parolan güncellendi. Diğer oturumlar kapatıldı."
-- *Bildirim tercihleri:* üstte kapsam çipleri: Genel + sunucular. Sunucu seçiliyken anahtar "Bu sunucu için özel ayar" (kapatınca `DELETE`, genel geçerli olur). İçerik: Uyarı bildirimleri anahtarı · **UYARI TÜRLERİ** altı anahtar · Sessiz saatler anahtarı + başlangıç/bitiş saat seçici (açılınca 23:00-07:00) · "Sessiz saatte bildirim gelmez ama Uyarılar'da görünür." · **Kaydet**
+- *Bildirim tercihleri:* üstte kapsam çipleri: Genel + sunucular. Sunucu seçiliyken anahtar "Bu sunucu için özel ayar" (kapatınca `DELETE`, genel geçerli olur). İçerik: Uyarı bildirimleri anahtarı · **Uyarı türleri** altı anahtar · Sessiz saatler anahtarı + başlangıç/bitiş saat seçici (açılınca 23:00-07:00) · "Sessiz saatte bildirim gelmez ama Uyarılar'da görünür." · **Kaydet**
 - `PUT` her zaman tam nesne gönderir; `timezone` sunucudan geldiği gibi geri yazılır.
-- Android bildirim izni kapalıysa BİLDİRİMLER başında uyarı kutusu: "Bildirim izni kapalı" / "Uyarı alabilmek için izin ver." + "Ayarları aç".
+- Android bildirim izni kapalıysa Bildirimler başında uyarı kutusu: "Bildirim izni kapalı" / "Uyarı alabilmek için izin ver." + "Ayarları aç".
 
 ## 18. Parolamı unuttum
 <img src="ekranlar/18-dikey.png" width="220" alt="Parolamı unuttum dikey"> <img src="ekranlar/18-yatay.png" width="420" alt="Parolamı unuttum yatay">
@@ -279,7 +316,7 @@ Onay: <img src="ekranlar/durum-onay-durdur.png" width="190" alt="Durdurma onayı
 
 - `Row/Alert` (ok işareti yok) · bilgi grubu: Sunucu (`hard-drives`) → 6 · Servis (varsa) → 9 · Tür (`cpu`) · Eşik / değer (`warning`; yalnızca metrik) · Başlangıç (`clock-counter-clockwise`; "14:41 · 5 dk önce") · Onaylayan ve Çözen (varsa: ad ve zaman; sistem çözdüyse "Kendiliğinden")
 - Metrik türünde `Card/Metric`: `metrics` ucundan ilgili seri; uyarı 1 saatten yeniyse `1h`, 24 saatten yeniyse `24h`, 7 günden yeniyse `7d`, daha eskiyse grafik yok
-- `can_ack` ve çözülmemişse Onayla (yalnızca `open`) ve Çöz
+- `can_ack` ve çözülmemişse Onayla (Secondary; yalnızca `open`) ve Çöz (Primary)
 - Push'tan soğuk açılışta geri tuşu 11'e gider.
 - **Yatay (çizilmedi):** sol sütun satır ve bilgi grubu, sağ sütun grafik ve düğmeler.
 

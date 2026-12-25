@@ -1,98 +1,141 @@
 # ServerHelm - Tasarım Sistemi (MASTER)
 
-**Durum: ONAYLANDI** (Figma'ya uygulandı, bkz. STATUS.md)
-Kaynak: ui-ux-pro-max çıktısı (`skill-output.md`) + "Görsel yön" ve "Yasak" kuralları. Çelişkide bu dosya geçer; `skill-output.md` ham ve büyük ölçüde reddedilmiş çıktıdır.
-> Bu dosyadaki değerler Figma değişkenleriyle eşleştirilmiştir ve **bağlayıcıdır**. Bileşen ölçüleri: [`BILESENLER.md`](BILESENLER.md). Ekranlar: [`docs/05-ui-ux.md`](../../docs/05-ui-ux.md) ve [`docs/17-ekran-ayrintilari.md`](../../docs/17-ekran-ayrintilari.md). Eski kararların kaydı: [`GECMIS.md`](GECMIS.md) (uygulama için okunması gerekmez).
+**Durum: ONAYLANDI** (revizyon 4, 2026-12-25; bkz. [STATUS.md](STATUS.md))
+> Bu dosyadaki değerler Figma değişkenleriyle eşleştirilmiştir ve **bağlayıcıdır**. Bileşen ölçüleri: [`BILESENLER.md`](BILESENLER.md). Ekranlar: [`docs/05-ui-ux.md`](../../docs/05-ui-ux.md) ve [`docs/17-ekran-ayrintilari.md`](../../docs/17-ekran-ayrintilari.md). Eski kararların kaydı: [`GECMIS.md`](GECMIS.md) ve `skill-output.md` (uygulama için okunması gerekmez).
 
 Platform: Android 10+, Flutter, 360x800 dikey / 800x360 yatay. Arayüz dili Türkçe.
 
 ## 1. Stil yönü
-Modern iOS, sakin ve profesyonel araç hissi. Geniş boşluk, büyük başlıklar, yuvarlak köşeler, tek vurgu rengi.
-- İçerik (kart, liste, grafik, log, form) **opak**. Cam yalnızca yüzen katmanlarda: alt menü / navigasyon rayı, üst bar, bottom sheet, onay diyaloğu, bağlam menüsü, yüzen eylem butonu.
-- Ekranda aynı anda en fazla 3 cam katman (üst bar kontrolleri tek katman sayılır) (Flutter'da `BackdropFilter` pahalı).
-- Skill stili: **Liquid Glass** (yalnızca sistem krom/navigasyon için uygun) kullanıldı; "Dark Mode OLED" stilinin neon/glow önerileri **reddedildi**.
+Kaptan köşkü: sunucuların durumu önce kadranlardan okunur, ayrıntı altındadır. Sakin, dar ve okunaklı başlıklar, yuvarlak köşeli opak kartlar, nötr bir ana renk. Doygun renk yalnızca durum anlatır.
+- **Cam tek yerdedir: menü** (dikeyde alt bar, yatayda ray). Aynı anda ekranda en çok **bir** bulanıklık katmanı olur; "Cam efekti" kapalıyken hiç olmaz.
+- Kart, liste, grafik, log, form, üst bar düğmeleri, FAB, bağlam menüsü, snackbar, alt sayfa ve diyalog **opaktır**.
+- Neon, parıltı, gradyan, süs illüstrasyonu ve emoji yoktur. Saf siyah ve saf beyaz zemin kullanılmaz.
 
 ## 2. Renk (iki mod, tek token seti)
 Tüm bileşen ve ekranlar değişkene bağlanır, ham hex yok. Kontrast oranları betikle hesaplandı.
 
 | Token | Koyu | Açık | Kullanım |
 |---|---|---|---|
-| bg/canvas | #000000 | #F2F2F7 | Ekran zemini (nötr siyah, iOS) |
-| bg/surface | #1C1C1E | #FFFFFF | Kart, liste, grafik, form |
-| bg/raised | #2C2C2E | #EBEBF0 | İç içe yüzey, seçili satır, girdi zemini |
-| border/separator | #38383A | #D8D8DC | Yalnızca satır ayracı (kartlarda kenarlık yok) |
-| text/primary | #FFFFFF | #000000 | Başlık, gövde |
-| text/secondary | #AEAEB2 | #48484A | Yardımcı metin |
-| text/tertiary | #98989D | #636366 | Zaman damgası, ipucu (cam üstünde kullanılmaz) |
-| accent/default | #409CFF | #0B5FD1 | **Tek vurgu**: seçili sekme, birincil buton, bağlantı |
-| accent/on | #000000 | #FFFFFF | Vurgu dolgusu üstündeki metin |
-| status/success | #30D158 | #1B7A40 | Online, başarılı |
-| status/warning | #FF9F0A | #8A5400 | Uyarı |
-| status/error | #FF6961 | #C42B2B | Hata, tehlikeli eylem, kritik uyarı |
-| status/neutral | #98989D | #636366 | Offline, bilinmiyor, beklemede |
+| bg/canvas | #0B0D0F | #E6EBEF | Ekran zemini |
+| bg/surface | #191D21 | #F5F8FA | Kart, liste, grafik, form |
+| bg/raised | #272D33 | #DCE4E9 | İç içe yüzey, girdi zemini, ikincil düğme, gösterge yolu |
+| border/separator | #2C3339 | #D2DBE1 | Yalnızca satır ayracı (kartlarda kenarlık yok) |
+| text/primary | #EEF1F4 | #14202B | Başlık, gövde |
+| text/secondary | #A9B2BB | #465561 | Yardımcı metin |
+| text/tertiary | #9BA5AF | #4F5E6A | İpucu, eksen, ok işareti (cam üstünde kullanılmaz) |
+| accent/default, accent/subtle, accent/bar | ana renkten | ana renkten | Aşağıdaki tablo |
+| accent/on | #0B0D0F | #F5F8FA | Ana renk ve hata dolgusu üstündeki metin |
+| status/success | #4CD07D | #146843 | Çevrimiçi, başarılı |
+| status/warning | #FFB340 | #855000 | Uyarı |
+| status/error | #FF7A70 | #B0251D | Hata, tehlikeli eylem, kritik uyarı |
+| status/neutral | #A9B2BB | #465561 | Çevrimdışı, bilinmiyor, beklemede |
 
-Durum rozeti: renk + ikon + metin (renk tek başına anlam taşımaz). Durum zemini (`status/*-bg`) = durum renginin %16 (koyu) / %12 (açık) opaklığı; metin/ikon durum rengi.
+Yardımcı token'lar (koyu / açık): `status/*-bg` durum renginin %16 / %12'si · `overlay/scrim` #000000 %60 / #14202B %40 · `chart/grid` beyaz %8 / #14202B %10 · `control/thumb` #191D21 / #F5F8FA.
 
-Yardımcı token'lar (koyu / açık): `accent/subtle` vurgu %12 / %8 · `overlay/scrim` siyah %60 / %35 · `chart/grid` beyaz %8 / siyah %8 · `control/thumb` #636366 / #FFFFFF.
+### Ana renk (kullanıcı seçer)
+Ayarlar > Görünüm'den değişir. **Varsayılan Grafit.** Ana renk; birincil düğme, odak çizgisi, açık anahtar, gösterge ve grafik çizgisi, bağlantı ve seçili sekmede kullanılır. Durum renkleri ana renkten etkilenmez; bu yüzden yeşil, turuncu ve kırmızı seçenek yoktur.
 
-Kontrast (metin / surface): koyu 16.3 · 8.1 · 5.8 (primary/secondary/tertiary); açık 18.9 · 7.8 · 5.6. Vurgu: koyu 7.0, açık 5.9. Durum renkleri (surface üstünde): koyu 6.4-10.1, açık 5.4-6.3. Hepsi >= 4.5.
+| Ana renk | `accent/default` koyu | `accent/bar` koyu | `accent/default` açık | `accent/bar` açık |
+|---|---|---|---|---|
+| **Grafit** (varsayılan) | #D3DAE0 | #EEF1F4 | #33424E | #14202B |
+| Mavi | #6EA8FF | #A9CCFF | #1F49C6 | #1F49C6 |
+| Turkuaz | #4FC3D0 | #A2E4EB | #0A5E6B | #0A5E6B |
+| Mor | #B7A2FF | #D6CAFF | #5B3BC2 | #5B3BC2 |
+
+`accent/subtle` = `accent/default` rengi, koyuda %12, açıkta %8. `accent/bar` yalnızca menüdeki seçili sekmenin ikonu ve adıdır. Grafit'te bağlantılar metin rengine yakındır; bu yüzden bağlantı her zaman kalın (Footnote Strong veya Button) yazılır, renge güvenilmez.
+
+### Kontrast
+| Ölçülen | Koyu | Açık |
+|---|---|---|
+| Metin / `bg/canvas` (primary · secondary · tertiary) | 17.2 · 9.1 · 7.8 | 13.8 · 6.4 · 5.6 |
+| Metin / `bg/surface` | 15.0 · 7.9 · 6.8 | 15.5 · 7.2 · 6.3 |
+| Metin / `bg/raised` | 12.3 · 6.5 · 5.6 | 12.8 · 6.0 · 5.2 |
+| Durum rengi / `bg/surface` (en düşük) | 6.7 | 6.3 |
+| Durum rengi / kendi rozet zemini (en düşük) | 5.2 | 5.2 |
+| Ana renk / en zor zemin (en düşük: Mavi koyu, Mor açık) | 5.8 | 5.7 |
+| Ana renk düğmesinin yazısı (en düşük) | 8.1 | 6.9 |
+| Seçili sekme, cam menü üstünde (en düşük) | 4.9 | 5.3 |
+
+Hepsi ≥ 4.5.
+
+### Durumun anlatımı
+Durum hiçbir yerde yalnızca renkle verilmez. Rozette **renk + ikon + metin** vardır. `Card/Server` ve `Row/Alert`'te yer kazanmak için metin yerine durumun **kendi ikonu** kullanılır (şekilleri farklıdır: onay, üçgen, çarpı, kesik wifi, saat); bu ikonların ekran okuyucu metni [18](../../docs/18-metinler.md#durum-etiketleri)'deki durum etiketidir ve zorunludur. Kadranın altında durum metni her zaman yazar.
 
 ## 3. Yazı tipi
-**Inter** (arayüz) + **JetBrains Mono** (log, ID, sayısal sütunlar). İki aile, ikisi de OFL.
-- Gerekçe: SF Pro yalnızca Apple platformlarına lisanslı, kullanılmaz. Inter, SF'e en yakın ekran odaklı nötr grotesk; Türkçe karakterleri (ğ ş ı İ ç ö ü) tam destekler, tablo rakamları var, Flutter'da uygulamaya **gömülü** kullanılır (çalışırken indirilmez). Skill'in önerdiği Playfair/Karla (restoran) ve Fira Code başlık eşleşmesi ürüne uymadığı için alınmadı.
+**Barlow Semi Condensed** (başlık, ad, değer) + **Barlow** (gövde, düğme) + **JetBrains Mono** (log, kod, imaj adı). Üçü de OFL 1.1; uygulamaya **gömülür**, çalışırken indirilmez.
+- Dar başlık yazısı uzun Türkçe sunucu ve servis adlarını 360 dp'ye sığdırır; levha yazısından gelen biçimi kadranlarla uyumludur.
+- Gereken dosyalar: `Barlow-Regular` (400), `Barlow-Medium` (500), `Barlow-SemiBold` (600), `BarlowSemiCondensed-SemiBold` (600). Kaynak: [google/fonts](https://github.com/google/fonts/tree/main/ofl/barlow). Türkçe harflerin hepsi vardır; `→` ve `✓` **yoktur** (`→` sistem yazısına düşer, `✓` yerine ikon kullanılır).
+- Rakamlar varsayılan olarak eşit genişlikte **değildir**. Değişen sayılarda (kadran, gösterge, grafik değeri, geri sayım, saat) `FontFeature.tabularFigures()` açılır; yoksa her yenilemede yazı oynar.
 
-| Stil | Boyut/Satır | Ağırlık | Not |
-|---|---|---|---|
-| Large Title | 32/40 | 700 | Sayfa başlığı (iOS büyük başlık) |
-| Title | 22/28 | 600 | Bölüm başlığı |
-| Headline | 17/24 | 600 | Kart başlığı, satır adı |
-| Body | 16/24 | 400 | Gövde |
-| Body Strong | 16/24 | 600 | Satır başlığı, avatar harfleri |
-| Button | 16/24 | 600 | Düğme etiketi |
-| Callout | 15/22 | 400 | İkincil gövde |
-| Footnote | 14/20 | 400 | Zaman damgası, yardımcı metin |
-| Footnote Strong | 14/20 | 600 | Rozet, çip, segment, alan etiketi, bölüm başlığı (BÜYÜK HARF) |
-| Caption | 12/16 | 500 | Yalnızca grafik ekseni ve alt menü / ray etiketi |
-| Mono | 14/20 | 400 | Log, ID, kod |
-Gövde en az 14. Metin ölçekleme 1.0-1.3 desteklenir (auto layout).
+| Stil | Aile | Boyut/Satır | Ağırlık | Kullanım |
+|---|---|---|---|---|
+| Large Title | Semi Condensed | 36/40 | 600 | Sayfa başlığı, `Card/Stat` değeri |
+| Gauge | Semi Condensed | 28/32 | 600 | Kadran değeri |
+| Title | Semi Condensed | 24/28 | 600 | Alt sayfa ve diyalog başlığı, grafik kartının değeri, yatayda kök ekranın başlığı |
+| Section | Semi Condensed | 20/24 | 600 | Bölüm başlığı, yatayda detay ekranının başlığı. Cümle düzeninde yazılır, büyük harfe çevrilmez |
+| Headline | Semi Condensed | 19/24 | 600 | Kart başlığı, dikeyde detay ekranının başlığı |
+| Body Strong | Semi Condensed | 18/24 | 600 | Satır adı, avatar harfleri |
+| Tab | Semi Condensed | 16/20 | 600 | Seçili sekmenin adı (dikey menü), kadranın altındaki ad |
+| Body | Barlow | 16/24 | 400 | Gövde |
+| Button | Barlow | 16/24 | 600 | Düğme etiketi |
+| Callout | Barlow | 15/22 | 400 | İkincil gövde |
+| Footnote | Barlow | 14/20 | 400 | Alt metin, zaman damgası |
+| Footnote Strong | Barlow | 14/20 | 600 | Rozet, çip, segment, alan etiketi |
+| Caption | Barlow | 12/16 | 500 | Yalnızca grafik ekseni ve ray etiketi |
+| Mono | JetBrains Mono | 14/20 | 400 | Log, kod, imaj adı |
+
+Harf aralığı her stilde 0. Gövde en az 14. Metin ölçeği 1.0-1.3 desteklenir.
 
 ## 4. Boşluk ve yarıçap
-- Boşluk (4/8 pt): 4, 8, 12, 16, 20, 24, 32, 40, 48. Ekran kenar boşluğu 16 (yatayda 24). Kart iç boşluğu 16. Öğeler arası 8/12/16.
-- Dokunma alanı >= 48x48 dp. Alt menü 60 yüksek (328 geniş, tam yuvarlak); yatay nav rayı 80 × 254, dikey ortalı; üst bar 56; FAB 56.
-- **Üst bar** tam genişlikte şerit değildir: şeffaf alan üzerinde yüzen cam kontroller. Kök ekranda sağda arama + bildirim kapsülü, büyük başlık içeriktedir; detay ekranında solda geri, ortada başlık, sağda (varsa) daha-fazla dairesi.
-- **Yatay:** nav rayı solda 12 dp boşlukla, dikey ortalı; içerik iki sütun.
-- Yarıçap ölçeği: **r8** (iskelet satırı) · **r12** (metin girdisi, kod hanesi, kart içi not, menü satırı) · **r16** (kart, liste grubu, snackbar, bağlam menüsü) · **r24** (sheet üstü, diyalog, nav rayı) · **full** (düğme, ikon düğme, arama, segment, çip, rozet, tab bar, FAB, anahtar, avatar). Başka değer yok.
-- Kart, düğme, çip, arama ve form alanında **kenarlık yok**; ayrım dolgu farkıyla (`bg/surface`, `bg/raised`). Kenarlık yalnızca odak (accent, 2 px) ve hata (error, 2 px) durumunda.
-- Seçili çip nötrdür: zemin `text/primary`, yazı `bg/canvas`, solda onay ikonu. Avatar nötr gri (`bg/raised`), ad ve soyadın baş harfleri.
+- Boşluk (4/8 pt): 4, 8, 12, 16, 20, 24, 32, 40, 48. Ekran kenar boşluğu 16, kart iç boşluğu 16, öğeler arası 8/12/16.
+- Dokunma alanı ≥ 48x48 dp.
+- **Dikey:** cam alt menü 328 × 66 (kenarlardan ve alttan 16). Üst bar 56; tam genişlikte şerit değildir, düğmeler içeriğin üstünde durur. FAB 56.
+- **Yatay:** cam ray solda 72 × 272, kenardan 12, dikey ortalı. İçerik 96'dan başlar. 56 yüksekliğindeki **başlık satırı** sabittir: geri, başlık, sayfanın aracı (arama, dönem segmenti veya ana düğme) ve üst bar düğmeleri tek satırdadır. İçerik iki sütundur (ara 16). FAB yoktur; `+` başlık satırındadır.
+- Yarıçap ölçeği: **r8** (iskelet satırı, segment bölümü) · **r12** (düğme, metin girdisi, arama, kod hanesi, segment, menü satırı) · **r14** (kart, liste grubu, bilgi ve log kutusu, snackbar, bağlam menüsü, marka karosu) · **r24** (alt sayfa üstü, diyalog, QR vizörü, ikon karosu) · **full** (menü, ray, ikon düğme, çip, rozet, FAB, anahtar, avatar, gösterge). Başka değer yok.
+- Kart, düğme, çip, arama ve form alanında **kenarlık yok**; ayrım dolgu farkıyla. Kenarlık yalnızca odak (`accent/default`, 2 px) ve hata (`status/error`, 2 px) durumundadır.
+- Seçili çip nötrdür: zemin `text/primary`, yazı `bg/canvas`, solda onay ikonu. Avatar nötr (`bg/raised`), ad ve soyadın baş harfleri.
 
 ## 5. İkon seti
-**Phosphor Icons** (MIT, `phosphor_flutter`), Regular ağırlık; seçili durumda Fill. 24 dp, çizgi kalınlığı tutarlı. Emoji yok. SF Symbols kullanılmaz (lisans). Figma'da resmi Phosphor SVG'leri vektör olarak kullanılır.
+**Phosphor Icons** (MIT), Regular ağırlık; seçili sekmede Fill. 24 dp. Emoji yok, SF Symbols kullanılmaz (lisans).
 Çekirdek: house, hard-drives, bell, gear, play, stop, arrow-clockwise, check-circle, warning, x-circle, wifi-slash, qr-code, magnifying-glass, funnel, users, shield-check, clock-counter-clockwise, scroll, chart-line, file-text, plus, trash, pencil-simple, caret-right.
 
-**Uygulama ikonu:** Phosphor `hard-drives` (Regular), `#409CFF`, zemin `#1C1C1E`. Android uyarlanabilir ikonda ön plan 108 dp tuvalde 48 dp. Giriş ekranındaki marka karosu 64×64, r16, `bg/surface` (e-postada 48×48, r12, `#EBEBF0`). Bildirim küçük ikonu aynı simgenin tek renk (beyaz) hâlidir.
+**Uygulama ikonu:** Phosphor `hard-drives` (Regular), `#409CFF`, zemin `#1C1C1E`; seçilen ana renge göre **değişmez**. Android uyarlanabilir ikonda ön plan 108 dp tuvalde 48 dp. Giriş ekranındaki marka karosu 64×64, r14, `bg/surface`, ikon 32 `accent/default`. Bildirim küçük ikonu aynı simgenin tek renk (beyaz) hâlidir.
+
+**E-posta ve web sayfaları** bu revizyonla değişmez; kendi renkleri [18](../../docs/18-metinler.md#e-postalar)'dedir.
 
 ## 6. Cam tarifi
-Arka plan bulanıklığı + yarı saydam dolgu + 1 px kenar (`glass/edge`) + üstte parlak, altta hafif iç gölge + **tek** yumuşak dış gölge. Başka gölge/glow yok.
+Yalnızca `Glass/TabBar` ve `Glass/NavRail`. Arka plan bulanıklığı + yarı saydam dolgu + 1 px kenar + üstte parlak, altta hafif iç gölge + **tek** yumuşak dış gölge.
 
-| Bileşen | Bulanıklık | Dolgu koyu | Dolgu açık | Dış gölge (x y bulanıklık) | Gölge siyahı koyu / açık |
-|---|---|---|---|---|---|
-| Glass/Bar (alt menü, ray, üst bar kontrolleri, FAB, bağlam menüsü, snackbar) | 30 | #2C2C2E %66 | #FFFFFF %76 | 0 8 24 | %50 / %14 |
-| Glass/Sheet | 36 | #1C1C1E %80 | #FFFFFF %85 | 0 -8 32 | %40 / %12 |
-| Glass/Dialog | 40 | #2C2C2E %88 | #FFFFFF %90 | 0 16 40 | %45 / %16 |
-
-| Ortak token | Koyu | Açık |
+| Katman | Koyu | Açık |
 |---|---|---|
-| `glass/edge` (1 px kenar) | beyaz %30 | beyaz %90 |
-| `glass/highlight` (iç gölge 0 1 1) | beyaz %45 | beyaz %100 |
-| `glass/hairline` (dış çizgi) | yok | siyah %6 |
-| `glass/active` / `glass/active-edge` (seçili sekme) | beyaz %16 / %22 | siyah %7 / %6 |
+| Bulanıklık (Figma "radius") | 30 | 30 |
+| `glass/bar/fill` | #30363D %56 | #F0F5F8 %62 |
+| `glass/edge` (1 px kenar) | beyaz %20 | #FAFCFD %95 |
+| `glass/highlight` (iç gölge 0 1 1) | beyaz %34 | #FAFCFD |
+| Alt iç gölge (0 -2 3) | hafif | hafif |
+| Dış çizgi (1 px, yayılma) | yok | #14202B %7 |
+| Dış gölge (0 8 24) | siyah %50 | #14202B %20 |
+| `glass/active` / `glass/active-edge` (seçili sekmenin merceği) | beyaz %15 / %26 | #14202B %9 / %10 |
 
-Bulanıklık değerleri Figma'nın "radius" değeridir; Flutter `ImageFilter.blur` sigma ister. Başlangıç için sigma = değer / 2 alınır, cihazda gözle ayarlanır.
-Kontrast bu dolguyla ölçüldü. Cam altına büyük doygun renkli alan getirilmez.
+Flutter `ImageFilter.blur` sigma ister: sigma = 30 / 2 ile başlanır, cihazda gözle ayarlanır.
 
-**Düşük efekt varyantı** (bulanıklık yok, opak): Bar koyu #1C1C1E / açık #FFFFFF; Sheet koyu #1C1C1E / açık #FFFFFF; Dialog koyu #2C2C2E / açık #FFFFFF. Kenar: koyu #38383A, açık #D8D8DC, 1 px; dış gölge aynı. Ne zaman: sistemin "animasyonları kaldır" tercihi veya kullanıcının "Saydamlığı azalt" ayarı.
+**Opak karşılık:** dolgu #20262B / #F5F8FA, kenar #2C3339 / #D2DBE1 (1 px), mercek #353E46 / #DCE4E9, aynı dış gölge, bulanıklık yok. Kullanıldığı yerler:
+- "Cam efekti" kapalıyken menü.
+- Menünün üstünü alt sayfa, diyalog veya bağlam menüsü örttüğünde menü (altta kalan bulanıklık her karede yeniden hesaplanmasın diye).
+- Her zaman: üst bar düğmeleri, FAB, snackbar, bağlam menüsü.
 
-Kontrast kuralı: cam üstünde yalnızca text/primary, text/secondary, accent ve durum renkleri; **text/tertiary yasak**. Aktif sekme: ikon (Fill) ve etiket `accent/default`, arkasında `glass/active` kapsülü ve `glass/active-edge` kenarı; pasif sekme `text/secondary`.
+Alt sayfa ve diyalog dolgusu `bg/surface` değerindedir. Gölgeleri: alt sayfa 0 -8 32 (siyah %40 / #14202B %14), diyalog 0 16 40 (siyah %45 / #14202B %18).
+
+Cam üstünde yalnızca `accent/bar` (seçili) ve `text/secondary` (diğer) kullanılır; **`text/tertiary` yasak**.
 
 ## 7. Hareket
-150-250 ms, ease-out; çıkış girişten kısa. Cam katmanda yalnızca opaklık/ölçek, bulanıklık animasyonu yok. `reduce motion` saygı gösterilir.
+| Hareket | Süre ve eğri |
+|---|---|
+| Menü merceği | Gittiği yöndeki kenar 240 ms, arkadaki kenar 500 ms; `cubic-bezier(.32, .72, 0, 1)`. Böylece mercek damla gibi uzayıp toplanır |
+| Sekmenin genişlemesi ve adının açılması | 420 ms, aynı eğri; ad ayrıca 200 ms'de belirir |
+| Alt sayfa | Yalnızca aşağıdan yukarı kayar: açılış 340 ms aynı eğri, kapanış 220 ms ease-in. Büyüme, solma ve bulanıklık yok; scrim'in opaklığı değişir |
+| Diyalog, bağlam menüsü, snackbar | 200 ms giriş, 150 ms çıkış, ease-out; opaklık ve en çok %4 ölçek |
+
+- Bulanıklık değeri hiçbir zaman canlandırılmaz.
+- Kullanıcı canlandırma bitmeden başka sekmeye dokunursa mercek bulunduğu yerden yeni hedefe döner.
+- "Animasyonlar" kapalıyken **veya** telefonda "animasyonları kaldır" açıkken yukarıdakilerin hepsi anında olur. Yükleniyor göstergesi döner. Bu iki ayar camı etkilemez; cam yalnızca "Cam efekti" ayarına bağlıdır.

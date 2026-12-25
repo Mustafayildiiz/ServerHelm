@@ -10,13 +10,16 @@
 - Kullanıcı yetkisi olmayan eylemi **görmez**; görünürlük yalnızca `capabilities`'ten gelir. Asıl koruma backend'dedir.
 - Tehlikeli eylem onay diyaloğu ister: durdur, yeniden başlat, üyeyi çıkar, sunucuyu sil, ajan anahtarını iptal et, daveti iptal et, kuralı sil.
 - Tek elle kullanım, dikey ve yatay yön, metin ölçeği 1.0-1.3. Temel çerçeve 360×800.
-- Koyu ve açık tema sistem ayarını izler; renkler yalnızca token'dan gelir.
-- Cam efekti yalnızca yüzen katmanlardadır; içerik opaktır. "Saydamlığı azalt" açıkken opak karşılık kullanılır.
-- Durum rengi tek başına anlam taşımaz: renk + ikon + metin.
+- Görünüm kullanıcınındır: tema (Sistem, Açık, Koyu), ana renk (Grafit, Mavi, Turkuaz, Mor), cam efekti ve animasyonlar Ayarlar'dan değişir ([ekran 17](17-ekran-ayrintilari.md#17-ayarlar-ve-profil)). Renkler yalnızca token'dan gelir.
+- Cam efekti **yalnızca menüdedir**; diğer her şey opaktır. "Cam efekti" kapalıyken menü de opak olur.
+- Durum rengi tek başına anlam taşımaz: renk + ikon + metin. Kartta ve uyarı satırında metnin yerini duruma özgü ikon tutar; ekran okuyucu durumu okur ([MASTER §2](../design-system/serverhelm/MASTER.md#durumun-anlatımı)).
+- Akıcılık bir özelliktir: hareketler yalnızca konum ve opaklık değiştirir, ekranda en çok bir bulanıklık katmanı bulunur ([MASTER §7](../design-system/serverhelm/MASTER.md#7-hareket)).
 - Arayüz Türkçe. Kullanıcıya "sen" diye hitap edilir. Emoji, neon, gradyan ve süs illüstrasyonu yoktur.
 
 ## Navigasyon
-Alt menü: **Genel · Sunucular · Uyarılar · Ayarlar**. Yatayda aynı dört hedef soldaki rayda. Kimlik ekranlarında (1, 2, 18-23) alt menü yoktur.
+Alt menü, cam bir haptır: **Genel · Sunucular · Uyarılar · Ayarlar**. Seçili sekme genişleyip adını açar, diğer üçü yalnızca ikondur; arkasındaki cam mercek yeni sekmeye damla gibi uzayarak kayar. Yatayda aynı menü soldadır ve aşağı doğru açılır. Kimlik ekranlarında (1, 2, 18-23) menü yoktur.
+
+Yatayda sayfanın başlığı, ana aracı (arama, dönem veya ana düğme) ve üst bar düğmeleri tek, sabit bir satırdadır; `+` da buradadır.
 
 **Açılış yönlendirmesi:** oturum yok → Giriş · e-posta doğrulanmamış → E-posta doğrulama · aksi → Genel. Davet linki oturumsuz açılırsa kod saklanır; giriş/kayıt/doğrulama bitince davet ekranı açılır.
 
@@ -55,6 +58,7 @@ Derin bağlantılar: `https://<alan-adı>/davet/{kod}` → 25, `https://<alan-ad
 
 ### Ekran notları
 Özet kurallar; ayrıntı ve metinler [17](17-ekran-ayrintilari.md)'dedir.
+- **3, 4, 6:** `server.manage` varsa sunucu kartındaki kalem düğmesi "Sunucuyu düzenle" alt sayfasını bulunulan ekranın üstünde açar.
 - **4:** "+" menüsü iki seçenek sunar: **Sunucu ekle** ve **Davet koduyla katıl** (ekran 25). Filtreler `health` alanıdır.
 - **5:** Önce ad ve açıklama girilir (`POST servers`), sonra QR taranır ya da kod yazılır. Akış yarıda kalırsa sunucu "Eşleşme bekliyor" olarak listede kalır ve detayından sürdürülür. Kamera izni reddedilirse elle kod alanı kullanılır.
 - **6:** Bağlantılar `capabilities`'e göre görünür. Sahip eylemleri alt sayfadadır: düzenle, ajan anahtarını iptal et, sil. Silmek için sunucu adı yazılır. Çevrimdışıyken `status=queued` komutlar listelenir.
@@ -63,7 +67,7 @@ Derin bağlantılar: `https://<alan-adı>/davet/{kod}` → 25, `https://<alan-ad
 - **11:** Üstte iki bölüm: **Uyarılar** (Açık, Onaylanan, Çözülen) ve **Bildirimler** (okunmamış sayısı). Onayla/Çöz yalnızca `can_ack` ile görünür.
 - **12:** Üyeye dokununca rol, servis izinleri ve çıkarma seçenekleri açılır; `can_edit = false` ise açılmaz.
 - **14:** Oluşan link ve kod yalnızca bir kez gösterilir (kopyala / paylaş). Altta etkin davetler ve iptal vardır.
-- **17:** Alt sayfalar: profili düzenle (ad), parolayı değiştir, bildirim tercihleri (genel + sunucu bazlı: tür seçimi, sessiz saat). "Saydamlığı azalt" yalnızca cihazda saklanır.
+- **17:** Alt sayfalar: profili düzenle (ad), parolayı değiştir, bildirim tercihleri (genel + sunucu bazlı: tür seçimi, sessiz saat). Görünüm ayarları yalnızca cihazda saklanır.
 - **20:** Oturum açıkken link gelirse de çalışır; başarıda yerel oturum silinir.
 - **25:** Kod alanı → önizleme (sunucu adı, rol, davet eden) → **Katıl**. `already_member` ise "Zaten üyesin" ve sunucuya git düğmesi.
 
@@ -76,7 +80,12 @@ Görüntüleri [17](17-ekran-ayrintilari.md) ve [18](18-metinler.md)'de; aşağ�
 | Servis listesi boş / yükleniyor / hata | 13:170 · 13:214 · 13:267 |
 | Servis detayı: sahip / izinli operatör / izleyici | 13:314 · 13:402 · 13:463 |
 | Yetkisiz eylem (403) | 13:513 |
-| Onay: servisi durdur / üyeyi çıkar / düşük efekt | 13:579 · 13:645 · 13:724 |
+| Onay: servisi durdur / üyeyi çıkar / cam efekti kapalı | 13:579 · 13:645 · 13:724 |
+| Genel: üçten fazla sunucu / cam efekti kapalı | 53:4517 · 53:4568 |
+| Ayarlar: ana renk Turkuaz / Mor (açık) · kaydırılmış | 53:4612 · 53:4645 · 49:2361 |
+| Sunucuyu düzenle, açık tema | 53:4738 |
+| Açık tema, dikey: 1 / 3 / 9 / 17 | 9:407 · 9:451 · 10:1963 · 49:2310 |
+| Açık tema, yatay: 1 / 3 / 9 / 17 | 9:428 · 9:586 · 10:2048 · 53:3420 |
 | Ajan çevrimdışı, kuyrukta komut | 13:790 |
 | Push bildirimi | 13:869 |
 | Doğrulama kodu hatalı / sıfırlama bağlantısı geçersiz | 24:1686 · 24:1721 |
@@ -99,24 +108,21 @@ Arka planda sorgu yapılmaz. Zamanlı yenileme hata verirse eldeki veri korunur,
 ## Bileşen eşlemesi
 Figma bileşen adı Flutter widget adının temelidir (`Card/Server` → `ServerCard`).
 
-`Badge/Status` · `Button` · `Button/Icon` · `Chip/Filter` · `Switch` · `Meter` · `Segment` · `Field/Text` · `Field/Code` · `Bar/Search` · `Chart/Line` · `Card/Metric` · `Card/Server` · `Card/Stat` · `Row/Service` · `Row/Alert` · `Row/Member` · `Row/Permission` · `Row/Audit` · `Row/Setting` · `State/Feedback` · `Glass/TabBar` · `Glass/NavRail` · `Glass/TopBar` · `Glass/FAB` · `Glass/Snackbar` · `Glass/Dialog` · `Glass/ContextMenu` · `Glass/Sheet`
+`Badge/Status` · `Button` · `Button/Icon` · `Chip/Filter` · `Switch` · `Meter` · `Gauge` · `Segment` · `Swatch` · `Field/Text` · `Field/Code` · `Bar/Search` · `Chart/Line` · `Card/Metric` · `Card/Server` · `Card/Stat` · `Row/Service` · `Row/Alert` · `Row/Member` · `Row/Permission` · `Row/Audit` · `Row/Setting` · `Row/Toggle` · `Row/Theme` · `Row/Accent` · `State/Feedback` · `Glass/TabBar` · `Glass/NavRail` · `Glass/TopBar` · `Glass/FAB` · `Glass/Snackbar` · `Glass/Dialog` · `Glass/ContextMenu` · `Glass/Sheet`
 
 ## Figma'dan bilinçli sapmalar
 | Figma | Uygulama | Neden |
 |---|---|---|
-| Uyarı başlığı "jellyfin: CPU %92", "nextcloud: Disk %88" | "CPU %92" + sunucu adı | Metrikler sunucu düzeyindedir, konteyner başına toplanmaz |
-| "2 oyuncu bağlı. Durdurursan bağlantıları kesilir." | "Bu servisi kullananların bağlantısı kesilir." | Oyuncu sayısı V2 |
-| Profilde "Sahip" rozeti | Rozet yok | Rol sunucu bazlıdır |
-| Profil: "Ad, e-posta" | Yalnızca ad düzenlenir | E-posta değişikliği kapsam dışı |
+| "12 gündür çalışıyor" | "12 gün çalışıyor" | Biçim [18](18-metinler.md#biçimler)'de; ek uyumu gerekmez |
+| Bileşen görselindeki diyalogda "bağlı oyuncuların bağlantısı kesilir" | "Bu servisi kullananların bağlantısı kesilir." | Oyuncu sayısı V2 |
 | Davet ve sıfırlama adresi `serverhelm.app/…` | Yapılandırılan alan adı, kod `XXXX-XXXX-XXXX` | Örnek adresti |
 | Uyarı kuralları listesinde "servis düştü" yok | Listede var | FR-50 |
 | "Kural tetiklenince yetkili üyelere…" | "…sunucu üyelerine, tercihlerine göre…" | FR-51 |
-| Çevrimdışı uyarısı "ajan bağlanınca sırayla çalışır" | "5 dakika içinde bağlanmazsa komut iptal olur" eklenir | Komut geçerliliği 5 dk |
 | Çalışan serviste Başlat düğmesi görünür | Yalnızca duruma uygun düğmeler | Anlamsız komut önlenir |
 | Durum ekranlarında "Rol: …" hapı | Yok | Yalnızca anlatım içindi |
-| Ekran 11'de Açık ve Çözülen birlikte | Seçilen durum listelenir | Sayfalama tek listede |
-| Sunucu listesinde filtre düğmesi | Yok | Çipler yeterli |
-| Bazı metinlerde "siz" | Hep "sen" | Dil kuralı |
+| Sunucu listesinde filtre düğmesi (dikey ve yatay) | Yok | Çipler yeterli |
+| Dikeyde Servis izinleri'nin "Kaydet"i listenin sonunda | Altta sabit | Uzun listede kaybolmasın |
+| Bileşen görsellerinde "siz" | Hep "sen" | Dil kuralı |
 | Ekran 25 ve ekran 24'ün yatay hâli yok | Mevcut bileşenlerle kurulur | Figma'da çizilmedi |
 
 ## Demo senaryosu

@@ -53,17 +53,18 @@ Ajan paketleri backend'i beklemez: testler `httptest` ile sözleşmeye göre yaz
 | M-3 | Kimlik ekranları | M-1, M-2 | 1, 2, 18-23 |
 | M-4 | Genel, sunucu listesi, ekle/eşleştir, detay | M-3 | 3-6 |
 | M-5 | Metrikler, servis listesi, servis detayı | M-4 | 7-9 |
-| M-6 | Üyeler, servis izinleri, davet oluştur, daveti kabul et | M-4 | 12-14, 25 |
-| M-7 | Uyarılar, uyarı detayı, kurallar, bildirim tercihleri, FCM | M-4 | 10, 11, 17, 24 |
-| M-8 | Raporlar, denetim kaydı | M-4 | 15, 16 |
+| M-9 | Yeni görünüm (renk, yazı, kadran, cam hap menü), Görünüm ayarları, performans | M-5 | 1-9, 18-23; 17'nin Görünüm bölümü |
+| M-6 | Üyeler, servis izinleri, davet oluştur, daveti kabul et | M-9 | 12-14, 25 |
+| M-7 | Uyarılar, uyarı detayı, kurallar, bildirim tercihleri, FCM | M-9 | 10, 11, 17, 24 |
+| M-8 | Raporlar, denetim kaydı | M-9 | 15, 16 |
 
-Mobil paketleri `USE_FAKE_API` ile backend'i beklemeden biter.
+M-9, M-6'dan **önce** yapılır; numarası sonradan eklendiği için büyüktür. Mobil paketleri `USE_FAKE_API` ile backend'i beklemeden biter.
 
 ## Aşama 4: Birleştirme
 | Paket | İçerik | Bağımlı |
 |---|---|---|
 | P-1 | Proje sahibinin hazırlıkları: WSL Ubuntu (A-2'den önce), Firebase, tünel, SMTP. **Erken yapılabilir** | - |
-| E-1 | Gerçek backend + ajan + mobil uçtan uca; sözleşme sapmalarının düzeltilmesi | B-10, A-5, A-6, M-5 - M-8 |
+| E-1 | Gerçek backend + ajan + mobil uçtan uca; sözleşme sapmalarının düzeltilmesi | B-10, A-5, A-6, M-5 - M-9 |
 | E-2 | Yayın ve yayın kontrol listesi | E-1, P-1 |
 | E-3 | Demo senaryosu provası | E-2 |
 

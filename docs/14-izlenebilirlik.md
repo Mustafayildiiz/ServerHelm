@@ -57,7 +57,7 @@ V2: FR-35, FR-70, FR-71 (iş paketi yoktur).
 | NFR-03 | A-1 (`http` yalnızca localhost), M-2 (debug), E-2 | E-2 yayın kontrolü |
 | NFR-04 | B-2, B-3, B-5, B-6, A-1, T-2 (gitleaks) | log testleri, CI |
 | NFR-05 | M-1 (`State/Feedback`), M-3 - M-8 | widget testleri |
-| NFR-06 | T-1 (minSdk), M-1, M-3 - M-8 | widget testleri, ekran görüntüleri |
-| NFR-07 | M-1 | widget testi |
+| NFR-06 | T-1 (minSdk), M-1, M-9 (tema seçimi), M-3 - M-8 | widget testleri, ekran görüntüleri |
+| NFR-07 | M-1, M-9 | widget testi |
 | NFR-08 | B-2, B-5 | - (tasarım sınırı) |
 | NFR-09 | B-2, B-3, M-1 - M-8; metinler [18](18-metinler.md) | metin testleri |

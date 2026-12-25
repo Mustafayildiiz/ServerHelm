@@ -2,7 +2,7 @@
 
 **Paket:** M-8 · **Kulvar:** Mobil · **Gereksinimler:** FR-23, FR-61, FR-62, FR-80
 
-**Bağımlı olduğu:** [M-4](M-4-servers.md)
+**Bağımlı olduğu:** [M-9](M-9-new-look.md)
 
 **Sıra:** Bu kulvarda başka açık iş veya PR varken başlama.
 
