@@ -80,21 +80,26 @@ class TappableSurface extends StatelessWidget {
     super.key,
     required this.onTap,
     this.selected,
+    this.semanticLabel,
     required this.child,
   });
 
   /// `null` makes it a plain surface.
   final VoidCallback? onTap;
   final bool? selected;
+
+  /// Read in addition to the texts inside. [child] leaves out what it says already.
+  final String? semanticLabel;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    if (onTap == null) return child;
+    if (onTap == null && semanticLabel == null) return child;
     return Semantics(
       container: true,
-      button: true,
+      button: onTap != null,
       selected: selected,
+      label: semanticLabel,
       child: InkWell(onTap: onTap, child: child),
     );
   }

@@ -67,7 +67,7 @@ abstract final class AppText {
     leadingDistribution: TextLeadingDistribution.even,
   );
 
-  /// Name of the selected tab, name under a gauge.
+  /// Name of the selected tab.
   static const tab = TextStyle(
     fontFamily: condensed,
     fontSize: 16,

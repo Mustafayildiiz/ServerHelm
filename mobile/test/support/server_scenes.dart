@@ -18,6 +18,16 @@ import 'test_app.dart';
 /// Screens 3 to 6 and their states. A name starts with the number in docs/17.
 final serverScenes = <String, Scene>{
   '03-genel': _start,
+  '03-genel-ikinci-kart': (tester, size) async {
+    final app = await _start(tester, size);
+    await app.swipeCards();
+    return app;
+  },
+  '03-genel-son-kart': (tester, size) async {
+    final app = await _start(tester, size);
+    await app.swipeCards(times: 2);
+    return app;
+  },
   '03-genel-bekleyen': (tester, size) async {
     final app = await _start(tester, size);
     _revokeAgent(app, homeServer);
@@ -25,29 +35,24 @@ final serverScenes = <String, Scene>{
     await app.go(AppRoutes.home);
     return app;
   },
-  '03-genel-cok-sunucu': (tester, size) => _startWith(
+  '03-genel-cok-sunucu': _manyServers,
+  '03-genel-cok-sunucu-son': (tester, size) async {
+    final app = await _manyServers(tester, size);
+    await app.swipeCards(times: 4);
+    return app;
+  },
+  '03-genel-tek-sunucu': (tester, size) => _startWith(
     tester,
     size,
-    ServerHttp(
-      servers: [
-        for (final (i, (name, health)) in const [
-          ('Ev Sunucusu', 'ok'),
-          ('Atölye Mini PC', 'warning'),
-          ('Atölye NAS', 'offline'),
-          ('Yazlık kamera sunucusu', 'ok'),
-          ('Yeni sunucu', 'pending'),
-        ].indexed)
-          serverJson('s$i', name: name, health: health),
-      ],
-    ),
+    ServerHttp(servers: [serverJson('s1', values: _calm)]),
   ),
   '03-genel-uyari-yok': (tester, size) => _startWith(
     tester,
     size,
     ServerHttp(
       servers: [
-        serverJson('s1'),
-        serverJson('s2', name: 'Depo'),
+        serverJson('s1', values: _calm),
+        serverJson('s2', name: 'Depo', values: const {'latest_metrics': null}),
       ],
     ),
   ),
@@ -201,6 +206,26 @@ Future<TestApp> _start(
   userId: userId,
   scanner: scanner,
 );
+
+/// Five servers, one in every state, without an alert.
+Future<TestApp> _manyServers(WidgetTester tester, Size size) => _startWith(
+  tester,
+  size,
+  ServerHttp(
+    servers: [
+      for (final (i, (name, health)) in const [
+        ('Ev Sunucusu', 'ok'),
+        ('Atölye Mini PC', 'warning'),
+        ('Atölye NAS', 'offline'),
+        ('Yazlıktaki güvenlik kameralarının kayıt sunucusu', 'ok'),
+        ('Yeni sunucu', 'pending'),
+      ].indexed)
+        serverJson('s$i', name: name, health: health, values: _calm),
+    ],
+  ),
+);
+
+const _calm = {'open_alert_count': 0};
 
 Future<TestApp> _startWith(WidgetTester tester, Size size, ServerHttp http) =>
     TestApp.start(

@@ -49,11 +49,17 @@ abstract final class AppSizes {
   static const double segmentItem = 40;
   static const double meter = 4;
 
-  // Gauge: an open ring of 270° with the name and the status below.
-  static const double gaugeWidth = 104;
-  static const double gaugeDial = 96;
-  static const double gaugeRing = 80;
-  static const double gaugeStroke = 7;
+  // Gauge: an open ring of 270°, and the height of what is drawn of it.
+  static const double gaugeRing = 76;
+  static const double gaugeDial = 66;
+  static const double gaugeStroke = 6;
+
+  // Cards that are swiped sideways: how much of the next one is visible, and the
+  // narrowest card at text scale 1.
+  static const double carouselPeek = 24;
+  static const double carouselMinCard = 200;
+  static const double carouselDot = 6;
+  static const double carouselDotActive = 18;
 
   // Colour choice: a circle inside its touch area.
   static const double swatch = 32;

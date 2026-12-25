@@ -6,6 +6,7 @@ import 'package:serverhelm/widgets/widgets.dart';
 
 import '../support/auth_steps.dart';
 import '../support/fake_api.dart';
+import '../support/server_http.dart';
 import '../support/test_app.dart';
 
 /// Names of the widgets that are built while [body] runs.
@@ -33,7 +34,7 @@ const _expensive = {
   'Consumer',
   'ServerSummaryCard',
   'ServerCard',
-  'GaugeCard',
+  'CardCarousel',
   'Gauge',
   'AlertRow',
   'ListGroup',
@@ -105,6 +106,80 @@ void main() {
       await app.back();
     });
   }
+
+  testWidgets('swiping the servers builds only the dots', (tester) async {
+    final app = await TestApp.start(tester, session: TestSession.verified);
+    final row = find.byType(CardCarousel);
+    final cards = find.byType(ServerCard, skipOffstage: false);
+    final first = tester.getTopLeft(cards.first).dx;
+    final whileSwiping = await _built(() async {
+      final finger = await tester.startGesture(tester.getCenter(row));
+      for (var i = 0; i < 12; i++) {
+        await finger.moveBy(const Offset(-16, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await finger.up();
+      await frames(tester, 640);
+    });
+    expect(tester.getTopLeft(cards.first).dx, lessThan(first - 300));
+    expect(whileSwiping.intersection(_expensive), isEmpty);
+    // So that the hook is known to work.
+    expect(whileSwiping, contains('ValueListenableBuilder<Key?>'));
+    // Each card is a layer that only moves.
+    for (final card in cards.evaluate()) {
+      expect(
+        find
+            .ancestor(
+              of: find.byElementPredicate((element) => element == card),
+              matching: find.byType(RepaintBoundary),
+            )
+            .evaluate()
+            .first
+            .size,
+        card.size,
+      );
+    }
+    await app.settle();
+  });
+
+  testWidgets('a refresh without news builds no card again', (tester) async {
+    final http = ServerHttp(
+      servers: [
+        for (final id in ['s1', 's2', 's3']) serverJson(id, name: id),
+      ],
+    );
+    final app = await TestApp.start(
+      tester,
+      session: TestSession.verified,
+      http: http,
+    );
+    Future<Set<String>> refresh() => _built(() async {
+      await tester.pump(AutoRefresh.usual);
+      await app.settle();
+    });
+
+    const parts = {'ServerCard', 'Gauge', 'SurfaceCard', 'AppIconButton'};
+    // The agent has reported again, with the same values.
+    http.servers = [
+      for (final server in http.servers)
+        {
+          ...server,
+          'latest_metrics': {
+            ...server['latest_metrics']! as Map<String, Object?>,
+            'ts': '2026-01-31T14:33:00Z',
+          },
+        },
+    ];
+    expect((await refresh()).intersection(parts), isEmpty);
+    expect(http.count('GET /servers'), 2);
+
+    http.servers = [
+      {...http.servers.first, 'open_alert_count': 1},
+      ...http.servers.skip(1),
+    ];
+    await refresh();
+    expect(find.text('1 açık uyarı', skipOffstage: false), findsWidgets);
+  });
 
   testWidgets('pages change in one frame when "Animasyonlar" is off', (
     tester,

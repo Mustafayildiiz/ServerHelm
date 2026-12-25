@@ -10,6 +10,7 @@ class SurfaceCard extends StatelessWidget {
     this.onTap,
     this.padding = const EdgeInsets.all(AppSpacing.s16),
     this.color,
+    this.semanticLabel,
     required this.child,
   });
 
@@ -18,6 +19,9 @@ class SurfaceCard extends StatelessWidget {
 
   /// Defaults to `bg/surface`.
   final Color? color;
+
+  /// See [TappableSurface.semanticLabel].
+  final String? semanticLabel;
   final Widget child;
 
   @override
@@ -28,6 +32,7 @@ class SurfaceCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: TappableSurface(
         onTap: onTap,
+        semanticLabel: semanticLabel,
         child: Padding(padding: padding, child: child),
       ),
     );

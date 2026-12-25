@@ -122,7 +122,7 @@ void main() {
       // Neither does the home screen, where the form was opened.
       await app.openTab(AppDestination.home);
       expect(app.path, AppRoutes.home);
-      expect(find.byType(GaugeCard), findsOneWidget);
+      expect(find.byType(CardCarousel), findsOneWidget);
     });
   });
 
