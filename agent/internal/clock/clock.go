@@ -134,6 +134,18 @@ func (f *Fake) Advance(d time.Duration) {
 	f.notify()
 }
 
+// Set changes the time without any time passing, like NTP does. Pending timers
+// keep the duration that is left.
+func (f *Fake) Set(now time.Time) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	jump := now.Sub(f.now)
+	f.now = now.UTC()
+	for t := range f.pending {
+		t.due = t.due.Add(jump)
+	}
+}
+
 // BlockUntil waits until exactly n timers are pending, which means that every
 // loop driven by this clock has finished its work and waits again.
 func (f *Fake) BlockUntil(ctx context.Context, n int) error {

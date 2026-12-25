@@ -14,6 +14,7 @@ import (
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/clock"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/config"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/docker"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/metrics"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/sysinfo"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/terminal"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/tokenstore"
@@ -56,6 +57,7 @@ type app struct {
 	clock      clock.Clock
 	host       sysinfo.Host
 	docker     func(host string) docker.Engine
+	metrics    func(diskPath string) metrics.Source
 }
 
 func main() {
@@ -75,6 +77,9 @@ func realMain() int {
 		clock:      clock.System{},
 		host:       sysinfo.Host{FS: os.DirFS("/")},
 		docker:     docker.New,
+		metrics: func(diskPath string) metrics.Source {
+			return &metrics.Host{FS: os.DirFS("/"), DiskPath: diskPath}
+		},
 	}
 	return a.run(ctx, os.Args[1:])
 }
