@@ -9,6 +9,13 @@ const noValue = '-';
 String formatPercent(num? value) =>
     value == null ? noValue : '%${value.round()}';
 
+/// Share of time that a server was reachable, always with one decimal: `%99,8`.
+String formatAvailability(num? value) =>
+    value == null ? noValue : '%${_withDecimal(value)}';
+
+String _withDecimal(num value) =>
+    value.toStringAsFixed(1).replaceFirst('.', ',');
+
 /// A number as it is written in Turkish, with at most two decimals: `90`, `87,5`.
 String formatNumber(num value) {
   final text = value.toStringAsFixed(2);
@@ -24,6 +31,19 @@ double? parseNumber(String text) {
 /// How long a condition has to last: `5 dk`, or `90 sn` for what are no whole minutes.
 String formatDuration(int seconds) =>
     seconds >= 60 && seconds % 60 == 0 ? '${seconds ~/ 60} dk' : '$seconds sn';
+
+/// Total length in a report: `42 dk`, `1,2 sa`, `3 gün`. The unit is the one of the
+/// rounded value, so that `60 dk` never shows. Less than a minute is not nothing.
+String formatTotalTime(Duration time) {
+  final seconds = time.inSeconds;
+  if (seconds <= 0) return '0 dk';
+  final minutes = math.max(1, (seconds / 60).round());
+  if (minutes < 60) return '$minutes dk';
+  final tenths = (seconds / 360).round();
+  return tenths < 480
+      ? '${_withDecimal(tenths / 10)} sa'
+      : '${(seconds / 86400).round()} gün';
+}
 
 /// Whole degrees: `54 °C`.
 String formatTemperature(num? celsius) =>
@@ -95,6 +115,33 @@ String formatElapsed(DateTime time, DateTime now) {
   if (DateTime(day.year, day.month, day.day) == yesterday) return 'dün';
   return formatDate(time, now);
 }
+
+/// Heading of a day in a list: `Bugün`, `Dün`, `12 Aralık`, and `12 Aralık 2025` for
+/// another year. The day is the one of the phone.
+String formatDayHeading(DateTime time, DateTime now) {
+  final day = time.toLocal();
+  final today = now.toLocal();
+  final date = DateTime(day.year, day.month, day.day);
+  if (date == DateTime(today.year, today.month, today.day)) return 'Bugün';
+  if (date == DateTime(today.year, today.month, today.day - 1)) return 'Dün';
+  final text = '${day.day} ${_fullMonths[day.month - 1]}';
+  return day.year == today.year ? text : '$text ${day.year}';
+}
+
+const _fullMonths = [
+  'Ocak',
+  'Şubat',
+  'Mart',
+  'Nisan',
+  'Mayıs',
+  'Haziran',
+  'Temmuz',
+  'Ağustos',
+  'Eylül',
+  'Ekim',
+  'Kasım',
+  'Aralık',
+];
 
 const _months = [
   'Oca',

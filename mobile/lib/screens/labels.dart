@@ -166,3 +166,94 @@ String? roleDescription(Role role) => switch (role) {
   Role.viewer => Strings.roleViewerText,
   Role.owner || Role.unknown => null,
 };
+
+StatusBadge auditBadge(AuditResult result) => switch (result) {
+  AuditResult.success => const StatusBadge(
+    kind: StatusKind.success,
+    label: Strings.auditSucceeded,
+  ),
+  AuditResult.denied => const StatusBadge(
+    kind: StatusKind.error,
+    label: Strings.auditDenied,
+  ),
+  AuditResult.failed => const StatusBadge(
+    kind: StatusKind.error,
+    label: Strings.auditFailedResult,
+  ),
+  AuditResult.unknown => const StatusBadge(
+    kind: StatusKind.neutral,
+    label: noValue,
+    icon: AppIcons.info,
+  ),
+};
+
+/// Who did what, as one sentence (docs/18, Denetim cümleleri).
+///
+/// Nothing in the metadata is certain: a missing or unknown value is shown as `-`, and
+/// what this version cannot name gets the general sentence.
+String auditSentence(AuditLog log) {
+  String text(String key) => switch (log.metadata[key]) {
+    final String text when text.trim().isNotEmpty => text,
+    _ => noValue,
+  };
+  String role(String key) => roleLabel(Role.parse(text(key)));
+  String kind() => alertKindLabel(AlertKind.parse(text('metric')));
+  final service = text('service_name');
+  final command = CommandAction.parse(text('action'));
+
+  String by(String what) =>
+      Strings.auditBy(log.actor?.displayName ?? Strings.system, what);
+  final unknown = by(Strings.auditUnknown);
+
+  return switch (log.action) {
+    'server.created' => by(Strings.auditServerCreated(text('name'))),
+    'server.updated' => by(Strings.auditServerUpdated),
+    'server.deleted' => by(Strings.auditServerDeleted(text('name'))),
+    'agent.paired' => by(Strings.auditAgentPaired),
+    'agent.revoked' => by(Strings.auditAgentRevoked),
+    'command.created' when command != CommandAction.unknown => by(
+      Strings.auditCommandCreated(service, actionLabel(command)),
+    ),
+    'command.finished' when log.result == AuditResult.success =>
+      switch (command) {
+        CommandAction.start => by(Strings.auditStarted(service)),
+        CommandAction.stop => by(Strings.auditStopped(service)),
+        CommandAction.restart => by(Strings.auditRestarted(service)),
+        CommandAction.logsTail => by(Strings.auditReadLog(service)),
+        CommandAction.unknown => unknown,
+      },
+    'command.finished' when log.result == AuditResult.failed =>
+      Strings.auditCommandFailed(
+        service,
+        actionLabel(command),
+        commandStatusLabel(CommandStatus.parse(text('status'))),
+      ),
+    'command.denied' => switch (command) {
+      CommandAction.start => by(Strings.auditStartDenied(service)),
+      CommandAction.stop => by(Strings.auditStopDenied(service)),
+      CommandAction.restart => by(Strings.auditRestartDenied(service)),
+      CommandAction.logsTail => by(Strings.auditLogDenied(service)),
+      CommandAction.unknown => unknown,
+    },
+    'member.joined' => Strings.auditJoined(text('member_name'), role('role')),
+    'member.removed' => by(Strings.auditRemoved(text('member_name'))),
+    'member.role_changed' => by(
+      Strings.auditRoleChanged(
+        text('member_name'),
+        role('old_role'),
+        role('new_role'),
+      ),
+    ),
+    'service_permission.updated' => by(
+      Strings.auditPermissionUpdated(text('member_name'), service),
+    ),
+    'invite.created' => by(Strings.auditInviteCreated(role('role'))),
+    'invite.revoked' => by(Strings.auditInviteRevoked(role('role'))),
+    'alert_rule.created' => by(Strings.auditRuleCreated(kind())),
+    'alert_rule.updated' => by(Strings.auditRuleUpdated(kind())),
+    'alert_rule.deleted' => by(Strings.auditRuleDeleted(kind())),
+    'alert.acknowledged' => by(Strings.auditAcknowledged(text('title'))),
+    'alert.resolved' => by(Strings.auditResolved(text('title'))),
+    _ => unknown,
+  };
+}

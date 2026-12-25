@@ -98,4 +98,47 @@ void main() {
     expect(formatDuration(90), '90 sn');
     expect(formatDuration(10), '10 sn');
   });
+
+  test('a share of time has one decimal and a comma', () {
+    expect(formatAvailability(99.8), '%99,8');
+    expect(formatAvailability(100), '%100,0');
+    expect(formatAvailability(0), '%0,0');
+    expect(formatAvailability(null), '-');
+  });
+
+  test('the total time of a report changes its unit', () {
+    for (final (seconds, text) in [
+      (0, '0 dk'),
+      (-5, '0 dk'),
+      (20, '1 dk'),
+      (89, '1 dk'),
+      (59 * 60, '59 dk'),
+      // Rounded first: never "60 dk" and never "48,0 sa".
+      (3599, '1,0 sa'),
+      (4320, '1,2 sa'),
+      (47 * 3600, '47,0 sa'),
+      (48 * 3600 - 1, '2 gün'),
+      (60 * 3600 + 1, '3 gün'),
+      (90 * 86400, '90 gün'),
+    ]) {
+      expect(
+        formatTotalTime(Duration(seconds: seconds)),
+        text,
+        reason: '$seconds',
+      );
+    }
+  });
+
+  test('a day heading is the day of the phone', () {
+    final now = DateTime(2026, 3, 1, 0, 10);
+    for (final (time, text) in [
+      (DateTime(2026, 3, 1, 23, 59), 'Bugün'),
+      (DateTime(2026, 3), 'Bugün'),
+      (DateTime(2026, 2, 28, 23, 59), 'Dün'),
+      (DateTime(2026, 2, 27, 23, 59), '27 Şubat'),
+      (DateTime(2025, 12, 12, 12), '12 Aralık 2025'),
+    ]) {
+      expect(formatDayHeading(time.toUtc(), now.toUtc()), text);
+    }
+  });
 }

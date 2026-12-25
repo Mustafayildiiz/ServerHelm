@@ -42,6 +42,21 @@ Map<String, String> documentedErrorMessages() {
   };
 }
 
+/// Action codes of the audit log that docs/18 has a sentence for.
+Set<String> documentedAuditActions() {
+  final section = _texts.substring(
+    _texts.indexOf('## Denetim cümleleri'),
+    _texts.indexOf('## E-postalar'),
+  );
+  return {
+    for (final row in RegExp(
+      r'^\| (`.*?) \|',
+      multiLine: true,
+    ).allMatches(section))
+      for (final code in RegExp(r'`(\w+\.\w+)`').allMatches(row[1]!)) code[1]!,
+  };
+}
+
 /// Every difference in keys and value types between an [actual] value and the
 /// [documented] one. `null` matches anything, because the examples cannot show both.
 List<String> shapeDifferences(
