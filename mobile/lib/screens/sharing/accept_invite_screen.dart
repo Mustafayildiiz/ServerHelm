@@ -73,6 +73,8 @@ class _AcceptInviteScreenState extends ConsumerState<AcceptInviteScreen> {
     // An older question is still open. It asks again when it sees the new code.
     if (_isBusy) return;
     FocusManager.instance.primaryFocus?.unfocus();
+    // Why joining failed the last time.
+    ref.read(acceptInviteProvider.notifier).change(code, InviteFields.code);
     final known = await showFormResult(context, form.submit(code));
     if (!mounted) return;
     if (code != _clean) return _restart();
@@ -92,7 +94,11 @@ class _AcceptInviteScreenState extends ConsumerState<AcceptInviteScreen> {
     if (joined) {
       showGlassSnackbar(context, Strings.joined(form.server.name));
       // Another link came in meanwhile.
-      if (code != _clean) return _restart();
+      if (code != _clean) {
+        // A sent form stays locked.
+        ref.invalidate(acceptInviteProvider);
+        return _restart();
+      }
       return leaveFor(context, AppRoutes.server(form.server.id));
     }
     if (code != _clean) return _restart();

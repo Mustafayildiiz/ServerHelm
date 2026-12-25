@@ -45,6 +45,27 @@ void main() {
     expect(app.path, AppRoutes.acceptInvite);
   });
 
+  testWidgets('an invite link leads a new user to the server', (tester) async {
+    final app = await TestApp.start(
+      tester,
+      link: 'https://serverhelm.invalid/davet/AAAA-BBBB-CCCC',
+    );
+    expect(app.path, AppRoutes.login);
+    await app.tap(Strings.toRegister);
+    await app.register(email: address);
+    await app.enterCode('123456');
+    await app.tap(Strings.continueAction);
+    expect(app.path, AppRoutes.acceptInvite);
+    expect(app.links.inviteCode.value, isNull);
+
+    await app.tap(Strings.join);
+    expect(app.path, AppRoutes.server(homeServer));
+    expect(find.text(Strings.joined('Ev Sunucusu')), findsOneWidget);
+    await app.back();
+    expect(app.path, AppRoutes.servers);
+    expect(find.text('Ev Sunucusu'), findsOneWidget);
+  });
+
   testWidgets('login leads home, or to 22 without a verified address', (
     tester,
   ) async {

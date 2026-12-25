@@ -35,15 +35,11 @@ class MemberRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(name, style: AppText.bodyStrong),
-        Text(
-          email,
-          style: AppText.footnote.copyWith(color: colors.textSecondary),
-        ),
+        MemberEmail(email),
       ],
     );
     final avatar = LeadingCircle.avatar(name);
@@ -76,6 +72,22 @@ class MemberRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One line, because an address has no good place to break. A screen reader says all of
+/// it.
+class MemberEmail extends StatelessWidget {
+  const MemberEmail(this.email, {super.key});
+
+  final String email;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    email,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: AppText.footnote.copyWith(color: context.colors.textSecondary),
+  );
 }
 
 /// Neutral pill with a role name.

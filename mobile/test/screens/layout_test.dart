@@ -12,6 +12,7 @@ import '../support/layout_checks.dart';
 import '../support/server_scenes.dart';
 import '../support/service_scenes.dart';
 import '../support/settings_scenes.dart';
+import '../support/sharing_scenes.dart';
 import '../support/test_app.dart';
 
 void main() {
@@ -23,6 +24,7 @@ void main() {
     ...serverScenes,
     ...serviceScenes,
     ...settingsScenes,
+    ...sharingScenes,
   }.entries) {
     for (final brightness in Brightness.values) {
       testWidgets('$name fits, ${brightness.name}', (tester) async {
@@ -42,8 +44,9 @@ void main() {
             platform.textScaleFactorTestValue = scale;
             await tester.pumpAndSettle();
             // An overflow fails the test by itself.
-            // The name under a gauge: the card below has it in full.
-            expectNoCutText(tester, except: [Gauge]);
+            // The name under a gauge: the card below has it in full. The address of a
+            // member stays on one line, as in docs/ekranlar.
+            expectNoCutText(tester, except: [Gauge, MemberEmail]);
             await expectAccessibleTargets(tester);
           }
         }
@@ -175,6 +178,21 @@ void main() {
           size,
           () => app.field(Strings.pairingCode),
           Strings.pair,
+        );
+
+        await app.go(AppRoutes.createInvite(homeServer));
+        await check(
+          tester,
+          size,
+          () => app.field(Strings.maxUses),
+          Strings.createInvite,
+        );
+        await app.go(AppRoutes.acceptInvite);
+        await check(
+          tester,
+          size,
+          () => app.field(Strings.inviteCode),
+          Strings.continueAction,
         );
 
         await app.go(AppRoutes.server(homeServer));

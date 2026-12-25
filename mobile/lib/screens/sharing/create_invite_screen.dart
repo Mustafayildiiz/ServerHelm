@@ -282,8 +282,20 @@ class _InviteCardState extends ConsumerState<_InviteCard> {
               color: context.colors.textSecondary,
             ),
           ),
-          Text(url, style: AppText.code),
-          Text(Strings.inviteCodeLine(code), style: AppText.code),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.s4,
+            children: [
+              // The font would draw "://" as one sign with a gap.
+              Text(
+                url,
+                style: AppText.code.copyWith(
+                  fontFeatures: const [FontFeature.disable('calt')],
+                ),
+              ),
+              Text(Strings.inviteCodeLine(code), style: AppText.code),
+            ],
+          ),
           SharingNote(
             Strings.inviteSummary(
               widget.days,
@@ -311,9 +323,15 @@ class _InviteCardState extends ConsumerState<_InviteCard> {
               ),
             ],
           ),
-          const SharingNote(Strings.inviteOnce),
-          if (invite.role == Role.operator)
-            const SharingNote(Strings.inviteOperatorNote),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.s4,
+            children: [
+              const SharingNote(Strings.inviteOnce),
+              if (invite.role == Role.operator)
+                const SharingNote(Strings.inviteOperatorNote),
+            ],
+          ),
         ],
       ),
     );
