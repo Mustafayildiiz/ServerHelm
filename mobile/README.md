@@ -44,7 +44,8 @@ Düz HTTP yalnızca debug derlemede çalışır. Manifest bunu Dart soketlerinde
 - **Komutlar:** `sendCommand` (`lib/screens/services/service_commands.dart`) gönderir ve hataları gösterir, `CommandPoll` ekran görünürken son duruma kadar 2 sn'de bir sorar. Durum `lib/providers/service_providers.dart` içindedir; servis listesi ve detayı aynı komutu izler. Görünürlüğe bağlı her zamanlayıcı `Repeat` bileşenini kullanır.
 - **Gizli değerler:** Davet kodu, eşleştirme kodu, sıfırlama token'ı ve e-posta rotaya, `extra` alanına veya loga yazılmaz. Bağlantıdaki değerler `inviteCodeProvider` ve `resetTokenProvider` ile okunur.
 
-- **Sayfa sayfa gelen liste:** `PagedNotifier` (`lib/providers/paged_list.dart`) ve listenin sonunda `LoadMore`. Yenileme yüklenmiş sayfaları korur, eski yanıt yeni listenin üzerine yazılmaz. Örnek: `NotificationList` ve `lib/screens/alerts/alert_list_screen.dart`.
+- **Sayfa sayfa gelen liste:** `PagedNotifier` (`lib/providers/paged_list.dart`) ve listenin sonunda `LoadMore`. Yenileme yüklenmiş sayfaları korur, eski yanıt yeni listenin üzerine yazılmaz. 403 ve 404 yüklenmiş sayfaları da kaldırır; `DataView` hatayı gösterir veya listeye döner. Örnek: `NotificationList` ve `lib/screens/alerts/alert_list_screen.dart`.
+- **Günlere bölünmüş uzun liste:** `ListGroup` bütün satırlarını birden kurar. Uzun grupta her satır `ListGroupRow` ile ayrı kurulur, `AppPageList.isJoined` aralarındaki boşluğu kaldırır. Örnek: `lib/screens/servers/audit_screen.dart`.
 - **Listedeki bir kaydı değiştirme:** `showChangeResult` hatayı gösterir ve kayıt artık yoksa listeyi yeniler. Alt sayfa snackbar'ı örteceği için form hatası sayfanın içinde kalır; yetki veya kayıt kalktıysa sayfa kapanır.
 
 ## Bildirimler

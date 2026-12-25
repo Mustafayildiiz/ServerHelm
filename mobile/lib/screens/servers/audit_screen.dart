@@ -10,7 +10,9 @@ import '../../core/theme/theme.dart';
 import '../../models/models.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/audit_providers.dart';
+import '../../providers/member_providers.dart';
 import '../../providers/paged_list.dart';
+import '../../providers/server_providers.dart';
 import '../../widgets/widgets.dart';
 import '../labels.dart';
 import 'audit_filter_sheet.dart';
@@ -58,8 +60,11 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
   }
 
   Future<void> _openFilter() async {
-    final users = auditUsersProvider(widget.serverId);
-    if (ref.read(users).hasError) ref.invalidate(users);
+    if (ref.read(auditUsersProvider(widget.serverId)).hasError) {
+      ref
+        ..invalidate(serverProvider(widget.serverId))
+        ..invalidate(membersProvider(widget.serverId));
+    }
     final filter = await showAuditFilterSheet(
       context,
       serverId: widget.serverId,

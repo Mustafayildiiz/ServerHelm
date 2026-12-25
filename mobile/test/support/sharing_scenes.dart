@@ -190,6 +190,9 @@ List<String> watchClipboard(WidgetTester tester) {
 }
 
 extension SharingSteps on TestApp {
+  bool chipIsSelected(String label) =>
+      tester.widget<AppFilterChip>(chip(label)).selected;
+
   Finder chip(String label) => find.widgetWithText(AppFilterChip, label);
 
   /// The labels of the role chips, in order.

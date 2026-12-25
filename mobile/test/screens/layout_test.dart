@@ -165,8 +165,13 @@ void main() {
           ),
           null,
         );
-        await app.go(AppRoutes.services(homeServer));
-        await check(tester, size, () => find.byType(TextField), null);
+        for (final list in [
+          AppRoutes.services(homeServer),
+          AppRoutes.audit(homeServer),
+        ]) {
+          await app.go(list);
+          await check(tester, size, () => find.byType(TextField), null);
+        }
         await app.go(AppRoutes.servers);
         await app.push(AppRoutes.addServer);
         await check(

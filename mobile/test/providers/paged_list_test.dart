@@ -103,6 +103,36 @@ void main() {
     expect(shown().items, ['a', 'b']);
   });
 
+  for (final code in [ApiErrorCode.forbidden, ApiErrorCode.notFound]) {
+    final error = ApiException(code, 'Test');
+
+    test(
+      'without access (${code.name}) a refresh takes the list away',
+      () async {
+        await answer(['a'], '1');
+        final told = expectLater(list().refresh(), throwsA(error));
+        _requests.last.answer.completeError(error);
+        await told;
+        expect(container.read(_provider).error, error);
+
+        // Access may come back.
+        final again = list().refresh();
+        await answer(['b']);
+        await again;
+        expect(shown().items, ['b']);
+        expect(container.read(_provider).hasError, isFalse);
+      },
+    );
+
+    test('and so does the next page (${code.name})', () async {
+      await answer(['a'], '1');
+      list().more().ignore();
+      _requests.last.answer.completeError(error);
+      await pumpEventQueue();
+      expect(container.read(_provider).error, error);
+    });
+  }
+
   group('a refresh', () {
     test('loads as many items as there are', () async {
       final many = [for (var i = 0; i < 120; i++) '$i'];

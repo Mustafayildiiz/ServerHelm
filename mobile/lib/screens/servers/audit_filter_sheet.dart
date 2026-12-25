@@ -83,8 +83,8 @@ class _FilterFields extends ConsumerWidget {
       context: context,
       helpText: title,
       cancelText: Strings.cancel,
-      // The clock of the phone may have been changed since [day] was chosen.
-      initialDate: day != null && day.isAfter(today) ? today : day,
+      // Also when the clock of the phone went back since [day] was chosen.
+      initialDate: day == null || day.isAfter(today) ? today : day,
       firstDate: DateTime(today.year - _years),
       lastDate: today,
       currentDate: today,
