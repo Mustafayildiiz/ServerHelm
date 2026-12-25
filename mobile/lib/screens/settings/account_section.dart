@@ -113,12 +113,12 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     // Every error is shown at a field, so none is thrown.
     final form = ref.read(editProfileProvider.notifier);
     final saved = await form.submit(_name.text.trim());
-    if (!sheet.mounted) return;
-    if (saved) {
-      Navigator.of(sheet).pop();
-    } else {
-      showFirstError(sheet);
+    if (!saved) {
+      if (sheet.mounted) showFirstError(sheet);
+      return;
     }
+    if (sheet.mounted) Navigator.of(sheet).pop();
+    if (mounted) showGlassSnackbar(context, Strings.nameUpdated);
   }
 
   bool get _isPasswordValid =>

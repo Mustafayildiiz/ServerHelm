@@ -622,8 +622,12 @@ abstract final class Strings {
   static const ruleSeconds = 'Süre (saniye)';
   static String errorThreshold(int min, int max) =>
       'Eşik $min-$max arasında olmalı.';
-  static String errorDuration(int min, int max) =>
-      'Süre $min-$max saniye arasında olmalı.';
+  static const unitMinutes = 'dakika';
+  static const unitSeconds = 'saniye';
+  static String errorDuration(String min, String max, String unit) =>
+      'Süre $min-$max $unit arasında olmalı.';
+  static const ruleSaved = 'Kural kaydedildi';
+  static const ruleDeleted = 'Kural silindi';
 
   // 17. Settings, everything but Görünüm.
   static const pushAlerts = 'Uyarı bildirimleri';
@@ -633,8 +637,8 @@ abstract final class Strings {
   static String timeRange(String start, String end) => '$start-$end';
   static const quietStart = 'Başlangıç';
   static const quietEnd = 'Bitiş';
-  static const errorQuietHours =
-      'Sessiz saatin başlangıcı ve bitişi birlikte girilmeli.';
+  static const errorQuietHours = 'Başlangıç ve bitiş saati aynı olamaz.';
+  static const preferencesSaved = 'Tercihler kaydedildi';
   static const notificationPreferences = 'Bildirim tercihleri';
   static const preferencesFailed = 'Bildirim tercihleri yüklenemedi';
   static const preferenceScope = 'Kapsam';
@@ -646,6 +650,7 @@ abstract final class Strings {
   static const account = 'Hesap';
   static const editProfile = 'Profili düzenle';
   static const editProfileValue = 'Ad';
+  static const nameUpdated = 'Ad güncellendi';
   static const emailFixed = 'E-posta değiştirilemez.';
   static const changePassword = 'Parolayı değiştir';
   static const currentPassword = 'Mevcut parola';
