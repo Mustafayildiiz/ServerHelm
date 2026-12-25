@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:serverhelm/core/routes.dart';
 import 'package:serverhelm/core/strings.dart';
@@ -162,6 +165,33 @@ void main() {
     expect(find.text(Strings.memberRemoved), findsOneWidget);
     expect(find.text(operatorName), findsNothing);
     expect(find.byType(AppFilterChip), findsNothing);
+  });
+
+  testWidgets('a removed member goes before the server is loaded again', (
+    tester,
+  ) async {
+    final http = ServerHttp(
+      servers: [serverJson('s1')],
+      members: [memberJson('m1')],
+    );
+    final app = await TestApp.start(
+      tester,
+      session: TestSession.verified,
+      http: http,
+    );
+    await app.go(AppRoutes.members('s1'));
+    await app.tap('Emre Tiryaki');
+    await app.tap(Strings.removeMember);
+    http
+      ..on['DELETE /servers/s1/members/m1'] = ((_) =>
+          ResponseBody.fromString('', 204))
+      ..on['GET /servers/s1'] = (_) => Completer<ResponseBody>().future;
+    await tester.tap(find.text(Strings.remove));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text(Strings.memberRemoved), findsOneWidget);
+    expect(find.text('Emre Tiryaki'), findsNothing);
   });
 
   testWidgets('the section is scrolled into view', (tester) async {

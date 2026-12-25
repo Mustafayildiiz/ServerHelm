@@ -58,7 +58,9 @@ class MembersScreen extends ConsumerWidget {
             builder: (_, data) => _MemberList(
               padding: padding,
               server: data.server,
-              members: data.members,
+              // [page] waits for the server too, but a change shows at once.
+              members:
+                  ref.watch(membersProvider(serverId)).value ?? data.members,
               onInvite: invite,
               onReload: reload,
             ),

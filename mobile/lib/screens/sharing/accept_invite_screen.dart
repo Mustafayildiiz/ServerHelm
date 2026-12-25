@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/codes.dart';
 import '../../core/format.dart';
@@ -140,7 +141,11 @@ class _AcceptInviteScreenState extends ConsumerState<AcceptInviteScreen> {
     return AppPage(
       topBar: GlassTopBar.detail(
         title: Strings.titleAcceptInvite,
-        onBack: () => goBack(context, fallback: AppRoutes.home),
+        // After a login this is the first page, and `goBack` would keep it, with the
+        // code, behind the menu.
+        onBack: () => context.canPop()
+            ? context.pop()
+            : leaveFor(context, AppRoutes.home),
       ),
       builder: (context, padding) => AppPageColumns(
         padding: padding,

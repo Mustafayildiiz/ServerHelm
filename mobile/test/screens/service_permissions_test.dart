@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:serverhelm/core/routes.dart';
 import 'package:serverhelm/core/strings.dart';
@@ -88,6 +91,55 @@ void main() {
       expect(canSave(app), isFalse);
       expect(await app.back(), isTrue);
       expect(app.path, AppRoutes.members('s1'));
+    });
+
+    /// Answers a PUT with what it sent.
+    void echo(ServerHttp api) => api.on[_put] = (request) {
+      final sent = (request.data as Map)['items'] as List;
+      api.permissions = [
+        for (final item in sent.cast<Map<String, Object?>>())
+          {
+            ...item,
+            'service_name': item['service_id'] == 'v1'
+                ? 'minecraft'
+                : 'jellyfin',
+          },
+      ];
+      return jsonAnswer(200, {'items': api.permissions});
+    };
+
+    testWidgets('shows what is saved before the members are loaded again', (
+      tester,
+    ) async {
+      final api = http();
+      echo(api);
+      final app = await openWith(tester, api);
+      await app.toggle('minecraft', Strings.actionStart);
+      api.on['GET /servers/s1/members'] = (_) =>
+          Completer<ResponseBody>().future;
+      await tester.tap(find.text(Strings.save));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text(Strings.permissionsSaved), findsOneWidget);
+      expect(app.isAllowed('minecraft', Strings.actionStart), isFalse);
+      expect(canSave(app), isFalse);
+    });
+
+    testWidgets('a second time keeps the first change', (tester) async {
+      final api = http();
+      echo(api);
+      final app = await openWith(tester, api);
+      api.on['GET /servers/s1/members'] = noConnection;
+      await app.toggle('minecraft', Strings.actionStart);
+      await app.tap(Strings.save);
+      await app.toggle('jellyfin', Strings.actionStop);
+      await app.tap(Strings.save);
+
+      final [first as Map, second as Map] =
+          api.bodies(_put).last['items']! as List;
+      expect(first['can_start'], isFalse);
+      expect(second['can_stop'], isTrue);
     });
 
     testWidgets('is closed again when a change is taken back', (tester) async {

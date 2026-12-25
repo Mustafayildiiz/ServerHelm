@@ -200,9 +200,16 @@ class EditedPermissions {
 final editedPermissionsProvider = Provider.autoDispose
     .family<EditedPermissions, MemberKey>((ref, key) {
       final draft = ref.watch(permissionDraftProvider(key));
-      final page = ref.watch(permissionPageProvider(key)).value;
-      if (page == null) return const EditedPermissions();
-      final editable = page.member.canEdit && page.member.role == Role.operator;
+      // Not from [permissionPageProvider]: that one keeps its old value until both
+      // answers are there, and "Kaydet" would send permissions from before the last save.
+      final stored = ref.watch(servicePermissionsProvider(key)).value;
+      final member = ref
+          .watch(membersProvider(key.serverId))
+          .value
+          ?.where((member) => member.userId == key.userId)
+          .firstOrNull;
+      if (stored == null || member == null) return const EditedPermissions();
+      final editable = member.canEdit && member.role == Role.operator;
       var changed = false;
       ServicePermission edited(ServicePermission permission) {
         for (final right in ServiceRight.values) {
@@ -214,7 +221,7 @@ final editedPermissionsProvider = Provider.autoDispose
         return permission;
       }
 
-      final permissions = [...page.permissions.map(edited)];
+      final permissions = [...stored.map(edited)];
       return EditedPermissions(
         permissions: permissions,
         hasChanges: changed && editable,

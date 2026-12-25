@@ -104,6 +104,20 @@ void main() {
     expect(find.text(_code), findsNothing);
   });
 
+  testWidgets('the arrow forgets a code that came before the login', (
+    tester,
+  ) async {
+    final app = await TestApp.start(tester, link: inviteLink(_code));
+    await app.logIn();
+    expect(app.path, AppRoutes.acceptInvite);
+    await tester.tap(find.bySemanticsLabel(Strings.back));
+    await app.settle();
+    expect(app.path, AppRoutes.home);
+    await app.openTab(AppDestination.servers);
+    expect(app.path, AppRoutes.servers);
+    expect(find.text(_code), findsNothing);
+  });
+
   group('a link', () {
     /// The button spins, so the app never settles.
     Future<void> openWhileBusy(TestApp app, String link) async {
