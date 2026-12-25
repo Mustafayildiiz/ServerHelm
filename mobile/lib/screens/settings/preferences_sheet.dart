@@ -57,7 +57,10 @@ Future<void> _save(
     ..invalidate(serversProvider);
   try {
     final form = ref.read(savePreferenceProvider.notifier);
-    if (!await form.submit(draft.values)) return;
+    if (!await form.submit(draft.values)) {
+      if (sheet.mounted) showFirstError(sheet);
+      return;
+    }
     if (sheet.mounted) {
       Navigator.of(sheet).pop();
     } else {

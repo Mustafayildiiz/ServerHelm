@@ -86,7 +86,10 @@ mixin RuleSheets<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   Future<void> _save(BuildContext sheet, AlertRule? rule) async {
     final form = ref.read(saveRuleProvider(rule).notifier);
     try {
-      if (!await form.submit(_draft.values)) return;
+      if (!await form.submit(_draft.values)) {
+        if (sheet.mounted) showFirstError(sheet);
+        return;
+      }
       if (sheet.mounted) {
         Navigator.of(sheet).pop();
       } else if (mounted) {

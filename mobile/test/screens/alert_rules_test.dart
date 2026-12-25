@@ -314,6 +314,19 @@ void main() {
       });
     }
 
+    testWidgets('the wrong field comes into view', (tester) async {
+      final (app, _) = await open(tester);
+      setScreen(tester, landscape);
+      await app.settle();
+      await app.addRule();
+      await app.enter(Strings.ruleMinutes, '0');
+      // The button is at the top, far from the field.
+      await app.tapButton(Strings.save);
+      final error = find.byType(FieldError);
+      expect(tester.getRect(error).bottom, lessThan(landscape.height));
+      expect(error.hitTestable(), findsOneWidget);
+    });
+
     testWidgets('the backend can refuse a field too', (tester) async {
       final (app, http) = await open(tester);
       http.on[_post] = (_) => errorAnswer(

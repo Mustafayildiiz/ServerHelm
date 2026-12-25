@@ -113,7 +113,12 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     // Every error is shown at a field, so none is thrown.
     final form = ref.read(editProfileProvider.notifier);
     final saved = await form.submit(_name.text.trim());
-    if (saved && sheet.mounted) Navigator.of(sheet).pop();
+    if (!sheet.mounted) return;
+    if (saved) {
+      Navigator.of(sheet).pop();
+    } else {
+      showFirstError(sheet);
+    }
   }
 
   bool get _isPasswordValid =>
@@ -193,7 +198,10 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     if (!_isPasswordValid) return;
     // Every error is shown at a field, so none is thrown.
     final form = ref.read(changePasswordProvider.notifier);
-    if (!await form.submit(_passwords)) return;
+    if (!await form.submit(_passwords)) {
+      if (sheet.mounted) showFirstError(sheet);
+      return;
+    }
     if (!sheet.mounted) {
       // Closed in the meantime. The user has to know which password is right now.
       if (mounted) showGlassSnackbar(context, Strings.passwordChanged);
