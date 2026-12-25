@@ -6,10 +6,17 @@ import 'session.dart';
 /// Account actions that change the session. The router follows the session, so a screen
 /// only has to call one of these and show an [ApiException].
 class AuthService {
-  const AuthService(this._session, this._repositories);
+  const AuthService(
+    this._session,
+    this._repositories, {
+    required this._deviceToken,
+  });
 
   final SessionManager _session;
   final Repositories _repositories;
+
+  /// Where push messages for the user go, `null` without push.
+  final String? Function() _deviceToken;
 
   /// Signs the new user in, still with an unverified address.
   Future<void> register({
@@ -30,8 +37,10 @@ class AuthService {
       );
 
   /// Signs out on this device at once, also without a connection. The backend is told
-  /// afterwards; [fcmToken] stops push messages to this device.
-  Future<void> signOut({String? fcmToken}) async {
+  /// afterwards; the device token stops push messages to this device.
+  Future<void> signOut() async {
+    // Forgotten as soon as the session is closed.
+    final fcmToken = _deviceToken();
     final refreshToken = _session.close();
     if (refreshToken == null) return;
     try {

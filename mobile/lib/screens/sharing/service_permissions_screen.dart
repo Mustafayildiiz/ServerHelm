@@ -141,7 +141,7 @@ class _ServicePermissionsScreenState
 
   List<Widget> _header(BuildContext context, Member member) {
     final row = ListGroup(children: [MemberTile(member: member)]);
-    const note = SharingNote(Strings.permissionsNote);
+    const note = PageNote(Strings.permissionsNote);
     if (!AppPage.hasHeaderRow(context)) return [row, note];
     return [
       Row(

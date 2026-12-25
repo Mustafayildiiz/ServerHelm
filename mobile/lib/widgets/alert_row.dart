@@ -28,8 +28,8 @@ class AlertRow extends StatelessWidget {
   final String subtitle;
   final VoidCallback? onTap;
 
-  /// "Onayla" and "Çöz": below the row and sharing the width in portrait, inside the
-  /// row on the right in landscape, when the row is wide enough.
+  /// "Onayla" and "Çöz": below the card and sharing the width in portrait, inside the
+  /// card on the right in landscape, when it is wide enough.
   final List<Widget> actions;
 
   static const double _actionWidth = 96;
@@ -61,52 +61,56 @@ class AlertRow extends StatelessWidget {
     );
   }
 
-  /// [actionWidth] is `null` when the actions are below the row.
+  /// [actionWidth] is `null` when the actions are below the card.
   Widget _build(BuildContext context, {required double? actionWidth}) {
     final colors = context.colors;
-    return SurfaceCard(
+    final beside = actionWidth != null && actions.isNotEmpty;
+    final card = SurfaceCard(
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: beside
+          ? const EdgeInsets.all(AppSpacing.s16).copyWith(right: AppSpacing.s12)
+          : const EdgeInsets.all(AppSpacing.s16),
+      child: Row(
         spacing: AppSpacing.s12,
         children: [
-          Row(
-            spacing: AppSpacing.s12,
-            children: [
-              StatusIcon(StatusBadge(kind: kind, label: severity)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: AppText.bodyStrong),
-                    Text(
-                      subtitle,
-                      style: AppText.footnote.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
+          StatusIcon(StatusBadge(kind: kind, label: severity)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppText.bodyStrong),
+                Text(
+                  subtitle,
+                  style: AppText.footnote.copyWith(color: colors.textSecondary),
                 ),
-              ),
-              if (actionWidth != null)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: AppSpacing.s8,
-                  children: [
-                    for (final action in actions)
-                      SizedBox(width: actionWidth, child: action),
-                  ],
-                ),
-              if (onTap != null) const RowCaret(),
-            ],
+              ],
+            ),
           ),
-          if (actionWidth == null && actions.isNotEmpty)
+          if (onTap != null) const RowCaret(),
+          if (beside)
             Row(
-              spacing: AppSpacing.s12,
-              children: [for (final action in actions) Expanded(child: action)],
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.s8,
+              children: [
+                for (final action in actions)
+                  SizedBox(width: actionWidth, child: action),
+              ],
             ),
         ],
       ),
+    );
+    if (beside || actions.isEmpty) return card;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.s8,
+      children: [
+        card,
+        Row(
+          spacing: AppSpacing.s12,
+          children: [for (final action in actions) Expanded(child: action)],
+        ),
+      ],
     );
   }
 }

@@ -201,6 +201,15 @@ class AppNotification {
   final String body;
   final DateTime? readAt;
   final DateTime createdAt;
+
+  AppNotification withReadAt(DateTime time) => AppNotification(
+    id: id,
+    alertId: alertId,
+    title: title,
+    body: body,
+    readAt: time,
+    createdAt: createdAt,
+  );
 }
 
 /// Answer to `GET /notifications`.

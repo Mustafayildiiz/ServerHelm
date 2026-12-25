@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+/// Shown at the end of the settings. The same as in pubspec.yaml, which a test checks.
+const appVersion = '1.0.0';
+
 /// Settings given at build time with `--dart-define` (docs/12).
 class AppConfig {
   const AppConfig({required this.apiBaseUrl, this.useFakeApi = false});

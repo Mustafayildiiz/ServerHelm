@@ -40,6 +40,58 @@ StatusBadge healthBadge(ServerHealth health) => switch (health) {
       AlertSeverity.unknown => (StatusKind.warning, noValue),
     };
 
+/// Icon colour and spoken label of [alert] in a list or on its own page.
+(StatusKind, String) alertLabel(Alert alert) =>
+    alert.status == AlertStatus.resolved
+    ? (StatusKind.success, Strings.alertResolved)
+    : severityLabel(alert.severity);
+
+/// The kinds of alerts in the order of docs/17, without the unknown one.
+const alertKinds = [
+  AlertKind.cpu,
+  AlertKind.mem,
+  AlertKind.disk,
+  AlertKind.temp,
+  AlertKind.agentOffline,
+  AlertKind.serviceDown,
+];
+
+String alertKindLabel(AlertKind kind) => switch (kind) {
+  AlertKind.cpu => Strings.cpu,
+  AlertKind.mem => Strings.ram,
+  AlertKind.disk => Strings.disk,
+  AlertKind.temp => Strings.temperature,
+  AlertKind.agentOffline => Strings.kindAgentOffline,
+  AlertKind.serviceDown => Strings.kindServiceDown,
+  AlertKind.unknown => noValue,
+};
+
+/// A threshold in the unit of [kind]: `%90`, `75 °C`.
+String formatThreshold(AlertKind kind, num? value) => switch (value) {
+  null => noValue,
+  final value when kind == AlertKind.temp => '${formatNumber(value)} °C',
+  final value => '%${formatNumber(value)}',
+};
+
+/// One line about [rule]: "CPU > %90 · 5 dk", "Servis durdu · minecraft".
+/// [serviceName] is needed only for a rule about one service.
+String ruleSummary(AlertRule rule, {String? serviceName}) {
+  final kind = alertKindLabel(rule.kind);
+  final duration = formatDuration(rule.durationSeconds);
+  return switch (rule.kind) {
+    AlertKind.serviceDown => Strings.withDetail(
+      kind,
+      rule.serviceId == null ? Strings.allServices : serviceName ?? noValue,
+    ),
+    final metric when metric.isMetric => Strings.withDetail(
+      '$kind ${rule.operator == AlertOperator.below ? '<' : '>'} '
+      '${formatThreshold(metric, rule.threshold)}',
+      duration,
+    ),
+    _ => Strings.withDetail(kind, duration),
+  };
+}
+
 String actionLabel(CommandAction action) => switch (action) {
   CommandAction.start => Strings.actionStart,
   CommandAction.stop => Strings.actionStop,

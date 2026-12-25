@@ -46,6 +46,44 @@ Future<bool> showFormResult(
   }
 }
 
+/// Waits for a change of something that belongs to a server, such as a member, an invite
+/// or an alert, and returns whether it worked. [reload] is called when the error says
+/// that the screen shows something old.
+///
+/// A `not_found` may mean that only that one thing is gone. So the screen loads again
+/// and leaves by itself if it is the server.
+Future<bool> showChangeResult(
+  BuildContext context,
+  Future<bool> result, {
+  required VoidCallback reload,
+}) async {
+  try {
+    return await result;
+  } on ApiException catch (error) {
+    if (context.mounted) showChangeError(context, error, reload: reload);
+    return false;
+  }
+}
+
+/// Shows why a change failed, see [showChangeResult].
+void showChangeError(
+  BuildContext context,
+  ApiException error, {
+  required VoidCallback reload,
+}) {
+  showGlassSnackbar(context, error.message, kind: SnackbarKind.error);
+  if (const {
+    ApiErrorCode.notFound,
+    ApiErrorCode.forbidden,
+    ApiErrorCode.roleCeiling,
+    ApiErrorCode.ownerProtected,
+    ApiErrorCode.notOperator,
+    ApiErrorCode.alertAlreadyResolved,
+  }.contains(error.code)) {
+    reload();
+  }
+}
+
 /// Says that the user has no access any more and opens [list].
 void leaveToList(BuildContext context, String list) {
   // Before the change of page: afterwards this context is gone. The message stays,
