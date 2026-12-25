@@ -11,16 +11,18 @@ class ComponentGalleryScreen extends StatefulWidget {
   const ComponentGalleryScreen({
     super.key,
     this.initialDark,
-    this.initialReduced,
+    this.initialAccent,
+    this.initialGlass,
   });
 
   static const route = '/debug/components';
   static const title = 'Bileşen galerisi';
 
   /// Start values of the switches at the top; by default the gallery follows
-  /// the system.
+  /// the settings of the app.
   final bool? initialDark;
-  final bool? initialReduced;
+  final AppAccent? initialAccent;
+  final bool? initialGlass;
 
   @override
   State<ComponentGalleryScreen> createState() => _ComponentGalleryScreenState();
@@ -28,18 +30,19 @@ class ComponentGalleryScreen extends StatefulWidget {
 
 class _ComponentGalleryScreenState extends State<ComponentGalleryScreen> {
   late bool? _dark = widget.initialDark;
-  late bool? _reduced = widget.initialReduced;
+  late AppAccent _accent = widget.initialAccent ?? AppAccent.graphite;
+  late bool? _glass = widget.initialGlass;
   bool _detailBar = false;
   int _tab = 0;
 
   @override
   Widget build(BuildContext context) {
     final dark = _dark ?? Theme.of(context).brightness == Brightness.dark;
-    final reduced = _reduced ?? AppEffects.reducedOf(context);
+    final glass = _glass ?? AppEffects.glassOf(context);
     return Theme(
-      data: dark ? AppTheme.dark : AppTheme.light,
+      data: AppTheme.of(dark ? Brightness.dark : Brightness.light, _accent),
       child: AppEffects(
-        reduceTransparency: reduced,
+        glass: glass,
         child: AppShell(
           selectedIndex: _tab,
           onDestinationSelected: (index) => setState(() => _tab = index),
@@ -51,31 +54,31 @@ class _ComponentGalleryScreenState extends State<ComponentGalleryScreen> {
                     onMore: _openMenu,
                   )
                 : GlassTopBar.root(
+                    title: ComponentGalleryScreen.title,
                     onSearch: () {},
                     onNotifications: () {},
                     hasUnread: true,
                   ),
-            floatingButton: GlassFab(label: 'Menüyü aç', onPressed: _openMenu),
+            action: (label: 'Menüyü aç', onPressed: _openMenu),
             builder: (context, padding) => AppPageColumns(
               padding: padding,
               leading: [
-                const Text(
-                  ComponentGalleryScreen.title,
-                  style: AppText.largeTitle,
-                ),
                 ListGroup(
                   children: [
-                    PermissionRow(
-                      label: 'Koyu tema',
-                      stateText: dark ? 'Açık' : 'Kapalı',
-                      value: dark,
-                      onChanged: (value) => setState(() => _dark = value),
+                    ThemeRow(
+                      selected: dark ? ThemeMode.dark : ThemeMode.light,
+                      onChanged: (mode) =>
+                          setState(() => _dark = mode == ThemeMode.dark),
                     ),
-                    PermissionRow(
-                      label: 'Saydamlığı azalt (düşük efekt)',
-                      stateText: reduced ? 'Açık' : 'Kapalı',
-                      value: reduced,
-                      onChanged: (value) => setState(() => _reduced = value),
+                    AccentRow(
+                      selected: _accent,
+                      onChanged: (accent) => setState(() => _accent = accent),
+                    ),
+                    ToggleRow(
+                      label: Strings.glassEffect,
+                      description: Strings.glassEffectText,
+                      value: glass,
+                      onChanged: (value) => setState(() => _glass = value),
                     ),
                     PermissionRow(
                       label: 'Detay üst barı',
@@ -186,9 +189,14 @@ class _BasicsSectionState extends State<_BasicsSection> {
           label: 'Ajan anahtarını iptal et',
           onPressed: () {},
         ),
-        AppButton.danger(
+        AppButton.quietDanger(
           label: 'Sunucuyu sil',
           icon: AppIcons.trash,
+          onPressed: () {},
+        ),
+        AppButton(
+          label: 'Durdur',
+          variant: AppButtonVariant.danger,
           onPressed: () {},
         ),
         const AppButton(label: 'Kapalı düğme', onPressed: null),
@@ -258,6 +266,7 @@ class _BasicsSectionState extends State<_BasicsSection> {
         const Meter(percent: 34),
         const Meter(percent: 85),
         const Meter(percent: 96),
+        const Meter(percent: 96, level: MeterLevel.offline),
         const Wrap(
           spacing: AppSpacing.s16,
           runSpacing: AppSpacing.s16,
@@ -435,7 +444,7 @@ class _OverlaysSection extends StatelessWidget {
                 label: 'Ajan anahtarını iptal et',
                 onPressed: () {},
               ),
-              AppButton.danger(label: 'Sunucuyu sil', onPressed: () {}),
+              AppButton.quietDanger(label: 'Sunucuyu sil', onPressed: () {}),
             ],
           ),
         ),
@@ -465,48 +474,87 @@ class _CardsSection extends StatelessWidget {
 
   static const _hours = ['12:00', '14:00', '16:00', '18:00'];
 
+  static const _online = StatusBadge(
+    kind: StatusKind.success,
+    label: 'Çevrimiçi',
+  );
+  static const _warning = StatusBadge(kind: StatusKind.warning, label: 'Uyarı');
+  static const _offline = StatusBadge(
+    kind: StatusKind.neutral,
+    label: 'Çevrimdışı',
+  );
+  static const _pending = StatusBadge(
+    kind: StatusKind.neutral,
+    label: 'Eşleşme bekliyor',
+    icon: AppIcons.clock,
+  );
+
+  static const _gauges = [
+    Gauge(
+      name: 'Ev Sunucusu',
+      value: '%34',
+      percent: 34,
+      status: _online,
+      semanticLabel: 'Ev Sunucusu, Çevrimiçi, işlemci yüzde 34',
+    ),
+    Gauge(
+      name: 'Atölye Mini PC',
+      value: '%92',
+      percent: 92,
+      status: _warning,
+      semanticLabel: 'Atölye Mini PC, Uyarı, işlemci yüzde 92',
+    ),
+    Gauge(
+      name: 'Atölye NAS',
+      value: 'Yok',
+      percent: null,
+      status: _offline,
+      semanticLabel: 'Atölye NAS, Çevrimdışı',
+    ),
+    Gauge(
+      name: 'Salondaki yeni sunucu',
+      value: 'Yok',
+      percent: null,
+      status: _pending,
+      semanticLabel: 'Salondaki yeni sunucu, Eşleşme bekliyor',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return _Section(
       'Kartlar ve grafik',
       children: [
+        GaugeCard(gauges: _gauges.take(3).toList()),
+        GaugeCard(gauges: _gauges),
         ServerCard(
           name: 'Ev Sunucusu',
           subtitle: '12 gün çalışıyor',
-          badge: const StatusBadge(
-            kind: StatusKind.success,
-            label: 'Çevrimiçi',
-          ),
-          cpuPercent: 34,
-          ramPercent: 61,
+          status: _online,
+          meters: const [('CPU', 34), ('RAM', 61), ('Disk', 72)],
+          editLabel: 'Ev Sunucusu: Sunucuyu düzenle',
+          onEdit: () {},
           onTap: () {},
         ),
         ServerCard(
           name: 'Atölye Mini PC',
           subtitle: '3 gün çalışıyor',
-          badge: const StatusBadge(kind: StatusKind.warning, label: 'Uyarı'),
-          cpuPercent: 92,
-          ramPercent: null,
+          status: _warning,
+          meters: const [('RAM', 85), ('Disk', null)],
           onTap: () {},
         ),
         ServerCard(
           name: 'Atölye NAS',
           subtitle: '12 dk önce görüldü',
-          badge: const StatusBadge(
-            kind: StatusKind.neutral,
-            label: 'Çevrimdışı',
-          ),
+          status: _offline,
+          isOffline: true,
+          meters: const [('CPU', 12), ('RAM', 38), ('Disk', 94)],
           note: 'Ajan çevrimdışı. Komutlar 5 dakika kuyrukta bekler.',
           onTap: () {},
         ),
         const ServerCard(
           name: 'Salondaki yeni sunucu',
-          subtitle: 'Henüz görülmedi',
-          badge: StatusBadge(
-            kind: StatusKind.neutral,
-            label: 'Eşleşme bekliyor',
-            icon: AppIcons.clock,
-          ),
+          status: _pending,
           note: 'Sahibin eşleştirmesi bekleniyor.',
         ),
         MetricCard(
@@ -537,6 +585,19 @@ class _CardsSection extends StatelessWidget {
             points: [
               for (final (index, value) in _cpu.indexed)
                 if (index < 4 || index > 6) ChartPoint(index.toDouble(), value),
+            ],
+          ),
+        ),
+        MetricCard(
+          icon: AppIcons.hardDrives,
+          label: 'Disk',
+          value: '%72',
+          chart: LineChart(
+            compact: true,
+            semanticLabel: 'Disk, son 6 saat, şu an yüzde 72, yatay ölçü',
+            axisLabels: _hours,
+            points: [
+              for (var i = 0; i < 12; i++) ChartPoint(i.toDouble(), 60.0 + i),
             ],
           ),
         ),
@@ -608,7 +669,8 @@ class _RowsSection extends StatelessWidget {
         AlertRow(
           kind: StatusKind.warning,
           title: 'CPU %92',
-          subtitle: 'Uyarı · Ev Sunucusu · 4 dk önce',
+          severity: 'Uyarı',
+          subtitle: 'Ev Sunucusu, 4 dk önce',
           onTap: () {},
           actions: [
             AppButton.secondary(label: 'Onayla', onPressed: () {}),
@@ -618,13 +680,15 @@ class _RowsSection extends StatelessWidget {
         AlertRow(
           kind: StatusKind.error,
           title: 'Ajan çevrimdışı',
-          subtitle: 'Hata · Atölye NAS · 12 dk önce',
+          severity: 'Kritik',
+          subtitle: 'Atölye NAS, 12 dk önce',
           onTap: () {},
         ),
         const AlertRow(
           kind: StatusKind.success,
           title: 'Disk %88',
-          subtitle: 'Çözüldü · Ev Sunucusu · dün',
+          severity: 'Çözüldü',
+          subtitle: 'Ev Sunucusu, dün',
         ),
         ListGroup(
           children: [
@@ -641,6 +705,21 @@ class _RowsSection extends StatelessWidget {
               onTap: () {},
             ),
             const MemberRow(name: 'Umut', email: 'umut@example.com'),
+          ],
+        ),
+        ListGroup(
+          children: [
+            ToggleRow(
+              label: 'Uyarı bildirimleri',
+              value: true,
+              onChanged: (_) {},
+            ),
+            ToggleRow(
+              label: 'Sessiz saatler',
+              description: '23:00-07:00',
+              value: false,
+              onChanged: (_) {},
+            ),
           ],
         ),
         ListGroup(

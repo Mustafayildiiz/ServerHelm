@@ -9,9 +9,15 @@ import 'servers/server_list_screen.dart';
 
 /// Top bar of the first screen of each destination (docs/17, Üst bar). The screen
 /// refreshes [unreadCountProvider] together with its own data.
-GlassTopBar rootTopBar(BuildContext context, WidgetRef ref) => GlassTopBar.root(
-  onSearch: () =>
-      context.go(AppRoutes.servers, extra: ServerListRequest.search()),
+GlassTopBar rootTopBar(
+  BuildContext context,
+  WidgetRef ref, {
+  required String title,
+}) => GlassTopBar.root(
+  title: title,
+  onSearch: () => context.go(AppRoutes.servers, extra: SearchRequest()),
   onNotifications: () => context.go(AppRoutes.alerts),
-  hasUnread: (ref.watch(unreadCountProvider).value ?? 0) > 0,
+  hasUnread: ref.watch(
+    unreadCountProvider.select((count) => (count.value ?? 0) > 0),
+  ),
 );

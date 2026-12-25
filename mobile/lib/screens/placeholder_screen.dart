@@ -39,16 +39,15 @@ class PlaceholderScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return AppPage(
       topBar: switch (_kind) {
-        _Kind.root => rootTopBar(context, ref),
+        _Kind.root => rootTopBar(context, ref, title: title),
         _Kind.detail => GlassTopBar.detail(
           title: title,
           onBack: () => goBack(context, fallback: parent),
         ),
       },
-      builder: (context, padding) => ListView(
+      builder: (context, padding) => AppPageColumns(
         padding: padding,
-        children: [
-          if (_kind != _Kind.detail) PageTitle(title),
+        leading: [
           for (final MapEntry(key: label, value: route) in links.entries)
             TextButton(
               onPressed: () => context.push(route),
