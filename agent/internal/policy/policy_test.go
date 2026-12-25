@@ -18,8 +18,12 @@ import (
 
 const moduleRoot = "../.."
 
-// The agent must not be able to start programs (docs/03-mimari.md).
-var forbiddenImports = []string{"os/exec", "golang.org/x/sys/execabs", "plugin", "C"}
+// The agent must not be able to start programs (docs/03-mimari.md). These parts
+// of gopsutil do it on Linux.
+var forbiddenImports = []string{
+	"os/exec", "golang.org/x/sys/execabs", "plugin", "C",
+	"github.com/shirou/gopsutil/v4/docker", "github.com/shirou/gopsutil/v4/host",
+}
 
 var forbiddenCalls = map[string][]string{
 	"os":      {"StartProcess"},
@@ -123,6 +127,7 @@ func TestCheckFindsViolations(t *testing.T) {
 		{"blank import", "internal/x/x.go", `import _ "os/exec"`, 1},
 		{"test file", "internal/x/x_test.go", `import "os/exec"; var _ = exec.Command`, 1},
 		{"other system", "internal/x/x_linux.go", `import "os/exec"; var _ = exec.Command`, 1},
+		{"library", "internal/x/x.go", `import "github.com/shirou/gopsutil/v4/host"; var _ = host.Info`, 1},
 		{"start process", "cmd/agent/x.go", `import "os"; var _ = os.StartProcess`, 1},
 		{"renamed syscall", "cmd/agent/x.go", `import s "syscall"; var _, _ = s.Exec, s.ForkExec`, 2},
 		{"dot import", "cmd/agent/x.go", `import . "syscall"; var _ = Exec`, 1},

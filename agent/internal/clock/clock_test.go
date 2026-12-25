@@ -56,6 +56,24 @@ func TestFakeFiresDueTimersOnly(t *testing.T) {
 	}
 }
 
+func TestFakeSetKeepsWhatIsLeft(t *testing.T) {
+	clk := NewFake(start)
+	timer := clk.NewTimer(time.Minute)
+	clk.Advance(50 * time.Second)
+	clk.Set(start.Add(-3 * time.Hour))
+	if got, want := clk.Now(), start.Add(-3*time.Hour); !got.Equal(want) {
+		t.Errorf("Now = %v, want %v", got, want)
+	}
+	clk.Advance(9 * time.Second)
+	if len(timer.C) != 0 {
+		t.Error("the timer fired too early")
+	}
+	clk.Advance(time.Second)
+	if len(timer.C) != 1 {
+		t.Error("the timer did not fire")
+	}
+}
+
 func TestSleep(t *testing.T) {
 	clk := NewFake(start)
 	ctx := testContext(t)
