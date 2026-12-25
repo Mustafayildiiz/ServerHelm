@@ -200,6 +200,8 @@ Onay: <img src="ekranlar/durum-onay-durdur.png" width="190" alt="Durdurma onayı
 
 **Kaydet** · düzenlerken "Kuralı sil" (Danger). Varsayılanlar türe göre [varsayılan kurallardan](moduller/uyarilar-ve-bildirimler.md#varsayılan-kurallar) dolar.
 
+Snackbar: kaydedince "Kural kaydedildi", silince "Kural silindi". Listedeki açma/kapama anahtarı mesaj göstermez.
+
 ## 11. Uyarılar / Bildirimler
 <img src="ekranlar/11-dikey.png" width="220" alt="Uyarılar dikey"> <img src="ekranlar/11-yatay.png" width="420" alt="Uyarılar yatay">
 
@@ -270,9 +272,9 @@ Ana renk örnekleri: <img src="ekranlar/durum-ayarlar-turkuaz.png" width="190" a
 - Telefonda "animasyonları kaldır" açıksa "Animasyonlar" anahtarı ne olursa olsun hareket yoktur; anahtar kullanıcının seçimini göstermeye devam eder.
 
 **Alt sayfalar (çizilmedi)**
-- *Profili düzenle:* Ad soyad · E-posta (salt okunur, "E-posta değiştirilemez.") · **Kaydet**
+- *Profili düzenle:* Ad soyad · E-posta (salt okunur, "E-posta değiştirilemez.") · **Kaydet**. Başarı: snackbar "Ad güncellendi".
 - *Parolayı değiştir:* Mevcut parola · Yeni parola · Yeni parolayı doğrula · kural listesi (ekran 20'deki gibi) · **Parolayı güncelle**. Başarı: "Parolan güncellendi. Diğer oturumlar kapatıldı."
-- *Bildirim tercihleri:* üstte kapsam çipleri: Genel + sunucular. Sunucu seçiliyken anahtar "Bu sunucu için özel ayar" (kapatınca `DELETE`, genel geçerli olur). İçerik: Uyarı bildirimleri anahtarı · **Uyarı türleri** altı anahtar · Sessiz saatler anahtarı + başlangıç/bitiş saat seçici (açılınca 23:00-07:00) · "Sessiz saatte bildirim gelmez ama Uyarılar'da görünür." · **Kaydet**
+- *Bildirim tercihleri:* üstte kapsam çipleri: Genel + sunucular. Sunucu seçiliyken anahtar "Bu sunucu için özel ayar" (kapatınca `DELETE`, genel geçerli olur). İçerik: Uyarı bildirimleri anahtarı · **Uyarı türleri** altı anahtar · Sessiz saatler anahtarı + başlangıç/bitiş saat seçici (açılınca 23:00-07:00) · "Sessiz saatte bildirim gelmez ama Uyarılar'da görünür." · **Kaydet**. Başarı: snackbar "Tercihler kaydedildi"; ekrandaki anahtarlar mesaj göstermez.
 - `PUT` her zaman tam nesne gönderir; `timezone` sunucudan geldiği gibi geri yazılır.
 - Android bildirim izni kapalıysa Bildirimler başında uyarı kutusu: "Bildirim izni kapalı" / "Uyarı alabilmek için izin ver." + "Ayarları aç".
 

@@ -80,9 +80,9 @@ Backend `error.message` alanında bunları döndürür. Mobil genellikle bunu g�
 | `max_uses` | 1-50 | Kullanım sayısı 1-50 arasında olmalı. |
 | `expires_in_days` | 1, 7, 30 | Süre 1, 7 veya 30 gün olmalı. |
 | `threshold` | yüzde 1-100, sıcaklık 1-120 | Eşik {min}-{max} arasında olmalı. |
-| `duration_s` | [türe göre](moduller/uyarilar-ve-bildirimler.md#koşullar) | Süre {min}-{max} saniye arasında olmalı. |
+| `duration_s` | [türe göre](moduller/uyarilar-ve-bildirimler.md#koşullar) | Süre {min}-{max} saniye arasında olmalı. Mobil formu sınırları alanın birimiyle yazar: Süre 1-60 dakika arasında olmalı. (Ajan çevrimdışı: 1,5-60 dakika; Servis durdu: 10-3600 saniye.) |
 | `lines` | 1-500 | Satır sayısı 1-500 arasında olmalı. |
-| `quiet_start`, `quiet_end` | ikisi birlikte, farklı | Sessiz saatin başlangıcı ve bitişi birlikte girilmeli. |
+| `quiet_start`, `quiet_end` | ikisi birlikte, farklı | Sessiz saatin başlangıcı ve bitişi birlikte girilmeli. (İkisi aynıysa: Başlangıç ve bitiş saati aynı olamaz.) |
 | diğer | - | Geçersiz değer. |
 
 Metin alanları doğrulamadan önce baştaki ve sondaki boşluktan arındırılır (parola hariç).
