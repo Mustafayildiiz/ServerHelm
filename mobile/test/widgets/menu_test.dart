@@ -227,6 +227,53 @@ void main() {
     }
   });
 
+  testWidgets('dialogs and menus open in one frame without animations', (
+    tester,
+  ) async {
+    for (final (type, open) in <(Type, void Function(BuildContext))>[
+      (
+        GlassDialog,
+        (context) =>
+            showGlassDialog(context, title: 'Diyalog', confirmLabel: 'Tamam'),
+      ),
+      (
+        GlassContextMenu<int>,
+        (context) => showGlassContextMenu<int>(
+          context,
+          items: const [
+            GlassMenuItem(value: 1, icon: AppIcons.plus, label: 'Ekle'),
+          ],
+        ),
+      ),
+    ]) {
+      await tester.pumpWidget(
+        testApp(
+          Scaffold(
+            body: Builder(
+              key: UniqueKey(),
+              builder: (context) => Center(
+                child: GestureDetector(
+                  onTap: () => open(context),
+                  child: const Text('aç'),
+                ),
+              ),
+            ),
+          ),
+          motion: false,
+        ),
+      );
+      await tester.tap(find.text('aç'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(type), findsOneWidget);
+      expect(tester.hasRunningAnimations, isFalse);
+      Navigator.of(tester.element(find.byType(type))).pop();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(type), findsNothing);
+    }
+  });
+
   group('blur', () {
     final blur = find.byType(BackdropFilter);
 

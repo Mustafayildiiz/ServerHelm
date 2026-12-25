@@ -462,6 +462,33 @@ void main() {
   });
 
   group('edit', () {
+    testWidgets('opens from the pencil on the card, if allowed', (
+      tester,
+    ) async {
+      final pencil = find.bySemanticsLabel(
+        Strings.editServerNamed('Ev Sunucusu'),
+      );
+      final http = ServerHttp(servers: [serverJson('s1')]);
+      final app = await startWith(tester, http);
+      await tester.tap(pencil);
+      await app.settle();
+      expect(find.byType(GlassSheet), findsOneWidget);
+      expect(app.path, AppRoutes.server('s1'));
+      await app.back();
+
+      http.servers = [
+        serverJson(
+          's1',
+          values: {
+            'capabilities': ['server.view'],
+          },
+        ),
+      ];
+      await tester.pump(const Duration(seconds: 30));
+      await app.settle();
+      expect(pencil, findsNothing);
+    });
+
     testWidgets('changes name and description', (tester) async {
       final app = await start(tester, homeServer);
       await app.tap(Strings.editServer);
