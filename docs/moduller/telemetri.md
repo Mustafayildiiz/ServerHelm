@@ -6,11 +6,14 @@
 ## Metrikler
 - Ajan 30 sn'de bir örnek alır: CPU, RAM, disk (`DISK_PATH`, varsayılan `/`), sıcaklık, ağ alma/gönderme hızı.
 - Sıcaklık sensörü yoksa (WSL2 ve sanal makinelerde olağan) `temp_c = null`; mobil sıcaklık kartını göstermez.
+- **Sıcaklık seçimi:** birden çok sensör varsa işlemci sensörlerinin en yükseği; işlemci sensörü tanınmıyorsa bütün sensörlerin en yükseği. 0 ve altı ile 120 °C üstü okunmamış sayılır (boş anakart girişleri 127 °C bildirir).
+- **Ağ:** fiziksel arayüzlerin toplamı; köprü, tünel ve konteyner arayüzleri aynı trafiği yeniden saydığı için katılmaz. Fiziksel arayüz yoksa (konteyner, LXC) `lo`, `docker*`, `br-*` ve `veth*` dışındakiler toplanır. Sayacı sıfırlanan veya yeni görünen arayüz o örnekte 0 sayılır.
+- CPU ve ağ iki ölçüm ister; ilk örnek bağlantıdan 30 sn sonra gider. CPU, RAM, disk veya ağdan biri okunamazsa örnek alınmaz (yalnızca `temp_c` boş olabilir) ve ajan bunu bir kez loglar.
 - **Doğrulama (backend, örnek başına):** yüzde 0-100 dışındaysa atılır; `ts` 1 saatten eskiyse atılır; `ts` 60 sn'den fazla ilerideyse `received_at` kullanılır. Atılanlar `dropped` sayısına girer, istek yine 200 döner.
 - `(server_id, ts)` tekrarı sessizce yok sayılır (`ON CONFLICT DO NOTHING`).
 
 ## Tampon
-Bağlantı yokken örnekler bellekte tutulur: en fazla 120 örnek (1 saat). Dolunca en eskisi atılır. Bağlantı gelince eskiden yeniye toplu gönderilir. Ajan yeniden başlarsa tampon kaybolur. Geç gelen veri geçmişe dönük uyarı açmaz.
+Bağlantı yokken örnekler bellekte tutulur: en fazla 120 örnek (1 saat). Dolunca en eskisi atılır. Bağlantı gelince eskiden yeniye toplu gönderilir. Ajan yeniden başlarsa tampon kaybolur. Geç gelen veri geçmişe dönük uyarı açmaz. Yanıtı kaybolan istek aynı `ts` değerleriyle yinelenir. Backend isteği bütün olarak reddederse (400, 413, 422) o örnekler atılır; diğer hatalarda tamponda kalır. Tampon oturuma aittir: yeni anahtar başka bir sunucunun olabileceği için eski örnekler onunla gönderilmez.
 
 ## Özet ve grafik
 - Özet işi son 3 saatin `metric_rollups` satırlarını yeniden hesaplar; geç gelen veri böylece özete girer.
