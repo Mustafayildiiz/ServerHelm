@@ -3,13 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/routes.dart';
-import '../core/strings.dart';
-import '../core/theme/theme.dart';
-import '../providers/app_providers.dart';
 import '../widgets/widgets.dart';
 import 'root_top_bar.dart';
 
-/// Stands in for a screen until its work package (M-4 to M-8) replaces it.
+/// Stands in for a screen until its work package (M-7, M-8) replaces it.
 class PlaceholderScreen extends ConsumerWidget {
   /// First screen of a destination.
   const PlaceholderScreen.root({
@@ -60,48 +57,3 @@ class PlaceholderScreen extends ConsumerWidget {
 }
 
 enum _Kind { root, detail }
-
-/// Takes the stored invite code over like the real screen will (M-6). Otherwise every
-/// start would lead here.
-class InvitePlaceholderScreen extends ConsumerStatefulWidget {
-  const InvitePlaceholderScreen({super.key});
-
-  @override
-  ConsumerState<InvitePlaceholderScreen> createState() =>
-      _InvitePlaceholderScreenState();
-}
-
-class _InvitePlaceholderScreenState
-    extends ConsumerState<InvitePlaceholderScreen> {
-  String? _code;
-
-  @override
-  void initState() {
-    super.initState();
-    // Also for a second link while the screen is open.
-    ref.listenManual(inviteCodeProvider, fireImmediately: true, (_, code) {
-      if (code == null) return;
-      _code = code;
-      // Providers must not change while widgets are built.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        setState(() {});
-        ref.read(appLinksProvider).clearInviteCode();
-      });
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AppPage(
-      topBar: GlassTopBar.detail(
-        title: Strings.titleAcceptInvite,
-        onBack: () => goBack(context, fallback: AppRoutes.home),
-      ),
-      builder: (context, padding) => ListView(
-        padding: padding,
-        children: [if (_code case final code?) Text(code, style: AppText.code)],
-      ),
-    );
-  }
-}

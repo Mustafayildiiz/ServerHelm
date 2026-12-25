@@ -34,6 +34,7 @@ export 'icon_tile.dart';
 export 'info_banner.dart';
 export 'keep.dart';
 export 'leading_circle.dart';
+export 'leave_guard.dart';
 export 'line_chart.dart';
 export 'list_group.dart';
 export 'log_box.dart';

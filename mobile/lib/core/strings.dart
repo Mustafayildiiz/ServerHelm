@@ -44,6 +44,7 @@ abstract final class Strings {
   static const save = 'Kaydet';
   static const all = 'Tümü';
   static const copy = 'Kopyala';
+  static const share = 'Paylaş';
   static const openSettings = 'Ayarları aç';
   static const signOut = 'Çıkış yap';
 
@@ -375,6 +376,95 @@ abstract final class Strings {
       'Komut geçmişi yalnızca yönetici ve sahibe görünür.';
   static String commandGiven(String user, String action) =>
       '$user, $action komutunu verdi';
+
+  // Labels of the roles (docs/18).
+  static const roleOwner = 'Sahip';
+  static const roleAdmin = 'Yönetici';
+  static const roleOperator = 'Operatör';
+  static const roleViewer = 'İzleyici';
+
+  // 12. Members.
+  static const membersFailed = 'Üyeler yüklenemedi';
+  static const inviteMember = 'Üye davet et';
+  static String selectedMember(String name) => 'Seçili üye: $name';
+  static const editPermissions = 'Servis izinlerini düzenle';
+  static String permittedServices(int count) => '$count servis';
+  static const removeMember = 'Üyeyi çıkar';
+  static String removeMemberTitle(String name) => '$name çıkarılsın mı?';
+  static const removeMemberText =
+      'Üye bu sunucuya ve servis izinlerine erişemez. Oluşturduğu davetler '
+      'iptal edilir.';
+  static const remove = 'Çıkar';
+  static const memberRemoved = 'Üye çıkarıldı';
+  static const changeRoleTitle = 'Rol değiştirilsin mi?';
+  static String losesPermissions(String name) =>
+      '$name için ayarlanmış servis izinleri silinir.';
+  static String losesInvites(String name) =>
+      '$name tarafından oluşturulan etkin davetler iptal edilir.';
+  static const change = 'Değiştir';
+  static const roleUpdated = 'Rol güncellendi';
+
+  // 13. Service permissions.
+  static const permissionsFailed = 'İzinler yüklenemedi';
+  static const permissionsNote =
+      'Görme hakkı rolden gelir. Bu izinler yalnızca operatörün yetkisini '
+      'genişletir.';
+  static const noPermissionsText =
+      'Ajan bağlanıp servisleri bildirince izin verebilirsin.';
+  static const rightLogs = 'Log okuma';
+  static const allowed = 'İzinli';
+  static const notAllowed = 'İzin yok';
+  static const permissionsSaved = 'İzinler kaydedildi';
+
+  // 14. Create an invite.
+  static const invitesFailed = 'Davetler yüklenemedi';
+  static const role = 'Rol';
+  static const roleNote = 'Sahip rolü davetle verilemez.';
+  static const roleNoteAdmin = 'Yönetici rolünü yalnızca sahip verebilir.';
+  static const validity = 'Geçerlilik süresi';
+  static String days(int count) => '$count gün';
+  static const maxUses = 'Kullanım sayısı';
+  static const errorMaxUses = 'Kullanım sayısı 1-50 arasında olmalı.';
+  static const createInvite = 'Davet bağlantısı oluştur';
+  static const inviteLink = 'Davet bağlantısı';
+  static String inviteCodeLine(String code) => 'Kod: $code';
+  static String inviteSummary(int days, int maxUses, String role) =>
+      '$days gün geçerli · en fazla $maxUses kullanım · rol: $role';
+  static const inviteOnce = 'Bu bağlantı bir daha gösterilmez.';
+  static const inviteOperatorNote =
+      'Operatör katıldığında hiçbir servis izni olmaz. İzinleri Üyeler '
+      'ekranından ver.';
+
+  /// What "Paylaş" sends (docs/18, Davet paylaşım metni).
+  static String inviteMessage(String server, String url, String code) =>
+      "$server sunucusuna davet edildin. ServerHelm'de aç: $url\n"
+      'Açılmazsa uygulamada bu kodu gir: $code';
+  static const activeInvites = 'Etkin davetler';
+  static String inviteUses(String role, int used, int max) =>
+      '$role · $used/$max kullanım';
+  static String inviteDetail(String creator, String validUntil) =>
+      '$creator · $validUntil';
+  static String validUntil(String date) => '$date tarihine kadar';
+  static const revokeInvite = 'Daveti iptal et';
+  static const revokeInviteTitle = 'Davet iptal edilsin mi?';
+  static const revokeInviteText = 'Bağlantı ve kod artık çalışmaz.';
+  static const inviteRevoked = 'Davet iptal edildi';
+
+  // 25. Accept an invite.
+  static const acceptInviteText = 'Sana gönderilen kodu gir.';
+  static const inviteCode = 'Davet kodu';
+  static const inviteCodeHint = 'XXXX-XXXX-XXXX';
+  static const inviteServer = 'Sunucu';
+  static const inviteRole = 'Rolün';
+  static const invitedBy = 'Davet eden';
+  static const inviteValidity = 'Geçerlilik';
+  static const roleAdminText = 'Servisleri yönetir, üye ve uyarı kuralı ekler.';
+  static const roleOperatorText = 'Yalnızca izin verilen servisleri yönetir.';
+  static const roleViewerText = 'Yalnızca durumu ve metrikleri görür.';
+  static const join = 'Katıl';
+  static String joined(String server) => '$server sunucusuna katıldın';
+  static const alreadyMember = 'Bu sunucunun zaten üyesisin.';
+  static const goToServers = 'Sunuculara git';
 
   // 17. Settings, Görünüm.
   static const appearance = 'Görünüm';

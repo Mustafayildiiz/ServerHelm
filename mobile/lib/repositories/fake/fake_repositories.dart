@@ -582,10 +582,11 @@ class FakeMemberRepository implements MemberRepository {
     String userId,
     List<ServicePermission> permissions,
   ) => _backend.call(() {
-    final row = _findEditable(serverId, userId);
-    if (row['role'] != Role.operator.code) {
+    // Before the role ceiling, as in the backend.
+    if (_find(serverId, userId)['role'] != Role.operator.code) {
       throw _backend.error(ApiErrorCode.notOperator);
     }
+    _findEditable(serverId, userId);
     _backend.permissions[(serverId, userId)] = [
       for (final permission in permissions) permission.toJson(),
     ];

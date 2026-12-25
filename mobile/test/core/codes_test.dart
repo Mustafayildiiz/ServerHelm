@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:serverhelm/core/pairing_code.dart';
+import 'package:serverhelm/core/codes.dart';
 
 void main() {
   test('keeps only what can be part of a code', () {
@@ -59,7 +59,7 @@ void main() {
     ]) {
       test('$before becomes $shown', () {
         expect(
-          const PairingCodeFormatter().formatEditUpdate(
+          const CodeFormatter.pairing().formatEditUpdate(
             value(before),
             value(after),
           ),
@@ -67,5 +67,25 @@ void main() {
         );
       });
     }
+  });
+
+  group('an invite code', () {
+    test('has three groups', () {
+      expect(InviteCode.format('K7F29QXMAB3D'), 'K7F2-9QXM-AB3D');
+      expect(InviteCode.clean('k7f2 9qxm ab3d'), 'K7F29QXMAB3D');
+      expect(InviteCode.isComplete('K7F2-9QXM-AB3'), isFalse);
+      expect(InviteCode.isComplete('K7F2-9QXM-AB3D'), isTrue);
+    });
+
+    test('is found in a link or a message', () {
+      for (final text in [
+        'https://serverhelm.invalid/davet/K7F2-9QXM-AB3D',
+        'ServerHelm: https://serverhelm.invalid/davet/K7F2-9QXM-AB3D\n'
+            'Kod: K7F2-9QXM-AB3D',
+        'kod: k7f2-9qxm-ab3d.',
+      ]) {
+        expect(InviteCode.clean(text), 'K7F29QXMAB3D', reason: text);
+      }
+    });
   });
 }

@@ -72,4 +72,10 @@ void main() {
     expect(formatClock(time.toUtc()), '04:05');
     expect(formatDay(time.toUtc()), '6 Ara');
   });
+
+  test('a date has its year when that is not this one', () {
+    final now = DateTime(2026, 12, 15);
+    expect(formatDate(DateTime(2026, 12, 31, 12), now), '31 Ara');
+    expect(formatDate(DateTime(2027, 1, 14, 12), now), '14 Oca 2027');
+  });
 }

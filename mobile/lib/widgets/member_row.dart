@@ -14,6 +14,7 @@ class MemberRow extends StatelessWidget {
     required this.email,
     this.role,
     this.isOwner = false,
+    this.isSelected = false,
     this.onTap,
   });
 
@@ -26,25 +27,25 @@ class MemberRow extends StatelessWidget {
   /// Adds the shield icon to the role.
   final bool isOwner;
 
+  /// Spoken only: the screen shows below or next to the list who is selected.
+  final bool isSelected;
+
   /// `null` when the member cannot be edited.
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(name, style: AppText.bodyStrong),
-        Text(
-          email,
-          style: AppText.footnote.copyWith(color: colors.textSecondary),
-        ),
+        MemberEmail(email),
       ],
     );
     final avatar = LeadingCircle.avatar(name);
     return TappableSurface(
       onTap: onTap,
+      selected: isSelected ? true : null,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSizes.memberRow),
         child: Padding(
@@ -71,6 +72,22 @@ class MemberRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One line, because an address has no good place to break. A screen reader says all of
+/// it.
+class MemberEmail extends StatelessWidget {
+  const MemberEmail(this.email, {super.key});
+
+  final String email;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    email,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: AppText.footnote.copyWith(color: context.colors.textSecondary),
+  );
 }
 
 /// Neutral pill with a role name.

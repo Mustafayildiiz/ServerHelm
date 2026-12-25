@@ -13,6 +13,7 @@ import '../test/support/fonts.dart';
 import '../test/support/server_scenes.dart';
 import '../test/support/service_scenes.dart';
 import '../test/support/settings_scenes.dart';
+import '../test/support/sharing_scenes.dart';
 import 'save_screenshot.dart';
 
 void main() {
@@ -23,6 +24,7 @@ void main() {
     ...serverScenes,
     ...serviceScenes,
     ...settingsScenes,
+    ...sharingScenes,
   }.entries) {
     for (final (size, direction) in [
       (portrait, 'dikey'),

@@ -18,6 +18,10 @@ import '../screens/servers/server_list_screen.dart';
 import '../screens/services/service_detail_screen.dart';
 import '../screens/services/service_list_screen.dart';
 import '../screens/settings_screen.dart';
+import '../screens/sharing/accept_invite_screen.dart';
+import '../screens/sharing/create_invite_screen.dart';
+import '../screens/sharing/members_screen.dart';
+import '../screens/sharing/service_permissions_screen.dart';
 import '../services/app_links.dart';
 import '../services/session.dart';
 import '../widgets/widgets.dart';
@@ -151,17 +155,26 @@ GoRouter createRouter({
                         serverId: state.pathParameters['id']!,
                       ),
                     ),
-                    _detail(
+                    _page(
                       'members',
-                      Strings.titleMembers,
+                      (state) =>
+                          MembersScreen(serverId: state.pathParameters['id']!),
                       routes: [
-                        _detail(
+                        _page(
                           ':uid/permissions',
-                          Strings.titleServicePermissions,
+                          (state) => ServicePermissionsScreen(
+                            serverId: state.pathParameters['id']!,
+                            userId: state.pathParameters['uid']!,
+                          ),
                         ),
                       ],
                     ),
-                    _detail('invite', Strings.titleCreateInvite),
+                    _page(
+                      'invite',
+                      (state) => CreateInviteScreen(
+                        serverId: state.pathParameters['id']!,
+                      ),
+                    ),
                     _detail('reports', Strings.titleReports),
                     _detail('audit', Strings.titleAudit),
                   ],
@@ -178,10 +191,7 @@ GoRouter createRouter({
                 },
               ),
             ),
-            _page(
-              AppRoutes.acceptInvite,
-              (_) => const InvitePlaceholderScreen(),
-            ),
+            _page(AppRoutes.acceptInvite, (_) => const AcceptInviteScreen()),
           ],
         ),
         StatefulShellBranch(

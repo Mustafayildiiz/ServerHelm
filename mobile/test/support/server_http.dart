@@ -91,6 +91,55 @@ Map<String, Object?> activeJson(Map<String, Object?> command) => {
   for (final key in ['id', 'action', 'status']) key: command[key],
 };
 
+/// A `Member` as in docs/11 that the user may change.
+Map<String, Object?> memberJson(
+  String id, {
+  String name = 'Emre Tiryaki',
+  String role = 'operator',
+  Map<String, Object?> values = const {},
+}) => {
+  ...documentedExample('Member'),
+  'user_id': id,
+  'display_name': name,
+  'email': '$id@serverhelm.test',
+  'role': role,
+  'can_edit': true,
+  ...values,
+};
+
+/// A `ServicePermission` as in docs/11, with nothing allowed unless given.
+Map<String, Object?> permissionJson(
+  String serviceId, {
+  String name = 'minecraft',
+  Map<String, Object?> values = const {},
+}) => {
+  ...documentedExample('ServicePermission'),
+  'service_id': serviceId,
+  'service_name': name,
+  for (final right in ['start', 'stop', 'restart', 'logs']) 'can_$right': false,
+  ...values,
+};
+
+/// An `Invite` as in docs/11.
+Map<String, Object?> inviteJson(
+  String id, {
+  String role = 'viewer',
+  Map<String, Object?> values = const {},
+}) => {...documentedExample('Invite'), 'id': id, 'role': role, ...values};
+
+/// The answer of `POST /invites/preview`.
+Map<String, Object?> previewJson({
+  String server = 'Ev Sunucusu',
+  String role = 'operator',
+  bool alreadyMember = false,
+}) => {
+  'server_name': server,
+  'role': role,
+  'invited_by': {'id': 'user-2', 'display_name': 'Levent Yıldız'},
+  'expires_at': '2030-01-31T14:32:00Z',
+  'already_member': alreadyMember,
+};
+
 /// A `Metrics` answer with the given points, see [pointJson].
 Map<String, Object?> metricsJson(
   List<Map<String, Object?>> points, {
@@ -114,7 +163,7 @@ Map<String, Object?> pointJson(
   'temp_max': temperature,
 };
 
-/// Answers the requests of screens 3 to 9 from a few lists, through the real network
+/// Answers the requests of screens 3 to 9 and 12 to 14 from a few lists, through the real network
 /// layer. [on] replaces the answer to one call.
 class ServerHttp extends FakeHttp {
   ServerHttp({
@@ -122,6 +171,9 @@ class ServerHttp extends FakeHttp {
     this.alerts = const [],
     this.services = const [],
     this.commands = const [],
+    this.members = const [],
+    this.permissions = const [],
+    this.invites = const [],
   }) : super((_) => throw StateError('replaced below')) {
     answer = _answer;
   }
@@ -132,6 +184,11 @@ class ServerHttp extends FakeHttp {
 
   /// History of every service, newest first. A new command does not appear by itself.
   List<Map<String, Object?>> commands;
+  List<Map<String, Object?>> members;
+
+  /// Service permissions of every member.
+  List<Map<String, Object?>> permissions;
+  List<Map<String, Object?>> invites;
   Map<String, Object?> metrics = documentedExample('Metrics');
   int unread = 0;
 
@@ -184,6 +241,11 @@ class ServerHttp extends FakeHttp {
       }),
       _ when request.method != 'GET' => _one(request),
       _ when call.endsWith('/metrics') => jsonAnswer(200, metrics),
+      _ when call.endsWith('/members') => jsonAnswer(200, {'items': members}),
+      _ when call.endsWith('/service-permissions') => jsonAnswer(200, {
+        'items': permissions,
+      }),
+      _ when call.endsWith('/invites') => jsonAnswer(200, {'items': invites}),
       _ when call.endsWith('/services') => servicesAnswer(request),
       _ when call.endsWith('/commands') => jsonAnswer(200, {
         'items': commands,

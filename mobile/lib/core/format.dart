@@ -56,6 +56,15 @@ String formatUptime(DateTime? bootedAt, DateTime now) {
   return '$amount çalışıyor';
 }
 
+/// Day on the phone, with the year when it is not the one of [now]: `12 Ara`,
+/// `12 Ara 2025`.
+String formatDate(DateTime time, DateTime now) {
+  final year = time.toLocal().year;
+  return year == now.toLocal().year
+      ? formatDay(time)
+      : '${formatDay(time)} $year';
+}
+
 /// How long ago something happened: `şimdi`, `4 dk önce`, `3 sa önce`, `dün`, `12 Ara`,
 /// and `12 Ara 2025` for another year. The day is the one of the phone.
 String formatElapsed(DateTime time, DateTime now) {
@@ -68,8 +77,7 @@ String formatElapsed(DateTime time, DateTime now) {
   final today = now.toLocal();
   final yesterday = DateTime(today.year, today.month, today.day - 1);
   if (DateTime(day.year, day.month, day.day) == yesterday) return 'dün';
-  final date = formatDay(time);
-  return day.year == today.year ? date : '$date ${day.year}';
+  return formatDate(time, now);
 }
 
 const _months = [

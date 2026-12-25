@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
 import 'glass/glass_menu.dart';
+import 'leave_guard.dart';
 
 /// Where the main navigation floats.
 enum ShellNavigation { bottom, rail }
@@ -22,6 +23,14 @@ class AppShell extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final Widget child;
+
+  /// A tap on the current destination closes its pages, which may hold changes.
+  Future<void> _select(int index) async {
+    if (index == selectedIndex && !await LeaveGuard.allowsClosing(index)) {
+      return;
+    }
+    onDestinationSelected(index);
+  }
 
   /// Navigation around [context], or `null` on screens without it.
   static ShellNavigation? navigationOf(BuildContext context) =>
@@ -48,7 +57,7 @@ class AppShell extends StatelessWidget {
                 child: Center(
                   child: GlassNavRail(
                     selectedIndex: selectedIndex,
-                    onSelected: onDestinationSelected,
+                    onSelected: _select,
                   ),
                 ),
               )
@@ -59,7 +68,7 @@ class AppShell extends StatelessWidget {
                 bottom: system.bottom + AppSpacing.s16,
                 child: GlassTabBar(
                   selectedIndex: selectedIndex,
-                  onSelected: onDestinationSelected,
+                  onSelected: _select,
                 ),
               ),
           ],

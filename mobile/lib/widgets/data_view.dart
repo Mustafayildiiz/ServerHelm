@@ -41,15 +41,28 @@ class DataView<T> extends StatefulWidget {
   final int loadingCards;
   final String list;
 
+  /// Whether [value] is shown, and not the loading or error state. For controls of the
+  /// page that are outside of this widget.
+  static bool shows(AsyncValue<Object?> value) =>
+      value.hasValue &&
+      switch (_errorOf(value)?.code) {
+        ApiErrorCode.notFound || ApiErrorCode.forbidden => false,
+        _ => true,
+      };
+
+  static ApiException? _errorOf(AsyncValue<Object?> value) =>
+      switch (value.error) {
+        final error? =>
+          findApiException(error) ?? const ApiException.unreadable(),
+        null => null,
+      };
+
   @override
   State<DataView<T>> createState() => _DataViewState<T>();
 }
 
 class _DataViewState<T> extends State<DataView<T>> {
-  ApiException? get _error => switch (widget.value.error) {
-    final error? => findApiException(error) ?? const ApiException.unreadable(),
-    null => null,
-  };
+  ApiException? get _error => DataView._errorOf(widget.value);
 
   bool get _isGone => _error?.code == ApiErrorCode.notFound;
 
@@ -73,8 +86,7 @@ class _DataViewState<T> extends State<DataView<T>> {
   Widget build(BuildContext context) {
     final value = widget.value;
     final error = _error;
-    final denied = _isGone || error?.code == ApiErrorCode.forbidden;
-    if (value.hasValue && !denied) {
+    if (DataView.shows(value)) {
       return widget.builder(context, value.requireValue);
     }
     final state = error == null || (value.isLoading && !value.hasValue)

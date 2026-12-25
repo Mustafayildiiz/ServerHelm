@@ -35,7 +35,24 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // See lib/services/share_sheet.dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "serverhelm/share")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "open" -> result.success(share(call.arguments as String))
+                    else -> result.notImplemented()
+                }
+            }
     }
+
+    /** The text may hold an invite code, so it must not be logged. */
+    private fun share(text: String): Boolean =
+        open(
+            Intent.createChooser(
+                Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text),
+                null,
+            ),
+        )
 
     /** The manifest lists this intent under `queries`. Without that Android 11 and later hide the apps. */
     private fun isEmailAppAvailable(): Boolean {

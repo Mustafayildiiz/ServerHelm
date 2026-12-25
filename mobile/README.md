@@ -38,6 +38,8 @@ Düz HTTP yalnızca debug derlemede çalışır. Manifest bunu Dart soketlerinde
 - **Formlar:** Ekran başına bir `FormNotifier` (`lib/providers/form_notifier.dart`): alan hataları, tek gönderim, kilit ve 429 sonrası bekleme hazırdır. Düğmesi `SubmitButton`, sonucu `showFormResult`. Örnek: `lib/providers/auth_providers.dart` ve `lib/screens/auth/`.
 - **Geri sayım:** `Wait` başlangıcı ve süreyi tutar, kalanı değil; telefon uyusa da doğru kalır. Saat `clockProvider`'dan okunur, `Countdown` gösterir.
 - **Geri dönüş:** Silinen veya erişimi kalkan bir kaydın ekranından `leaveFor` (`routes.dart`) ile çıkılır. `go`, terk edilen sekmenin açık sayfalarını kapatmaz; sekmeye dönünce aynı ekran yeniden gelirdi.
+- **Kaydedilmemiş değişiklik:** Sayfa `LeaveGuard` ile sarılır. Geri düğmesi, sistemin geri tuşu ve açık sekmeye yeniden dokunma önce "Değişiklikler silinsin mi?" diye sorar; başka sekme sayfayı koruduğu için sormaz, oturumun bitmesi de beklemez.
+- **Paylaşma:** `ShareSheet` (`lib/services/share_sheet.dart`) metni `MainActivity.kt` içindeki `serverhelm/share` kanalıyla Android'in paylaşım sayfasına verir; paket kullanılmaz.
 - **Komutlar:** `sendCommand` (`lib/screens/services/service_commands.dart`) gönderir ve hataları gösterir, `CommandPoll` ekran görünürken son duruma kadar 2 sn'de bir sorar. Durum `lib/providers/service_providers.dart` içindedir; servis listesi ve detayı aynı komutu izler. Görünürlüğe bağlı her zamanlayıcı `Repeat` bileşenini kullanır.
 - **Gizli değerler:** Davet kodu, eşleştirme kodu, sıfırlama token'ı ve e-posta rotaya, `extra` alanına veya loga yazılmaz. Bağlantıdaki değerler `inviteCodeProvider` ve `resetTokenProvider` ile okunur.
 
@@ -54,7 +56,7 @@ Veri `assets/fake/` içindedir, [11](../docs/11-api-sozlesmesi.md) ile aynı bi�
 | Kullanıcılar | [12 - Örnek veri](../docs/12-kurulum-ve-yayin.md#örnek-veri)'deki dört adres; 10 karakter ve üstü her parola geçerlidir |
 | Doğrulama kodu | `123456` |
 | Eşleştirme kodu | `K7F2-9QXM`; QR içeriği `serverhelm://pair?code=K7F29QXM` |
-| Davet kodları | geçerli `AAAA-BBBB-CCCC` · süresi dolmuş `DDDD-DDDD-DDDD` · iptal `EEEE-EEEE-EEEE` · tükenmiş `FFFF-FFFF-FFFF` |
+| Davet kodları | geçerli `AAAA-BBBB-CCCC` · süresi dolmuş `DDDD-DDDD-DDDD` · iptal `EEEE-EEEE-EEEE` · tükenmiş `FFFF-FFFF-FFFF`. Örnek kullanıcılar her sunucunun üyesidir; katılma akışı yeni bir hesap açılarak denenir |
 | Sıfırlama token'ı | `expired` reddedilir, diğerleri bir kez çalışır |
 
 Komutlar 1, 2 ve 5 saniyede ilerler; çevrimdışı sunucuda 5 dakika sonra zaman aşımına düşer. Testlerde `test/support/fake_api.dart` saati elle ilerletir; `failNext` ve `planNextCommand` hata üretir. Denetim kaydı sabittir, uygulamadaki eylemler ona eklenmez.
@@ -64,7 +66,7 @@ Komutlar 1, 2 ve 5 saniyede ilerler; çevrimdışı sunucuda 5 dakika sonra zama
 - Bileşenler `lib/widgets/widgets.dart` ile içe aktarılır. Hepsi **Bileşen galerisi** ekranındadır; ekran yalnızca debug derlemede, giriş ekranındaki marka karosuna uzun basınca açılır.
 - Biten ekranların durumları `test/support/*_scenes.dart` içindedir. `tool/screens.dart` resimlerini çizer, `test/screens/layout_test.dart` küçük ekranda ve 2.0 yazı ölçeğinde taşma arar.
 - **Görünüm ayarları:** Tema, ana renk, cam efekti ve animasyonlar `appearanceProvider`'dadır; `shared_preferences` ile saklanır ve ilk kareden önce okunur. Renk `context.colors`, cam `AppEffects.glassOf`, süre `AppMotion.of` ile okunur. "Animasyonlar" ve telefonun "animasyonları kaldır" ayarı `AppFrame` içinde birleşir; camı etkilemez.
-- **Yeni ekranın yerleşimi:** `AppPage` > `AppPageColumns` (iki sütun), uzun listede `AppPageList` (kartlar görününce kurulur). Büyük başlığı onlar ekler. Yataydaki sabit satır için arama, segment veya not `tool` ile, ana düğme `action` ile verilir; `tool` dikeyde görünmez, içeriğe ayrıca konur (`AppPage.hasHeaderRow`).
+- **Yeni ekranın yerleşimi:** `AppPage` > `AppPageColumns` (iki sütun), uzun listede `AppPageList` (kartlar görününce kurulur). Büyük başlığı onlar ekler. Yataydaki sabit satır için arama, segment, not veya yazılı ana düğme (`HeaderButton`) `tool` ile, artı düğmesi `action` ile verilir; `tool` dikeyde görünmez, içeriğe ayrıca konur (`AppPage.hasHeaderRow`). Dikeyde kaydırınca yerinde kalan düğme `footer` ile verilir (ekran 13'teki "Kaydet").
 - **Sayılar:** Değişen sayıda `AppText.<stil>.tabular` kullanılır; Barlow'un rakamları yoksa farklı genişliktedir.
 
 ### Akıcılık kuralları
