@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui show lerpDouble;
 
 import 'package:flutter/material.dart';
@@ -370,6 +371,9 @@ class _Tab extends StatelessWidget {
     final colors = context.colors;
     final horizontal = axis == Axis.horizontal;
     final gap = horizontal ? AppSpacing.s8 : AppSpacing.s4;
+    // The curve ends slowly. The name is complete a little before the tab, so that its
+    // last letter is not cut for long.
+    final shown = math.min(1.0, open * 1.2);
     // Space for the longest name at the largest text scale. A longer one shrinks.
     final nameWidth = horizontal
         ? AppSizes.tabSelected - AppSizes.icon - gap - 2 * AppSpacing.s8
@@ -400,8 +404,8 @@ class _Tab extends StatelessWidget {
                 alignment: horizontal
                     ? AlignmentDirectional.centerStart
                     : Alignment.topCenter,
-                widthFactor: horizontal ? open : null,
-                heightFactor: horizontal ? null : open,
+                widthFactor: horizontal ? shown : null,
+                heightFactor: horizontal ? null : shown,
                 child: Padding(
                   padding: horizontal
                       ? EdgeInsets.only(left: gap)
