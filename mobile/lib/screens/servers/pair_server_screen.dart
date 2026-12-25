@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/pairing_code.dart';
+import '../../core/codes.dart';
 import '../../core/routes.dart';
 import '../../core/strings.dart';
 import '../../core/theme/theme.dart';
@@ -112,7 +112,7 @@ class _PairServerScreenState extends ConsumerState<PairServerScreen> {
             keyboardType: TextInputType.visiblePassword,
             textCapitalization: TextCapitalization.characters,
             textInputAction: TextInputAction.done,
-            inputFormatters: const [PairingCodeFormatter()],
+            inputFormatters: const [CodeFormatter.pairing()],
             onChanged: (code) => ref
                 .read(pairServerProvider(widget.serverId).notifier)
                 .change(PairingCode.clean(code), ServerFields.code),

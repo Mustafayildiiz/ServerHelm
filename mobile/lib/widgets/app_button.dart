@@ -23,6 +23,7 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.busy = false,
     this.expand = true,
+    this.oneLine = false,
   });
 
   const AppButton.secondary({
@@ -32,6 +33,7 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.busy = false,
     this.expand = true,
+    this.oneLine = false,
   }) : variant = AppButtonVariant.secondary;
 
   /// For pages and sheets, see [AppButtonVariant.quietDanger].
@@ -42,6 +44,7 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.busy = false,
     this.expand = true,
+    this.oneLine = false,
   }) : variant = AppButtonVariant.quietDanger;
 
   final String label;
@@ -55,9 +58,14 @@ class AppButton extends StatelessWidget {
   final bool busy;
   final bool expand;
 
+  /// Makes a label that does not fit smaller instead of breaking it. For places with a
+  /// fixed height.
+  final bool oneLine;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final text = Text(label, textAlign: TextAlign.center);
     final (background, foreground) = switch (variant) {
       AppButtonVariant.primary => (colors.accent, colors.onAccent),
       AppButtonVariant.secondary => (colors.raised, colors.textPrimary),
@@ -71,7 +79,9 @@ class AppButton extends StatelessWidget {
       spacing: AppSpacing.s8,
       children: [
         if (icon case final icon?) Icon(icon, size: AppSizes.icon),
-        Flexible(child: Text(label, textAlign: TextAlign.center)),
+        Flexible(
+          child: oneLine ? FittedBox(fit: BoxFit.scaleDown, child: text) : text,
+        ),
       ],
     );
     if (busy) {

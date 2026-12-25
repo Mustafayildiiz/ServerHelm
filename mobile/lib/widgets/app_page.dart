@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
@@ -7,6 +9,7 @@ import 'app_shell.dart';
 import 'glass/glass_fab.dart';
 import 'glass/glass_top_bar.dart';
 import 'keyboard_space.dart';
+import 'submit_button.dart';
 
 /// The main button of a page: floating in portrait, in the header row in landscape.
 typedef PageAction = ({String label, AnchoredCallback onPressed});
@@ -25,16 +28,21 @@ class AppPage extends StatelessWidget {
     this.topBar,
     this.tool,
     this.action,
+    this.footer,
     this.startsWithFilters = false,
     required this.builder,
   });
 
   final GlassTopBar? topBar;
 
-  /// Search field, segment or note for the header row. Shown only in landscape: in
-  /// portrait it belongs to the content.
+  /// Search field, segment, note or [HeaderButton] for the header row. Shown only in
+  /// landscape: in portrait it belongs to the content or to the [footer].
   final Widget? tool;
   final PageAction? action;
+
+  /// An `AppButton` with one line of text that stays above the menu while the content
+  /// scrolls. Shown only in portrait, and not together with [action].
+  final Widget? footer;
 
   /// The content starts with a row of chips. In landscape it moves up a little.
   final bool startsWithFilters;
@@ -63,7 +71,15 @@ class AppPage extends StatelessWidget {
         title != null &&
         MediaQuery.orientationOf(context) == Orientation.landscape;
     final isRoot = topBar?.isRoot ?? false;
-    final floating = action != null && !headerRow;
+    final floating = (action != null || footer != null) && !headerRow;
+    final floatingHeight = footer == null
+        ? AppSizes.fab
+        : math.max(
+            AppSizes.button,
+            MediaQuery.textScalerOf(context).scale(AppText.button.fontSize!) *
+                    AppText.button.height! +
+                2 * AppSpacing.s12,
+          );
 
     final left =
         system.left +
@@ -76,7 +92,9 @@ class AppPage extends StatelessWidget {
     final tabBar = navigation == ShellNavigation.bottom
         ? AppSpacing.s16 + AppSizes.tabBar
         : 0.0;
-    final fabBottom = tabBar == 0 ? AppSpacing.s16 : tabBar + AppSizes.fabGap;
+    final fabBottom = tabBar == 0
+        ? AppSpacing.s16
+        : tabBar + (footer == null ? AppSizes.fabGap : AppSpacing.s12);
 
     final padding = EdgeInsets.fromLTRB(
       left,
@@ -94,7 +112,7 @@ class AppPage extends StatelessWidget {
       right,
       system.bottom +
           (floating
-              ? fabBottom + AppSizes.fab + AppSpacing.s16
+              ? fabBottom + floatingHeight + AppSpacing.s16
               : headerRow
               ? AppSpacing.s16
               : navigation == null
@@ -114,7 +132,7 @@ class AppPage extends StatelessWidget {
       title: isRoot && !headerRow ? title : null,
       headerRow: headerRow,
       coveredTop: title == null || (isRoot && !headerRow) ? 0 : padding.top,
-      snackbarBottom: snackbarGap + (floating ? fabBottom + AppSizes.fab : 0),
+      snackbarBottom: snackbarGap + (floating ? fabBottom + floatingHeight : 0),
       child: Theme(
         data: theme.copyWith(
           snackBarTheme: theme.snackBarTheme.copyWith(
@@ -181,12 +199,22 @@ class AppPage extends StatelessWidget {
             ],
           ),
           floatingActionButton: switch (action) {
-            final action? when floating => Padding(
+            _ when !floating => null,
+            final action? => Padding(
               padding: EdgeInsets.only(bottom: fabBottom - AppSpacing.s16),
               child: GlassFab(label: action.label, onPressed: action.onPressed),
             ),
-            _ => null,
+            null => Padding(
+              padding: EdgeInsets.only(bottom: fabBottom - AppSpacing.s16),
+              child: SizedBox(
+                width: MediaQuery.sizeOf(context).width - left - right,
+                child: footer,
+              ),
+            ),
           },
+          floatingActionButtonLocation: footer == null
+              ? FloatingActionButtonLocation.endFloat
+              : FloatingActionButtonLocation.centerFloat,
         ),
       ),
     );

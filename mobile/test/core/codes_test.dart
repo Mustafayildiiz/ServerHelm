@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:serverhelm/core/pairing_code.dart';
+import 'package:serverhelm/core/codes.dart';
 
 void main() {
   test('keeps only what can be part of a code', () {
@@ -59,7 +59,7 @@ void main() {
     ]) {
       test('$before becomes $shown', () {
         expect(
-          const PairingCodeFormatter().formatEditUpdate(
+          const CodeFormatter.pairing().formatEditUpdate(
             value(before),
             value(after),
           ),
