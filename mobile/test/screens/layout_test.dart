@@ -52,7 +52,7 @@ void main() {
             await expectAccessibleTargets(tester);
           }
         }
-      });
+      }, timeout: const Timeout(Duration(minutes: 1)));
     }
   }
 

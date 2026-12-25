@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:serverhelm/core/config.dart';
 import 'package:serverhelm/core/routes.dart';
 import 'package:serverhelm/core/strings.dart';
 import 'package:serverhelm/core/theme/theme.dart';
+import 'package:serverhelm/providers/app_providers.dart';
 
 import 'alert_scenes.dart';
 import 'auth_scenes.dart';
@@ -129,6 +132,10 @@ Future<TestApp> _open(
     session: TestSession.verified,
     preferences: preferences,
   );
+  // The name and address of the sample user. Not awaited: the answer comes with a timer,
+  // which only runs while the tester pumps.
+  unawaited(app.container.read(authServiceProvider).syncUser());
+  await app.settle();
   await app.go(AppRoutes.settings);
   return app;
 }

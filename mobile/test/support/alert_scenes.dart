@@ -58,7 +58,7 @@ final alertScenes = <String, Scene>{
   '10-kurallar-bos': (tester, size) => openWith(
     tester,
     size,
-    ServerHttp(servers: [serverJson('s1')]),
+    ServerHttp(servers: [managedServerJson('s1')]),
     AppRoutes.alertRules,
   ),
   '10-kurallar-yukleniyor': (tester, size) =>
@@ -146,6 +146,18 @@ const cpuPush = PushMessage(
   title: 'CPU %92',
   body: 'Atölye Mini PC · son 5 dakikadır %90 üzerinde',
   alertId: cpuAlert,
+);
+
+/// A server on which the user may do everything with alerts.
+Map<String, Object?> managedServerJson(
+  String id, {
+  String name = 'Ev Sunucusu',
+}) => serverJson(
+  id,
+  name: name,
+  values: const {
+    'capabilities': ['server.view', 'alert.ack', 'alert.manage'],
+  },
 );
 
 extension AlertSteps on TestApp {

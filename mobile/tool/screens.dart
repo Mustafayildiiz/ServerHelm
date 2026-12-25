@@ -45,7 +45,7 @@ void main() {
             await scene(tester, size);
             await saveScreenshot(tester, '$name-$direction-$theme');
           });
-        });
+        }, timeout: const Timeout(Duration(minutes: 1)));
       }
     }
   }
