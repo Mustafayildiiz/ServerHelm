@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -21,6 +22,7 @@ import (
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/clock"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/docker"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/dockertest"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/metrics"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/sysinfo"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/terminal"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/tokenstore"
@@ -43,8 +45,24 @@ func newApp(t *testing.T, stdout, stderr *apitest.Output, env map[string]string)
 			"etc/os-release": {Data: []byte("NAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\n")},
 			"proc/stat":      {Data: []byte("btime 1769817600\n")},
 		}},
-		docker: func(string) docker.Engine { return dockertest.New(t) },
+		docker:  func(string) docker.Engine { return dockertest.New(t) },
+		metrics: func(diskPath string) metrics.Source { return &machine{diskPath: diskPath} },
 	}
+}
+
+// machine is an idle server whose disk is full unless DISK_PATH is the default.
+type machine struct {
+	diskPath string
+	uptime   float64
+}
+
+func (m *machine) Read(context.Context) (metrics.Reading, error) {
+	m.uptime++
+	r := metrics.Reading{CPU: metrics.CPUTime{Total: m.uptime}, Network: map[string]metrics.Traffic{}}
+	if m.diskPath != "/" {
+		r.DiskPct = 100
+	}
+	return r, nil
 }
 
 func testContext(t *testing.T) context.Context {
@@ -198,7 +216,7 @@ func startAgent(t *testing.T, savedToken string, containers ...dockertest.Contai
 		backend: backend,
 		docker:  dockertest.New(t, containers...),
 		clock:   clock.NewFake(time.Date(2026, 1, 31, 14, 32, 0, 0, time.UTC)),
-		env:     map[string]string{"SERVERHELM_URL": backend.URL(), "STATE_DIR": t.TempDir()},
+		env:     map[string]string{"SERVERHELM_URL": backend.URL(), "STATE_DIR": t.TempDir(), "DISK_PATH": "/srv"},
 		done:    make(chan int, 1),
 	}
 	backend.SetClock(ag.clock.Now)
@@ -237,9 +255,9 @@ func (ag *agent) pair() {
 // Pending timers of an agent that has nothing to do right now.
 const (
 	unpaired     = 1 // token file
-	connected    = 3 // token file, heartbeat and service list; the request for commands is held open
-	collecting   = 4 // the same while events are collected for the next list
-	disconnected = 4 // backend outage: also the next request for commands
+	connected    = 4 // token file, heartbeat, service list and metrics; the request for commands is held open
+	collecting   = 5 // the same while events are collected for the next list
+	disconnected = 5 // backend outage: also the next request for commands
 )
 
 // advance waits until n timers are pending and then moves the clock.
@@ -249,6 +267,26 @@ func (ag *agent) advance(n int, d time.Duration) {
 		ag.t.Fatalf("agent did not reach %d pending timers: %v; logs:\n%s", n, err, ag.logs.String())
 	}
 	ag.clock.Advance(d)
+}
+
+// refuseTogether lets the backend answer the next heartbeat only after the
+// sample of the same moment has arrived. The answer to a revoked agent cancels
+// the other request, which could be counted at any later time otherwise.
+func (ag *agent) refuseTogether() {
+	arrived := make(chan struct{})
+	ag.backend.Fail("/metrics", func(_ http.ResponseWriter, r *http.Request, _ http.Handler) {
+		// The server notices a closed connection only after reading the body.
+		_, _ = io.Copy(io.Discard, r.Body)
+		close(arrived)
+		<-r.Context().Done()
+	})
+	ag.backend.Fail("/heartbeat", func(w http.ResponseWriter, r *http.Request, next http.Handler) {
+		select {
+		case <-arrived:
+		case <-ag.ctx.Done():
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (ag *agent) wantHeartbeat(token string) {
@@ -318,12 +356,13 @@ func TestPairHeartbeatRevokeRepair(t *testing.T) {
 
 	// The service list is sent every 60 seconds. A list that is on its way when
 	// the token is revoked is canceled, and the backend could count it late. So
-	// wait for the last one; the next request is a heartbeat alone.
+	// wait for the last one; the next requests are a heartbeat and a sample.
 	ag.backend.WaitUntilIdle()
 	if err := ag.clock.BlockUntil(ag.ctx, connected); err != nil {
 		t.Fatal(err)
 	}
 	ag.backend.RevokeAll()
+	ag.refuseTogether()
 	ag.advance(connected, 30*time.Second)
 	ag.wantWarnings(2)
 	requests := ag.backend.Requests()
@@ -426,6 +465,49 @@ func TestTokenReplacedOrRemovedWhileConnected(t *testing.T) {
 	}
 	if n := ag.backend.Requests(); n != requests {
 		t.Errorf("%d requests without a token", n-requests)
+	}
+	ag.finish()
+}
+
+// Package metrics tests the details; this is the way through the run command.
+func TestMetricsThroughRun(t *testing.T) {
+	const token = "shagt_samples"
+	ag := startAgent(t, token)
+	ag.advance(connected, 30*time.Second)
+	want := map[string]any{
+		"ts": "2026-01-31T14:32:30Z", "cpu_pct": 0.0, "mem_pct": 0.0, "disk_pct": 100.0,
+		"temp_c": nil, "net_rx_bps": 0.0, "net_tx_bps": 0.0,
+	}
+	if got := ag.backend.NextMetrics(); len(got) != 1 || !maps.Equal(got[0].(map[string]any), want) {
+		t.Errorf("samples = %v, want %v", got, want)
+	}
+
+	// The next pairing can be for another server, which must not get the samples
+	// that are still waiting.
+	const other = "shagt_other"
+	for range 5 {
+		ag.backend.Fail("/metrics", func(w http.ResponseWriter, r *http.Request, next http.Handler) {
+			if strings.HasSuffix(r.Header.Get("Authorization"), other) {
+				next.ServeHTTP(w, r)
+				return
+			}
+			apitest.Unavailable(w, r, next)
+		})
+	}
+	ag.advance(connected, 30*time.Second)
+	ag.logs.WaitFor(t, "metrics were not delivered", 1)
+	if err := ag.clock.BlockUntil(ag.ctx, connected); err != nil {
+		t.Fatal(err)
+	}
+	ag.backend.AddToken(other)
+	ag.save(other)
+	ag.advance(connected, 2*time.Second)
+	for ag.backend.NextHeartbeat().Token != other {
+		continue // from the time before
+	}
+	ag.advance(connected, 30*time.Second)
+	if samples := ag.backend.NextMetrics(); len(samples) != 1 || samples[0].(map[string]any)["ts"] != "2026-01-31T14:33:32Z" {
+		t.Errorf("the new session sent %v, want only its own sample", samples)
 	}
 	ag.finish()
 }
@@ -614,6 +696,7 @@ func TestStopAndRevokeDuringACommand(t *testing.T) {
 			t.Fatal(err)
 		}
 		ag.backend.RevokeAll()
+		ag.refuseTogether()
 		ag.advance(connected, 30*time.Second)
 		if err := ag.clock.BlockUntil(ag.ctx, 0); err != nil {
 			t.Fatal(err)

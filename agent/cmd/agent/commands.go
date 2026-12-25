@@ -11,6 +11,7 @@ import (
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/clock"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/command"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/docker"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/metrics"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/pair"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/session"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/tokenstore"
@@ -47,6 +48,7 @@ func (a *app) runAgent(ctx context.Context, env *environment) int {
 				return api.HeartbeatRequest{Version: version, OSInfo: a.host.OSInfo(), BootedAt: a.host.BootedAt()}
 			}),
 			docker.Sync(engine, a.clock, logger),
+			metrics.Run(a.metrics(env.config.DiskPath), a.clock, logger),
 			command.Run(engine, a.clock, serverClock, logger),
 		},
 	}
