@@ -9,17 +9,21 @@ class SurfaceCard extends StatelessWidget {
     super.key,
     this.onTap,
     this.padding = const EdgeInsets.all(AppSpacing.s16),
+    this.color,
     required this.child,
   });
 
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
+
+  /// Defaults to `bg/surface`.
+  final Color? color;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: context.colors.surface,
+      color: color ?? context.colors.surface,
       borderRadius: AppRadii.r14,
       clipBehavior: Clip.antiAlias,
       child: TappableSurface(
@@ -33,14 +37,20 @@ class SurfaceCard extends StatelessWidget {
 /// List group: rows on one card with a separator between them. Takes
 /// `MemberRow`, `PermissionRow`, `AuditRow` and `SettingRow`.
 class ListGroup extends StatelessWidget {
-  const ListGroup({super.key, required this.children});
+  const ListGroup({super.key, required this.children}) : _onSheet = false;
+
+  /// On a sheet, which has the colour of a card itself. It looks like a field there.
+  const ListGroup.onSheet({super.key, required this.children})
+    : _onSheet = true;
 
   final List<Widget> children;
+  final bool _onSheet;
 
   @override
   Widget build(BuildContext context) {
     return SurfaceCard(
       padding: EdgeInsets.zero,
+      color: _onSheet ? context.colors.raised : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

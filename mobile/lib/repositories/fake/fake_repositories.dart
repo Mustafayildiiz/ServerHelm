@@ -179,7 +179,10 @@ class FakeAccountRepository implements AccountRepository {
     required String newPassword,
   }) => _backend.call(() {
     if (currentPassword.length < 10) {
-      throw _backend.error(ApiErrorCode.invalidCredentials);
+      throw _backend.error(
+        ApiErrorCode.invalidCredentials,
+        message: 'Mevcut parola hatalı.',
+      );
     }
   });
 }

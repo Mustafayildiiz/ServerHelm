@@ -219,16 +219,18 @@ class FakeBackend {
     }
   }
 
-  /// The error of the backend for [code], with the text of docs/18.
+  /// The error of the backend for [code], with the text of docs/18
+  /// unless the endpoint has its own [message].
   ApiException error(
     ApiErrorCode code, {
+    String? message,
     Map<String, String> fields = const {},
     Duration? retryAfter,
   }) {
     final entry = Json(errors[code.code]);
     return ApiException(
       code,
-      entry.string('message'),
+      message ?? entry.string('message'),
       statusCode: entry.integer('status'),
       fields: fields,
       retryAfter: retryAfter,

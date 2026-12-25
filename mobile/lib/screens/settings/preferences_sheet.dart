@@ -212,7 +212,7 @@ class _PreferenceForm extends ConsumerWidget {
                 ),
               ),
             if (draft.server != null)
-              ListGroup(
+              ListGroup.onSheet(
                 children: [
                   ToggleRow(
                     label: Strings.serverPreference,
@@ -284,7 +284,7 @@ class _PreferenceForm extends ConsumerWidget {
     );
 
     return [
-      ListGroup(
+      ListGroup.onSheet(
         children: [
           toggle(
             Strings.pushAlerts,
@@ -294,7 +294,7 @@ class _PreferenceForm extends ConsumerWidget {
         ],
       ),
       const SectionHeader(Strings.alertKinds),
-      ListGroup(
+      ListGroup.onSheet(
         children: [
           for (final kind in alertKinds)
             toggle(
@@ -304,7 +304,7 @@ class _PreferenceForm extends ConsumerWidget {
             ),
         ],
       ),
-      ListGroup(
+      ListGroup.onSheet(
         children: [
           ToggleRow(
             label: Strings.quietHours,
