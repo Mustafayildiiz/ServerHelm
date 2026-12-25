@@ -86,9 +86,9 @@ abstract class PagedNotifier<T> extends AsyncNotifier<PagedList<T>> {
         cursor = page.nextCursor;
       } while (cursor != null && items.length < shown.items.length);
       state = AsyncData(PagedList(_unique(items), nextCursor: cursor));
-    } on ApiException {
-      // The next page may have waited for this.
-      if (isCurrent(version)) {
+    } on ApiException catch (error, stack) {
+      if (isCurrent(version) && !_endsAccess(error, stack)) {
+        // The next page may have waited for this.
         state = AsyncData(PagedList(shown.items, nextCursor: shown.nextCursor));
       }
       rethrow;
@@ -120,12 +120,22 @@ abstract class PagedNotifier<T> extends AsyncNotifier<PagedList<T>> {
           nextCursor: page.nextCursor,
         ),
       );
-    } on ApiException catch (error) {
-      if (!isCurrent(version)) return;
+    } on ApiException catch (error, stack) {
+      if (!isCurrent(version) || _endsAccess(error, stack)) return;
       state = AsyncData(
         PagedList(shown.items, nextCursor: shown.nextCursor, moreError: error),
       );
     }
+  }
+
+  /// Without access the user may not see what is already loaded either. `DataView` then
+  /// hides the list or leaves the screen. Any other [error] keeps the list.
+  bool _endsAccess(ApiException error, StackTrace stack) {
+    if (error.code case ApiErrorCode.forbidden || ApiErrorCode.notFound) {
+      state = AsyncError(error, stack);
+      return true;
+    }
+    return false;
   }
 
   /// Shows a change without loading the list again.

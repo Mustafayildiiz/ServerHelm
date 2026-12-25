@@ -29,6 +29,7 @@ void main() {
     ...sharingScenes,
     ...alertScenes,
     ...historyScenes,
+    ...datePickerScenes,
   }.entries) {
     for (final (size, direction) in [
       (portrait, 'dikey'),

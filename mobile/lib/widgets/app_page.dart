@@ -343,8 +343,9 @@ class AppPageList extends StatelessWidget {
     required this.itemCount,
     required this.itemBuilder,
     this.fullWidth = false,
+    this.isJoined,
     this.controller,
-  });
+  }) : assert(isJoined == null || fullWidth);
 
   /// The padding given by [AppPage.builder].
   final EdgeInsets padding;
@@ -356,6 +357,10 @@ class AppPageList extends StatelessWidget {
 
   /// Keeps one column in landscape, for wide rows that are close to each other.
   final bool fullWidth;
+
+  /// Whether the item at an index and the next one are parts of the same card, see
+  /// `ListGroupRow`. There is no gap between them.
+  final bool Function(int index)? isJoined;
   final ScrollController? controller;
 
   @override
@@ -363,7 +368,9 @@ class AppPageList extends StatelessWidget {
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
     final gap = landscape ? AppSpacing.s12 : AppSpacing.s16;
-    final itemGap = landscape && fullWidth ? AppSpacing.s8 : gap;
+    final itemGap = landscape && fullWidth && isJoined == null
+        ? AppSpacing.s8
+        : gap;
     final columns = landscape && !fullWidth ? 2 : 1;
     final title = _PageScope.of(context)?.title;
     final top = [if (title != null) _PageTitle(title), ...header];
@@ -389,7 +396,9 @@ class AppPageList extends StatelessWidget {
             padding: top.isEmpty ? padding : padding.copyWith(top: 0),
             sliver: SliverList.separated(
               itemCount: (itemCount / columns).ceil(),
-              separatorBuilder: (_, _) => SizedBox(height: itemGap),
+              separatorBuilder: (_, index) => SizedBox(
+                height: isJoined?.call(index) ?? false ? 0 : itemGap,
+              ),
               itemBuilder: (context, row) => columns == 1
                   ? itemBuilder(context, row)
                   : Row(
