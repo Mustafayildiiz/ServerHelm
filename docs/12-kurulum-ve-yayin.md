@@ -136,11 +136,45 @@ docker compose --env-file .env.production -f deploy/docker-compose.yml up -d --b
 - [ ] Doğrulama e-postası gerçek kutuya ulaşıyor
 
 ## Ajan kurulumu (izlenen sunucu)
+Gereken: systemd ile çalışan amd64 veya arm64 Linux. Docker zorunlu değildir; yoksa metrikler gönderilir, servisler görünmez.
+
+**1. Derle (Windows, PowerShell).** Sunucunun işlemcisi `uname -m` ile görülür: `x86_64` → amd64, `aarch64` → arm64.
+```powershell
+cd agent
+$env:CGO_ENABLED = "0"; $env:GOOS = "linux"
+$env:GOARCH = "amd64"; go build -trimpath -ldflags "-s -w -X main.version=1.0.0" -o bin/serverhelm-agent-linux-amd64 ./cmd/agent
+$env:GOARCH = "arm64"; go build -trimpath -ldflags "-s -w -X main.version=1.0.0" -o bin/serverhelm-agent-linux-arm64 ./cmd/agent
+Remove-Item Env:CGO_ENABLED, Env:GOOS, Env:GOARCH
+cd ..
+```
+**2. Kopyala.** Üç dosya sunucuda aynı klasörde durur; dosya adları değiştirilmez.
+```powershell
+scp deploy/agent/install.sh deploy/agent/serverhelm-agent.service agent/bin/serverhelm-agent-linux-amd64 kullanici@sunucu:
+```
+**3. Kur ve eşleştir (sunucuda).**
 ```bash
-sudo ./install.sh --url https://<alan-adı>
+sudo bash install.sh --url https://<alan-adı>
 sudo serverhelm-agent pair
 sudo systemctl status serverhelm-agent
 ```
+
+| İş | Komut |
+|---|---|
+| Güncelleme | Yeni dosyaları kopyala, `sudo bash install.sh`. Anahtar ve `agent.env` korunur |
+| Backend adresini değiştirme | `sudo bash install.sh --url <yeni adres>`. `agent.env` içinde yalnızca `SERVERHELM_URL` değişir. Yeni adres başka bir backend ise yeniden eşleştirilir |
+| Başka ayar değiştirme | `/etc/serverhelm/agent.env` düzenlenir, `sudo systemctl restart serverhelm-agent` |
+| `STATE_DIR` değiştirme | `agent.env` düzenlenir, `sudo bash install.sh`. Anahtar taşınmaz; yeniden eşleştirilir |
+| Docker sonradan kuruldu | `sudo bash install.sh` (ajanı `docker` grubuna ekler) |
+| Loglar | `sudo journalctl -u serverhelm-agent` |
+| Kaldırma | `sudo bash install.sh --uninstall`, sonra mobilde ajan anahtarını iptal et |
+
+- **Betiğin oluşturdukları:** `/usr/local/bin/serverhelm-agent` · `serverhelm` sistem kullanıcısı (varsa `docker` grubunda) · `/etc/serverhelm/agent.env` (`root:serverhelm`, `0640`) · `STATE_DIR` (`serverhelm`, `0700`) · `/etc/systemd/system/serverhelm-agent.service`. Servis açılışta başlar.
+- **Kaldırma** bunların hepsini, anahtarla birlikte siler. Betiğin oluşturmadığı dosyaları içeren klasör, `docker` grubu, `systemctl edit` ile eklenen ayarlar ve günlük (journal) kayıtları kalır.
+- Betik önce bütün koşulları denetler (root, systemd, işlemci, adres, `STATE_DIR`); biri eksikse hiçbir şeyi değiştirmeden 1 ile, seçenek hatasında 2 ile çıkar. `STATE_DIR` boş veya ajana ait bir klasör olmalıdır.
+- Durdurma ve yeniden başlatma, süren bir komut varsa onun bitmesini bekler (yaklaşık 65 sn; systemd sınırı 90 sn).
+- Servis yalnızca `STATE_DIR`'e yazabilir. `/home` salt okunurdur, bu yüzden `DISK_PATH` orada olabilir; ancak `serverhelm` kullanıcısının giremediği bir klasörün **içi** ölçülemez.
+- **Betiğin testi** (derlemeden sonra, Git Bash'te, deponun kökünde): `MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/repo:ro" ubuntu:24.04 bash /repo/deploy/agent/install_test.sh`
+
 **WSL2'de geliştirme**
 - systemd: `/etc/wsl.conf` içine `[boot]` altında `systemd=true`.
 - Windows'ta çalışan yerel backend'e erişim: `%UserProfile%\.wslconfig` içine `[wsl2]` altında `networkingMode=mirrored`. Varsayılan ağ modunda Ubuntu içindeki `localhost` Windows'u göstermez.

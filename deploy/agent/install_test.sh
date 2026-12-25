@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 #
 # Tests install.sh as root in a throwaway container without systemd. systemctl
-# is replaced by a stand-in that records its calls. Usage, from the root of the
-# repository, after building the agent into agent/bin:
-#
-#   docker run --rm -v "$PWD:/repo:ro" ubuntu:24.04 bash /repo/deploy/agent/install_test.sh
+# is replaced by a stand-in that records its calls. The agent has to be built into
+# agent/bin first; the commands are in docs/12-kurulum-ve-yayin.md.
 
 # Conditions are passed to eval in single quotes.
 # shellcheck disable=SC2016,SC2034,SC1003
