@@ -11,6 +11,7 @@ import '../test/support/alert_scenes.dart';
 import '../test/support/app.dart';
 import '../test/support/auth_scenes.dart';
 import '../test/support/fonts.dart';
+import '../test/support/history_scenes.dart';
 import '../test/support/server_scenes.dart';
 import '../test/support/service_scenes.dart';
 import '../test/support/settings_scenes.dart';
@@ -27,6 +28,8 @@ void main() {
     ...settingsScenes,
     ...sharingScenes,
     ...alertScenes,
+    ...historyScenes,
+    ...datePickerScenes,
   }.entries) {
     for (final (size, direction) in [
       (portrait, 'dikey'),

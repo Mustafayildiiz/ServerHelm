@@ -470,6 +470,91 @@ abstract final class Strings {
   static const alreadyMember = 'Bu sunucunun zaten üyesisin.';
   static const goToServers = 'Sunuculara git';
 
+  // 15. Reports.
+  static const reportFailed = 'Rapor yüklenemedi';
+  static const availability = 'Çalışma süresi';
+  static String lastDays(int count) => 'Son $count gün';
+  static const noReportData = 'Henüz veri yok';
+  static const commandCount = 'Komut sayısı';
+  static String deniedCount(int count) => '$count reddedildi';
+  static const openedAlerts = 'Açılan uyarı';
+  static String resolvedCount(int count) => '$count çözüldü';
+  static const offlineTime = 'Çevrimdışı';
+  static const totalTime = 'Toplam süre';
+  static const dailyCommands = 'Günlük komut sayısı';
+
+  /// What a screen reader says for the chart.
+  static String dailyCommandsSummary({
+    required int days,
+    required int total,
+    required int highest,
+  }) => '$dailyCommands, son $days gün, toplam $total, en yoğun günde $highest';
+
+  // 16. Audit log.
+  static const auditFailed = 'Denetim kaydı yüklenemedi';
+  static const searchAudit = 'Kullanıcı veya hedef ara';
+  static const filterSucceeded = 'Başarılı';
+  static const filterDenied = 'Reddedilen';
+  static const auditSucceeded = 'Başarılı';
+  static const auditDenied = 'Reddedildi (403)';
+  static const auditFailedResult = 'Başarısız';
+  static const noAudit = 'Kayıt yok';
+  static const noAuditText = 'Filtreyi veya tarih aralığını değiştir.';
+  static const filterStart = 'Başlangıç';
+  static const filterEnd = 'Bitiş';
+  static const filterUser = 'Kullanıcı';
+
+  // Sentences of the audit log (docs/18, Denetim cümleleri). Those that follow the name
+  // of the user are put together by [auditBy].
+  static const system = 'Sistem';
+  static String auditBy(String actor, String what) => '$actor, $what';
+  static const auditUnknown = 'bir işlem yaptı';
+  static String auditServerCreated(String name) => 'sunucuyu ekledi: $name';
+  static const auditServerUpdated = 'sunucu bilgilerini güncelledi';
+  static String auditServerDeleted(String name) => 'sunucuyu sildi: $name';
+  static const auditAgentPaired = 'ajanı eşleştirdi';
+  static const auditAgentRevoked = 'ajan anahtarını iptal etti';
+  static String auditCommandCreated(String service, String action) =>
+      '$service için $action komutunu verdi';
+  static String auditStarted(String service) => '$service servisini başlattı';
+  static String auditStopped(String service) => '$service servisini durdurdu';
+  static String auditRestarted(String service) =>
+      '$service servisini yeniden başlattı';
+  static String auditReadLog(String service) => '$service logunu okudu';
+
+  /// Without the user.
+  static String auditCommandFailed(
+    String service,
+    String action,
+    String status,
+  ) => '$service için $action komutu tamamlanamadı: $status';
+  static String auditStartDenied(String service) =>
+      '$service servisini başlatmayı denedi';
+  static String auditStopDenied(String service) =>
+      '$service servisini durdurmayı denedi';
+  static String auditRestartDenied(String service) =>
+      '$service servisini yeniden başlatmayı denedi';
+  static String auditLogDenied(String service) =>
+      '$service logunu okumayı denedi';
+
+  /// Without the user.
+  static String auditJoined(String member, String role) =>
+      '$member sunucuya katıldı ($role)';
+  static String auditRemoved(String member) => 'üyeyi çıkardı: $member';
+  static String auditRoleChanged(String member, String from, String to) =>
+      'rol değiştirdi: $member, $from → $to';
+  static String auditPermissionUpdated(String member, String service) =>
+      'servis iznini değiştirdi: $member, $service';
+  static String auditInviteCreated(String role) =>
+      'davet bağlantısı oluşturdu ($role)';
+  static String auditInviteRevoked(String role) => 'daveti iptal etti ($role)';
+  static String auditRuleCreated(String kind) => 'uyarı kuralı ekledi: $kind';
+  static String auditRuleUpdated(String kind) =>
+      'uyarı kuralını değiştirdi: $kind';
+  static String auditRuleDeleted(String kind) => 'uyarı kuralını sildi: $kind';
+  static String auditAcknowledged(String title) => 'uyarıyı onayladı: $title';
+  static String auditResolved(String title) => 'uyarıyı çözdü: $title';
+
   // 11. Alerts and notifications.
   static const alerts = 'Uyarılar';
   static String notificationsWith(int unread) =>

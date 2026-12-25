@@ -56,18 +56,53 @@ class ListGroup extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final (index, child) in children.indexed) ...[
-            if (index > 0)
-              Divider(
-                height: AppSizes.border,
-                thickness: AppSizes.border,
-                color: context.colors.separator,
-              ),
+            if (index > 0) const _Separator(),
             child,
           ],
         ],
       ),
     );
   }
+}
+
+/// One row of a list group that is too long to be built at once. Rows that follow each
+/// other without a gap look like one [ListGroup], see `AppPageList.isJoined`.
+class ListGroupRow extends StatelessWidget {
+  const ListGroupRow({
+    super.key,
+    required this.isFirst,
+    required this.isLast,
+    required this.child,
+  });
+
+  final bool isFirst;
+  final bool isLast;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.colors.surface,
+    borderRadius: BorderRadius.vertical(
+      top: isFirst ? AppRadii.r14.topLeft : Radius.zero,
+      bottom: isLast ? AppRadii.r14.bottomLeft : Radius.zero,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [if (!isFirst) const _Separator(), child],
+    ),
+  );
+}
+
+class _Separator extends StatelessWidget {
+  const _Separator();
+
+  @override
+  Widget build(BuildContext context) => Divider(
+    height: AppSizes.border,
+    thickness: AppSizes.border,
+    color: context.colors.separator,
+  );
 }
 
 /// Heading of a section.

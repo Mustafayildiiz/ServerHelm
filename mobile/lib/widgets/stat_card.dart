@@ -34,7 +34,11 @@ class StatCard extends StatelessWidget {
             // of breaking in the middle of a number.
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(value, softWrap: false, style: AppText.largeTitle),
+              child: Text(
+                value,
+                softWrap: false,
+                style: AppText.largeTitle.tabular,
+              ),
             ),
             Text(caption, style: secondary),
           ],

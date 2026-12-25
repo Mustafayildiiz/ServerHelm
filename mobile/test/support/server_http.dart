@@ -204,8 +204,56 @@ Map<String, Object?> pointJson(
   'temp_max': temperature,
 };
 
-/// Answers the requests of screens 3 to 14, 17 and 24 from a few lists, through the real network
-/// layer. [on] replaces the answer to one call.
+/// A `Report` as in docs/11 with one entry in [daily] per day; the last one is [to].
+Map<String, Object?> reportJson(
+  List<int> daily, {
+  DateTime? to,
+  Map<String, Object?> values = const {},
+}) {
+  final end = to ?? DateTime.utc(2026, 12, 25, 12);
+  return {
+    ...documentedExample('Report'),
+    'days': daily.length,
+    'daily_commands': [
+      for (final (index, count) in daily.indexed)
+        {
+          'date': DateTime.utc(
+            end.year,
+            end.month,
+            end.day - (daily.length - 1 - index),
+          ).toIso8601String().substring(0, 10),
+          'count': count,
+        },
+    ],
+    ...values,
+  };
+}
+
+/// An `AuditLog` as in docs/11. Without an [actor] the system did it.
+Map<String, Object?> auditJson(
+  String id, {
+  String action = 'command.denied',
+  String result = 'denied',
+  String? actor = 'Emre',
+  Map<String, Object?> metadata = const {
+    'service_name': 'jellyfin',
+    'action': 'stop',
+  },
+  DateTime? time,
+  Map<String, Object?> values = const {},
+}) => {
+  ...documentedExample('AuditLog'),
+  'id': id,
+  'actor': actor == null ? null : {'id': 'user-$actor', 'display_name': actor},
+  'action': action,
+  'result': result,
+  'metadata': metadata,
+  if (time != null) 'created_at': time.toUtc().toIso8601String(),
+  ...values,
+};
+
+/// Answers the requests of screens 3 to 17 and 24 from a few lists, through the real
+/// network layer. [on] replaces the answer to one call.
 class ServerHttp extends FakeHttp {
   ServerHttp({
     this.servers = const [],
@@ -233,6 +281,12 @@ class ServerHttp extends FakeHttp {
   Map<String, Object?> metrics = documentedExample('Metrics');
   int unread = 0;
 
+  /// The same for every period.
+  Map<String, Object?> report = documentedExample('Report');
+
+  /// Newest first. Only the result filters them.
+  List<Map<String, Object?>> auditLogs = [];
+
   /// Per call, for example `GET /servers`.
   final Map<String, Answer> on = {};
 
@@ -246,7 +300,7 @@ class ServerHttp extends FakeHttp {
     'servers': <Object?>[],
   };
 
-  /// Items on one page of alerts and notifications.
+  /// Items on one page of alerts, notifications and audit logs.
   int pageSize = 50;
 
   int count(String call) => calls.where((made) => made == call).length;
@@ -293,6 +347,11 @@ class ServerHttp extends FakeHttp {
       'POST /devices' => jsonAnswer(204, null),
       _ when request.method != 'GET' => _one(request),
       _ when call.endsWith('/metrics') => jsonAnswer(200, metrics),
+      _ when call.endsWith('/reports') => jsonAnswer(200, report),
+      _ when call.endsWith('/audit-logs') => jsonAnswer(
+        200,
+        _page(_auditLogsFor(request), request),
+      ),
       _ when call.endsWith('/alert-rules') => jsonAnswer(200, {'items': rules}),
       _ when call.endsWith('/members') => jsonAnswer(200, {'items': members}),
       _ when call.endsWith('/service-permissions') => jsonAnswer(200, {
@@ -313,6 +372,14 @@ class ServerHttp extends FakeHttp {
     return [
       for (final alert in alerts)
         if (statuses == null || statuses.contains(alert['status'])) alert,
+    ];
+  }
+
+  List<Map<String, Object?>> _auditLogsFor(RequestOptions request) {
+    final result = request.uri.queryParameters['result'];
+    return [
+      for (final log in auditLogs)
+        if (result == null || log['result'] == result) log,
     ];
   }
 

@@ -41,21 +41,33 @@ class AppSearchBar extends StatelessWidget {
             onSubmitted: onSubmitted,
             textInputAction: TextInputAction.search,
             style: AppText.body,
-            decoration: fieldDecoration(
-              context,
-              hint: hint,
-              prefix: Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: AppSpacing.s16,
-                  end: AppSpacing.s12,
+            decoration:
+                fieldDecoration(
+                  context,
+                  prefix: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: AppSpacing.s16,
+                      end: AppSpacing.s12,
+                    ),
+                    child: Icon(
+                      AppIcons.search,
+                      size: AppSizes.icon,
+                      color: context.colors.textSecondary,
+                    ),
+                  ),
+                ).copyWith(
+                  // With large text a long hint shrinks instead of losing its end.
+                  hint: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      hint,
+                      style: AppText.body.copyWith(
+                        color: context.colors.textTertiary,
+                      ),
+                    ),
+                  ),
                 ),
-                child: Icon(
-                  AppIcons.search,
-                  size: AppSizes.icon,
-                  color: context.colors.textSecondary,
-                ),
-              ),
-            ),
           ),
         ),
         if (onFilter != null)

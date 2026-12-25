@@ -242,3 +242,14 @@ final metricsProvider = FutureProvider.autoDispose
           .servers
           .metrics(key.serverId, key.range),
     );
+
+// 15. Reports.
+
+/// The summary of the last [days] of a server: 7, 30 or 90.
+final reportProvider = FutureProvider.autoDispose
+    .family<Report, ({String serverId, int days})>(
+      (ref, key) => ref
+          .watch(repositoriesProvider)
+          .servers
+          .report(key.serverId, days: key.days),
+    );

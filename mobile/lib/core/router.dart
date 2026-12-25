@@ -12,10 +12,11 @@ import '../screens/auth/reset_password_screen.dart';
 import '../screens/auth/verify_email_screen.dart';
 import '../screens/debug/component_gallery_screen.dart';
 import '../screens/home_screen.dart';
-import '../screens/placeholder_screen.dart';
 import '../screens/servers/add_server_screen.dart';
+import '../screens/servers/audit_screen.dart';
 import '../screens/servers/metrics_screen.dart';
 import '../screens/servers/pair_server_screen.dart';
+import '../screens/servers/reports_screen.dart';
 import '../screens/servers/server_detail_screen.dart';
 import '../screens/servers/server_list_screen.dart';
 import '../screens/services/service_detail_screen.dart';
@@ -29,7 +30,6 @@ import '../services/app_links.dart';
 import '../services/session.dart';
 import '../widgets/widgets.dart';
 import 'routes.dart';
-import 'strings.dart';
 
 /// Where to go instead of [path], or `null` to stay (docs/05, Açılış yönlendirmesi).
 String? redirectFor(
@@ -178,8 +178,16 @@ GoRouter createRouter({
                         serverId: state.pathParameters['id']!,
                       ),
                     ),
-                    _detail('reports', Strings.titleReports),
-                    _detail('audit', Strings.titleAudit),
+                    _page(
+                      'reports',
+                      (state) =>
+                          ReportsScreen(serverId: state.pathParameters['id']!),
+                    ),
+                    _page(
+                      'audit',
+                      (state) =>
+                          AuditScreen(serverId: state.pathParameters['id']!),
+                    ),
                   ],
                 ),
               ],
@@ -237,9 +245,4 @@ GoRoute _page(
   pageBuilder: (_, state) =>
       MaterialPage<Object?>(key: state.pageKey, child: build(state)),
   routes: routes,
-);
-
-GoRoute _detail(String path, String title) => _page(
-  path,
-  (_) => PlaceholderScreen(title: title, parent: AppRoutes.servers),
 );

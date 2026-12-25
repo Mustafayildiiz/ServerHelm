@@ -9,6 +9,7 @@ import '../support/app.dart';
 import '../support/auth_scenes.dart';
 import '../support/auth_steps.dart';
 import '../support/fake_api.dart';
+import '../support/history_scenes.dart';
 import '../support/layout_checks.dart';
 import '../support/server_scenes.dart';
 import '../support/service_scenes.dart';
@@ -27,6 +28,7 @@ void main() {
     ...settingsScenes,
     ...sharingScenes,
     ...alertScenes,
+    ...historyScenes,
   }.entries) {
     for (final brightness in Brightness.values) {
       testWidgets('$name fits, ${brightness.name}', (tester) async {
@@ -163,8 +165,13 @@ void main() {
           ),
           null,
         );
-        await app.go(AppRoutes.services(homeServer));
-        await check(tester, size, () => find.byType(TextField), null);
+        for (final list in [
+          AppRoutes.services(homeServer),
+          AppRoutes.audit(homeServer),
+        ]) {
+          await app.go(list);
+          await check(tester, size, () => find.byType(TextField), null);
+        }
         await app.go(AppRoutes.servers);
         await app.push(AppRoutes.addServer);
         await check(
