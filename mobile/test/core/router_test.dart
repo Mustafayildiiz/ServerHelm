@@ -40,7 +40,7 @@ final _screens = <(int, String, String)>[
   (21, AppRoutes.resetPasswordDone, Strings.titleResetPasswordDone),
   (22, AppRoutes.verifyEmail, Strings.titleVerifyEmail),
   (23, AppRoutes.verifyEmailDone, Strings.titleVerifyEmailDone),
-  (24, AppRoutes.alert('a1'), Strings.titleAlert),
+  (24, AppRoutes.alert(cpuAlert), Strings.titleAlert),
   (25, AppRoutes.acceptInvite, Strings.titleAcceptInvite),
 ];
 
@@ -213,7 +213,7 @@ void main() {
 
     testWidgets('back returns from another destination', (tester) async {
       final app = await TestApp.start(tester, session: TestSession.verified);
-      await app.go(AppRoutes.alert('a1'));
+      await app.go(AppRoutes.alert(cpuAlert));
       await app.push(AppRoutes.server(homeServer));
       expect(app.path, AppRoutes.server(homeServer));
       await app.push(AppRoutes.service(minecraft));
@@ -223,7 +223,7 @@ void main() {
       await app.settle();
       expect(app.path, AppRoutes.server(homeServer));
       await app.back();
-      expect(app.path, AppRoutes.alert('a1'));
+      expect(app.path, AppRoutes.alert(cpuAlert));
       await app.back();
       expect(app.path, AppRoutes.alerts);
     });

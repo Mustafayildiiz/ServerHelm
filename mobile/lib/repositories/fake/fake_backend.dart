@@ -155,6 +155,9 @@ class FakeBackend {
   final Map<String, List<Row>> notifications = {};
   final Map<String, Row> preferences = {};
 
+  /// User that each device token belongs to.
+  final Map<String, String> devices = {};
+
   /// Reset tokens that were used.
   final Set<String> usedResetTokens = {};
 

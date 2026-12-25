@@ -127,6 +127,47 @@ Map<String, Object?> inviteJson(
   Map<String, Object?> values = const {},
 }) => {...documentedExample('Invite'), 'id': id, 'role': role, ...values};
 
+/// An unread notification about the alert `a1`, as in docs/11.
+Map<String, Object?> notificationJson(
+  String id, {
+  String title = 'CPU %92',
+  Map<String, Object?> values = const {},
+}) => {
+  ...documentedExample('Notification'),
+  'id': id,
+  'alert_id': 'a1',
+  'title': title,
+  'read_at': null,
+  ...values,
+};
+
+/// An `AlertRule` as in docs/11.
+Map<String, Object?> ruleJson(
+  String id, {
+  String server = 's1',
+  Map<String, Object?> values = const {},
+}) => {
+  ...documentedExample('AlertRule'),
+  'id': id,
+  'server_id': server,
+  ...values,
+};
+
+/// A `NotificationPreference` as in docs/11, without quiet hours unless given.
+Map<String, Object?> preferenceJson({
+  bool push = true,
+  List<String> kinds = const ['cpu', 'mem', 'disk'],
+  String? start,
+  String? end,
+  String timezone = 'Europe/Berlin',
+}) => {
+  'push_enabled': push,
+  'alert_kinds': kinds,
+  'quiet_start': start,
+  'quiet_end': end,
+  'timezone': timezone,
+};
+
 /// The answer of `POST /invites/preview`.
 Map<String, Object?> previewJson({
   String server = 'Ev Sunucusu',
@@ -163,7 +204,7 @@ Map<String, Object?> pointJson(
   'temp_max': temperature,
 };
 
-/// Answers the requests of screens 3 to 9 and 12 to 14 from a few lists, through the real network
+/// Answers the requests of screens 3 to 14, 17 and 24 from a few lists, through the real network
 /// layer. [on] replaces the answer to one call.
 class ServerHttp extends FakeHttp {
   ServerHttp({
@@ -194,6 +235,19 @@ class ServerHttp extends FakeHttp {
 
   /// Per call, for example `GET /servers`.
   final Map<String, Answer> on = {};
+
+  /// Newest first.
+  List<Map<String, Object?>> notifications = [];
+
+  /// Rules of every server.
+  List<Map<String, Object?>> rules = [];
+  Map<String, Object?> preferences = {
+    'general': preferenceJson(),
+    'servers': <Object?>[],
+  };
+
+  /// Items on one page of alerts and notifications.
+  int pageSize = 50;
 
   int count(String call) => calls.where((made) => made == call).length;
 
@@ -230,17 +284,16 @@ class ServerHttp extends FakeHttp {
     if (on[call] case final answer?) return answer(request);
     return switch (call) {
       'GET /servers' => listAnswer(request),
-      'GET /alerts' => jsonAnswer(200, {
-        'items': alerts.take(3).toList(),
-        'next_cursor': alerts.length > 3 ? 'more' : null,
-      }),
+      'GET /alerts' => jsonAnswer(200, _page(_alertsFor(request), request)),
       'GET /notifications' => jsonAnswer(200, {
-        'items': <Object?>[],
-        'next_cursor': null,
+        ..._page(notifications, request),
         'unread_count': unread,
       }),
+      'GET /me/notification-preferences' => jsonAnswer(200, preferences),
+      'POST /devices' => jsonAnswer(204, null),
       _ when request.method != 'GET' => _one(request),
       _ when call.endsWith('/metrics') => jsonAnswer(200, metrics),
+      _ when call.endsWith('/alert-rules') => jsonAnswer(200, {'items': rules}),
       _ when call.endsWith('/members') => jsonAnswer(200, {'items': members}),
       _ when call.endsWith('/service-permissions') => jsonAnswer(200, {
         'items': permissions,
@@ -255,12 +308,35 @@ class ServerHttp extends FakeHttp {
     };
   }
 
+  List<Map<String, Object?>> _alertsFor(RequestOptions request) {
+    final statuses = request.uri.queryParameters['status']?.split(',');
+    return [
+      for (final alert in alerts)
+        if (statuses == null || statuses.contains(alert['status'])) alert,
+    ];
+  }
+
+  /// The cursor is the place of the next item.
+  Map<String, Object?> _page(
+    List<Map<String, Object?>> rows,
+    RequestOptions request,
+  ) {
+    final query = request.uri.queryParameters;
+    final start = int.parse(query['cursor'] ?? '0');
+    final end = start + int.parse(query['limit'] ?? '$pageSize');
+    return {
+      'items': rows.skip(start).take(end - start).toList(),
+      'next_cursor': end < rows.length ? '$end' : null,
+    };
+  }
+
   ResponseBody _one(RequestOptions request) {
     if (request.method == 'GET') {
       for (final (path, rows) in [
         ('/servers', servers),
         ('/services', services),
         ('/commands', commands),
+        ('/alerts', alerts),
       ]) {
         for (final row in rows) {
           if (request.path == '$path/${row['id']}') return jsonAnswer(200, row);

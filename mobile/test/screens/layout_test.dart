@@ -4,6 +4,7 @@ import 'package:serverhelm/core/routes.dart';
 import 'package:serverhelm/core/strings.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
+import '../support/alert_scenes.dart';
 import '../support/app.dart';
 import '../support/auth_scenes.dart';
 import '../support/auth_steps.dart';
@@ -25,6 +26,7 @@ void main() {
     ...serviceScenes,
     ...settingsScenes,
     ...sharingScenes,
+    ...alertScenes,
   }.entries) {
     for (final brightness in Brightness.values) {
       testWidgets('$name fits, ${brightness.name}', (tester) async {

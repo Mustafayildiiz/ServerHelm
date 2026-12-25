@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../test/support/alert_scenes.dart';
 import '../test/support/app.dart';
 import '../test/support/auth_scenes.dart';
 import '../test/support/fonts.dart';
@@ -25,6 +26,7 @@ void main() {
     ...serviceScenes,
     ...settingsScenes,
     ...sharingScenes,
+    ...alertScenes,
   }.entries) {
     for (final (size, direction) in [
       (portrait, 'dikey'),

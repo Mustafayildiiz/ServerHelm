@@ -8,7 +8,6 @@ import 'package:serverhelm/core/strings.dart';
 import 'package:serverhelm/core/theme/theme.dart';
 import 'package:serverhelm/screens/servers/qr_viewfinder.dart';
 import 'package:serverhelm/services/qr_scanner.dart';
-import 'package:serverhelm/widgets/field_error.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
 import '../support/app.dart';

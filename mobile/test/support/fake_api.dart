@@ -42,6 +42,9 @@ const nasServer = '20000000-0000-0000-0000-000000000003'; // Atölye NAS, offlin
 /// Service of [homeServer].
 const minecraft = '40000000-0000-0000-0000-000000000001';
 
+/// Open alert of [workshopServer], "CPU %92".
+const cpuAlert = '80000000-0000-0000-0000-000000000001';
+
 /// Any text of 10 or more characters is a password for the fake API.
 const testPassword = 'test-password';
 
