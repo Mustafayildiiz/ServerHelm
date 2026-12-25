@@ -5,6 +5,7 @@ import 'line_chart.dart';
 import 'list_group.dart';
 
 /// `Card/Metric`: icon, name and current value above a [LineChart].
+/// It is compact when the chart is.
 class MetricCard extends StatelessWidget {
   const MetricCard({
     super.key,
@@ -25,9 +26,13 @@ class MetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = context.colors.textSecondary;
     return SurfaceCard(
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.s16,
+        vertical: chart.compact ? AppSpacing.s12 : AppSpacing.s16,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.s12,
+        spacing: chart.compact ? AppSpacing.s8 : AppSpacing.s12,
         children: [
           Row(
             spacing: AppSpacing.s8,
@@ -39,7 +44,7 @@ class MetricCard extends StatelessWidget {
                   style: AppText.footnoteStrong.copyWith(color: color),
                 ),
               ),
-              Text(value, style: AppText.title),
+              Text(value, style: AppText.title.tabular),
             ],
           ),
           chart,

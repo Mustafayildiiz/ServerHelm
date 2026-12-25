@@ -131,7 +131,7 @@ class _CodeFieldState extends State<CodeField> {
               ),
               child: Text(
                 i < text.length ? text[i] : '',
-                style: AppText.title.copyWith(
+                style: AppText.title.tabular.copyWith(
                   color: widget.enabled
                       ? colors.textPrimary
                       : colors.textTertiary,

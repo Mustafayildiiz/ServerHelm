@@ -5,7 +5,7 @@ import 'status_badge.dart';
 
 /// Square tile with one icon, used at the top of the identity screens.
 class IconTile extends StatelessWidget {
-  /// Brand tile of the sign-in screen: 64 dp, r16 (MASTER §5).
+  /// Brand tile of the sign-in screen: 64 dp, r14 (MASTER §5).
   const IconTile.brand({super.key})
     : icon = AppIcons.hardDrives,
       status = null,
@@ -30,7 +30,7 @@ class IconTile extends StatelessWidget {
         color: _brand
             ? colors.surface
             : status?.background(colors) ?? colors.raised,
-        borderRadius: _brand ? AppRadii.r16 : AppRadii.r24,
+        borderRadius: _brand ? AppRadii.r14 : AppRadii.r24,
       ),
       child: Icon(
         icon,

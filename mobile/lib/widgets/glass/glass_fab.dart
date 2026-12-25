@@ -16,7 +16,7 @@ class GlassFab extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox.square(
       dimension: AppSizes.fab,
-      child: GlassSurface(
+      child: FloatingSurface(
         child: Tappable(
           onTap: () => onPressed(context),
           semanticLabel: label,

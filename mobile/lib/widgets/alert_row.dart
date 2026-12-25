@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
-import 'leading_circle.dart';
 import 'list_group.dart';
 import 'status_badge.dart';
 
@@ -10,6 +9,7 @@ class AlertRow extends StatelessWidget {
   const AlertRow({
     super.key,
     required this.kind,
+    required this.severity,
     required this.title,
     required this.subtitle,
     this.onTap,
@@ -19,18 +19,25 @@ class AlertRow extends StatelessWidget {
   /// [StatusKind.warning], [StatusKind.error], or [StatusKind.success] for a
   /// resolved alert.
   final StatusKind kind;
+
+  /// What a screen reader says for the icon.
+  final String severity;
   final String title;
 
-  /// Severity, server and time, for example "Uyarı · Ev Sunucusu · 4 dk önce".
+  /// Server and time, for example "Ev Sunucusu, 4 dk önce".
   final String subtitle;
   final VoidCallback? onTap;
 
-  /// Buttons below the row, sharing the width equally.
+  /// "Onayla" and "Çöz": below the row and sharing the width in portrait, inside the
+  /// row on the right in landscape.
   final List<Widget> actions;
+
+  static const double _actionWidth = 96;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final inRow = MediaQuery.orientationOf(context) == Orientation.landscape;
     return SurfaceCard(
       onTap: onTap,
       child: Column(
@@ -40,11 +47,7 @@ class AlertRow extends StatelessWidget {
           Row(
             spacing: AppSpacing.s12,
             children: [
-              LeadingCircle.icon(
-                kind.icon,
-                color: kind.color(colors),
-                background: kind.background(colors),
-              ),
+              StatusIcon(StatusBadge(kind: kind, label: severity)),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,10 +62,19 @@ class AlertRow extends StatelessWidget {
                   ],
                 ),
               ),
+              if (inRow && actions.isNotEmpty)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.s8,
+                  children: [
+                    for (final action in actions)
+                      SizedBox(width: _actionWidth, child: action),
+                  ],
+                ),
               if (onTap != null) const RowCaret(),
             ],
           ),
-          if (actions.isNotEmpty)
+          if (!inRow && actions.isNotEmpty)
             Row(
               spacing: AppSpacing.s12,
               children: [for (final action in actions) Expanded(child: action)],
@@ -81,6 +93,6 @@ class RowCaret extends StatelessWidget {
   Widget build(BuildContext context) => Icon(
     AppIcons.caretRight,
     size: AppSizes.iconCaret,
-    color: context.colors.textSecondary,
+    color: context.colors.textTertiary,
   );
 }

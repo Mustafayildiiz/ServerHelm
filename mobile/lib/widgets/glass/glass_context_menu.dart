@@ -109,8 +109,8 @@ class GlassContextMenu<T> extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: AppSizes.menuWidth),
       child: IntrinsicWidth(
-        child: GlassSurface(
-          borderRadius: AppRadii.r16,
+        child: FloatingSurface(
+          borderRadius: AppRadii.r14,
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.s8),
             child: Column(

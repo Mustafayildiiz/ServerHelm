@@ -44,7 +44,6 @@ class AppSearchBar extends StatelessWidget {
             decoration: fieldDecoration(
               context,
               hint: hint,
-              borderRadius: AppRadii.full,
               prefix: Padding(
                 padding: const EdgeInsetsDirectional.only(
                   start: AppSpacing.s16,

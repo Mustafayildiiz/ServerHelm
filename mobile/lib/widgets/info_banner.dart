@@ -49,7 +49,7 @@ class InfoBanner extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.s16),
         decoration: BoxDecoration(
           color: background,
-          borderRadius: AppRadii.r16,
+          borderRadius: AppRadii.r14,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,6 +59,7 @@ class InfoBanner extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.s4,
                 children: [
                   Text(title, style: AppText.bodyStrong),
                   if (message case final message?)
@@ -70,7 +71,7 @@ class InfoBanner extends StatelessWidget {
                     ),
                   if (action case final action?)
                     Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.s12),
+                      padding: const EdgeInsets.only(top: AppSpacing.s8),
                       child: action,
                     ),
                 ],

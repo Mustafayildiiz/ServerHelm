@@ -9,6 +9,10 @@ abstract final class Strings {
   static const navAlerts = 'Uyarılar';
   static const navSettings = 'Ayarlar';
 
+  /// Spoken name of a destination in the menu. The selected state is spoken separately.
+  static String tab(String name, int position, int count) =>
+      '$name, sekme $position/$count';
+
   // Screen titles (docs/17).
   static const titleRegister = 'Hesap oluştur';
   static const titleForgotPassword = 'Parolanı sıfırla';
@@ -201,10 +205,20 @@ abstract final class Strings {
       'Hesabın hazır. Şimdi ilk sunucunu ekleyebilirsin.';
 
   // 3. Home.
-  static const serverHealth = 'Sunucu sağlığı';
-  static String openAlerts(int count) => 'Açık uyarılar ($count)';
-  static String alertSubtitle(String severity, String server, String elapsed) =>
-      '$severity · $server · $elapsed';
+  static const gaugeNote = 'Göstergeler anlık işlemci yükünü verir.';
+
+  /// Value of a gauge while the server is offline or was never paired.
+  static const gaugeOff = 'Yok';
+  static String openAlerts(int count) => '$count açık uyarı';
+  static String alertSubtitle(String server, String elapsed) =>
+      '$server, $elapsed';
+
+  /// What a screen reader says for a gauge.
+  static String gaugeSummary(String server, String health, num? cpu) => [
+    server,
+    health,
+    if (cpu != null) 'işlemci ${spokenPercent(cpu)}',
+  ].join(', ');
 
   // 4. Server list.
   static const searchServers = 'Sunucu ara';
@@ -234,6 +248,9 @@ abstract final class Strings {
   static const metricsValue = 'CPU, RAM, Disk';
   static const management = 'Yönetim (yalnızca sahip)';
   static const editServer = 'Sunucuyu düzenle';
+
+  /// Spoken name of the pencil on a server card.
+  static String editServerNamed(String server) => '$server: $editServer';
   static const deleteServer = 'Sunucuyu sil';
   static const revokeAgent = 'Ajan anahtarını iptal et';
   static const pairingUnfinished = 'Eşleştirme tamamlanmadı';
@@ -358,4 +375,21 @@ abstract final class Strings {
       'Komut geçmişi yalnızca yönetici ve sahibe görünür.';
   static String commandGiven(String user, String action) =>
       '$user, $action komutunu verdi';
+
+  // 17. Settings, Görünüm.
+  static const appearance = 'Görünüm';
+  static const theme = 'Tema';
+  static const themeSystem = 'Sistem';
+  static const themeLight = 'Açık';
+  static const themeDark = 'Koyu';
+  static const accent = 'Ana renk';
+  static const accentGraphite = 'Grafit';
+  static const accentBlue = 'Mavi';
+  static const accentTeal = 'Turkuaz';
+  static const accentPurple = 'Mor';
+  static const glassEffect = 'Cam efekti';
+  static const glassEffectText =
+      'Kapatınca menü düz renk olur, eski telefonlarda daha akıcıdır.';
+  static const animations = 'Animasyonlar';
+  static const animationsText = 'Kapatınca geçişler anında olur.';
 }

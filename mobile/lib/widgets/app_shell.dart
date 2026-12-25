@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
-import 'glass/glass_nav_rail.dart';
-import 'glass/glass_tab_bar.dart';
+import 'glass/glass_menu.dart';
 
 /// Where the main navigation floats.
 enum ShellNavigation { bottom, rail }

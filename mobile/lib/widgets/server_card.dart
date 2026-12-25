@@ -1,25 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../core/format.dart';
-import '../core/strings.dart';
 import '../core/theme/theme.dart';
-import 'leading_circle.dart';
+import 'app_icon_button.dart';
 import 'list_group.dart';
 import 'meter.dart';
 import 'status_badge.dart';
-import 'title_with_badge.dart';
 
-/// `Card/Server`. Shows [note] instead of the meters when it is given (offline
-/// server or unfinished pairing).
+/// `Card/Server`: status icon, name, optional edit button, meters and a note.
 class ServerCard extends StatelessWidget {
   const ServerCard({
     super.key,
     required this.name,
     this.subtitle,
-    required this.badge,
-    this.cpuPercent,
-    this.ramPercent,
+    required this.status,
+    this.meters = const [],
+    this.isOffline = false,
     this.note,
+    this.editLabel,
+    this.onEdit,
     this.onTap,
   });
 
@@ -27,118 +26,110 @@ class ServerCard extends StatelessWidget {
 
   /// Uptime or the time of the last contact, `null` when the agent never reported.
   final String? subtitle;
-  final StatusBadge badge;
 
-  /// `null` is shown as "-".
-  final double? cpuPercent;
-  final double? ramPercent;
+  /// Only its icon is drawn; a screen reader says the label.
+  final StatusBadge status;
+
+  /// Label and percentage; an unknown value is shown as "-". Empty for a server whose
+  /// agent never reported.
+  final List<(String, double?)> meters;
+
+  /// The values are the last known ones, drawn neutral.
+  final bool isOffline;
   final String? note;
+
+  /// Spoken name of the pencil button, which is shown when [onEdit] is given.
+  final String? editLabel;
+  final VoidCallback? onEdit;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final secondary = AppText.footnote.copyWith(
+      color: context.colors.textSecondary,
+    );
     return SurfaceCard(
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.s16,
         children: [
-          TitleWithBadge(
-            leading: const LeadingCircle.icon(AppIcons.hardDrives),
-            badge: badge,
-            badgeLabel: badge.label,
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name, style: AppText.headline),
-                if (subtitle case final subtitle?)
-                  Text(
-                    subtitle,
-                    style: AppText.footnote.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-              ],
-            ),
+          Row(
+            spacing: AppSpacing.s12,
+            children: [
+              StatusIcon(status),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: AppText.headline),
+                    if (subtitle case final subtitle?)
+                      Text(subtitle, style: secondary),
+                  ],
+                ),
+              ),
+              if (onEdit != null)
+                AppIconButton(
+                  icon: AppIcons.pencil,
+                  label: editLabel!,
+                  onPressed: onEdit,
+                ),
+            ],
           ),
-          if (note case final note?)
-            _Note(note)
-          else
+          if (meters.isNotEmpty)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSpacing.s16,
               children: [
-                Expanded(
-                  child: _Gauge(label: Strings.cpu, percent: cpuPercent),
-                ),
-                Expanded(
-                  child: _Gauge(label: Strings.ram, percent: ramPercent),
-                ),
+                for (final (label, percent) in meters)
+                  Expanded(
+                    child: _LabelledMeter(
+                      label: label,
+                      percent: percent,
+                      level: isOffline ? MeterLevel.offline : null,
+                    ),
+                  ),
               ],
             ),
+          if (note case final note?) Text(note, style: secondary),
         ],
       ),
     );
   }
 }
 
-class _Gauge extends StatelessWidget {
-  const _Gauge({required this.label, required this.percent});
+class _LabelledMeter extends StatelessWidget {
+  const _LabelledMeter({
+    required this.label,
+    required this.percent,
+    required this.level,
+  });
 
   final String label;
   final double? percent;
+  final MeterLevel? level;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.s8,
       children: [
-        Row(
+        // The value moves below a label that leaves no room for it.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
           children: [
-            Expanded(
-              child: Text(
-                label,
-                style: AppText.footnote.copyWith(
-                  color: context.colors.textSecondary,
-                ),
+            Text(
+              label,
+              style: AppText.footnote.copyWith(
+                color: context.colors.textSecondary,
               ),
             ),
-            Text(formatPercent(percent), style: AppText.footnoteStrong),
+            Text(formatPercent(percent), style: AppText.footnoteStrong.tabular),
           ],
         ),
-        Meter(percent: percent),
+        const SizedBox(height: AppSpacing.s4 + AppSpacing.s4 / 2),
+        Meter(percent: percent, level: level),
       ],
-    );
-  }
-}
-
-class _Note extends StatelessWidget {
-  const _Note(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.s12),
-      decoration: BoxDecoration(
-        color: colors.neutralBg,
-        borderRadius: AppRadii.r12,
-      ),
-      child: Row(
-        spacing: AppSpacing.s8,
-        children: [
-          Icon(
-            AppIcons.wifiSlash,
-            size: AppSizes.iconSmall,
-            color: colors.neutral,
-          ),
-          Expanded(child: Text(text, style: AppText.footnote)),
-        ],
-      ),
     );
   }
 }

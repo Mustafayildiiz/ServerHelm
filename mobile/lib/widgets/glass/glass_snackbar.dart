@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
+import '../app_page.dart';
 import 'glass_surface.dart';
 
 enum SnackbarKind {
@@ -24,7 +27,9 @@ void showGlassSnackbar(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: GlassSnackbar(message: message, kind: kind),
+        content: _AboveKeyboard(
+          child: GlassSnackbar(message: message, kind: kind),
+        ),
         duration: AppMotion.snackbar,
         behavior: SnackBarBehavior.floating,
         backgroundColor: Colors.transparent,
@@ -35,6 +40,26 @@ void showGlassSnackbar(
         hitTestBehavior: HitTestBehavior.deferToChild,
       ),
     );
+}
+
+/// The page puts the message above the menu. An open keyboard is higher than that.
+class _AboveKeyboard extends StatelessWidget {
+  const _AboveKeyboard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(
+      bottom: math.max(
+        0,
+        MediaQuery.viewInsetsOf(context).bottom +
+            AppSpacing.s16 -
+            AppPage.snackbarBottomOf(context),
+      ),
+    ),
+    child: child,
+  );
 }
 
 /// `Glass/Snackbar`. Use [showGlassSnackbar] to show it.
@@ -51,8 +76,8 @@ class GlassSnackbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return GlassSurface(
-      borderRadius: AppRadii.r16,
+    return FloatingSurface(
+      borderRadius: AppRadii.r14,
       child: ConstrainedBox(
         constraints: const BoxConstraints(
           minHeight: AppSizes.snackbar - 2 * AppSizes.border,

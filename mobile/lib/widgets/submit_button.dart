@@ -16,6 +16,7 @@ class SubmitButton extends StatelessWidget {
     this.busy = false,
     this.wait,
     this.variant = AppButtonVariant.primary,
+    this.expand = true,
   });
 
   final String label;
@@ -25,6 +26,7 @@ class SubmitButton extends StatelessWidget {
   final bool busy;
   final Wait? wait;
   final AppButtonVariant variant;
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +38,7 @@ class SubmitButton extends StatelessWidget {
             : Strings.withCountdown(label, formatCountdown(left)),
         variant: variant,
         busy: busy,
+        expand: expand,
         onPressed: left == null ? onPressed : null,
       ),
     );

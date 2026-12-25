@@ -1,44 +1,75 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
+import 'app_icon_button.dart';
 import 'app_shell.dart';
+import 'glass/glass_fab.dart';
 import 'glass/glass_top_bar.dart';
+import 'keyboard_space.dart';
 
-/// Frame of one screen: canvas, floating top bar, floating button and the right
-/// place for snackbars.
+/// The main button of a page: floating in portrait, in the header row in landscape.
+typedef PageAction = ({String label, AnchoredCallback onPressed});
+
+/// Frame of one screen: canvas, top bar, main button and the right place for snackbars.
 ///
-/// [builder] gets the padding that keeps content clear of the floating layers.
-/// Give it to the scroll view, so that content still scrolls underneath them.
+/// In portrait the controls of the top bar float above the content. In landscape they
+/// are in a fixed header row together with the title, the [tool] and the [action].
+///
+/// [builder] gets the padding that keeps content clear of the floating layers. Give it
+/// to the scroll view, so that content still scrolls underneath them. The keyboard makes
+/// the area of the content smaller without building anything again.
 class AppPage extends StatelessWidget {
   const AppPage({
     super.key,
     this.topBar,
-    this.floatingButton,
+    this.tool,
+    this.action,
+    this.startsWithFilters = false,
     required this.builder,
   });
 
   final GlassTopBar? topBar;
 
-  /// A `GlassFab`.
-  final Widget? floatingButton;
+  /// Search field, segment or note for the header row. Shown only in landscape: in
+  /// portrait it belongs to the content.
+  final Widget? tool;
+  final PageAction? action;
+
+  /// The content starts with a row of chips. In landscape it moves up a little.
+  final bool startsWithFilters;
   final Widget Function(BuildContext context, EdgeInsets padding) builder;
+
+  /// Height at the top of the page that [context] is on where controls or a title cover
+  /// the content.
+  static double coveredTopOf(BuildContext context) =>
+      _PageScope.of(context)?.coveredTop ?? 0;
+
+  /// Space at the bottom that a snackbar keeps free on this page.
+  static double snackbarBottomOf(BuildContext context) =>
+      _PageScope.of(context)?.snackbarBottom ?? 0;
+
+  /// Whether [context] is on a page with a [GlassHeaderRow].
+  static bool hasHeaderRow(BuildContext context) =>
+      _PageScope.of(context)?.headerRow ?? false;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final navigation = AppShell.navigationOf(context);
     final system = MediaQuery.viewPaddingOf(context);
-    final landscape =
+    final title = topBar?.title;
+    final headerRow =
+        title != null &&
         MediaQuery.orientationOf(context) == Orientation.landscape;
-    final edge = landscape ? AppSpacing.edgeLandscape : AppSpacing.edge;
+    final isRoot = topBar?.isRoot ?? false;
+    final floating = action != null && !headerRow;
 
     final left =
         system.left +
-        edge +
         (navigation == ShellNavigation.rail
-            ? AppSizes.railMargin + AppSizes.railWidth
-            : 0);
-    final right = system.right + edge;
+            ? AppSizes.pageStart
+            : AppSpacing.edge);
+    final right = system.right + AppSpacing.edge;
 
     // Space below the floating button and the snackbar taken by the tab bar.
     final tabBar = navigation == ShellNavigation.bottom
@@ -48,83 +79,168 @@ class AppPage extends StatelessWidget {
 
     final padding = EdgeInsets.fromLTRB(
       left,
-      system.top + (topBar == null ? AppSizes.identityTop : AppSizes.pageTop),
+      system.top +
+          switch (topBar) {
+            null => AppSizes.identityTop,
+            _ when headerRow =>
+              startsWithFilters
+                  ? AppSizes.pageTopFilters
+                  : AppSizes.pageTopLandscape,
+            _ when title == null => AppSizes.identityTop,
+            _ when isRoot => AppSpacing.s8,
+            _ => AppSizes.pageTop,
+          },
       right,
       system.bottom +
-          (floatingButton != null
+          (floating
               ? fabBottom + AppSizes.fab + AppSpacing.s16
+              : headerRow
+              ? AppSpacing.s16
               : navigation == null
               ? AppSizes.identityBottom
-              : navigation == ShellNavigation.rail
-              ? AppSpacing.edgeLandscape
               : AppSizes.pageBottom),
     );
 
-    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final snackbarBottom = floatingButton != null
+    // The scaffold puts a snackbar above the floating button by itself.
+    final snackbarGap = floating
         ? AppSpacing.s12
-        : tabBar == 0 || keyboardOpen
+        : tabBar == 0
         ? AppSpacing.s16
         : tabBar + AppSizes.snackbarGap;
 
     final theme = Theme.of(context);
-    return Theme(
-      data: theme.copyWith(
-        snackBarTheme: theme.snackBarTheme.copyWith(
-          insetPadding: EdgeInsets.fromLTRB(left, 0, right, snackbarBottom),
+    return _PageScope(
+      title: isRoot && !headerRow ? title : null,
+      headerRow: headerRow,
+      coveredTop: title == null || (isRoot && !headerRow) ? 0 : padding.top,
+      snackbarBottom: snackbarGap + (floating ? fabBottom + AppSizes.fab : 0),
+      child: Theme(
+        data: theme.copyWith(
+          snackBarTheme: theme.snackBarTheme.copyWith(
+            insetPadding: EdgeInsets.fromLTRB(left, 0, right, snackbarGap),
+          ),
         ),
-      ),
-      child: Scaffold(
-        backgroundColor: colors.canvas,
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: Builder(builder: (context) => builder(context, padding)),
-            ),
-            if (topBar case final topBar?) ...[
-              // Content scrolls under the glass controls, but it must not run
-              // into the clock or into a centred title, which has no background
-              // of its own.
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height:
-                    system.top + (topBar.title == null ? 0 : AppSizes.topBar),
-                child: ColoredBox(color: colors.canvas),
+        child: Scaffold(
+          backgroundColor: colors.canvas,
+          // The keyboard is handled below, see [PageAboveKeyboard].
+          resizeToAvoidBottomInset: false,
+          body: Stack(
+            children: [
+              Positioned.fill(
+                child: PageAboveKeyboard(
+                  child: Builder(
+                    builder: (context) => builder(context, padding),
+                  ),
+                ),
               ),
-              Positioned(
-                left: left - AppSizes.topBarOverhang,
-                right: right - AppSizes.topBarOverhang,
-                top: system.top,
-                child: topBar,
-              ),
+              if (topBar case final topBar?) ...[
+                // Content scrolls under the floating controls, but it must not run into
+                // the clock or into a title, which has no background of its own.
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height:
+                      system.top +
+                      (headerRow || (title != null && !isRoot)
+                          ? AppSizes.topBar
+                          : 0),
+                  child: ColoredBox(color: colors.canvas),
+                ),
+                if (headerRow)
+                  Positioned(
+                    left: left - (topBar.isRoot ? 0 : AppSizes.topBarOverhang),
+                    right:
+                        right -
+                        (topBar.onMore == null ? 0 : AppSizes.topBarOverhang),
+                    top: system.top,
+                    child: GlassHeaderRow(
+                      bar: topBar,
+                      tool: tool,
+                      action: switch (action) {
+                        final action? => Builder(
+                          builder: (context) => AppIconButton(
+                            icon: AppIcons.plus,
+                            label: action.label,
+                            onPressed: () => action.onPressed(context),
+                          ),
+                        ),
+                        null => null,
+                      },
+                    ),
+                  )
+                else
+                  Positioned(
+                    left: left - AppSizes.topBarOverhang,
+                    right: right - AppSizes.topBarOverhang,
+                    top: system.top,
+                    child: topBar,
+                  ),
+              ],
             ],
-          ],
+          ),
+          floatingActionButton: switch (action) {
+            final action? when floating => Padding(
+              padding: EdgeInsets.only(bottom: fabBottom - AppSpacing.s16),
+              child: GlassFab(label: action.label, onPressed: action.onPressed),
+            ),
+            _ => null,
+          },
         ),
-        floatingActionButton: floatingButton == null
-            ? null
-            : Padding(
-                padding: EdgeInsets.only(bottom: fabBottom - AppSpacing.s16),
-                child: floatingButton,
-              ),
       ),
     );
   }
 }
 
-/// The large title at the top of a root screen. It belongs to the content.
-class PageTitle extends StatelessWidget {
-  const PageTitle(this.text, {super.key});
+/// What the content has to know about its page.
+class _PageScope extends InheritedWidget {
+  const _PageScope({
+    required this.title,
+    required this.headerRow,
+    required this.coveredTop,
+    required this.snackbarBottom,
+    required super.child,
+  });
+
+  /// The large title that the content has to start with.
+  final String? title;
+  final bool headerRow;
+  final double coveredTop;
+  final double snackbarBottom;
+
+  static _PageScope? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_PageScope>();
+
+  @override
+  bool updateShouldNotify(_PageScope oldWidget) =>
+      title != oldWidget.title ||
+      headerRow != oldWidget.headerRow ||
+      coveredTop != oldWidget.coveredTop ||
+      snackbarBottom != oldWidget.snackbarBottom;
+}
+
+/// The large title of a root screen in portrait, on the same line as the top bar.
+class _PageTitle extends StatelessWidget {
+  const _PageTitle(this.text);
 
   final String text;
 
   @override
-  Widget build(BuildContext context) =>
-      Semantics(header: true, child: Text(text, style: AppText.largeTitle));
+  Widget build(BuildContext context) => Padding(
+    // Two buttons, the edge around them and a gap.
+    padding: const EdgeInsets.only(
+      right: 2 * AppSizes.touch + 2 * AppSizes.border + AppSpacing.s8,
+    ),
+    child: Semantics(
+      header: true,
+      child: Text(text, style: AppText.largeTitle),
+    ),
+  );
 }
 
 /// Content of an [AppPage]: one column in portrait, two in landscape.
+///
+/// Builds all its children at once. For a list that can become long use [AppPageList].
 class AppPageColumns extends StatelessWidget {
   const AppPageColumns({
     super.key,
@@ -144,9 +260,11 @@ class AppPageColumns extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final twoColumns =
-        trailing.isNotEmpty &&
+    final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
+    final twoColumns = trailing.isNotEmpty && landscape;
+    final gap = landscape ? AppSpacing.s12 : AppSpacing.s16;
+    final title = _PageScope.of(context)?.title;
     return SingleChildScrollView(
       controller: controller,
       padding: padding,
@@ -161,21 +279,101 @@ class AppPageColumns extends StatelessWidget {
             : CrossAxisAlignment.stretch,
         spacing: AppSpacing.s16,
         children: [
-          _column(leading, twoColumns),
-          if (trailing.isNotEmpty) _column(trailing, twoColumns),
+          _column(
+            [if (title != null) _PageTitle(title), ...leading],
+            twoColumns,
+            gap,
+          ),
+          if (trailing.isNotEmpty) _column(trailing, twoColumns, gap),
         ],
       ),
     );
   }
 
-  Widget _column(List<Widget> children, bool sideBySide) => Flexible(
-    flex: sideBySide ? 1 : 0,
-    fit: sideBySide ? FlexFit.tight : FlexFit.loose,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      spacing: AppSpacing.s16,
-      children: children,
-    ),
-  );
+  Widget _column(List<Widget> children, bool sideBySide, double gap) =>
+      Flexible(
+        flex: sideBySide ? 1 : 0,
+        fit: sideBySide ? FlexFit.tight : FlexFit.loose,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: gap,
+          children: children,
+        ),
+      );
+}
+
+/// Content of an [AppPage] that is mainly a list of cards: one column in portrait, two
+/// in landscape. Cards are built when they come near the screen.
+class AppPageList extends StatelessWidget {
+  const AppPageList({
+    super.key,
+    required this.padding,
+    this.header = const [],
+    required this.itemCount,
+    required this.itemBuilder,
+    this.controller,
+  });
+
+  /// The padding given by [AppPage.builder].
+  final EdgeInsets padding;
+
+  /// Above the list and always built, for example search and filters.
+  final List<Widget> header;
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+  final ScrollController? controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    final gap = landscape ? AppSpacing.s12 : AppSpacing.s16;
+    final columns = landscape ? 2 : 1;
+    final title = _PageScope.of(context)?.title;
+    final top = [if (title != null) _PageTitle(title), ...header];
+    return CustomScrollView(
+      controller: controller,
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        if (top.isNotEmpty)
+          SliverPadding(
+            padding: padding.copyWith(bottom: itemCount == 0 ? null : gap),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: gap,
+                children: top,
+              ),
+            ),
+          ),
+        if (itemCount > 0)
+          SliverPadding(
+            padding: top.isEmpty ? padding : padding.copyWith(top: 0),
+            sliver: SliverList.separated(
+              itemCount: (itemCount / columns).ceil(),
+              separatorBuilder: (_, _) => SizedBox(height: gap),
+              itemBuilder: (context, row) => columns == 1
+                  ? itemBuilder(context, row)
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: AppSpacing.s16,
+                      children: [
+                        for (
+                          var i = row * columns;
+                          i < (row + 1) * columns;
+                          i++
+                        )
+                          Expanded(
+                            child: i < itemCount
+                                ? itemBuilder(context, i)
+                                : const SizedBox.shrink(),
+                          ),
+                      ],
+                    ),
+            ),
+          ),
+      ],
+    );
+  }
 }
