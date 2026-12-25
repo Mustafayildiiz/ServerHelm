@@ -1,0 +1,213 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../models/models.dart';
+import '../services/api_exception.dart';
+import '../services/push_service.dart';
+import '../services/session.dart';
+import 'alert_providers.dart';
+import 'app_providers.dart';
+import 'notification_providers.dart';
+import 'server_providers.dart';
+
+/// `main` supplies the one of Firebase. The fake API and tests have no push.
+final pushServiceProvider = Provider<PushService>((_) => const NoPushService());
+
+/// A push message for the screen: one to show, or one whose alert has to be opened.
+sealed class PushEvent {
+  const PushEvent(this.message);
+
+  final PushMessage message;
+}
+
+final class PushReceived extends PushEvent {
+  const PushReceived(super.message);
+}
+
+final class PushOpened extends PushEvent {
+  const PushOpened(super.message, {required this.startedApp});
+
+  /// The tap started the app, or the user had to sign in first: there is no page to go
+  /// back to.
+  final bool startedApp;
+}
+
+/// Whether this build has push messages.
+///
+/// Registers this device for the signed-in user (docs/11, `POST /devices`): when the app
+/// starts, after every sign-in and whenever the token changes. Without push, or without a
+/// connection, nothing happens and nobody is told.
+final pushProvider = NotifierProvider<PushController, bool>(PushController.new);
+
+class PushController extends Notifier<bool> {
+  final _events = StreamController<PushEvent>.broadcast();
+
+  PushService get _push => ref.read(pushServiceProvider);
+
+  /// The session that messages are meant for. An unverified user has none yet: the
+  /// backend refuses the device.
+  int? _session;
+
+  /// The session that [_register] has finished for.
+  int? _registered;
+
+  /// The session that the user was asked for the permission in. The question itself takes
+  /// the app out of the front, so [resumed] must not lead to the next one.
+  int? _asked;
+
+  /// A tap from before the user was signed in.
+  PushMessage? _waiting;
+
+  /// Creating and deleting the token must not overtake each other.
+  Future<void> _tokenWork = Future.value();
+
+  /// For the frame of the app, which knows the navigation.
+  Stream<PushEvent> get events => _events.stream;
+
+  @override
+  bool build() {
+    // Not with `ref.listen`, which waits for the next frame: between two users the token
+    // has to be deleted in time.
+    final session = ref.watch(sessionManagerProvider).state;
+    void follow() => _follow(session.value);
+    session.addListener(follow);
+    final subscriptions = <StreamSubscription<Object?>>[];
+    ref.onDispose(() {
+      session.removeListener(follow);
+      for (final subscription in subscriptions) {
+        subscription.cancel().ignore();
+      }
+    });
+    _session = _idOf(session.value);
+    _start(subscriptions).ignore();
+    return false;
+  }
+
+  Future<void> _start(List<StreamSubscription<Object?>> subscriptions) async {
+    if (!await _push.start() || !ref.mounted) return;
+    state = true;
+    subscriptions.addAll([
+      _push.newTokens.listen(_send),
+      _push.received.listen(_received),
+      _push.opened.listen((message) => _opened(message, startedApp: false)),
+    ]);
+    if (_session == null) {
+      // The last sign-out may have had no connection.
+      _deleteToken();
+    } else {
+      _register();
+    }
+    try {
+      final message = await _push.launchMessage();
+      if (message != null && ref.mounted) _opened(message, startedApp: true);
+    } on Exception {
+      // The alert is in the list of the app too.
+    }
+  }
+
+  static int? _idOf(SessionState session) => switch (session) {
+    SignedIn(:final id, :final user) when user.emailVerified => id,
+    _ => null,
+  };
+
+  void _follow(SessionState session) {
+    final before = _session;
+    _session = _idOf(session);
+    if (session is SignedOut) {
+      _waiting = null;
+      _registered = null;
+      ref.read(deviceTokenProvider.notifier).clear();
+      if (state && before != null) _deleteToken();
+    } else if (_session != null && _session != before) {
+      _register();
+      if (_waiting case final message?) {
+        _waiting = null;
+        _events.add(PushOpened(message, startedApp: true));
+      }
+    }
+  }
+
+  /// The app is in front again: tries once more what did not work before.
+  void resumed() {
+    // The user may come from the settings of the phone.
+    ref.invalidate(notificationsAllowedProvider);
+    if (_session != _registered) _register();
+  }
+
+  void _register() {
+    if (!state) return;
+    final session = _session;
+    _queue(() async {
+      if (session == null || session != _session) return;
+      final token = await _push.token();
+      if (token == null || session != _session) return;
+      await _send(token);
+    });
+    if (session != _asked) {
+      _asked = session;
+      _askPermission().ignore();
+    }
+  }
+
+  /// Where Android still shows the question. The token works without the permission, and
+  /// the user can allow it later.
+  Future<void> _askPermission() async {
+    final permission = ref.read(notificationPermissionProvider);
+    if (await permission.isAllowed()) return;
+    await permission.ask();
+    if (ref.mounted) ref.invalidate(notificationsAllowedProvider);
+  }
+
+  Future<void> _send(String token) async {
+    final session = _session;
+    if (session == null) return;
+    // Before the answer: signing out in the meantime has to name this token too.
+    ref.read(deviceTokenProvider.notifier).set(token);
+    try {
+      await ref.read(repositoriesProvider).notifications.registerDevice(token);
+      if (session == _session) _registered = session;
+    } on ApiException {
+      // Tried again when the app comes to the front, and at the next start.
+    }
+  }
+
+  void _deleteToken() => _queue(() async {
+    // Somebody has signed in again: the token moves to that user.
+    if (_session == null) await _push.deleteToken();
+  });
+
+  void _queue(Future<void> Function() work) {
+    _tokenWork = _tokenWork.then((_) async {
+      try {
+        await work().timeout(const Duration(seconds: 30));
+      } on Exception {
+        // No connection, or no Google services on this phone.
+      }
+    });
+  }
+
+  void _received(PushMessage message) {
+    if (_session == null) return;
+    ref
+      ..invalidate(unreadCountProvider)
+      ..invalidate(latestAlertsProvider)
+      ..invalidate(serversProvider);
+    final open = alertsProvider(AlertStatus.open);
+    if (ref.read(open.exists)) ref.read(open.notifier).refresh().ignore();
+    if (ref.read(notificationsProvider.exists)) {
+      ref.read(notificationsProvider.notifier).refresh().ignore();
+    }
+    _events.add(PushReceived(message));
+  }
+
+  void _opened(PushMessage message, {required bool startedApp}) {
+    if (_session == null) {
+      _waiting = message;
+      return;
+    }
+    // An alert that is open already would show what it was.
+    ref.invalidate(alertProvider(message.alertId));
+    _events.add(PushOpened(message, startedApp: startedApp));
+  }
+}
