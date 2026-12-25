@@ -200,6 +200,7 @@ func TestNotificationPreferenceInput(t *testing.T) {
 	const (
 		invalid  = "Geçersiz değer."
 		together = "Sessiz saatin başlangıcı ve bitişi birlikte girilmeli."
+		same     = "Başlangıç ve bitiş saati aynı olamaz."
 	)
 	with := func(name string, value any) obj {
 		p := preference()
@@ -219,7 +220,7 @@ func TestNotificationPreferenceInput(t *testing.T) {
 		"file instead of zone":  {with("timezone", "../etc/passwd"), obj{"timezone": invalid}},
 		"start without end":     {with("quiet_start", "23:00"), obj{"quiet_start": together}},
 		"end without start":     {with("quiet_end", "07:00"), obj{"quiet_start": together}},
-		"no quiet time at all":  {quietPreference("23:00", "23:00", "UTC"), obj{"quiet_start": together}},
+		"no quiet time at all":  {quietPreference("23:00", "23:00", "UTC"), obj{"quiet_start": same}},
 		"impossible start":      {quietPreference("24:00", "07:00", "UTC"), obj{"quiet_start": invalid}},
 		"impossible end":        {quietPreference("23:00", "7", "UTC"), obj{"quiet_end": invalid}},
 		"seconds in quiet time": {quietPreference("23:00:00", "07:00", "UTC"), obj{"quiet_start": invalid}},

@@ -165,6 +165,7 @@ void main() {
       await change(app);
       await app.tapButton(Strings.save);
       expect(find.text(Strings.editRule), findsNothing);
+      expect(find.text(Strings.ruleSaved), findsOneWidget);
       return http.bodies(_patch);
     }
 
@@ -278,23 +279,13 @@ void main() {
         '121',
         'Eşik 1-120 arasında olmalı.',
       ),
-      (
-        'CPU',
-        Strings.ruleMinutes,
-        '0,9',
-        'Süre 60-3600 saniye arasında olmalı.',
-      ),
-      (
-        'CPU',
-        Strings.ruleMinutes,
-        '61',
-        'Süre 60-3600 saniye arasında olmalı.',
-      ),
+      ('CPU', Strings.ruleMinutes, '0,9', 'Süre 1-60 dakika arasında olmalı.'),
+      ('CPU', Strings.ruleMinutes, '61', 'Süre 1-60 dakika arasında olmalı.'),
       (
         'Ajan çevrimdışı',
         Strings.ruleMinutes,
         '1',
-        'Süre 90-3600 saniye arasında olmalı.',
+        'Süre 1,5-60 dakika arasında olmalı.',
       ),
       (
         'Servis durdu',
@@ -438,6 +429,7 @@ void main() {
       await app.tapButton(Strings.deleteRule);
       await app.tapButton(Strings.delete);
       expect(http.count('DELETE /alert-rules/r1'), 1);
+      expect(find.text(Strings.ruleDeleted), findsOneWidget);
       expect(find.text(Strings.noRules), findsOneWidget);
     });
 
@@ -448,6 +440,7 @@ void main() {
       await app.tapButton(Strings.deleteRule);
       await app.tapButton(Strings.delete);
       expect(find.text(Strings.errorNetwork), findsOneWidget);
+      expect(find.text(Strings.ruleDeleted), findsNothing);
       expect(app.rule('CPU > %90 · 5 dk'), findsOneWidget);
     });
   });

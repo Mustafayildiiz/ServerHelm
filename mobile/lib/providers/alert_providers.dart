@@ -236,6 +236,13 @@ extension AlertKindRules on AlertKind {
   /// Seconds in one unit of the field for the duration.
   int get durationUnit => this == AlertKind.serviceDown ? 1 : 60;
 
+  /// The message for a duration outside of [durationRange], in the unit of the field.
+  String get durationError => Strings.errorDuration(
+    formatNumber(durationRange.min / durationUnit),
+    formatNumber(durationRange.max / durationUnit),
+    durationUnit == 1 ? Strings.unitSeconds : Strings.unitMinutes,
+  );
+
   /// The values of a new rule.
   RuleValues defaultsFor(String serverId) {
     final (threshold, seconds, severity) = switch (this) {
@@ -302,7 +309,7 @@ class RuleSaver extends FormNotifier<RuleValues> {
           when threshold == null || threshold < min || threshold > max)
         RuleFields.threshold: Strings.errorThreshold(min, max),
       if (seconds == null || seconds < duration.min || seconds > duration.max)
-        RuleFields.duration: Strings.errorDuration(duration.min, duration.max),
+        RuleFields.duration: values.kind.durationError,
     };
   }
 

@@ -96,6 +96,7 @@ mixin RuleSheets<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         // Closed in the meantime: the list was not told.
         reloadRules();
       }
+      if (mounted) showGlassSnackbar(context, Strings.ruleSaved);
     } on ApiException catch (error) {
       // The permission, the server or the rule is gone. The sheet would cover the
       // message.
@@ -116,11 +117,12 @@ mixin RuleSheets<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final provider = deleteRuleProvider(rule);
     final alive = ref.listenManual(provider, (_, _) {});
     try {
-      await showChangeResult(
+      final deleted = await showChangeResult(
         context,
         ref.read(provider.notifier).submit(null),
         reload: reloadRules,
       );
+      if (deleted && mounted) showGlassSnackbar(context, Strings.ruleDeleted);
     } finally {
       alive.close();
     }

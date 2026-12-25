@@ -141,6 +141,7 @@ void main() {
       await app.tapToggle('Servis durdu');
       await app.tapButton(Strings.save);
       expect(isOpen(), isFalse);
+      expect(find.text(Strings.preferencesSaved), findsOneWidget);
       final sent = http.bodies(_general).single;
       expect(
         sent['alert_kinds'],
@@ -191,6 +192,7 @@ void main() {
       await app.tapToggle(Strings.serverPreference);
       await app.tapButton(Strings.save);
       expect(isOpen(), isFalse);
+      expect(find.text(Strings.preferencesSaved), findsNothing);
       expect(http.count(_reset) + http.count(_server), 0);
     });
 
@@ -293,6 +295,7 @@ void main() {
         {'display_name': 'Derya Demir'},
       ]);
       expect(find.byType(GlassSheet), findsNothing);
+      expect(find.text(Strings.nameUpdated), findsOneWidget);
       expect(find.text('Derya Demir'), findsOneWidget);
       expect(find.text('DD'), findsOneWidget);
     });

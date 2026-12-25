@@ -67,6 +67,7 @@ Future<void> _save(
       // Closed in the meantime: the screen was not told.
       reload();
     }
+    if (page.mounted) showGlassSnackbar(page, Strings.preferencesSaved);
   } on ApiException catch (error) {
     // The server is gone. The sheet would cover the message.
     if (sheet.mounted) Navigator.of(sheet).pop();

@@ -163,6 +163,6 @@ func (v *Validator) QuietHours(start, end *string) {
 		return
 	}
 	if from.Equal(to) {
-		v.Add("quiet_start", msg)
+		v.Add("quiet_start", "Başlangıç ve bitiş saati aynı olamaz.")
 	}
 }
