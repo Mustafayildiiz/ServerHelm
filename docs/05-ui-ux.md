@@ -108,7 +108,7 @@ Arka planda sorgu yapılmaz. Zamanlı yenileme hata verirse eldeki veri korunur,
 ## Bileşen eşlemesi
 Figma bileşen adı Flutter widget adının temelidir (`Card/Server` → `ServerCard`).
 
-`Badge/Status` · `Button` · `Button/Icon` · `Chip/Filter` · `Switch` · `Meter` · `Gauge` · `Segment` · `Swatch` · `Field/Text` · `Field/Code` · `Bar/Search` · `Chart/Line` · `Card/Metric` · `Card/Server` · `Card/Stat` · `Row/Service` · `Row/Alert` · `Row/Member` · `Row/Permission` · `Row/Audit` · `Row/Setting` · `Row/Toggle` · `Row/Theme` · `Row/Accent` · `State/Feedback` · `Glass/TabBar` · `Glass/NavRail` · `Glass/TopBar` · `Glass/FAB` · `Glass/Snackbar` · `Glass/Dialog` · `Glass/ContextMenu` · `Glass/Sheet`
+`Badge/Status` · `Button` · `Button/Icon` · `Chip/Filter` · `Switch` · `Meter` · `Gauge` · `Segment` · `Swatch` · `Field/Text` · `Field/Code` · `Bar/Search` · `Chart/Line` · `Card/Metric` · `Card/Server` · `Card/Carousel` · `Card/Stat` · `Row/Service` · `Row/Alert` · `Row/Member` · `Row/Permission` · `Row/Audit` · `Row/Setting` · `Row/Toggle` · `Row/Theme` · `Row/Accent` · `State/Feedback` · `Glass/TabBar` · `Glass/NavRail` · `Glass/TopBar` · `Glass/FAB` · `Glass/Snackbar` · `Glass/Dialog` · `Glass/ContextMenu` · `Glass/Sheet`
 
 ## Figma'dan bilinçli sapmalar
 | Figma | Uygulama | Neden |
