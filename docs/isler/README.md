@@ -1,6 +1,6 @@
 # İş Paketleri
 
-Projenin tamamı bu 30 pakete bölünmüştür. **Ana kaynak bu klasördür**; GitHub issue'ları aynı metnin kopyasıdır, okunmaları gerekmez. Aşamalar ve gerekçe: [10 - Yol Haritası](../10-yol-haritasi.md).
+Projenin tamamı bu 31 pakete bölünmüştür. **Ana kaynak bu klasördür**; GitHub issue'ları aynı metnin kopyasıdır, okunmaları gerekmez. Aşamalar ve gerekçe: [10 - Yol Haritası](../10-yol-haritasi.md).
 
 ## Nasıl ilerlenir
 1. [AGENTS.md](../../AGENTS.md)'yi, sonra paketin dosyasını ve "Önce oku" listesini oku.
@@ -12,7 +12,7 @@ Projenin tamamı bu 30 pakete bölünmüştür. **Ana kaynak bu klasördür**; G
 git log main --oneline --fixed-strings --grep "[B-5]"
 ```
 
-**Tek agent ile sıra:** T-1 → T-2 → B-1 → B-2 → B-3 → B-4 → B-5 → B-6 → B-7 → B-8 → B-9 → B-10 → A-1 → A-2 → A-3 → A-4 → A-5 → A-6 → M-1 → M-2 → M-3 → M-4 → M-5 → M-6 → M-7 → M-8 → E-1 → E-2 → E-3
+**Tek agent ile sıra:** T-1 → T-2 → B-1 → B-2 → B-3 → B-4 → B-5 → B-6 → B-7 → B-8 → B-9 → B-10 → A-1 → A-2 → A-3 → A-4 → A-5 → A-6 → M-1 → M-2 → M-3 → M-4 → M-5 → M-9 → M-6 → M-7 → M-8 → E-1 → E-2 → E-3
 
 **2-3 agent ile:** T-1 ve T-2 bittikten sonra Backend, Ajan ve Mobil kulvarları aynı anda ilerler; bir kulvarda aynı anda tek agent çalışır.
 
@@ -56,9 +56,10 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [M-3](M-3-auth-screens.md) | Kimlik ekranları | M-1, M-2 |
 | [M-4](M-4-servers.md) | Genel, sunucu listesi, ekleme ve detay | M-3 |
 | [M-5](M-5-services.md) | Metrik grafikleri, servis listesi ve servis detayı | M-4 |
-| [M-6](M-6-sharing.md) | Üyeler, servis izinleri ve davet | M-4 |
-| [M-7](M-7-alerts-settings.md) | Uyarılar, bildirimler, ayarlar ve FCM | M-4 |
-| [M-8](M-8-reports-audit.md) | Raporlar ve denetim kaydı | M-4 |
+| [M-9](M-9-new-look.md) | Yeni görünüm ve performans (M-6'dan önce) | M-5 |
+| [M-6](M-6-sharing.md) | Üyeler, servis izinleri ve davet | M-9 |
+| [M-7](M-7-alerts-settings.md) | Uyarılar, bildirimler, ayarlar ve FCM | M-9 |
+| [M-8](M-8-reports-audit.md) | Raporlar ve denetim kaydı | M-9 |
 
 ## Proje sahibi
 | Paket | İş | Bağımlı |
@@ -68,6 +69,6 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 ## Birleştirme (sırayla)
 | Paket | İş | Bağımlı |
 |---|---|---|
-| [E-1](E-1-integration.md) | Uçtan uca birleştirme | B-10, A-5, A-6, M-5, M-6, M-7, M-8 |
+| [E-1](E-1-integration.md) | Uçtan uca birleştirme | B-10, A-5, A-6, M-5, M-6, M-7, M-8, M-9 |
 | [E-2](E-2-release.md) | Yayın | E-1, P-1 |
 | [E-3](E-3-demo.md) | Demo senaryosu provası | E-2 |

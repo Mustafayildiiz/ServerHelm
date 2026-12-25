@@ -16,4 +16,4 @@ Olasılık / Etki: D = düşük, O = orta, Y = yüksek.
 | R10 | AI üretimli kodda yetki denetimi atlanır | Y | Y | Her uç için yetki testi, elle inceleme |
 | R11 | E-postalar spam'e düşer veya kota dolar | O | O | Alt alan adı doğrulaması, yeniden gönderme sınırı, Mailpit yedeği |
 | R12 | Demo sırasında ağ/servis kesintisi | O | Y | Ajan simülatörü, önceden kayıt |
-| R13 | Emülatörde cam efekti ve push davranışı telefondan farklı | O | D | Düşük efekt modu; Google Play imajı |
+| R13 | Emülatörde cam efekti ve push davranışı telefondan farklı | O | D | "Cam efekti" ayarı kapatılabilir; Google Play imajı |

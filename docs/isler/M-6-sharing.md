@@ -2,7 +2,7 @@
 
 **Paket:** M-6 · **Kulvar:** Mobil · **Gereksinimler:** FR-40, FR-41, FR-42, FR-44, FR-45, FR-46, FR-47
 
-**Bağımlı olduğu:** [M-4](M-4-servers.md)
+**Bağımlı olduğu:** [M-9](M-9-new-look.md)
 
 **Sıra:** Bu kulvarda başka açık iş veya PR varken başlama.
 

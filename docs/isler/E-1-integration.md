@@ -2,7 +2,7 @@
 
 **Paket:** E-1 · **Kulvar:** Birleştirme · **Gereksinimler:** Tüm v1 FR'leri
 
-**Bağımlı olduğu:** [B-10](B-10-reports.md), [A-5](A-5-agent-sim.md), [A-6](A-6-agent-install.md), [M-5](M-5-services.md), [M-6](M-6-sharing.md), [M-7](M-7-alerts-settings.md), [M-8](M-8-reports-audit.md)
+**Bağımlı olduğu:** [B-10](B-10-reports.md), [A-5](A-5-agent-sim.md), [A-6](A-6-agent-install.md), [M-5](M-5-services.md), [M-6](M-6-sharing.md), [M-7](M-7-alerts-settings.md), [M-8](M-8-reports-audit.md), [M-9](M-9-new-look.md)
 
 **Dal:** `feat/e1-integration`
 

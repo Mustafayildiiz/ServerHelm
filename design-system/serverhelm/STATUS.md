@@ -1,6 +1,6 @@
 # Figma Tasarım İşi - Durum Dosyası
 
-Son güncelleme: 2026-12-15
+Son güncelleme: 2026-12-25
 
 Figma dosyası: https://www.figma.com/design/HO6KAaGIDyMeHg2buz5Tcj (ServerHelm - Mobil UI)
 
@@ -22,6 +22,8 @@ Notlar
 Revizyon 2 (2026-12-15): cam stili güçlendirildi, nav bar etiketleri küçüldü, yatay ray ortalandı, kimlik akışı ekranları 18-23 eklendi (bkz. [GECMIS.md](GECMIS.md) §11). Bu ekranlar `docs/05-ui-ux.md` listesine işlendi.
 
 Revizyon 3 (2026-12-15): "Ajan ve E-posta" sayfası eklendi (terminal eşleştirme çıktısı, iki e-posta şablonu).
+
+Revizyon 4 (2026-12-25): yeni görünüm. Renkler, Barlow yazı ailesi, köşe yarıçapları ve bütün ekranlar (dikey, yatay, durumlar) yenilendi; `Gauge`, `Swatch`, `Row/Toggle`, `Row/Accent` bileşenleri ve "Ana renk" değişken koleksiyonu (Grafit, Turkuaz, Mor, Mavi) eklendi; cam yalnızca menüde kaldı. Önceki hâl Figma sürüm geçmişinde "Yeni görünümden önce" adıyla durur. "Ajan ve E-posta" sayfası değişmedi. Kararlar: [K-63 - K-69](../../docs/13-karar-kaydi.md).
 
 Açık tasarım işi: ekran 25 (Daveti kabul et) ve ekran 24'ün yatayı Figma'da çizilmedi; mevcut bileşenlerle kurulacak.
 

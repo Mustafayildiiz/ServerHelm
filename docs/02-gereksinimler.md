@@ -92,7 +92,7 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 | NFR-03 | Ağ üzerindeki tüm üretim trafiği HTTPS'tir; yalnızca yerel geliştirmede HTTP kullanılır |
 | NFR-04 | Parola, token ve kodlar yalnızca hash olarak saklanır; loglarda ve repoda bulunmaz |
 | NFR-05 | Her veri ekranında Yükleniyor / Hata (yeniden dene) / Boş durumu vardır |
-| NFR-06 | Android 10+; dikey ve yatay; metin ölçeği 1.0-1.3; koyu ve açık tema |
+| NFR-06 | Android 10+; dikey ve yatay; metin ölçeği 1.0-1.3; koyu ve açık tema (telefonun ayarını izler veya uygulamadan seçilir) |
 | NFR-07 | Metin kontrastı ≥ 4.5:1, dokunma alanı ≥ 48 dp |
 | NFR-08 | Backend tek örnek (single instance) çalışır; yatay ölçekleme hedeflenmez |
 | NFR-09 | Arayüz, e-posta ve API hata mesajları Türkçedir; kod, tablo ve alan adları İngilizcedir |

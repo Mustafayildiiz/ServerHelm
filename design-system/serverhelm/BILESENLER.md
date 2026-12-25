@@ -1,60 +1,73 @@
 # Bileşen Ölçüleri
 
-Figma bileşenlerinden okunan değerler. Birim dp. `p` iç boşluk (üst/sağ/alt/sol), `g` öğeler arası boşluk, `r` yarıçap. Renk ve yazı adları [MASTER](MASTER.md)'daki token'lardır. Genişlikler 360 dp ekran içindir; bileşenler yatayda **esner**.
+Figma bileşenlerinden okunan değerler. Birim dp. `p` iç boşluk (üst/sağ/alt/sol), `g` öğeler arası boşluk, `r` yarıçap, `y` yükseklik, `g` genişlik (ölçü sütununun başında yazarsa). Renk ve yazı adları [MASTER](MASTER.md)'daki token'lardır. Genişlikler 360 dp ekran içindir; bileşenler yatayda **esner**.
 
-Görseller: [1](../../docs/ekranlar/bilesenler-1.png) · [2](../../docs/ekranlar/bilesenler-2.png) · [3](../../docs/ekranlar/bilesenler-3.png) · [4](../../docs/ekranlar/bilesenler-4.png) · [5](../../docs/ekranlar/bilesenler-5.png) · [6](../../docs/ekranlar/bilesenler-6.png) · [7](../../docs/ekranlar/bilesenler-7.png). Her görselde bileşenin adı üstünde yazar.
+Görseller: [1](../../docs/ekranlar/bilesenler-1.png) rozet, düğme, çip, anahtar, gösterge · [2](../../docs/ekranlar/bilesenler-2.png) segment, alt menü, ray · [3](../../docs/ekranlar/bilesenler-3.png) üst bar, FAB, snackbar, diyalog · [4](../../docs/ekranlar/bilesenler-4.png) bağlam menüsü, grafik, metrik kartı · [5](../../docs/ekranlar/bilesenler-5.png) sunucu kartı, servis ve uyarı satırı · [6](../../docs/ekranlar/bilesenler-6.png) üye, izin, form alanı, arama, durum · [7](../../docs/ekranlar/bilesenler-7.png) denetim ve ayar satırı, istatistik kartı, kod hanesi, kadran, açıklamalı anahtar, renk seçimi, üst bar düğmeleri (yukarıdan aşağıya).
+
+`Glass/` ile başlayan adlar eski sürümden kalmadır ve korunur; **cam olan yalnızca `Glass/TabBar` ve `Glass/NavRail`'dir**. İkisinin ve diğerlerinin "Low" çeşidi aynı opak görünümdür.
 
 ## Ekran düzeni
 | Alan | Değer |
 |---|---|
-| İçerik sütunu (menülü ekran) | iç boşluk 72/16/96/16, öğeler arası **16**; durum çubuğu payı ayrıca eklenir |
-| Kimlik ekranları | iç boşluk 96/16/32/16 (yalnız mesaj ekranlarında üst 120), öğeler arası 24; form içi 16. Mesaj ekranlarında düğmeler alta yaslı |
-| Mesaj ekranı ikon karosu | 72×72, r 24, içinde 32'lik ikon; zemin `bg/raised`, `status/success-bg` veya `status/warning-bg` |
-| QR vizörü | 280×240, r 24, `bg/raised`; köşe çizgileri `accent/default` |
+| Kök ekran, dikey (3, 4, 11, 17) | iç boşluk 8/16/96/16; Large Title üst bar düğmeleriyle aynı hizada; öğeler arası **16**. Durum çubuğu payı ayrıca eklenir |
+| Detay ekranı, dikey | iç boşluk 72/16/96/16, öğeler arası **16** |
+| Menülü ekran, yatay | içerik 96'dan başlar (12 + ray 72 + 12), iç boşluk 64/16/16/4 (süzgeç satırı olan 4, 8, 11, 16'da üst 60), öğeler arası 12; iki sütun, sütun arası 16 |
+| Başlık satırı, yatay | y 56, p 0/16/0/4, g 12, zemin `bg/canvas`, kaydırınca yerinde kalır: geri 44 (detayda) · başlık · araç alanı (kalan genişlik) · eylem · üst bar düğmeleri. Genişlik ekrandan gelir, sabit değildir. Kök başlık Title, detay başlığı Section. Uzun başlık üç nokta ile kesilir; araç alanı en az 160 |
+| Kimlik ekranları | iç boşluk 96/16/32/16 (yalnız mesaj ekranlarında üst 120), öğeler arası 24; form içi 16. 1 ve 2'de öğeler arası 16. Mesaj ekranlarında düğmeler alta yaslı. Yatayda iki sütun |
+| Mesaj ekranı ikon karosu | 72×72, r24, içinde 32'lik ikon; zemin `bg/raised`, `status/success-bg` veya `status/warning-bg` |
+| QR vizörü | 280×240, r24, `bg/raised`; köşe çizgileri 28, `accent/default` |
 
 ## Temel
 | Bileşen | Ölçü | İçerik ve renk |
 |---|---|---|
 | `Badge/Status` | y 28, p 4/12/4/8, g 4, r full | ikon 16 + Footnote Strong; zemin `status/*-bg`, yazı ve ikon `status/*` |
-| `Button` | y 48, p 12/24, g 8, r full | Button yazısı. Primary: `accent/default` + `accent/on` · Secondary: `bg/raised` + `text/primary` (diyalog içinde zemin `bg/surface`) · Danger: `status/error` + `accent/on` · Disabled: `bg/raised` + `text/tertiary`. Meşgul durumda etiket yerine 20 dp dönen gösterge |
+| `Button` | y 48, p 12/24, g 8, **r12** | Button yazısı. Primary: `accent/default` + `accent/on` · Secondary: `bg/raised` + `text/primary` · **Danger quiet**: `bg/raised` + `status/error` yazı · Danger: `status/error` + `accent/on` · Disabled: `bg/raised` + `text/tertiary`. Dolu Danger **yalnızca onay diyaloğundadır**; sayfa ve alt sayfadaki tehlikeli düğmeler Danger quiet'tir. Meşgulken etiket yerine 20 dp dönen gösterge |
 | `Button/Icon` | 48×48, r full | zemin `bg/raised`, ikon 24; Neutral `text/primary`, Danger `status/error` |
 | `Chip/Filter` | y 40 (dokunma alanı 48), p 8/16, g 8, r full | Footnote Strong. Seçili değil: `bg/raised` + `text/secondary` · Seçili: `text/primary` zemin, `bg/canvas` yazı, solda `check` 16. Sığmazsa alt satıra geçer |
 | `Switch` | 52×32, p 2, r full | Açık: zemin `accent/default`, 24'lük başlık `accent/on` · Kapalı: zemin `bg/raised`, 2 px `text/tertiary` kenar, başlık `text/tertiary` |
-| `Meter` | y 8, r full, dolgu genişliği değerle orantılı (görsellerde sabittir) | zemin `bg/raised`; dolgu Normal `accent/default`, Warning `status/warning`, Error `status/error` |
-| `Segment` | y 48, p 4, g 4, r full | zemin `bg/raised`; üç eşit bölüm y 40; seçili zemin `control/thumb` + `text/primary`, diğerleri `text/secondary`; Footnote Strong |
-| `Field/Text` | etiket + girdi, g 8; girdi y 48, p 12/16, r 12 | etiket Footnote Strong `text/secondary`; girdi zemini `bg/raised`, değer Body `text/primary`, ipucu `text/tertiary`; Focus 2 px `accent/default`; Error 2 px `status/error` + altta `warning` 16 ikon ve Footnote `status/error` metin |
-| `Field/Code` | hane 48×56, r 12, g 8 (sığmazsa hane daralır) | rakam Title; Focus ve Error kenarları `Field/Text` ile aynı |
-| `Bar/Search` | y 48, g 8 | girdi r full, `bg/raised`, p 12/16, `magnifying-glass` 24; sağda (varsa) 48'lik `funnel` düğmesi |
+| `Meter` | **y 4**, r full, dolgu genişliği değerle orantılı | yol `bg/raised`; dolgu Normal `accent/default`, Warning `status/warning`, Error `status/error`, çevrimdışı sunucuda düzeyden bağımsız `status/neutral` |
+| `Gauge` | 104×140, dikey, g 2 | Kadran 104×96: 7 kalınlığında, 270° yay (80 çap, altta 90° açıklık, uçları yuvarlak); yol `bg/raised`, değer yayı durum rengi, ortada değer (Gauge). Altında ad (Tab, tek satır, sığmazsa üç nokta) ve durum (Footnote, durum rengi, en çok iki satır). Davranış: [17](../../docs/17-ekran-ayrintilari.md#3-genel) |
+| `Segment` | y 48, p 4, g 4, **r12** | zemin `bg/raised`; eşit bölümler y 40, r8; seçili zemin `control/thumb` + `text/primary`, diğerleri `text/secondary`; Footnote Strong |
+| `Swatch` | 48×48 dokunma alanı, içinde 32'lik daire | Ana renk örneği. Seçili: 2 px `accent/default` halka + `check` 18. Ekran okuyucu: rengin adı ve seçili olup olmadığı |
+| `Field/Text` | etiket + girdi, g 8; girdi y 48, p 12/16, r12 | etiket Footnote Strong `text/secondary`; girdi zemini `bg/raised`, değer Body `text/primary`, ipucu `text/tertiary`; Focus 2 px `accent/default`; Error 2 px `status/error` + altta `warning` 16 ikon ve Footnote `status/error` metin |
+| `Field/Code` | hane 48×56, r12, g 8 (sığmazsa hane daralır) | rakam Title; Focus ve Error kenarları `Field/Text` ile aynı |
+| `Bar/Search` | y 48, g 8 | girdi **r12**, `bg/raised`, p 12/16, `magnifying-glass` 24; sağda (varsa) 48'lik `funnel` düğmesi |
 
 ## Kart ve satır
 | Bileşen | Ölçü | İçerik ve renk |
 |---|---|---|
-| Liste grubu | r 16, zemin `bg/surface` | `Row/Member`, `Row/Permission`, `Row/Audit`, `Row/Setting` bunun içinde dizilir; satır arası 1 px `border/separator` |
-| Bölüm başlığı | - | Footnote Strong, `text/secondary`, BÜYÜK HARF (Türkçe büyütme: i → İ) |
-| `Card/Server` | p 16, g 16, r 16, `bg/surface` | Başlık: 40'lık daire (`bg/raised`) içinde `hard-drives` · ad (Headline) + alt metin (Footnote, `text/secondary`) · rozet. Altında CPU ve RAM göstergesi yan yana (g 16): etiket + değer satırı, 8'lik `Meter`. Çevrimdışıysa göstergeler yerine not kutusu: p 12, r 12, `status/neutral-bg`, `wifi-slash` |
-| `Card/Metric` | p 16, g 12, r 16, `bg/surface` | Başlık: ikon 24 · ad (Footnote Strong, `text/secondary`) · değer (Title). Altında `Chart/Line` |
-| `Card/Stat` | y 120, p 16, g 4, r 16, `bg/surface` | etiket Footnote · değer Large Title · alt metin Footnote |
-| `Chart/Line` | çizim y 80 + eksen y 16, g 8 | 3 yatay çizgi `chart/grid`; veri 2 px `accent/default` (uyarı düzeyinde `status/warning`), dolgu ve nokta yok; eksende 4 etiket, Caption `text/tertiary` |
-| `Row/Service` | p 16, g 12, r 16, `bg/surface` | ad (Headline) + rozet · imaj ve bellek (Mono, `text/secondary`) · sağa yaslı `Button/Icon`'lar, sıra: log `scroll`, başlat `play`, yeniden başlat `arrow-clockwise`, durdur `stop` (`status/error`), g 8. Düğme yoksa satır kaybolur |
-| `Row/Alert` | p 16, g 12, r 16, `bg/surface` | 40'lık daire: Warning `warning` / Error `x-circle` / Resolved `check-circle`, kendi `*-bg` zemini · başlık Body Strong · alt metin Footnote · `caret-right` 20 |
+| Liste grubu | r14, zemin `bg/surface` | `Row/*` satırları bunun içinde dizilir; satır arası 1 px `border/separator` |
+| Bölüm başlığı | - | Section, `text/primary`, cümle düzeninde |
+| `Card/Server` | p 16, g 16, r14, `bg/surface` | Başlık satırı: durum ikonu 24 (28×40 alanda, zemin yok, durum rengi) · ad (Headline) + alt metin (Footnote, `text/secondary`) · (izin varsa) 48'lik `pencil-simple` düğmesi. Altında eşit genişlikte göstergeler (g 16): etiket Footnote + değer Footnote Strong, 6 altında `Meter`. Ekran 3'te RAM ve Disk, 4 ve 6'da CPU, RAM ve Disk. Not varsa en altta Footnote `text/secondary` |
+| `Card/Metric` | p 16, g 12, r14, `bg/surface` | Başlık: ikon 24 · ad (Footnote Strong, `text/secondary`) · değer (Title). Altında `Chart/Line`. **Compact** (yatay): y 128, p 12/16, g 8, çizim alanı 48 |
+| `Card/Stat` | y 120, p 16, g 4, r14, `bg/surface` | etiket Footnote · değer Large Title · alt metin Footnote |
+| `Chart/Line` | çizim y 80 (Compact 48) + eksen y 16, g 8 (Compact 4) | 3 yatay çizgi `chart/grid`; veri 2 px `accent/default` (uyarı düzeyinde `status/warning`), dolgu ve nokta yok; eksende 4 etiket, Caption `text/tertiary` |
+| `Row/Service` | p 16, g 12, r14, `bg/surface` | ad (Headline) + rozet · imaj ve bellek (Mono, `text/secondary`) · sağa yaslı `Button/Icon`'lar, sıra: log `scroll`, başlat `play`, yeniden başlat `arrow-clockwise`, durdur `stop` (`status/error`), g 8. Düğme yoksa satır kaybolur |
+| `Row/Alert` | y 76, p 16, g 12, r14, `bg/surface` | ikon 24 (28×40 alanda, zemin yok): Warning `warning` / Error `x-circle` / Resolved `check-circle`, kendi durum rengi · başlık Body Strong · alt metin Footnote `text/secondary` · `caret-right` 20. Yatayda ekran 11'de "Onayla" ve "Çöz" aynı satırda, sağda (düğme 96, g 8, sağ boşluk 12) |
 | `Row/Member` | y 68, p 12/16, g 12 | 40'lık avatar (Body Strong) · ad (Body Strong) + e-posta (Footnote) · rol hapı (y 28, `bg/raised`; Sahip'te `shield-check` 16) |
 | `Row/Permission` | y ≥ 56, p 8/16, g 12 | etiket Body · durum Footnote `text/secondary` · `Switch` |
-| `Row/Audit` | p 12/16, g 12 | avatar 40 · cümle Body · alt satır: sunucu ve saat (Footnote) + sonuç rozeti |
+| `Row/Toggle` | y ≥ 56, p 12/16, g 12 | etiket Body + (varsa) açıklama Footnote `text/secondary` · `Switch`. Satırın tamamı anahtarı değiştirir |
+| `Row/Theme` | p 12/16, g 8 | etiket Body · altında `Segment` |
+| `Row/Accent` | y 104, p 12/16, g 8 | etiket Body · sağda seçili rengin adı (Footnote `text/secondary`) · altında dört `Swatch` (g 12) |
+| `Row/Audit` | p 12/16, g 12 | avatar 40 · cümle Body · alt satır: saat (Footnote) + sonuç rozeti |
 | `Row/Setting` | y 56, p 0/16, g 12 | ikon 24 · etiket Body · değer Footnote `text/secondary` · `caret-right` 20 |
-| `State/Feedback` | p 32, g 16, r 16, `bg/surface`, ortalı | Empty ve Error: 64'lük daire içinde ikon · Headline · Callout · (Error) Secondary düğme "Yeniden dene". Loading: 16 yüksekliğinde üç iskelet satırı (r 8) + "Yükleniyor…" |
-| Bilgi kutusu (Banner) | p 16, g 12, r 16 | ikon 24 + Body Strong başlık + Callout metin (`text/secondary`); zemin bilgi `accent/subtle`, uyarı `status/warning-bg`, hata `status/error-bg` |
-| Log kutusu | p 12, satır arası 4, r 16, `bg/raised` | Mono; satır rengi `text/secondary`; `WARN` içeren `status/warning`, `ERROR` içeren `status/error` |
+| `State/Feedback` | p 32, g 16, r14, `bg/surface`, ortalı | Empty ve Error: 64'lük daire içinde 32'lik ikon · Headline · Callout · (Error) Secondary düğme "Yeniden dene". Loading: 16 yüksekliğinde üç iskelet satırı (r8) + "Yükleniyor…" |
+| Bilgi kutusu (Banner) | p 16, g 12, r14 | ikon 24 + Body Strong başlık + Callout metin (`text/secondary`), aralarında 4; zemin bilgi `accent/subtle`, uyarı `status/warning-bg`, hata `status/error-bg` |
+| Log kutusu | p 12, satır arası 4, r14, `bg/raised` | Mono; satır rengi `text/secondary`; `WARN` içeren `status/warning`, `ERROR` içeren `status/error` |
+| Davet sonuç kartı | p 16, g 12, r14, `bg/surface` | etiket Footnote Strong · bağlantı Mono · ayrıntı Footnote · düğmeler |
 
-## Yüzen katmanlar (cam)
-Dolgu, bulanıklık ve gölge: [MASTER §6](MASTER.md#6-cam-tarifi).
+## Yüzen katmanlar
+Dolgu, bulanıklık, gölge ve hareket: [MASTER §6](MASTER.md#6-cam-tarifi) ve [§7](MASTER.md#7-hareket).
 
 | Bileşen | Ölçü | İçerik |
 |---|---|---|
-| `Glass/TabBar` | 328×60, p 4, r full; alttan ve yanlardan 16 | dört sekme y 50: ikon 24 + Caption. İçeriğin alt boşluğu en az 96 olmalı ki son öğe altında kalmasın |
-| `Glass/NavRail` | 80×254, p 8, g 4, r 24 | sekme y 56 |
-| `Glass/TopBar` | y 56, p 0/16 | Kök: sağda 98×50 kapsül içinde iki 48'lik eylem · Detay: 44'lük daireler (dokunma alanı 48), başlık Headline ortalı |
-| `Glass/FAB` | 56×56, r full; sağdan 16, alt menünün 20 üstünde | `plus` 24, `accent/default` |
-| `Glass/Snackbar` | y ≥ 50, p 12/16, g 12, r 16; alt menünün yaklaşık 40 üstünde | ikon 24 + Callout; 4 sn görünür |
-| `Glass/Dialog` | g 312, p 24, g 16, r 24 | Title · Body `text/secondary` · iki eşit düğme (g 12): solda Vazgeç (Secondary), sağda eylem |
-| `Glass/ContextMenu` | g 240, p 8, r 16 | satır y 48, p 0/12, g 12, r 12; tehlikeli eylem `status/error` |
-| `Glass/Sheet` | tam genişlik, üst köşeler r 24, p 12/16/24, g 16 | üstte 36×5 tutamaç (`text/tertiary`) · Title · içerik · düğmeler alt alta (g 12). En çok ekranın %90'ı, içi kayar. Yatayda ortalı, en çok 520 genişlik. Arkası `overlay/scrim` |
+| `Glass/TabBar` (cam) | 328×66, p 4, kenar 1, r full; alttan ve yanlardan 16 | Seçili sekme 136×56: ikon 24 (Fill) + g 8 + ad (Tab), `accent/bar`, arkasında mercek. Diğer üç sekme kalan yeri eşit paylaşır (≈ 61×56): yalnızca ikon, `text/secondary`. Ad tek satırdır; büyük yazıda sığmazsa küçülür. İçeriğin alt boşluğu en az 96 |
+| `Glass/NavRail` (cam) | 72×272, p 4, kenar 1, r full; soldan 12, dikey ortalı | Alt menünün yan hâli: seçili sekme 62×94 (ikon, g 4, ad Caption), diğerleri 62×56 yalnızca ikon |
+| `Glass/TopBar` | y 56, p 0/16 | Kök: sağda 98×50 kapsül içinde iki 48'lik eylem · Detay: 44'lük daireler (dokunma alanı 48), başlık Headline ortalı. Yatayda düğmeler başlık satırına yerleşir |
+| `Glass/FAB` | 56×56, r full; sağdan 16, alt menünün 20 üstünde | `plus` 24, `accent/default`. Yalnızca dikeyde; yatayda başlık satırında 48'lik `Button/Icon` |
+| `Glass/Snackbar` | y ≥ 50, p 12/16, g 12, r14; alt menünün yaklaşık 40 üstünde | ikon 24 + Callout; 4 sn görünür |
+| `Glass/Dialog` | genişlik 312, p 24, g 16, r24 | Title · Body `text/secondary` · iki eşit düğme (g 12): solda Vazgeç (Secondary), sağda eylem |
+| `Glass/ContextMenu` | genişlik 240, p 8, r14 | satır y 48, p 0/12, g 12, r12; tehlikeli eylem `status/error` |
+| `Glass/Sheet` | tam genişlik, üst köşeler r24, p 12/16/24, g 16 | üstte 36×5 tutamaç (`text/tertiary`) · Title · içerik · düğmeler alt alta (g 12). En çok ekranın %90'ı, içi kayar. Yatayda ortalı, en çok 520 genişlik, iki sütun: solda alanlar, sağda düğmeler. Arkası `overlay/scrim` |
+
+Menüde ekran okuyucu dört sekmenin de adını, sırasını ve seçili olup olmadığını okur ("Sunucular, sekme 2/4, seçili").

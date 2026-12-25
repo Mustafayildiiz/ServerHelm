@@ -7,17 +7,17 @@ Ev ve küçük ekip sunucularını mobilden izlemek ve **en az yetki prensibiyle
 - Yetki sunucu bazlı rol ve servis bazlı izinle backend'de uygulanır.
 - Yapılan ve reddedilen her eylem denetim kaydına düşer.
 
-**Durum:** Tasarım ve belgeler tamam, geliştirme başlamadı.
+**Durum:** Geliştirme sürüyor. Backend tamamlandı; ajanda metrik toplama ve kurulum, mobilde yeni görünüm ile paylaşım, uyarı ve rapor ekranları sırada. Henüz yayımlanmadı.
 
 ## Depo
 | Klasör | İçerik |
 |---|---|
-| `backend/` | Go API, PostgreSQL *(planlandı)* |
-| `agent/` | Go sunucu ajanı ve simülatör *(planlandı)* |
-| `mobile/` | Flutter Android uygulaması *(planlandı)* |
-| `deploy/` | Docker Compose, ajan kurulumu *(planlandı)* |
+| `backend/` | Go API, PostgreSQL |
+| `agent/` | Go sunucu ajanı ve simülatör |
+| `mobile/` | Flutter Android uygulaması |
+| `deploy/` | Docker Compose; ajan kurulumu *(planlandı)* |
 | [`docs/`](docs/README.md) | Gereksinim, mimari, API, veritabanı, ekranlar, metinler, test |
-| [`docs/isler/`](docs/isler/README.md) | 30 iş paketi, sırası ve bağımlılıkları |
+| [`docs/isler/`](docs/isler/README.md) | 31 iş paketi, sırası ve bağımlılıkları |
 | [`design-system/`](design-system/serverhelm/MASTER.md) | Tasarım sistemi |
 
 - Tasarım: [ekranlar](docs/17-ekran-ayrintilari.md) · [Figma (isteğe bağlı)](https://www.figma.com/design/HO6KAaGIDyMeHg2buz5Tcj)
