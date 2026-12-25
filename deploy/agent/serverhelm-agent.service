@@ -1,0 +1,34 @@
+# Installed by install.sh, which sets ReadWritePaths to STATE_DIR and overwrites
+# this file on every run. Own changes belong in a drop-in:
+#   sudo systemctl edit serverhelm-agent
+[Unit]
+Description=ServerHelm agent
+Documentation=https://github.com/Mustafayildiiz/ServerHelm
+Wants=network-online.target
+After=network-online.target docker.service
+# Never give up restarting, however often the agent ends.
+StartLimitIntervalSec=0
+
+[Service]
+# The agent reads /etc/serverhelm/agent.env itself. EnvironmentFile would
+# override that file, so it is not used here.
+Type=exec
+ExecStart=/usr/local/bin/serverhelm-agent run
+# Access to Docker comes from the membership of this user in the group docker.
+# SupplementaryGroups=docker would fail on a machine without that group.
+User=serverhelm
+Restart=always
+RestartSec=5
+# A running command is finished first, which can take about 65 seconds.
+TimeoutStopSec=90
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+# Not "yes": DISK_PATH may be below /home, and its usage must be readable.
+ProtectHome=read-only
+PrivateTmp=yes
+ReadWritePaths=-/var/lib/serverhelm
+
+[Install]
+WantedBy=multi-user.target
