@@ -164,6 +164,8 @@ class PushController extends Notifier<bool> {
     if (session == null) return;
     // Before the answer: signing out in the meantime has to name this token too.
     ref.read(deviceTokenProvider.notifier).set(token);
+    // The backend does not know this one yet, so an error leads to another try.
+    _registered = null;
     try {
       await ref.read(repositoriesProvider).notifications.registerDevice(token);
       if (session == _session) _registered = session;
