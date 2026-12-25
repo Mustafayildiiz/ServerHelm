@@ -163,14 +163,14 @@ sudo systemctl status serverhelm-agent
 | Güncelleme | Yeni dosyaları kopyala, `sudo bash install.sh`. Anahtar ve `agent.env` korunur |
 | Backend adresini değiştirme | `sudo bash install.sh --url <yeni adres>`. `agent.env` içinde yalnızca `SERVERHELM_URL` değişir. Yeni adres başka bir backend ise yeniden eşleştirilir |
 | Başka ayar değiştirme | `/etc/serverhelm/agent.env` düzenlenir, `sudo systemctl restart serverhelm-agent` |
-| `STATE_DIR` değiştirme | `agent.env` düzenlenir, `sudo bash install.sh`. Anahtar taşınmaz; yeniden eşleştirilir |
+| `STATE_DIR` değiştirme | `agent.env` düzenlenir, `sudo bash install.sh`. Anahtar taşınmaz; yeniden eşleştirilir. Eski klasör ve içindeki anahtar elle silinir |
 | Docker sonradan kuruldu | `sudo bash install.sh` (ajanı `docker` grubuna ekler) |
 | Loglar | `sudo journalctl -u serverhelm-agent` |
 | Kaldırma | `sudo bash install.sh --uninstall`, sonra mobilde ajan anahtarını iptal et |
 
 - **Betiğin oluşturdukları:** `/usr/local/bin/serverhelm-agent` · `serverhelm` sistem kullanıcısı (varsa `docker` grubunda) · `/etc/serverhelm/agent.env` (`root:serverhelm`, `0640`) · `STATE_DIR` (`serverhelm`, `0700`) · `/etc/systemd/system/serverhelm-agent.service`. Servis açılışta başlar.
-- **Kaldırma** bunların hepsini, anahtarla birlikte siler. Betiğin oluşturmadığı dosyaları içeren klasör, `docker` grubu, `systemctl edit` ile eklenen ayarlar ve günlük (journal) kayıtları kalır.
-- Betik önce bütün koşulları denetler (root, systemd, işlemci, adres, `STATE_DIR`); biri eksikse hiçbir şeyi değiştirmeden 1 ile, seçenek hatasında 2 ile çıkar. `STATE_DIR` boş veya ajana ait bir klasör olmalıdır.
+- **Kaldırma** bunların hepsini, anahtarla birlikte siler; `STATE_DIR` olarak yalnızca `agent.env` içindeki klasörü bilir. Betiğin oluşturmadığı dosyaları içeren klasör, `docker` grubu, `systemctl edit` ile eklenen ayarlar ve günlük (journal) kayıtları kalır.
+- Betik önce bütün koşulları denetler (root, systemd, işlemci, `--url`, `STATE_DIR`); biri eksikse hiçbir şeyi değiştirmeden 1 ile, seçenek hatasında 2 ile çıkar. `STATE_DIR` boş veya ajana ait bir klasör olmalıdır.
 - Durdurma ve yeniden başlatma, süren bir komut varsa onun bitmesini bekler (yaklaşık 65 sn; systemd sınırı 90 sn).
 - Servis yalnızca `STATE_DIR`'e yazabilir. `/home` salt okunurdur, bu yüzden `DISK_PATH` orada olabilir; ancak `serverhelm` kullanıcısının giremediği bir klasörün **içi** ölçülemez.
 - **Betiğin testi** (derlemeden sonra, Git Bash'te, deponun kökünde): `MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/repo:ro" ubuntu:24.04 bash /repo/deploy/agent/install_test.sh`

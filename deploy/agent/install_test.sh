@@ -213,9 +213,12 @@ run
 check 'used' eval 'exits 0 && is /srv/agent/state "serverhelm:serverhelm 700"'
 check 'written into the unit' grep -qx 'ReadWritePaths=-/srv/agent/state' "$UNIT"
 check 'nothing else in the unit changes' eval '[[ $(diff "$UNIT" "$SRC/serverhelm-agent.service" | grep -c "^[<>]") -eq 2 ]]'
+printf 'shagt_test\n' >/srv/agent/state/agent.token
+run --uninstall
+check 'uninstall removes the token there' eval 'exits 0 && [[ ! -e /srv/agent/state && -e /srv/data/file && ! -e $BIN ]]'
 
 echo '# Uninstall'
-printf 'SERVERHELM_URL=%s\n' "$URL" >"$ENV_FILE"
+run --url "$URL"
 touch "$STATE/.agent.token-123"
 run --uninstall
 check 'succeeds' eval 'exits 0 && says "Ajan kaldırıldı" && says "anahtarını oradan iptal et"'
