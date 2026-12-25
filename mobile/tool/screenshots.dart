@@ -6,6 +6,7 @@
 // compared in CI, because text is rasterised differently on every platform.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:serverhelm/core/theme/theme.dart';
 import 'package:serverhelm/screens/debug/component_gallery_screen.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
@@ -42,16 +43,23 @@ void main() {
         ('Uzun etiketli diyaloğu aç', 'diyalog-uzun'),
         ('Alt sayfayı aç', 'alt-sayfa'),
       ]) {
-        for (final reduced in [false, true]) {
-          testWidgets('$layer $name $theme reduced=$reduced', (tester) async {
-            await _open(tester, size, dark: dark, reduced: reduced);
+        for (final glass in [true, false]) {
+          testWidgets('$layer $name $theme glass=$glass', (tester) async {
+            await _open(tester, size, dark: dark, glass: glass);
             await _tap(tester, find.text(button));
             await saveScreenshot(
               tester,
-              '$layer-$name-$theme${reduced ? '-dusuk-efekt' : ''}',
+              '$layer-$name-$theme${glass ? '' : '-cam-kapali'}',
             );
           });
         }
+      }
+
+      for (final accent in AppAccent.values) {
+        testWidgets('${accent.name} $name $theme', (tester) async {
+          await _open(tester, size, dark: dark, accent: accent);
+          await saveScreenshot(tester, 'renk-${accent.name}-$name-$theme');
+        });
       }
 
       testWidgets('menu $name $theme', (tester) async {
@@ -69,10 +77,10 @@ void main() {
         await saveScreenshot(tester, 'detay-bar-$name-$theme');
       });
 
-      testWidgets('reduced $name $theme', (tester) async {
-        await _open(tester, size, dark: dark, reduced: true);
+      testWidgets('no glass $name $theme', (tester) async {
+        await _open(tester, size, dark: dark, glass: false);
         _scrollPosition(tester).jumpTo(150);
-        await saveScreenshot(tester, 'galeri-$name-$theme-dusuk-efekt');
+        await saveScreenshot(tester, 'galeri-$name-$theme-cam-kapali');
       });
     }
   }
@@ -82,14 +90,19 @@ Future<void> _open(
   WidgetTester tester,
   Size size, {
   required bool dark,
-  bool reduced = false,
+  bool glass = true,
   double scale = 1,
+  AppAccent accent = AppAccent.graphite,
 }) async {
   setScreen(tester, size);
   await tester.pumpWidget(
     RepaintBoundary(
       child: testApp(
-        ComponentGalleryScreen(initialDark: dark, initialReduced: reduced),
+        ComponentGalleryScreen(
+          initialDark: dark,
+          initialAccent: accent,
+          initialGlass: glass,
+        ),
         brightness: dark ? Brightness.dark : Brightness.light,
         textScale: scale,
       ),

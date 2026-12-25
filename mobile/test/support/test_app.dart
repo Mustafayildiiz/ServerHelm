@@ -15,6 +15,8 @@ import 'package:serverhelm/repositories/fake/fake_repositories.dart';
 import 'package:serverhelm/services/app_links.dart';
 import 'package:serverhelm/services/secure_store.dart';
 import 'package:serverhelm/services/session.dart';
+import 'package:serverhelm/widgets/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'fake_api.dart';
@@ -32,6 +34,8 @@ class TestApp {
   ///
   /// [userId] is who [TestSession.verified] signs in to the fake API.
   ///
+  /// [preferences] is what the phone has stored; `null` keeps what the last start left.
+  ///
   /// [http] answers instead of the fake API, through the real network layer.
   static Future<TestApp> start(
     WidgetTester tester, {
@@ -42,8 +46,14 @@ class TestApp {
     HttpClientAdapter? http,
     FakeScanner? scanner,
     Size size = portrait,
+    Map<String, Object>? preferences = const {},
   }) async {
     setScreen(tester, size);
+    if (preferences == null) {
+      SharedPreferences.resetStatic();
+    } else {
+      SharedPreferences.setMockInitialValues(preferences);
+    }
     store ??= MemorySecureStore();
     final clock = _AppClock(tester);
     if (session != TestSession.signedOut) {
@@ -148,6 +158,12 @@ class TestApp {
 
   Future<void> go(String location) async {
     router.go(location);
+    await settle();
+  }
+
+  /// Taps a tab of the menu.
+  Future<void> openTab(AppDestination destination) async {
+    await tester.tap(menuTab(destination));
     await settle();
   }
 

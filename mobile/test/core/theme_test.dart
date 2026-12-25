@@ -16,22 +16,43 @@ void main() {
           for (final font in entry['fonts'] as List) (font as Map)['weight'],
     };
 
-    expect(weights(AppText.sans), {400, 500, 600, 700});
+    expect(weights(AppText.sans), {400, 500, 600});
+    expect(weights(AppText.condensed), {600});
     expect(weights(AppText.mono), {400});
   });
 
-  test('motion stays between 150 and 250 ms, exit shorter than entry', () {
+  test('motion is short, exit shorter than entry (MASTER §7)', () {
     expect(AppMotion.enterDuration.inMilliseconds, inInclusiveRange(150, 250));
     expect(AppMotion.exitDuration.inMilliseconds, inInclusiveRange(150, 250));
     expect(AppMotion.exitDuration, lessThan(AppMotion.enterDuration));
+    expect(AppMotion.sheetEnter, const Duration(milliseconds: 340));
+    expect(AppMotion.sheetExit, const Duration(milliseconds: 220));
+    expect(AppMotion.lensLead, const Duration(milliseconds: 240));
+    expect(AppMotion.lensTrail, const Duration(milliseconds: 500));
   });
 
-  // NFR-07: at least 4.5:1 for text.
-  for (final (name, c) in [
-    ('dark', AppColors.dark),
-    ('light', AppColors.light),
+  test('a palette is the same object every time', () {
+    for (final brightness in Brightness.values) {
+      for (final accent in AppAccent.values) {
+        expect(
+          AppTheme.of(brightness, accent),
+          same(AppTheme.of(brightness, accent)),
+        );
+        expect(
+          AppColors.of(brightness, accent),
+          same(AppColors.of(brightness, accent)),
+        );
+      }
+    }
+  });
+
+  // NFR-07: at least 4.5:1 for text, for every colour the user can pick.
+  for (final (brightness, accent) in [
+    for (final brightness in Brightness.values)
+      for (final accent in AppAccent.values) (brightness, accent),
   ]) {
-    group('contrast, $name theme:', () {
+    final c = AppColors.of(brightness, accent);
+    group('contrast, ${brightness.name} theme, ${accent.name}:', () {
       void check(String what, Color text, List<Color> layers) {
         test(what, () {
           expect(_contrast(text, _flatten(layers)), greaterThanOrEqualTo(4.5));
@@ -54,7 +75,6 @@ void main() {
       check('selected chip', c.canvas, [c.textPrimary]);
       check('selected segment', c.textPrimary, [c.raised, c.controlThumb]);
       check('log warning', c.warning, [c.raised]);
-      check('dialog button', c.textPrimary, [c.dialogButton]);
 
       // Badges and offline notes sit on cards.
       check('success badge', c.success, [c.surface, c.successBg]);
@@ -67,42 +87,23 @@ void main() {
       check('warning box', c.textSecondary, [c.canvas, c.warningBg]);
       check('error box', c.textSecondary, [c.canvas, c.errorBg]);
 
+      check('selected tab, opaque', c.accentBar, [c.opaqueActive]);
+      check('floating surface', c.textPrimary, [c.opaqueBar]);
+      check('menu item, danger', c.error, [c.opaqueBar]);
       for (final (under, background) in [
         ('canvas', c.canvas),
         ('cards', c.surface),
       ]) {
-        check('glass bar over $under', c.textSecondary, [
+        check('glass menu over $under', c.textSecondary, [
           background,
           c.glassBar,
         ]);
-        check('glass sheet over $under', c.textSecondary, [
-          background,
-          c.scrim,
-          c.glassSheet,
-        ]);
-        check('glass dialog over $under', c.textSecondary, [
-          background,
-          c.scrim,
-          c.glassDialog,
-        ]);
-        check('danger menu item over $under', c.error, [
+        check('selected tab over $under', c.accentBar, [
           background,
           c.glassBar,
+          c.glassActive,
         ]);
       }
-
-      test(
-        'selected tab label',
-        () {
-          final tab = _flatten([c.canvas, c.glassBar, c.glassActive]);
-          expect(_contrast(c.accent, tab), greaterThanOrEqualTo(4.5));
-        },
-        // The tokens of MASTER §6 give 3.6:1 in dark mode. Kept visible here
-        // until the design decides; see the M-1 pull request.
-        skip: c == AppColors.dark
-            ? 'MASTER §6: accent on glass/active is 3.6:1'
-            : null,
-      );
     });
   }
 }

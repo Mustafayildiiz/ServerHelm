@@ -80,7 +80,7 @@ void main() {
   });
 
   group('ServerCard', () {
-    const badge = StatusBadge(kind: StatusKind.success, label: 'Çevrimiçi');
+    const online = StatusBadge(kind: StatusKind.success, label: 'Çevrimiçi');
 
     testWidgets('shows a missing value as "-"', (tester) async {
       await tester.pumpWidget(
@@ -88,8 +88,8 @@ void main() {
           const ServerCard(
             name: 'Ev Sunucusu',
             subtitle: '12 gün çalışıyor',
-            badge: badge,
-            cpuPercent: 34,
+            status: online,
+            meters: [('CPU', 34), ('RAM', null)],
           ),
         ),
       );
@@ -99,48 +99,63 @@ void main() {
       expect(find.byType(Meter), findsNWidgets(2));
     });
 
-    testWidgets('a note replaces the meters', (tester) async {
+    testWidgets('says the status that only an icon shows', (tester) async {
+      await tester.pumpWidget(
+        testComponent(const ServerCard(name: 'Ev Sunucusu', status: online)),
+      );
+      expect(find.byIcon(AppIcons.checkCircle), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Çevrimiçi')), findsOneWidget);
+      expect(find.text('Çevrimiçi'), findsNothing);
+      expect(find.byType(Meter), findsNothing);
+    });
+
+    testWidgets('draws the last values of an offline server neutral', (
+      tester,
+    ) async {
       var opened = 0;
       await tester.pumpWidget(
         testComponent(
           ServerCard(
             name: 'Atölye NAS',
             subtitle: '12 dk önce görüldü',
-            badge: const StatusBadge(
+            status: const StatusBadge(
               kind: StatusKind.neutral,
               label: 'Çevrimdışı',
             ),
+            isOffline: true,
+            meters: const [('RAM', 95), ('Disk', 40)],
             note: 'Ajan çevrimdışı.',
             onTap: () => opened++,
           ),
         ),
       );
 
-      expect(find.byType(Meter), findsNothing);
+      for (final meter in tester.widgetList<Meter>(find.byType(Meter))) {
+        expect(meter.level, MeterLevel.offline);
+      }
       await tester.tap(find.text('Ajan çevrimdışı.'));
       expect(opened, 1);
     });
 
-    testWidgets('a long badge moves below the title', (tester) async {
-      setScreen(tester, portrait);
-      Future<void> pump(String label, double textScale) => tester.pumpWidget(
+    testWidgets('the pencil edits and does not open', (tester) async {
+      final semantics = tester.ensureSemantics();
+      var (opened, edited) = (0, 0);
+      await tester.pumpWidget(
         testComponent(
           ServerCard(
-            name: 'Salondaki yeni sunucu',
-            subtitle: 'Henüz görülmedi',
-            badge: StatusBadge(kind: StatusKind.neutral, label: label),
+            name: 'Ev Sunucusu',
+            status: online,
+            editLabel: Strings.editServerNamed('Ev Sunucusu'),
+            onEdit: () => edited++,
+            onTap: () => opened++,
           ),
-          textScale: textScale,
         ),
       );
-      bool isBelow() =>
-          tester.getTopLeft(find.byType(StatusBadge)).dy >
-          tester.getBottomLeft(find.text('Henüz görülmedi')).dy;
-
-      await pump('Uyarı', 1);
-      expect(isBelow(), isFalse);
-      await pump('Eşleşme bekliyor', 1.3);
-      expect(isBelow(), isTrue);
+      final pencil = find.bySemanticsLabel('Ev Sunucusu: Sunucuyu düzenle');
+      expect(tester.getSize(pencil), const Size.square(48));
+      await tester.tap(pencil);
+      expect((opened, edited), (0, 1));
+      semantics.dispose();
     });
   });
 
@@ -231,6 +246,28 @@ void main() {
     });
   });
 
+  testWidgets('a long badge moves below the title', (tester) async {
+    setScreen(tester, portrait);
+    Future<void> pump(String label, double textScale) => tester.pumpWidget(
+      testComponent(
+        ServiceRow(
+          name: 'minecraft',
+          detail: 'itzg/minecraft-server',
+          badge: StatusBadge(kind: StatusKind.neutral, label: label),
+        ),
+        textScale: textScale,
+      ),
+    );
+    bool isBelow() =>
+        tester.getTopLeft(find.byType(StatusBadge)).dy >
+        tester.getBottomLeft(find.text('minecraft')).dy;
+
+    await pump('Durdu', 1);
+    expect(isBelow(), isFalse);
+    await pump('Yeniden başlıyor ve bekliyor', 1.3);
+    expect(isBelow(), isTrue);
+  });
+
   testWidgets('AlertRow icon follows the severity', (tester) async {
     for (final (kind, icon, color) in [
       (StatusKind.warning, AppIcons.warning, colors.warning),
@@ -239,12 +276,44 @@ void main() {
     ]) {
       await tester.pumpWidget(
         testComponent(
-          AlertRow(kind: kind, title: 'CPU %92', subtitle: 'Ev Sunucusu'),
+          AlertRow(
+            kind: kind,
+            severity: 'Uyarı',
+            title: 'CPU %92',
+            subtitle: 'Ev Sunucusu',
+          ),
         ),
       );
       final element = tester.element(find.byIcon(icon));
       final widget = element.widget as Icon;
       expect(widget.color ?? IconTheme.of(element).color, color);
+      expect(widget.semanticLabel, 'Uyarı');
+    }
+  });
+
+  testWidgets('AlertRow puts its buttons beside the text in landscape', (
+    tester,
+  ) async {
+    for (final (size, beside) in [(portrait, false), (landscape, true)]) {
+      setScreen(tester, size);
+      await tester.pumpWidget(
+        testComponent(
+          AlertRow(
+            kind: StatusKind.warning,
+            severity: 'Uyarı',
+            title: 'CPU %92',
+            subtitle: 'Ev Sunucusu',
+            actions: [
+              AppButton.secondary(label: 'Onayla', onPressed: () {}),
+              AppButton(label: 'Çöz', onPressed: () {}),
+            ],
+          ),
+        ),
+      );
+      final button = tester.getRect(find.byType(AppButton).first);
+      final text = tester.getRect(find.text('Ev Sunucusu'));
+      expect(button.top < text.bottom, beside);
+      if (beside) expect(button.width, 96);
     }
   });
 
@@ -340,51 +409,105 @@ void main() {
       final box = tester.getRect(find.byType(LogBox));
       expect(box.height, 320);
       expect(box.overlaps(tester.getRect(find.text('line 199'))), isTrue);
-      expect(box.overlaps(tester.getRect(find.text('line 0'))), isFalse);
+      // Older lines come with the scroll.
+      expect(find.text('line 0'), findsNothing);
+      await tester.drag(find.byType(LogBox), const Offset(0, 9000));
+      await tester.pumpAndSettle();
+      expect(box.overlaps(tester.getRect(find.text('line 0'))), isTrue);
     });
 
-    testWidgets('copies selected lines with line breaks', (tester) async {
+    group('copies', () {
       String? copied;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
+
+      Future<void> start(WidgetTester tester, List<String> lines) async {
+        copied = null;
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (
+          call,
+        ) async {
           if (call.method == 'Clipboard.setData') {
             copied = (call.arguments as Map)['text'] as String?;
           }
           return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
-      await tester.pumpWidget(testComponent(const LogBox(lines: lines)));
+        });
+        addTearDown(
+          () =>
+              messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+        );
+        await tester.pumpWidget(testComponent(LogBox(lines: lines)));
+        await tester.pumpAndSettle();
+      }
 
-      final drag = await tester.startGesture(
-        tester.getTopLeft(find.text(lines.first)) + const Offset(1, 4),
-        kind: PointerDeviceKind.mouse,
-      );
-      await tester.pump();
-      await drag.moveTo(
-        tester.getBottomRight(find.text(lines.last)) + const Offset(4, -2),
-      );
-      await tester.pump();
-      await drag.up();
-      await tester.pump();
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-      await tester.pump();
+      Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(key);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pump();
+      }
 
-      expect(copied, lines.join('\n'));
+      Future<void> select(WidgetTester tester, Offset from, Offset to) async {
+        final drag = await tester.startGesture(
+          from,
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+        await drag.moveTo(to);
+        await tester.pump();
+        await drag.up();
+        await tester.pump();
+      }
+
+      testWidgets('selected lines with line breaks', (tester) async {
+        await start(tester, lines);
+        await select(
+          tester,
+          tester.getTopLeft(find.text(lines.first)) + const Offset(1, 4),
+          tester.getBottomRight(find.text(lines.last)) + const Offset(4, -2),
+        );
+        await press(tester, LogicalKeyboardKey.keyC);
+        expect(copied, lines.join('\n'));
+      });
+
+      testWidgets('everything, also lines that were never visible', (
+        tester,
+      ) async {
+        final long = [for (var i = 0; i < 200; i++) 'line $i'];
+        await start(tester, long);
+        await select(
+          tester,
+          tester.getTopLeft(find.text('line 198')) + const Offset(1, 4),
+          tester.getTopLeft(find.text('line 198')) + const Offset(30, 4),
+        );
+        await press(tester, LogicalKeyboardKey.keyA);
+        await tester.drag(find.byType(LogBox), const Offset(0, 2000));
+        await tester.pumpAndSettle();
+        await press(tester, LogicalKeyboardKey.keyC);
+        expect(copied, long.join('\n'));
+
+        // A new selection counts again.
+        await tester.drag(find.byType(LogBox), const Offset(0, -9000));
+        await tester.pumpAndSettle();
+        await select(
+          tester,
+          tester.getTopLeft(find.text('line 198')) + const Offset(1, 4),
+          tester.getBottomRight(find.text('line 199')) + const Offset(4, -2),
+        );
+        await press(tester, LogicalKeyboardKey.keyC);
+        expect(copied, 'line 198\nline 199');
+      });
     });
   });
 
-  testWidgets('SectionHeader uses Turkish upper case', (tester) async {
-    await tester.pumpWidget(testComponent(const SectionHeader('Bildirimler')));
+  testWidgets('SectionHeader is a heading in sentence case', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      testComponent(const SectionHeader('Komut geçmişi')),
+    );
 
-    expect(find.text('BİLDİRİMLER'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text('Komut geçmişi')),
+      isSemantics(isHeader: true),
+    );
+    semantics.dispose();
   });
 }

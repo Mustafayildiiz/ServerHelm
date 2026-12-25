@@ -107,7 +107,7 @@ void main() {
         child: MaterialApp.router(
           theme: AppTheme.dark,
           builder: (_, child) =>
-              AppFrame(reduceTransparency: false, child: child!),
+              AppFrame(glass: true, motion: true, child: child!),
           routerConfig: router,
         ),
       ),

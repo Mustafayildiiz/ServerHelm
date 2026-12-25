@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:serverhelm/core/routes.dart';
 import 'package:serverhelm/core/strings.dart';
+import 'package:serverhelm/core/theme/theme.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
+import '../support/app.dart';
 import '../support/auth_steps.dart';
 import '../support/fake_api.dart';
 import '../support/fake_http.dart';
@@ -13,88 +15,191 @@ import '../support/server_http.dart';
 import '../support/test_app.dart';
 
 void main() {
-  /// Text of the health row that starts with [label].
-  Finder healthRow(String label) => find.ancestor(
-    of: find.descendant(
-      of: find.byType(StatusBadge),
-      matching: find.text(label),
-    ),
-    matching: find.byType(TappableSurface),
-  );
-
-  Finder countOf(String label, int count) => find.descendant(
-    of: healthRow(label).first,
-    matching: find.text('$count'),
-  );
-
   Future<TestApp> startWith(WidgetTester tester, ServerHttp http) =>
       TestApp.start(tester, session: TestSession.verified, http: http);
 
-  group('health', () {
-    testWidgets('counts every state of the servers', (tester) async {
+  group('gauges', () {
+    Map<String, Object?> load(num cpu) => {
+      'latest_metrics': {
+        'ts': '2026-12-08T10:15:00Z',
+        'cpu_pct': cpu,
+        'mem_pct': 61,
+        'disk_pct': 72,
+        'temp_c': null,
+      },
+    };
+
+    List<Gauge> gauges(WidgetTester tester) =>
+        tester.widgetList<Gauge>(find.byType(Gauge)).toList();
+
+    testWidgets('show the load in the colour of the health', (tester) async {
       await startWith(
         tester,
         ServerHttp(
           servers: [
-            serverJson('s1', name: 'Bir'),
-            serverJson('s2', name: 'İki'),
-            serverJson('s3', name: 'Üç', health: 'warning'),
+            serverJson('s1', name: 'Bir', values: load(92)),
+            serverJson('s2', name: 'İki', health: 'warning', values: load(34)),
+            serverJson('s3', name: 'Üç', health: 'offline', values: load(12)),
+            serverJson('s4', name: 'Dört', health: 'pending'),
+            serverJson(
+              's5',
+              name: 'Beş',
+              values: const {'latest_metrics': null},
+            ),
           ],
         ),
       );
-      expect(countOf(Strings.healthOk, 2), findsOneWidget);
-      expect(countOf(Strings.healthWarning, 1), findsOneWidget);
-      expect(countOf(Strings.healthOffline, 0), findsOneWidget);
-      // Only when there is one.
-      expect(find.text(Strings.healthPending), findsNothing);
-    });
-
-    testWidgets('has a fourth row for servers without an agent', (
-      tester,
-    ) async {
-      await startWith(
-        tester,
-        ServerHttp(servers: [serverJson('s1', health: 'pending')]),
+      // In the order of the list. The last known load of a server that is offline is
+      // not shown.
+      expect(
+        [
+          for (final gauge in gauges(tester))
+            (gauge.name, gauge.value, gauge.percent, gauge.status.kind),
+        ],
+        [
+          ('Bir', '%92', 92, StatusKind.success),
+          ('İki', '%34', 34, StatusKind.warning),
+          ('Üç', 'Yok', null, StatusKind.neutral),
+          ('Dört', 'Yok', null, StatusKind.neutral),
+          ('Beş', '-', null, StatusKind.success),
+        ],
       );
-      expect(countOf(Strings.healthPending, 1), findsOneWidget);
-      expect(countOf(Strings.healthOk, 0), findsOneWidget);
+      expect(
+        [for (final gauge in gauges(tester)) gauge.semanticLabel],
+        [
+          'Bir, Çevrimiçi, işlemci yüzde 92',
+          'İki, Uyarı, işlemci yüzde 34',
+          'Üç, Çevrimdışı',
+          'Dört, Eşleşme bekliyor',
+          'Beş, Çevrimiçi',
+        ],
+      );
+      expect(find.text(Strings.gaugeNote), findsOneWidget);
     });
 
-    testWidgets('a row opens the list with its filter, again and again', (
+    testWidgets('are read as one sentence and open the server', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final app = await TestApp.start(tester, session: TestSession.verified);
+      final gauge = find.bySemanticsLabel(
+        RegExp('^Ev Sunucusu, Çevrimiçi, işlemci yüzde'),
+      );
+      expect(
+        tester.getSemantics(gauge),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      await tester.tap(gauge);
+      await app.settle();
+      expect(app.path, AppRoutes.server(homeServer));
+      semantics.dispose();
+    });
+
+    testWidgets('share the width up to three, then scroll', (tester) async {
+      final http = ServerHttp();
+      for (final (count, scrolls) in [
+        (1, false),
+        (2, false),
+        (3, false),
+        (4, true),
+      ]) {
+        http.servers = [
+          for (var i = 1; i <= count; i++) serverJson('s$i', name: 'S$i'),
+        ];
+        await startWith(tester, http);
+        final card = tester.getRect(find.byType(GaugeCard));
+        final rects = [
+          for (var i = 0; i < count; i++)
+            tester.getRect(find.byType(Gauge).at(i)),
+        ];
+        expect(
+          find.descendant(
+            of: find.byType(GaugeCard),
+            matching: find.byType(Scrollable),
+          ),
+          scrolls ? findsOneWidget : findsNothing,
+        );
+        if (scrolls) {
+          expect(rects[1].left - rects[0].right, 12);
+          // The next one peeks in.
+          expect(rects[2].right, greaterThan(card.right));
+          expect(rects[2].left, lessThan(card.right - 16));
+        } else {
+          expect(
+            rects.first.left - card.left,
+            moreOrLessEquals(card.right - rects.last.right),
+          );
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('have their note in the header row in landscape', (
       tester,
     ) async {
+      await startWith(tester, ServerHttp(servers: [serverJson('s1')]));
+      setScreen(tester, landscape);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text(Strings.gaugeNote)).bottom, lessThan(56));
+      // Too narrow for the whole sentence.
+      setScreen(tester, const Size(500, 360));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.gaugeNote), findsNothing);
+    });
+  });
+
+  group('server cards', () {
+    testWidgets('leave the load to the gauges', (tester) async {
+      await TestApp.start(tester, session: TestSession.verified);
+      for (final card in tester.widgetList<ServerCard>(
+        find.byType(ServerCard, skipOffstage: false),
+      )) {
+        expect(
+          [for (final (label, _) in card.meters) label],
+          [Strings.ram, Strings.disk],
+        );
+      }
+    });
+
+    testWidgets('can be edited here, and the screen stays', (tester) async {
       final app = await TestApp.start(tester, session: TestSession.verified);
-      Future<void> open(String label) async {
-        await app.go(AppRoutes.home);
-        await tester.tap(healthRow(label).first);
+      Future<void> edit(String name) async {
+        final pencil = find.bySemanticsLabel(Strings.editServerNamed(name));
+        await tester.ensureVisible(pencil);
+        await tester.tap(pencil);
         await app.settle();
-        expect(app.path, AppRoutes.servers);
       }
 
-      List<String> shown() => [
-        for (final card in tester.widgetList<ServerCard>(
-          find.byType(ServerCard),
-        ))
-          card.name,
-      ];
+      await edit('Ev Sunucusu');
+      expect(find.byType(GlassSheet), findsOneWidget);
+      await app.enter(Strings.serverName, 'Salon');
+      await app.tap(Strings.save);
+      expect(app.path, AppRoutes.home);
+      expect(find.text(Strings.serverUpdated), findsOneWidget);
+      // On the gauge and on the card.
+      expect(find.text('Salon', skipOffstage: false), findsNWidgets(2));
 
-      await open(Strings.healthWarning);
-      expect(shown(), ['Atölye Mini PC']);
-      await open(Strings.healthOffline);
-      expect(shown(), ['Atölye NAS']);
+      await edit('Salon');
+      await app.tap(Strings.revokeAgent);
+      await app.tap(Strings.revoke);
+      expect(app.path, AppRoutes.home);
+      expect(find.text(Strings.agentRevoked), findsOneWidget);
 
-      // The filter was changed on the list in the meantime, and a search is left.
-      await app.tap(Strings.all);
-      await tester.enterText(find.byType(TextField), 'ev');
-      await tester.pump(const Duration(milliseconds: 300));
-      await app.settle();
-      expect(shown(), ['Ev Sunucusu']);
-      await open(Strings.healthOffline);
-      expect(shown(), ['Atölye NAS']);
-      expect(
-        tester.widget<TextField>(find.byType(TextField)).controller!.text,
-        isEmpty,
+      await edit('Salon');
+      await app.tap(Strings.deleteServer);
+      await app.enter(Strings.serverName, 'Salon');
+      await app.tap(Strings.delete);
+      expect(app.path, AppRoutes.home);
+      expect(find.text(Strings.serverDeleted), findsOneWidget);
+      expect(find.text('Salon', skipOffstage: false), findsNothing);
+    });
+
+    testWidgets('have no pencil without the permission', (tester) async {
+      await TestApp.start(
+        tester,
+        session: TestSession.verified,
+        userId: operatorId,
       );
+      expect(find.byType(ServerCard, skipOffstage: false), findsWidgets);
+      expect(find.byIcon(AppIcons.pencil, skipOffstage: false), findsNothing);
     });
   });
 
@@ -119,7 +224,7 @@ void main() {
         'status': 'open,acknowledged',
         'limit': '3',
       });
-      expect(find.text('AÇIK UYARILAR (5)'), findsOneWidget);
+      expect(find.text('5 açık uyarı'), findsOneWidget);
       // In the order of the backend: newest first.
       expect(
         [
@@ -135,7 +240,7 @@ void main() {
 
     testWidgets('need no "Tümü" when all of them are visible', (tester) async {
       await TestApp.start(tester, session: TestSession.verified);
-      expect(find.text('AÇIK UYARILAR (3)'), findsOneWidget);
+      expect(find.text('3 açık uyarı'), findsOneWidget);
       expect(find.byType(AlertRow), findsNWidgets(3));
       expect(find.text(Strings.all), findsNothing);
     });
@@ -146,15 +251,19 @@ void main() {
       final app = await TestApp.start(tester, session: TestSession.verified);
       final rows = tester.widgetList<AlertRow>(find.byType(AlertRow)).toList();
       expect(
-        [for (final row in rows) (row.kind, row.title, row.subtitle)],
         [
-          (StatusKind.warning, 'CPU %92', 'Uyarı · Atölye Mini PC · 5 dk önce'),
+          for (final row in rows)
+            (row.kind, row.severity, row.title, row.subtitle),
+        ],
+        [
+          (StatusKind.warning, 'Uyarı', 'CPU %92', 'Atölye Mini PC, 5 dk önce'),
           (
             StatusKind.error,
+            'Hata',
             'Ajan çevrimdışı',
-            'Hata · Atölye NAS · 2 sa önce',
+            'Atölye NAS, 2 sa önce',
           ),
-          (StatusKind.error, 'Disk %91', 'Hata · Atölye Mini PC · 6 sa önce'),
+          (StatusKind.error, 'Hata', 'Disk %91', 'Atölye Mini PC, 6 sa önce'),
         ],
       );
       await app.tap('CPU %92');
@@ -165,7 +274,7 @@ void main() {
 
     testWidgets('are left out when there are none', (tester) async {
       await startWith(tester, ServerHttp(servers: [serverJson('s1')]));
-      expect(find.textContaining('UYARILAR'), findsNothing);
+      expect(find.textContaining('açık uyarı'), findsNothing);
       expect(find.byType(FeedbackState), findsNothing);
     });
 
@@ -174,7 +283,7 @@ void main() {
         ..on['GET /alerts'] = (_) => errorAnswer(500, 'internal');
       final app = await startWith(tester, http);
       expect(find.byType(ServerCard), findsNWidgets(2));
-      expect(find.text('AÇIK UYARILAR (5)'), findsOneWidget);
+      expect(find.text('5 açık uyarı'), findsOneWidget);
       expect(find.text(Strings.alertsFailed), findsOneWidget);
 
       http.on.clear();
@@ -189,7 +298,7 @@ void main() {
       final app = await startWith(tester, ServerHttp());
       expect(find.text(Strings.noServers), findsOneWidget);
       expect(find.text(Strings.noServersText), findsOneWidget);
-      expect(find.text('SUNUCU SAĞLIĞI'), findsNothing);
+      expect(find.byType(GaugeCard), findsNothing);
 
       await app.tap(Strings.titleAddServer);
       expect(app.path, AppRoutes.addServer);

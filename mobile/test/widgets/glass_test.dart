@@ -8,93 +8,9 @@ import 'package:serverhelm/widgets/widgets.dart';
 import '../support/app.dart';
 
 /// Long enough for every enter and exit animation.
-const _settle = Duration(milliseconds: 300);
+const _settle = Duration(milliseconds: 500);
 
 void main() {
-  const colors = AppColors.dark;
-
-  Color fillOf(WidgetTester tester, Type layer) => tester
-      .widget<Material>(
-        find
-            .descendant(
-              of: find.descendant(
-                of: find.byType(layer),
-                matching: find.byType(GlassSurface),
-              ),
-              matching: find.byType(Material),
-            )
-            .first,
-      )
-      .color!;
-
-  group('reduced effect', () {
-    const bar = GlassTabBar(selectedIndex: 0, onSelected: _ignore);
-
-    testWidgets('is off by default: blurred and translucent', (tester) async {
-      await tester.pumpWidget(testComponent(bar));
-
-      expect(find.byType(BackdropFilter), findsOneWidget);
-      expect(fillOf(tester, GlassTabBar), colors.glassBar);
-      expect(colors.glassBar.a, lessThan(1));
-    });
-
-    for (final (name, byUser) in [
-      ('user setting', true),
-      ('system preference', false),
-    ]) {
-      testWidgets('is chosen by the $name', (tester) async {
-        await tester.pumpWidget(
-          testComponent(
-            bar,
-            reduceTransparency: byUser,
-            disableAnimations: !byUser,
-          ),
-        );
-
-        expect(find.byType(BackdropFilter), findsNothing);
-        expect(fillOf(tester, GlassTabBar), colors.opaqueBar);
-        expect(colors.opaqueBar.a, 1);
-      });
-    }
-
-    testWidgets('reaches dialogs, sheets and menus too', (tester) async {
-      await tester.pumpWidget(
-        _opener(
-          (context) => showGlassDialog(
-            context,
-            title: 'minecraft durdurulsun mu?',
-            confirmLabel: Strings.actionStop,
-          ),
-          reduceTransparency: true,
-        ),
-      );
-      await _open(tester);
-
-      expect(find.byType(GlassDialog), findsOneWidget);
-      expect(find.byType(BackdropFilter), findsNothing);
-      expect(fillOf(tester, GlassDialog).a, 1);
-    });
-
-    testWidgets('removes the animation of floating layers', (tester) async {
-      await tester.pumpWidget(
-        _opener(
-          (context) => showGlassDialog(
-            context,
-            title: 'minecraft durdurulsun mu?',
-            confirmLabel: Strings.actionStop,
-          ),
-          disableAnimations: true,
-        ),
-      );
-      await tester.tap(find.text('open'));
-      await tester.pump();
-      await tester.pump();
-
-      expect(tester.hasRunningAnimations, isFalse);
-      expect(find.byType(GlassDialog), findsOneWidget);
-    });
-  });
-
   group('AppShell', () {
     Widget shell(ValueChanged<int> onSelected, {int selected = 0}) => testApp(
       AppShell(
@@ -113,10 +29,10 @@ void main() {
       // 360×800: 16 from the edges and the bottom, 60 high.
       expect(
         tester.getRect(find.byType(GlassTabBar)),
-        const Rect.fromLTWH(16, 724, 328, 60),
+        const Rect.fromLTWH(16, 718, 328, 66),
       );
       for (final destination in AppDestination.values) {
-        await tester.tap(find.text(destination.label));
+        await tester.tap(menuTab(destination));
       }
       expect(selected, [0, 1, 2, 3]);
     });
@@ -130,10 +46,10 @@ void main() {
       // 800×360: 12 from the left, 80×254 in the middle.
       expect(
         tester.getRect(find.byType(GlassNavRail)),
-        const Rect.fromLTWH(12, 53, 80, 254),
+        const Rect.fromLTWH(12, 44, 72, 272),
       );
       for (final destination in AppDestination.values) {
-        await tester.tap(find.text(destination.label));
+        await tester.tap(menuTab(destination));
       }
       expect(selected, [0, 1, 2, 3]);
     });
@@ -167,7 +83,9 @@ void main() {
       expect(find.byIcon(AppIcons.bellFill), findsOneWidget);
       expect(find.byIcon(AppIcons.house), findsOneWidget);
       expect(
-        tester.getSemantics(find.bySemanticsLabel(Strings.navAlerts)),
+        tester.getSemantics(
+          find.bySemanticsLabel(Strings.tab(Strings.navAlerts, 3, 4)),
+        ),
         isSemantics(isSelected: true, isButton: true),
       );
       semantics.dispose();
@@ -186,14 +104,14 @@ void main() {
   group('AppPage', () {
     Widget page({
       GlassTopBar? topBar,
-      Widget? fab,
+      PageAction? fab,
       bool inShell = true,
       ValueChanged<BuildContext>? onContext,
       ValueChanged<EdgeInsets>? onPadding,
     }) {
       final page = AppPage(
         topBar: topBar,
-        floatingButton: fab,
+        action: fab,
         builder: (context, padding) {
           onContext?.call(context);
           onPadding?.call(padding);
@@ -216,10 +134,11 @@ void main() {
     }
 
     const root = GlassTopBar.root(
+      title: 'Sunucular',
       onSearch: _nothing,
       onNotifications: _nothing,
     );
-    const fab = GlassFab(label: 'Sunucu ekle', onPressed: _nothingAt);
+    const PageAction fab = (label: 'Sunucu ekle', onPressed: _nothingAt);
 
     testWidgets(
       'puts trailing content below in portrait, beside in landscape',
@@ -250,7 +169,7 @@ void main() {
       await tester.pumpWidget(
         page(topBar: root, onPadding: (value) => padding = value),
       );
-      expect(padding, const EdgeInsets.fromLTRB(16, 72, 16, 96));
+      expect(padding, const EdgeInsets.fromLTRB(16, 8, 16, 96));
 
       await tester.pumpWidget(
         page(inShell: false, onPadding: (value) => padding = value),
@@ -288,6 +207,7 @@ void main() {
       await tester.pumpWidget(
         page(
           topBar: GlassTopBar.root(
+            title: 'Sunucular',
             hasUnread: true,
             onSearch: () => pressed.add('search'),
             onNotifications: () => pressed.add('notifications'),
@@ -299,7 +219,7 @@ void main() {
         tester.getSize(
           find.descendant(
             of: find.byType(GlassTopBar),
-            matching: find.byType(GlassSurface),
+            matching: find.byType(FloatingSurface),
           ),
         ),
         const Size(98, 50),
@@ -331,7 +251,7 @@ void main() {
     });
 
     group('snackbar', () {
-      Future<Rect> show(WidgetTester tester, {Widget? fab}) async {
+      Future<Rect> show(WidgetTester tester, {PageAction? fab}) async {
         late BuildContext context;
         await tester.pumpWidget(
           page(topBar: root, fab: fab, onContext: (value) => context = value),
@@ -607,7 +527,8 @@ void _nothingAt(BuildContext _) {}
 /// A screen with an "open" button that calls [onPressed] with its context.
 Widget _opener(
   void Function(BuildContext context) onPressed, {
-  bool reduceTransparency = false,
+  bool glass = true,
+  bool motion = true,
   bool disableAnimations = false,
 }) => testComponent(
   Builder(
@@ -616,7 +537,8 @@ Widget _opener(
       child: const Text('open'),
     ),
   ),
-  reduceTransparency: reduceTransparency,
+  glass: glass,
+  motion: motion,
   disableAnimations: disableAnimations,
 );
 

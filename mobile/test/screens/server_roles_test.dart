@@ -54,7 +54,7 @@ void main() {
           if (role.manages) ...[Strings.editServer, Strings.deleteServer],
         ]);
         expect(
-          find.text('YÖNETİM (YALNIZCA SAHİP)'),
+          find.text('Yönetim (yalnızca sahip)'),
           role.manages ? findsOneWidget : findsNothing,
         );
 

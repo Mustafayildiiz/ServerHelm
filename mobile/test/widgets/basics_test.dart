@@ -228,6 +228,39 @@ void main() {
     });
   });
 
+  testWidgets('ToggleRow toggles from anywhere and is read as one switch', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final changes = <bool>[];
+    await tester.pumpWidget(
+      testComponent(
+        ListGroup(
+          children: [
+            ToggleRow(
+              label: 'Cam efekti',
+              description: 'Kapatınca menü düz renk olur.',
+              value: true,
+              onChanged: changes.add,
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(
+      tester.getSemantics(find.byType(ToggleRow)),
+      isSemantics(
+        label: 'Cam efekti\nKapatınca menü düz renk olur.',
+        isToggled: true,
+        hasTapAction: true,
+      ),
+    );
+    await tester.tap(find.text('Kapatınca menü düz renk olur.'));
+    await tester.tap(find.byType(AppSwitch));
+    expect(changes, [false, false]);
+    semantics.dispose();
+  });
+
   test('MeterLevel follows the limits of docs/17', () {
     expect(MeterLevel.fromPercent(null), MeterLevel.normal);
     expect(MeterLevel.fromPercent(79.9), MeterLevel.normal);

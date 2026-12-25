@@ -764,7 +764,7 @@ void main() {
 
       http.move('succeeded', output: 'eins\n\n  zwei WARN\n');
       await tick(app);
-      expect(find.text('LOG (SON 3 SATIR)'), findsOneWidget);
+      expect(find.text('Log (son 3 satır)'), findsOneWidget);
       expect(tester.widget<LogBox>(find.byType(LogBox)).lines, [
         'eins',
         '',
@@ -860,7 +860,7 @@ void main() {
         commandJson('c2', action: 'logs_tail', status: 'timeout'),
       ];
       final app = await startWith(tester, http);
-      expect(find.text('KOMUT GEÇMİŞİ'), findsOneWidget);
+      expect(find.text('Komut geçmişi'), findsOneWidget);
       expect(find.text('Derya Aksoy, Başlat komutunu verdi'), findsOneWidget);
       expect(find.text('Derya Aksoy, Log komutunu verdi'), findsOneWidget);
       expect(find.text('Tamamlandı'), findsOneWidget);
