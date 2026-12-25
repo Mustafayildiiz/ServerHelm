@@ -110,6 +110,14 @@ class _LogSelection extends StaticSelectionContainerDelegate {
   bool _isAll = false;
 
   @override
+  void add(Selectable selectable) {
+    super.add(selectable);
+    // Flutter tells the next container after the next frame, but asks for none. On a
+    // still screen the text could not be selected until something else moved.
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
   SelectionResult dispatchSelectionEvent(SelectionEvent event) {
     _isAll = event.type == SelectionEventType.selectAll;
     return super.dispatchSelectionEvent(event);
@@ -138,6 +146,7 @@ class _LineSelection extends StaticSelectionContainerDelegate {
   @override
   void add(Selectable selectable) {
     super.add(selectable);
+    WidgetsBinding.instance.ensureVisualUpdate();
     // A line that scrolls into view after "Tümünü seç".
     if (_all.isAll) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -151,7 +160,8 @@ class _LineSelection extends StaticSelectionContainerDelegate {
   @override
   SelectedContent? getSelectedContent() =>
       switch (super.getSelectedContent()?.plainText) {
-        final text? => SelectedContent(plainText: '$text\n'),
-        null => null,
+        // Empty: touched by the selection, but nothing of it is selected.
+        null || '' => null,
+        final selected => SelectedContent(plainText: '$selected\n'),
       };
 }

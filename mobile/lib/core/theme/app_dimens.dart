@@ -57,7 +57,6 @@ abstract final class AppSizes {
 
   // Colour choice: a circle inside its touch area.
   static const double swatch = 32;
-  static const double swatchRing = 40;
   static const double swatchCheck = 18;
 
   static const double field = 48;

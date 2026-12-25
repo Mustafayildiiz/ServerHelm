@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#1C1C1E</color>
+    <!-- bg/canvas of the design: what is visible before the first frame. -->
+    <color name="canvas">#E6EBEF</color>
 </resources>

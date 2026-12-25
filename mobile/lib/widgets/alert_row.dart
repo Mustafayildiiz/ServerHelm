@@ -29,15 +29,41 @@ class AlertRow extends StatelessWidget {
   final VoidCallback? onTap;
 
   /// "Onayla" and "Çöz": below the row and sharing the width in portrait, inside the
-  /// row on the right in landscape.
+  /// row on the right in landscape, when the row is wide enough.
   final List<Widget> actions;
 
   static const double _actionWidth = 96;
 
+  /// Title and subtitle stay readable with this much space.
+  static const double _textWidth = 160;
+
   @override
   Widget build(BuildContext context) {
+    if (actions.isEmpty ||
+        MediaQuery.orientationOf(context) == Orientation.portrait) {
+      return _build(context, actionWidth: null);
+    }
+    // Larger text needs wider buttons too.
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final actionWidth = _actionWidth * (scale < 1 ? 1 : scale);
+    final needed =
+        2 * AppSpacing.s16 +
+        AppSizes.statusIcon +
+        AppSpacing.s12 +
+        _textWidth * scale +
+        actions.length * (actionWidth + AppSpacing.s12) +
+        (onTap == null ? 0 : AppSpacing.s12 + AppSizes.iconCaret);
+    return LayoutBuilder(
+      builder: (context, constraints) => _build(
+        context,
+        actionWidth: constraints.maxWidth < needed ? null : actionWidth,
+      ),
+    );
+  }
+
+  /// [actionWidth] is `null` when the actions are below the row.
+  Widget _build(BuildContext context, {required double? actionWidth}) {
     final colors = context.colors;
-    final inRow = MediaQuery.orientationOf(context) == Orientation.landscape;
     return SurfaceCard(
       onTap: onTap,
       child: Column(
@@ -62,19 +88,19 @@ class AlertRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (inRow && actions.isNotEmpty)
+              if (actionWidth != null)
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   spacing: AppSpacing.s8,
                   children: [
                     for (final action in actions)
-                      SizedBox(width: _actionWidth, child: action),
+                      SizedBox(width: actionWidth, child: action),
                   ],
                 ),
               if (onTap != null) const RowCaret(),
             ],
           ),
-          if (!inRow && actions.isNotEmpty)
+          if (actionWidth == null && actions.isNotEmpty)
             Row(
               spacing: AppSpacing.s12,
               children: [for (final action in actions) Expanded(child: action)],
