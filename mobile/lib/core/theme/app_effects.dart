@@ -1,31 +1,24 @@
 import 'package:flutter/widgets.dart';
 
-/// Carries the user's "Saydamlığı azalt" setting down the tree.
+/// Carries the user's "Cam efekti" setting down the tree.
 ///
-/// Mounted above the navigator, so that dialogs and sheets see it too. Where
-/// the value is stored is not decided here.
+/// Mounted above the navigator, so that every route sees it. The "Animasyonlar"
+/// setting does not need its own carrier: `AppFrame` merges it into
+/// [MediaQueryData.disableAnimations], which `AppMotion` reads. The two settings do
+/// not affect each other.
 class AppEffects extends InheritedTheme {
-  const AppEffects({
-    super.key,
-    required this.reduceTransparency,
-    required super.child,
-  });
+  const AppEffects({super.key, required this.glass, required super.child});
 
-  final bool reduceTransparency;
+  final bool glass;
 
-  /// True when glass must be drawn opaque: the user reduced transparency or the
-  /// system asks to remove animations (MASTER §6).
-  static bool reducedOf(BuildContext context) {
-    final effects = context.dependOnInheritedWidgetOfExactType<AppEffects>();
-    return (effects?.reduceTransparency ?? false) ||
-        MediaQuery.disableAnimationsOf(context);
-  }
+  /// False when the menu must be drawn opaque.
+  static bool glassOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppEffects>()?.glass ?? true;
 
   @override
   Widget wrap(BuildContext context, Widget child) =>
-      AppEffects(reduceTransparency: reduceTransparency, child: child);
+      AppEffects(glass: glass, child: child);
 
   @override
-  bool updateShouldNotify(AppEffects oldWidget) =>
-      reduceTransparency != oldWidget.reduceTransparency;
+  bool updateShouldNotify(AppEffects oldWidget) => glass != oldWidget.glass;
 }

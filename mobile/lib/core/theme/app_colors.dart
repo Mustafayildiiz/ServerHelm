@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
+/// The main colour the user picks (MASTER §2, Ana renk). [graphite] is the default.
+///
+/// The names are stored on the phone, so an existing one must not change.
+enum AppAccent { graphite, blue, teal, purple }
+
 /// Colour tokens of the design system (MASTER §2 and §6).
 ///
 /// This is the only place that contains raw colour values. Screens and widgets
@@ -17,6 +22,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.accent,
     required this.onAccent,
     required this.accentSubtle,
+    required this.accentBar,
     required this.success,
     required this.warning,
     required this.error,
@@ -28,21 +34,19 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.scrim,
     required this.chartGrid,
     required this.controlThumb,
-    required this.dialogButton,
     required this.glassBar,
-    required this.glassSheet,
-    required this.glassDialog,
-    required this.glassBarShadow,
-    required this.glassSheetShadow,
-    required this.glassDialogShadow,
     required this.glassEdge,
     required this.glassHighlight,
+    required this.glassLowlight,
     required this.glassHairline,
     required this.glassActive,
     required this.glassActiveEdge,
     required this.opaqueBar,
-    required this.opaqueSheet,
-    required this.opaqueDialog,
+    required this.opaqueEdge,
+    required this.opaqueActive,
+    required this.barShadow,
+    required this.sheetShadow,
+    required this.dialogShadow,
   });
 
   /// `bg/canvas`: screen background.
@@ -70,6 +74,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color onAccent;
   final Color accentSubtle;
 
+  /// `accent/bar`: icon and name of the selected tab only.
+  final Color accentBar;
+
   final Color success;
   final Color warning;
   final Color error;
@@ -84,111 +91,189 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color chartGrid;
   final Color controlThumb;
 
-  /// Secondary button fill inside a dialog. It has to differ from the dialog
-  /// fill: that is `bg/surface` in dark mode and `bg/raised` in light mode,
-  /// where the dialog itself is as white as `bg/surface`.
-  final Color dialogButton;
-
+  // The glass recipe (MASTER §6). Only the menu is made of glass.
   final Color glassBar;
-  final Color glassSheet;
-  final Color glassDialog;
-  final Color glassBarShadow;
-  final Color glassSheetShadow;
-  final Color glassDialogShadow;
   final Color glassEdge;
+
+  /// Bright line inside the top edge, and a soft shade inside the bottom edge.
   final Color glassHighlight;
+  final Color glassLowlight;
+
+  /// Line around the outside of the edge.
   final Color glassHairline;
+
+  /// The lens behind the selected tab.
   final Color glassActive;
   final Color glassActiveEdge;
 
-  /// Fills of the reduced-effect variant (no blur).
+  /// The opaque counterpart: the menu without glass, and always the top bar buttons,
+  /// the floating button, the snackbar and the context menu.
   final Color opaqueBar;
-  final Color opaqueSheet;
-  final Color opaqueDialog;
+  final Color opaqueEdge;
+  final Color opaqueActive;
+
+  final Color barShadow;
+  final Color sheetShadow;
+  final Color dialogShadow;
 
   static const dark = AppColors(
-    canvas: Color(0xFF000000),
-    surface: Color(0xFF1C1C1E),
-    raised: Color(0xFF2C2C2E),
-    separator: Color(0xFF38383A),
-    textPrimary: Color(0xFFFFFFFF),
-    textSecondary: Color(0xFFAEAEB2),
-    textTertiary: Color(0xFF98989D),
-    accent: Color(0xFF409CFF),
-    onAccent: Color(0xFF000000),
-    accentSubtle: Color(0x1F409CFF), // 12%
-    success: Color(0xFF30D158),
-    warning: Color(0xFFFF9F0A),
-    error: Color(0xFFFF6961),
-    neutral: Color(0xFF98989D),
-    successBg: Color(0x2930D158), // 16%
-    warningBg: Color(0x29FF9F0A),
-    errorBg: Color(0x29FF6961),
-    neutralBg: Color(0x2998989D),
+    canvas: Color(0xFF0B0D0F),
+    surface: Color(0xFF191D21),
+    raised: Color(0xFF272D33),
+    separator: Color(0xFF2C3339),
+    textPrimary: Color(0xFFEEF1F4),
+    textSecondary: Color(0xFFA9B2BB),
+    textTertiary: Color(0xFF9BA5AF),
+    accent: Color(0xFFD3DAE0),
+    onAccent: Color(0xFF0B0D0F),
+    accentSubtle: Color(0x1FD3DAE0), // 12%
+    accentBar: Color(0xFFEEF1F4),
+    success: Color(0xFF4CD07D),
+    warning: Color(0xFFFFB340),
+    error: Color(0xFFFF7A70),
+    neutral: Color(0xFFA9B2BB),
+    successBg: Color(0x294CD07D), // 16%
+    warningBg: Color(0x29FFB340),
+    errorBg: Color(0x29FF7A70),
+    neutralBg: Color(0x29A9B2BB),
     scrim: Color(0x99000000), // 60%
     chartGrid: Color(0x14FFFFFF), // 8%
-    controlThumb: Color(0xFF636366),
-    dialogButton: Color(0xFF1C1C1E),
-    glassBar: Color(0xA82C2C2E), // 66%
-    glassSheet: Color(0xCC1C1C1E), // 80%
-    glassDialog: Color(0xE02C2C2E), // 88%
-    glassBarShadow: Color(0x80000000), // 50%
-    glassSheetShadow: Color(0x66000000), // 40%
-    glassDialogShadow: Color(0x73000000), // 45%
-    glassEdge: Color(0x4DFFFFFF), // 30%
-    glassHighlight: Color(0x73FFFFFF), // 45%
+    controlThumb: Color(0xFF191D21),
+    glassBar: Color(0x8F30363D), // 56%
+    glassEdge: Color(0x33FFFFFF), // 20%
+    glassHighlight: Color(0x57FFFFFF), // 34%
+    glassLowlight: Color(0x33000000), // 20%
     glassHairline: Color(0x00000000), // none
-    glassActive: Color(0x29FFFFFF), // 16%
-    glassActiveEdge: Color(0x38FFFFFF), // 22%
-    opaqueBar: Color(0xFF1C1C1E),
-    opaqueSheet: Color(0xFF1C1C1E),
-    opaqueDialog: Color(0xFF2C2C2E),
+    glassActive: Color(0x26FFFFFF), // 15%
+    glassActiveEdge: Color(0x42FFFFFF), // 26%
+    opaqueBar: Color(0xFF20262B),
+    opaqueEdge: Color(0xFF2C3339),
+    opaqueActive: Color(0xFF353E46),
+    barShadow: Color(0x80000000), // 50%
+    sheetShadow: Color(0x66000000), // 40%
+    dialogShadow: Color(0x73000000), // 45%
   );
 
   static const light = AppColors(
-    canvas: Color(0xFFF2F2F7),
-    surface: Color(0xFFFFFFFF),
-    raised: Color(0xFFEBEBF0),
-    separator: Color(0xFFD8D8DC),
-    textPrimary: Color(0xFF000000),
-    textSecondary: Color(0xFF48484A),
-    textTertiary: Color(0xFF636366),
-    accent: Color(0xFF0B5FD1),
-    onAccent: Color(0xFFFFFFFF),
-    accentSubtle: Color(0x140B5FD1), // 8%
-    success: Color(0xFF1B7A40),
-    warning: Color(0xFF8A5400),
-    error: Color(0xFFC42B2B),
-    neutral: Color(0xFF636366),
-    successBg: Color(0x1F1B7A40), // 12%
-    warningBg: Color(0x1F8A5400),
-    errorBg: Color(0x1FC42B2B),
-    neutralBg: Color(0x1F636366),
-    scrim: Color(0x59000000), // 35%
-    chartGrid: Color(0x14000000), // 8%
-    controlThumb: Color(0xFFFFFFFF),
-    dialogButton: Color(0xFFEBEBF0),
-    glassBar: Color(0xC2FFFFFF), // 76%
-    glassSheet: Color(0xD9FFFFFF), // 85%
-    glassDialog: Color(0xE6FFFFFF), // 90%
-    glassBarShadow: Color(0x24000000), // 14%
-    glassSheetShadow: Color(0x1F000000), // 12%
-    glassDialogShadow: Color(0x29000000), // 16%
-    glassEdge: Color(0xE6FFFFFF), // 90%
-    glassHighlight: Color(0xFFFFFFFF), // 100%
-    glassHairline: Color(0x0F000000), // 6%
-    glassActive: Color(0x12000000), // 7%
-    glassActiveEdge: Color(0x0F000000), // 6%
-    opaqueBar: Color(0xFFFFFFFF),
-    opaqueSheet: Color(0xFFFFFFFF),
-    opaqueDialog: Color(0xFFFFFFFF),
+    canvas: Color(0xFFE6EBEF),
+    surface: Color(0xFFF5F8FA),
+    raised: Color(0xFFDCE4E9),
+    separator: Color(0xFFD2DBE1),
+    textPrimary: Color(0xFF14202B),
+    textSecondary: Color(0xFF465561),
+    textTertiary: Color(0xFF4F5E6A),
+    accent: Color(0xFF33424E),
+    onAccent: Color(0xFFF5F8FA),
+    accentSubtle: Color(0x1433424E), // 8%
+    accentBar: Color(0xFF14202B),
+    success: Color(0xFF146843),
+    warning: Color(0xFF855000),
+    error: Color(0xFFB0251D),
+    neutral: Color(0xFF465561),
+    successBg: Color(0x1F146843), // 12%
+    warningBg: Color(0x1F855000),
+    errorBg: Color(0x1FB0251D),
+    neutralBg: Color(0x1F465561),
+    scrim: Color(0x6614202B), // 40%
+    chartGrid: Color(0x1A14202B), // 10%
+    controlThumb: Color(0xFFF5F8FA),
+    glassBar: Color(0x9EF0F5F8), // 62%
+    glassEdge: Color(0xF2FAFCFD), // 95%
+    glassHighlight: Color(0xFFFAFCFD),
+    glassLowlight: Color(0x1414202B), // 8%
+    glassHairline: Color(0x1214202B), // 7%
+    glassActive: Color(0x1714202B), // 9%
+    glassActiveEdge: Color(0x1A14202B), // 10%
+    opaqueBar: Color(0xFFF5F8FA),
+    opaqueEdge: Color(0xFFD2DBE1),
+    opaqueActive: Color(0xFFDCE4E9),
+    barShadow: Color(0x3314202B), // 20%
+    sheetShadow: Color(0x2414202B), // 14%
+    dialogShadow: Color(0x2E14202B), // 18%
   );
 
-  /// Tokens are a fixed set per brightness; there is nothing to override.
-  @override
-  AppColors copyWith() => this;
+  /// Accent and bar colour of each main colour: dark, then light.
+  static const _accents = {
+    AppAccent.blue: (
+      dark: (Color(0xFF6EA8FF), Color(0xFFA9CCFF)),
+      light: (Color(0xFF1F49C6), Color(0xFF1F49C6)),
+    ),
+    AppAccent.teal: (
+      dark: (Color(0xFF4FC3D0), Color(0xFFA2E4EB)),
+      light: (Color(0xFF0A5E6B), Color(0xFF0A5E6B)),
+    ),
+    AppAccent.purple: (
+      dark: (Color(0xFFB7A2FF), Color(0xFFD6CAFF)),
+      light: (Color(0xFF5B3BC2), Color(0xFF5B3BC2)),
+    ),
+  };
 
-  /// Dark and light switch at the midpoint; no in-between palette exists.
+  /// The tokens of one theme with the main colour of the user. Always the same
+  /// object for the same arguments.
+  static AppColors of(Brightness brightness, AppAccent accent) =>
+      _all[(brightness, accent)]!;
+
+  static final _all = {
+    for (final brightness in Brightness.values)
+      for (final accent in AppAccent.values)
+        (brightness, accent): _withAccent(brightness, accent),
+  };
+
+  static AppColors _withAccent(Brightness brightness, AppAccent name) {
+    final isDark = brightness == Brightness.dark;
+    final base = isDark ? dark : light;
+    final pair = _accents[name];
+    if (pair == null) return base;
+    final (accent, bar) = isDark ? pair.dark : pair.light;
+    return base.copyWith(
+      accent: accent,
+      accentSubtle: accent.withValues(alpha: base.accentSubtle.a),
+      accentBar: bar,
+    );
+  }
+
+  /// Only the main colour varies; everything else is fixed per brightness.
+  @override
+  AppColors copyWith({Color? accent, Color? accentSubtle, Color? accentBar}) =>
+      AppColors(
+        canvas: canvas,
+        surface: surface,
+        raised: raised,
+        separator: separator,
+        textPrimary: textPrimary,
+        textSecondary: textSecondary,
+        textTertiary: textTertiary,
+        accent: accent ?? this.accent,
+        onAccent: onAccent,
+        accentSubtle: accentSubtle ?? this.accentSubtle,
+        accentBar: accentBar ?? this.accentBar,
+        success: success,
+        warning: warning,
+        error: error,
+        neutral: neutral,
+        successBg: successBg,
+        warningBg: warningBg,
+        errorBg: errorBg,
+        neutralBg: neutralBg,
+        scrim: scrim,
+        chartGrid: chartGrid,
+        controlThumb: controlThumb,
+        glassBar: glassBar,
+        glassEdge: glassEdge,
+        glassHighlight: glassHighlight,
+        glassLowlight: glassLowlight,
+        glassHairline: glassHairline,
+        glassActive: glassActive,
+        glassActiveEdge: glassActiveEdge,
+        opaqueBar: opaqueBar,
+        opaqueEdge: opaqueEdge,
+        opaqueActive: opaqueActive,
+        barShadow: barShadow,
+        sheetShadow: sheetShadow,
+        dialogShadow: dialogShadow,
+      );
+
+  /// The palettes switch at once; no in-between palette exists.
   @override
   AppColors lerp(AppColors? other, double t) =>
       other == null || t < 0.5 ? this : other;

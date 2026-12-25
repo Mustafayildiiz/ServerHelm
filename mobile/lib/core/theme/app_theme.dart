@@ -8,8 +8,28 @@ import 'app_text.dart';
 /// Material themes built from the tokens. Material widgets that the app uses
 /// directly (text field, switch, spinner, date picker) follow them as well.
 abstract final class AppTheme {
-  static final ThemeData dark = _build(Brightness.dark, AppColors.dark);
-  static final ThemeData light = _build(Brightness.light, AppColors.light);
+  static ThemeData get dark => of(Brightness.dark, AppAccent.graphite);
+  static ThemeData get light => of(Brightness.light, AppAccent.graphite);
+
+  /// The theme with the main colour of the user. Built once per combination.
+  static ThemeData of(Brightness brightness, AppAccent accent) =>
+      _built[(brightness, accent)] ??= _build(
+        brightness,
+        AppColors.of(brightness, accent),
+      );
+
+  static final Map<(Brightness, AppAccent), ThemeData> _built = {};
+
+  /// [theme] with pages that change at once.
+  static ThemeData withoutPageTransitions(ThemeData theme) =>
+      theme.copyWith(pageTransitionsTheme: _noTransitions);
+
+  static const _noTransitions = PageTransitionsTheme(
+    builders: {
+      TargetPlatform.android: _NoTransitionsBuilder(),
+      TargetPlatform.iOS: _NoTransitionsBuilder(),
+    },
+  );
 
   /// Transparent system bars with icons that contrast with the canvas.
   static SystemUiOverlayStyle overlayStyle(Brightness brightness) {
@@ -59,8 +79,8 @@ abstract final class AppTheme {
       canvasColor: colors.canvas,
       dividerColor: colors.separator,
       splashFactory: NoSplash.splashFactory,
-      highlightColor: colors.glassActive,
-      hoverColor: colors.glassActive,
+      highlightColor: colors.accentSubtle,
+      hoverColor: colors.accentSubtle,
       focusColor: colors.accentSubtle,
       textTheme: _textTheme(base.textTheme, colors.textPrimary),
       iconTheme: IconThemeData(
@@ -110,4 +130,20 @@ abstract final class AppTheme {
       labelSmall: style(AppText.caption),
     );
   }
+}
+
+class _NoTransitionsBuilder extends PageTransitionsBuilder {
+  const _NoTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => Duration.zero;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
 }

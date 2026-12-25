@@ -1,62 +1,39 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/painting.dart';
 
 import 'app_colors.dart';
 
-/// The three glass recipes (MASTER §6).
-enum GlassKind { bar, sheet, dialog }
+/// The recipe of the glass menu (MASTER §6). The design file gives blur radii,
+/// Flutter wants sigmas: half the radius.
+abstract final class AppGlass {
+  static const double blurSigma = 15;
 
-/// Resolved recipe for one [GlassKind].
-@immutable
-class GlassStyle {
-  const GlassStyle({
-    required this.blur,
-    required this.fill,
-    required this.opaqueFill,
-    required this.shadowColor,
-    required this.shadowOffset,
-    required this.shadowBlur,
-  });
-
-  factory GlassStyle.of(GlassKind kind, AppColors colors) => switch (kind) {
-    GlassKind.bar => GlassStyle(
-      blur: 30,
-      fill: colors.glassBar,
-      opaqueFill: colors.opaqueBar,
-      shadowColor: colors.glassBarShadow,
-      shadowOffset: const Offset(0, 8),
-      shadowBlur: 24,
-    ),
-    GlassKind.sheet => GlassStyle(
-      blur: 36,
-      fill: colors.glassSheet,
-      opaqueFill: colors.opaqueSheet,
-      shadowColor: colors.glassSheetShadow,
-      shadowOffset: const Offset(0, -8),
-      shadowBlur: 32,
-    ),
-    GlassKind.dialog => GlassStyle(
-      blur: 40,
-      fill: colors.glassDialog,
-      opaqueFill: colors.opaqueDialog,
-      shadowColor: colors.glassDialogShadow,
-      shadowOffset: const Offset(0, 16),
-      shadowBlur: 40,
-    ),
-  };
-
-  /// Blur radius as written in the design file.
-  final double blur;
-  final Color fill;
-  final Color opaqueFill;
-  final Color shadowColor;
-  final Offset shadowOffset;
-  final double shadowBlur;
-
-  /// The design file gives radii, Flutter wants sigmas: half the radius.
-  double get blurSigma => blur / 2;
-  double get shadowSigma => shadowBlur / 2;
-
-  /// Offset and blur of the inner highlight along the top edge.
+  /// Bright line inside the top edge.
   static const highlightOffset = Offset(0, 1);
   static const double highlightSigma = 0.5;
+
+  /// Soft shade inside the bottom edge.
+  static const lowlightOffset = Offset(0, -2);
+  static const double lowlightSigma = 1.5;
+}
+
+/// The one soft shadow each floating layer has (MASTER §6).
+abstract final class AppShadows {
+  /// Menu, top bar buttons, floating button, snackbar and context menu.
+  static BoxShadow bar(AppColors colors) => BoxShadow(
+    color: colors.barShadow,
+    offset: const Offset(0, 8),
+    blurRadius: 24,
+  );
+
+  static BoxShadow sheet(AppColors colors) => BoxShadow(
+    color: colors.sheetShadow,
+    offset: const Offset(0, -8),
+    blurRadius: 32,
+  );
+
+  static BoxShadow dialog(AppColors colors) => BoxShadow(
+    color: colors.dialogShadow,
+    offset: const Offset(0, 16),
+    blurRadius: 40,
+  );
 }

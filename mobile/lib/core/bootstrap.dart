@@ -4,16 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../providers/app_providers.dart';
+import '../providers/appearance_provider.dart';
 import '../repositories/fake/fake_backend.dart';
 import '../repositories/repositories.dart';
 import '../services/api_client.dart';
 import '../services/app_links.dart';
+import '../services/appearance_store.dart';
 import '../services/secure_store.dart';
 import '../services/session.dart';
 import 'config.dart';
 
 /// Builds everything the app needs before its first frame, and loads the stored session
-/// so that the first screen is already the right one.
+/// and the look of the app, so that the first screen is already the right one.
 ///
 /// The optional parameters are for tests.
 Future<ProviderContainer> createAppContainer(
@@ -27,7 +29,11 @@ Future<ProviderContainer> createAppContainer(
   store ??= config.useFakeApi ? MemorySecureStore() : const DeviceSecureStore();
   final session = SessionManager(store);
   final links = AppLinks(store);
-  await Future.wait([session.restore(), links.restore()]);
+  final (_, _, appearance) = await (
+    session.restore(),
+    links.restore(),
+    AppearanceStore.open(),
+  ).wait;
 
   final Repositories Function() createRepositories;
   if (config.useFakeApi) {
@@ -54,6 +60,7 @@ Future<ProviderContainer> createAppContainer(
       sessionManagerProvider.overrideWithValue(session),
       appLinksProvider.overrideWithValue(links),
       clockProvider.overrideWithValue(now),
+      appearanceStoreProvider.overrideWithValue(appearance),
       repositoryFactoryProvider.overrideWithValue(createRepositories),
       ...overrides,
     ],

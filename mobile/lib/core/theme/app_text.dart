@@ -2,32 +2,76 @@ import 'package:flutter/painting.dart';
 
 /// Text styles (MASTER §3). Styles carry no colour: text inherits
 /// `text/primary`, anything else is set with `style.copyWith(color: …)`.
+///
+/// Numbers that change on screen use [tabular], or the text moves with every refresh.
 abstract final class AppText {
-  static const sans = 'Inter';
+  /// Titles, names and values.
+  static const condensed = 'BarlowSemiCondensed';
+  static const sans = 'Barlow';
   static const mono = 'JetBrainsMono';
 
   static const largeTitle = TextStyle(
-    fontFamily: sans,
-    fontSize: 32,
-    height: 40 / 32,
-    fontWeight: FontWeight.w700,
+    fontFamily: condensed,
+    fontSize: 36,
+    height: 40 / 36,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// Value in the middle of a gauge.
+  static const gauge = TextStyle(
+    fontFamily: condensed,
+    fontSize: 28,
+    height: 32 / 28,
+    fontWeight: FontWeight.w600,
     letterSpacing: 0,
     leadingDistribution: TextLeadingDistribution.even,
   );
 
   static const title = TextStyle(
-    fontFamily: sans,
-    fontSize: 22,
-    height: 28 / 22,
+    fontFamily: condensed,
+    fontSize: 24,
+    height: 28 / 24,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// Heading of a section, written like a sentence.
+  static const section = TextStyle(
+    fontFamily: condensed,
+    fontSize: 20,
+    height: 24 / 20,
     fontWeight: FontWeight.w600,
     letterSpacing: 0,
     leadingDistribution: TextLeadingDistribution.even,
   );
 
   static const headline = TextStyle(
-    fontFamily: sans,
-    fontSize: 17,
-    height: 24 / 17,
+    fontFamily: condensed,
+    fontSize: 19,
+    height: 24 / 19,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// Name of a row, letters of an avatar.
+  static const bodyStrong = TextStyle(
+    fontFamily: condensed,
+    fontSize: 18,
+    height: 24 / 18,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// Name of the selected tab, name under a gauge.
+  static const tab = TextStyle(
+    fontFamily: condensed,
+    fontSize: 16,
+    height: 20 / 16,
     fontWeight: FontWeight.w600,
     letterSpacing: 0,
     leadingDistribution: TextLeadingDistribution.even,
@@ -42,7 +86,7 @@ abstract final class AppText {
     leadingDistribution: TextLeadingDistribution.even,
   );
 
-  static const bodyStrong = TextStyle(
+  static const button = TextStyle(
     fontFamily: sans,
     fontSize: 16,
     height: 24 / 16,
@@ -50,9 +94,6 @@ abstract final class AppText {
     letterSpacing: 0,
     leadingDistribution: TextLeadingDistribution.even,
   );
-
-  /// Same metrics as [bodyStrong]; kept separate because it is its own token.
-  static const button = bodyStrong;
 
   static const callout = TextStyle(
     fontFamily: sans,
@@ -81,7 +122,7 @@ abstract final class AppText {
     leadingDistribution: TextLeadingDistribution.even,
   );
 
-  /// Chart axis and navigation labels only.
+  /// Chart axis and labels of the side menu only.
   static const caption = TextStyle(
     fontFamily: sans,
     fontSize: 12,
@@ -103,4 +144,10 @@ abstract final class AppText {
 
   /// Largest supported text scale (NFR-06). Bigger system settings are clamped.
   static const maxScale = 1.3;
+}
+
+extension TabularFigures on TextStyle {
+  /// Digits of equal width. Barlow's digits are proportional by default.
+  TextStyle get tabular =>
+      copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 }

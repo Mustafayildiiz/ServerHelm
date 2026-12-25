@@ -14,7 +14,9 @@ import 'core/routes.dart';
 import 'core/strings.dart';
 import 'core/theme/theme.dart';
 import 'providers/app_providers.dart';
+import 'providers/appearance_provider.dart';
 import 'services/app_links.dart';
+import 'widgets/glass/layer_scope.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,10 +33,7 @@ Future<void> main() async {
 
 /// Root widget: theme, routes and the links that open the app.
 class ServerHelmApp extends ConsumerStatefulWidget {
-  const ServerHelmApp({super.key, this.reduceTransparency = false});
-
-  /// The user's "Saydamlığı azalt" setting.
-  final bool reduceTransparency;
+  const ServerHelmApp({super.key});
 
   @override
   ConsumerState<ServerHelmApp> createState() => _ServerHelmAppState();
@@ -93,16 +92,21 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
 
   @override
   Widget build(BuildContext context) {
+    final appearance = ref.watch(appearanceProvider);
     return MaterialApp.router(
       title: Strings.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: AppTheme.of(Brightness.light, appearance.accent),
+      darkTheme: AppTheme.of(Brightness.dark, appearance.accent),
+      themeMode: appearance.theme,
+      // The palettes do not blend, see `AppColors.lerp`.
+      themeAnimationStyle: AnimationStyle.noAnimation,
       locale: const Locale('tr'),
       supportedLocales: const [Locale('tr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: (context, child) => AppFrame(
-        reduceTransparency: widget.reduceTransparency,
+        glass: appearance.glass,
+        motion: appearance.motion,
         child: child!,
       ),
       routerConfig: _router,
@@ -110,25 +114,44 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
   }
 }
 
-/// Settings that apply to every route, including dialogs and sheets: glass
-/// effect, system bar colours and the supported range of the text scale.
+/// Settings that apply to every route, including dialogs and sheets: glass effect,
+/// animations, system bar colours and the supported range of the text scale.
 class AppFrame extends StatelessWidget {
   const AppFrame({
     super.key,
-    required this.reduceTransparency,
+    required this.glass,
+    required this.motion,
     required this.child,
   });
 
-  final bool reduceTransparency;
+  /// The user's "Cam efekti" setting.
+  final bool glass;
+
+  /// The user's "Animasyonlar" setting. The system can switch animations off too.
+  final bool motion;
+
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final still = media.disableAnimations || !motion;
+    final theme = Theme.of(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: AppTheme.overlayStyle(Theme.of(context).brightness),
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: AppText.maxScale,
-        child: AppEffects(reduceTransparency: reduceTransparency, child: child),
+      value: AppTheme.overlayStyle(theme.brightness),
+      child: MediaQuery(
+        data: media.copyWith(
+          disableAnimations: still,
+          textScaler: media.textScaler.clamp(maxScaleFactor: AppText.maxScale),
+        ),
+        // Always there, so that a change of the setting keeps the open pages.
+        child: Theme(
+          data: still ? AppTheme.withoutPageTransitions(theme) : theme,
+          child: AppEffects(
+            glass: glass,
+            child: LayerScope(child: child),
+          ),
+        ),
       ),
     );
   }
