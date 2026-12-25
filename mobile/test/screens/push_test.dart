@@ -138,6 +138,23 @@ void main() {
       expect(http.count('POST /devices'), 2);
     });
 
+    testWidgets('that has changed is tried again too', (tester) async {
+      final http = backend();
+      final push = FakePush();
+      final app = await start(tester, http: http, push: push);
+      http.on['POST /devices'] = noConnection;
+      push.renew('test-device-new');
+      await app.settle();
+      http.on.remove('POST /devices');
+      await app.sleep(const Duration(minutes: 1));
+      await app.settle();
+      expect(registered(http), [
+        'test-device-1',
+        'test-device-new',
+        'test-device-new',
+      ]);
+    });
+
     testWidgets('that Google does not give is no error', (tester) async {
       final push = FakePush()..onToken = () async => throw Exception('test');
       final app = await start(tester, push: push);

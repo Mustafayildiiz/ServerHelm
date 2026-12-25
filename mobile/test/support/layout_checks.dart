@@ -79,8 +79,18 @@ class _TapTargetGuideline extends MinimumTapTargetGuideline {
   @override
   bool shouldSkipNode(SemanticsNode node) {
     if (super.shouldSkipNode(node)) return true;
-    final visible = node.parentPaintClipRect;
-    return visible != null &&
-        (node.rect.top <= visible.top || node.rect.bottom >= visible.bottom);
+    // In the coordinates of each ancestor in turn.
+    var rect = node.rect;
+    for (SemanticsNode? it = node; it != null; it = it.parent) {
+      if (it != node &&
+          it.flagsCollection.hasImplicitScrolling &&
+          (rect.top <= it.rect.top || rect.bottom >= it.rect.bottom)) {
+        return true;
+      }
+      if (it.transform case final transform?) {
+        rect = MatrixUtils.transformRect(transform, rect);
+      }
+    }
+    return false;
   }
 }
