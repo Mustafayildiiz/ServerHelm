@@ -12,6 +12,7 @@ import '../test/support/auth_scenes.dart';
 import '../test/support/fonts.dart';
 import '../test/support/server_scenes.dart';
 import '../test/support/service_scenes.dart';
+import '../test/support/settings_scenes.dart';
 import 'save_screenshot.dart';
 
 void main() {
@@ -21,6 +22,7 @@ void main() {
     ...authScenes,
     ...serverScenes,
     ...serviceScenes,
+    ...settingsScenes,
   }.entries) {
     for (final (size, direction) in [
       (portrait, 'dikey'),
@@ -35,8 +37,10 @@ void main() {
           addTearDown(
             tester.platformDispatcher.clearPlatformBrightnessTestValue,
           );
-          await scene(tester, size);
-          await saveScreenshot(tester, '$name-$direction-$theme');
+          await withShadows(() async {
+            await scene(tester, size);
+            await saveScreenshot(tester, '$name-$direction-$theme');
+          });
         });
       }
     }

@@ -2,7 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
 
-enum AppButtonVariant { primary, secondary, danger }
+enum AppButtonVariant {
+  primary,
+  secondary,
+
+  /// A dangerous button on a page or a sheet.
+  quietDanger,
+
+  /// The filled one belongs to confirmation dialogs only.
+  danger,
+}
 
 /// `Button`. Fills the available width unless [expand] is false.
 class AppButton extends StatelessWidget {
@@ -14,7 +23,6 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.busy = false,
     this.expand = true,
-    this.inDialog = false,
   });
 
   const AppButton.secondary({
@@ -24,18 +32,17 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.busy = false,
     this.expand = true,
-    this.inDialog = false,
   }) : variant = AppButtonVariant.secondary;
 
-  const AppButton.danger({
+  /// For pages and sheets, see [AppButtonVariant.quietDanger].
+  const AppButton.quietDanger({
     super.key,
     required this.label,
     required this.onPressed,
     this.icon,
     this.busy = false,
     this.expand = true,
-    this.inDialog = false,
-  }) : variant = AppButtonVariant.danger;
+  }) : variant = AppButtonVariant.quietDanger;
 
   final String label;
 
@@ -48,18 +55,13 @@ class AppButton extends StatelessWidget {
   final bool busy;
   final bool expand;
 
-  /// Secondary buttons need another fill on top of a dialog.
-  final bool inDialog;
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final (background, foreground) = switch (variant) {
       AppButtonVariant.primary => (colors.accent, colors.onAccent),
-      AppButtonVariant.secondary => (
-        inDialog ? colors.dialogButton : colors.raised,
-        colors.textPrimary,
-      ),
+      AppButtonVariant.secondary => (colors.raised, colors.textPrimary),
+      AppButtonVariant.quietDanger => (colors.raised, colors.error),
       AppButtonVariant.danger => (colors.error, colors.onAccent),
     };
 
@@ -114,7 +116,7 @@ class AppButton extends StatelessWidget {
           horizontal: AppSpacing.s24,
           vertical: AppSpacing.s12,
         ),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadii.full),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadii.r12),
       ),
       child: child,
     );

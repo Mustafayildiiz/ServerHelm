@@ -11,6 +11,7 @@ import 'package:serverhelm/services/api_exception.dart';
 import 'package:serverhelm/services/auth_service.dart';
 import 'package:serverhelm/services/secure_store.dart';
 import 'package:serverhelm/services/session.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_http.dart';
 
@@ -20,6 +21,7 @@ void main() {
   late ProviderContainer container;
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     store = MemorySecureStore();
     http = FakeHttp((_) => jsonAnswer(200, authJson('1')));
     container = await createAppContainer(

@@ -85,7 +85,7 @@ void main() {
       }
     }
 
-    expect(texts['Inter'], contains('SIL OPEN FONT LICENSE'));
+    expect(texts['Barlow'], contains('SIL OPEN FONT LICENSE'));
     expect(texts['JetBrains Mono'], contains('SIL OPEN FONT LICENSE'));
     expect(texts['Phosphor Icons'], contains('MIT License'));
   });

@@ -27,9 +27,9 @@ Düz HTTP yalnızca debug derlemede çalışır. Manifest bunu Dart soketlerinde
 | Klasör | İçerik |
 |---|---|
 | `lib/models` | [11](../docs/11-api-sozlesmesi.md)'deki nesneler. Tanınmayan enum değeri `unknown` olur, tanınmayan izin kodu atlanır. |
-| `lib/services` | `ApiClient` (tek ağ noktası), `SessionManager` (token'lar), `AuthService`, `AppLinks` |
+| `lib/services` | `ApiClient` (tek ağ noktası), `SessionManager` (token'lar), `AuthService`, `AppLinks`, `AppearanceStore` (görünüm ayarları) |
 | `lib/repositories` | Alan başına arayüz ve gerçek uygulama; `fake/` altında sahte uygulama |
-| `lib/providers` | Riverpod girişleri: `repositoriesProvider`, `authServiceProvider`, `sessionProvider`, `currentUserProvider` |
+| `lib/providers` | Riverpod girişleri: `repositoriesProvider`, `authServiceProvider`, `sessionProvider`, `currentUserProvider`, `appearanceProvider` |
 | `lib/core/router.dart` | Rotalar ve açılış yönlendirmesi; yollar `routes.dart` içinde |
 
 - **Hatalar:** Ağ katmanından yalnızca `ApiException` çıkar. Eylem hatası `showApiError`, yükleme hatası `DataView` ile gösterilir; 403 ve 404 davranışı ikisinde de hazırdır.
@@ -63,12 +63,21 @@ Komutlar 1, 2 ve 5 saniyede ilerler; çevrimdışı sunucuda 5 dakika sonra zama
 - Renk, yazı, boşluk, yarıçap ve hareket yalnızca `lib/core/theme` içinden gelir. `lib/screens` ve `lib/widgets` içinde ham renk yazılırsa `test/core/raw_values_test.dart` kırılır.
 - Bileşenler `lib/widgets/widgets.dart` ile içe aktarılır. Hepsi **Bileşen galerisi** ekranındadır; ekran yalnızca debug derlemede, giriş ekranındaki marka karosuna uzun basınca açılır.
 - Biten ekranların durumları `test/support/*_scenes.dart` içindedir. `tool/screens.dart` resimlerini çizer, `test/screens/layout_test.dart` küçük ekranda ve 2.0 yazı ölçeğinde taşma arar.
-- Yeni ekranın yerleşimi: `AppShell` > `AppPage` > `AppPageColumns`.
+- **Görünüm ayarları:** Tema, ana renk, cam efekti ve animasyonlar `appearanceProvider`'dadır; `shared_preferences` ile saklanır ve ilk kareden önce okunur. Renk `context.colors`, cam `AppEffects.glassOf`, süre `AppMotion.of` ile okunur. "Animasyonlar" ve telefonun "animasyonları kaldır" ayarı `AppFrame` içinde birleşir; camı etkilemez.
+- **Yeni ekranın yerleşimi:** `AppPage` > `AppPageColumns` (iki sütun), uzun listede `AppPageList` (kartlar görününce kurulur). Büyük başlığı onlar ekler. Yataydaki sabit satır için arama, segment veya not `tool` ile, ana düğme `action` ile verilir; `tool` dikeyde görünmez, içeriğe ayrıca konur (`AppPage.hasHeaderRow`).
+- **Sayılar:** Değişen sayıda `AppText.<stil>.tabular` kullanılır; Barlow'un rakamları yoksa farklı genişliktedir.
+
+### Akıcılık kuralları
+- Bulanıklık (`BackdropFilter`) yalnızca menüdedir. Alt sayfa, diyalog ve bağlam menüsü `showGlassSheet`, `showGlassDialog`, `showGlassContextMenu` ile açılır; bunlar `LayerScope`'a yazılır ve menü o sürede opak çizilir.
+- Klavye yüksekliğini (`viewInsets`) yalnızca `keyboard_space.dart` okur. Ekranda okunursa klavyenin her karesinde sayfa yeniden kurulur.
+- Alt sayfa kayarken içeriği kurulmaz; alana `autofocus` verilmez, klavye harekete karışır.
+- Sağlayıcı, ekranın `build`'inde bütün olarak izlenmez: `AppPage.builder` içinde `Consumer`, tek değer için `select`. Süreli yenilemede değişmeyen kart ve satırı `Keep` korur; anahtarı ekranda görünen her değeri içerir.
+- Kendi çizimi olan bileşen (`Gauge`, `LineChart`) `RepaintBoundary` içindedir ve `shouldRepaint` veriyi karşılaştırır. `Opacity` kullanılmaz.
 
 ## Gömülü dosyalar
 | Dosya | Kaynak | Lisans |
 |---|---|---|
-| `assets/fonts/inter` | [Inter 4.1](https://github.com/rsms/inter/releases/tag/v4.1) | OFL 1.1 |
+| `assets/fonts/barlow` | [Barlow ve Barlow Semi Condensed 1.408](https://github.com/google/fonts/tree/main/ofl/barlow) | OFL 1.1 |
 | `assets/fonts/jetbrains_mono` | [JetBrains Mono 2.304](https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304) | OFL 1.1 |
 | Uygulama ve bildirim ikonu | [Phosphor](https://github.com/phosphor-icons/core) `hard-drives` | MIT |
 

@@ -34,6 +34,9 @@ class _ServiceListScreenState extends ConsumerState<ServiceListScreen> {
   static const _Filter _noFilter = (status: null, kind: null);
 
   final _search = TextEditingController();
+
+  /// The field moves between the content and the header row when the phone is turned.
+  final _searchKey = GlobalKey();
   Timer? _typing;
 
   /// What the list was loaded with. [_search] is ahead of it while the user types.
@@ -88,49 +91,74 @@ class _ServiceListScreenState extends ConsumerState<ServiceListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // For the cards, see `ServiceCard`.
-    ref.watch(serverProvider(widget.serverId));
-    final all = ref.watch(_services(allServices)).value ?? const [];
-    final services = _services(_query);
-
+    // For the cards, see `ServiceCard`. Nothing here shows it.
+    ref.listen(serverProvider(widget.serverId), (_, _) {});
+    final search = AppSearchBar(
+      key: _searchKey,
+      hint: Strings.searchServices,
+      controller: _search,
+      onChanged: (_) => _typed(),
+      onSubmitted: (_) => _startSearch(),
+      onFilter: _openFilter,
+      filterActive: _filter != _noFilter,
+    );
     return AppPage(
       topBar: GlassTopBar.detail(
         title: Strings.titleServices,
         onBack: () =>
             goBack(context, fallback: AppRoutes.server(widget.serverId)),
       ),
-      builder: (context, padding) {
-        Widget page(List<Widget> cards) => AppPageColumns(
-          padding: padding,
-          leading: [
-            AppSearchBar(
-              hint: Strings.searchServices,
-              controller: _search,
-              onChanged: (_) => _typed(),
-              onSubmitted: (_) => _startSearch(),
-              onFilter: _openFilter,
-              filterActive: _filter != _noFilter,
-            ),
-            if (all.isNotEmpty) _chips(),
-            ...cards.take(1),
-          ],
-          trailing: cards.skip(1).toList(),
-        );
-
-        return AutoRefresh(
-          every: AutoRefresh.usual,
-          edgeOffset: padding.top,
-          onRefresh: _refresh,
-          child: DataView(
-            value: ref.watch(services),
-            errorTitle: Strings.servicesFailed,
-            onRetry: () => ref.invalidate(services),
-            loadingCards: 3,
-            frame: (state) => page([state]),
-            builder: (context, services) => page(_cards(services)),
-          ),
-        );
-      },
+      tool: search,
+      startsWithFilters: true,
+      builder: (context, padding) => AutoRefresh(
+        every: AutoRefresh.usual,
+        edgeOffset: padding.top,
+        onRefresh: _refresh,
+        child: Consumer(
+          builder: (context, ref, _) {
+            final all = ref.watch(_services(allServices)).value ?? const [];
+            final header = [
+              if (!AppPage.hasHeaderRow(context)) search,
+              if (all.isNotEmpty) _chips(),
+            ];
+            Widget page(Widget state) => AppPageList(
+              padding: padding,
+              header: [...header, state],
+              itemCount: 0,
+              itemBuilder: (_, _) => const SizedBox.shrink(),
+            );
+            return DataView(
+              value: ref.watch(_services(_query)),
+              errorTitle: Strings.servicesFailed,
+              onRetry: () => ref.invalidate(_services(_query)),
+              loadingCards: 3,
+              frame: page,
+              builder: (context, services) {
+                final shown = [
+                  for (final service in services)
+                    if ((_filter.status == null ||
+                            service.status == _filter.status) &&
+                        (_filter.kind == null || service.kind == _filter.kind))
+                      service,
+                ];
+                if (shown.isEmpty) {
+                  return page(
+                    services.isEmpty && _query == allServices
+                        ? _noServices
+                        : _noResults,
+                  );
+                }
+                return AppPageList(
+                  padding: padding,
+                  header: header,
+                  itemCount: shown.length,
+                  itemBuilder: (context, index) => _card(shown[index]),
+                );
+              },
+            );
+          },
+        ),
+      ),
     );
   }
 
@@ -150,43 +178,28 @@ class _ServiceListScreenState extends ConsumerState<ServiceListScreen> {
     ],
   );
 
-  List<Widget> _cards(List<Service> services) {
-    final shown = [
-      for (final service in services)
-        if ((_filter.status == null || service.status == _filter.status) &&
-            (_filter.kind == null || service.kind == _filter.kind))
-          service,
-    ];
-    if (shown.isNotEmpty) {
-      return [
-        for (final service in shown)
-          ServiceCard(
-            key: ValueKey(service.id),
-            service: service,
-            onReload: _refresh,
-            onTap: () => context.push(AppRoutes.service(service.id)),
-            onLog: () => context.push(
-              AppRoutes.service(service.id),
-              extra: ServiceDetailRequest.fetchLog,
-            ),
-          ),
-      ];
-    }
-    return [
-      if (services.isEmpty && _query == allServices)
-        const FeedbackState.empty(
-          icon: AppIcons.hardDrives,
-          title: Strings.noServices,
-          message: Strings.noServicesText,
-        )
-      else
-        const FeedbackState.empty(
-          icon: AppIcons.search,
-          title: Strings.noResults,
-          message: Strings.noResultsText,
-        ),
-    ];
-  }
+  Widget _card(Service service) => ServiceCard(
+    key: ValueKey(service.id),
+    service: service,
+    onReload: _refresh,
+    onTap: () => context.push(AppRoutes.service(service.id)),
+    onLog: () => context.push(
+      AppRoutes.service(service.id),
+      extra: ServiceDetailRequest.fetchLog,
+    ),
+  );
+
+  static const _noServices = FeedbackState.empty(
+    icon: AppIcons.hardDrives,
+    title: Strings.noServices,
+    message: Strings.noServicesText,
+  );
+
+  static const _noResults = FeedbackState.empty(
+    icon: AppIcons.search,
+    title: Strings.noResults,
+    message: Strings.noResultsText,
+  );
 }
 
 /// Content of the filter sheet. The choice counts only with "Uygula".

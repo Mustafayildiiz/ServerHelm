@@ -115,48 +115,66 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final value = ref.watch(serviceProvider(_id));
-    final service = value.value;
+    final provider = serviceProvider(_id);
     // Alive as long as the screen: the log may be requested before it is drawn.
     ref
-      ..watch(sendCommandProvider(_logLane))
-      ..watch(followedCommandProvider(_logLane));
+      ..listen(sendCommandProvider(_logLane), (_, _) {})
+      ..listen(followedCommandProvider(_logLane), (_, _) {});
+    final (name, serverId) = ref.watch(
+      provider.select(
+        (service) => (service.value?.name, service.value?.serverId),
+      ),
+    );
     return AppPage(
       topBar: GlassTopBar.detail(
-        title: service?.name ?? Strings.titleService,
+        title: name ?? Strings.titleService,
         onBack: () => goBack(
           context,
-          fallback: service == null
+          fallback: serverId == null
               ? AppRoutes.servers
-              : AppRoutes.services(service.serverId),
+              : AppRoutes.services(serverId),
         ),
       ),
       builder: (context, padding) => AutoRefresh(
         onResume: false,
         edgeOffset: padding.top,
         onRefresh: _refresh,
-        child: DataView(
-          value: value,
-          errorTitle: Strings.serviceFailed,
-          onRetry: () => ref.invalidate(serviceProvider(_id)),
-          frame: (state) => AppPageColumns(padding: padding, leading: [state]),
-          builder: (context, service) {
-            final landscape =
-                MediaQuery.orientationOf(context) == Orientation.landscape;
-            final history = _historySection(service);
-            return AppPageColumns(
-              padding: padding,
-              leading: [..._state(service), if (landscape) ...history],
-              trailing: [..._logSection(service), if (!landscape) ...history],
-            );
-          },
+        child: Consumer(
+          builder: (context, ref, _) => DataView(
+            value: ref.watch(provider),
+            errorTitle: Strings.serviceFailed,
+            onRetry: () => ref.invalidate(provider),
+            frame: (state) =>
+                AppPageColumns(padding: padding, leading: [state]),
+            builder: (context, service) {
+              final landscape = AppPage.hasHeaderRow(context);
+              final history = _historySection(ref, service);
+              return AppPageColumns(
+                padding: padding,
+                leading: [..._state(ref, service), if (landscape) ...history],
+                trailing: [
+                  if (possibleActions(service).contains(CommandAction.logsTail))
+                    _logSection(service),
+                  if (!landscape) ...history,
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
   }
 
-  List<Widget> _state(Service service) {
-    final isFetching = _isFetching;
+  List<Widget> _state(WidgetRef ref, Service service) {
+    final isRequested = ref.watch(
+      sendCommandProvider(_logLane).select((form) => form.busy),
+    );
+    final isFetching =
+        ref.watch(
+          followedCommandProvider(_logLane)
+              .select((followed) => followed.command != null),
+        ) ||
+        isRequested;
     return [
       ServiceCard(
         service: service,
@@ -197,81 +215,112 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
     Capability.serviceRestart,
   ];
 
-  bool get _isFetching =>
-      ref.watch(followedCommandProvider(_logLane)).command != null ||
-      ref.watch(sendCommandProvider(_logLane)).busy;
-
-  List<Widget> _logSection(Service service) {
-    if (!possibleActions(service).contains(CommandAction.logsTail)) {
-      return const [];
-    }
-    final form = ref.watch(sendCommandProvider(_logLane));
-    final command = ref.watch(followedCommandProvider(_logLane)).command;
-    final log = _log;
-    return [
-      if (log != null) SectionHeader(Strings.logTitle(log.length)),
-      if (log != null && log.isEmpty)
-        const _Note(Strings.logEmpty)
-      else if (log != null)
-        LogBox(lines: log),
-      CommandPoll(
+  /// The title, the lines and the button. In landscape the button is next to the title.
+  Widget _logSection(Service service) => Consumer(
+    builder: (context, ref, _) {
+      final form = ref.watch(sendCommandProvider(_logLane));
+      final command = ref.watch(followedCommandProvider(_logLane)).command;
+      final log = _log;
+      final inTitle = log != null && AppPage.hasHeaderRow(context);
+      final button = SubmitButton(
+        label: command != null
+            ? Strings.fetchingLog
+            : log == null
+            ? Strings.fetchLog
+            : Strings.refreshLog,
+        variant: AppButtonVariant.secondary,
+        expand: !inTitle,
+        busy: form.busy,
+        wait: form.wait,
+        onPressed: command == null ? () => _fetchLog(service) : null,
+      );
+      return CommandPoll(
         lane: _logLane,
         commandId: command?.id,
         onEnded: (command) => _logEnded(service, command),
         // The user is no member any more. The service says so too.
         onUnreadable: () async => _reload(),
-        child: SubmitButton(
-          label: command != null
-              ? Strings.fetchingLog
-              : log == null
-              ? Strings.fetchLog
-              : Strings.refreshLog,
-          variant: AppButtonVariant.secondary,
-          busy: form.busy,
-          wait: form.wait,
-          onPressed: command == null ? () => _fetchLog(service) : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: inTitle ? AppSpacing.s12 : AppSpacing.s16,
+          children: [
+            if (log != null)
+              SectionHeader(
+                Strings.logTitle(log.length),
+                trailing: inTitle ? button : null,
+              ),
+            if (log != null && log.isEmpty)
+              const _Note(Strings.logEmpty)
+            else if (log != null)
+              LogBox(lines: log),
+            if (!inTitle) button,
+          ],
         ),
-      ),
-    ];
-  }
+      );
+    },
+  );
 
-  List<Widget> _historySection(Service service) {
-    final server = ref.watch(serverProvider(service.serverId)).value;
-    if (server == null) return const [];
-    if (!server.can(Capability.commandHistory)) {
+  List<Widget> _historySection(WidgetRef ref, Service service) {
+    final seesHistory = ref.watch(
+      serverProvider(service.serverId)
+          .select((server) => server.value?.can(Capability.commandHistory)),
+    );
+    if (seesHistory == null) return const [];
+    if (!seesHistory) {
       return [
         if (_controls.any(service.can)) const _Note(Strings.historyHidden),
       ];
     }
-    final provider = commandHistoryProvider(_history(service));
-    final now = ref.watch(clockProvider)();
     return [
       const SectionHeader(Strings.commandHistory),
-      DataView(
-        value: ref.watch(provider),
-        errorTitle: Strings.historyFailed,
-        onRetry: () => ref.invalidate(provider),
-        builder: (context, commands) => commands.isEmpty
-            ? const FeedbackState.empty(
-                icon: AppIcons.clock,
-                title: Strings.historyEmpty,
-              )
-            : ListGroup(
+      _History(commandHistoryProvider(_history(service))),
+    ];
+  }
+}
+
+class _History extends ConsumerWidget {
+  const _History(this.provider);
+
+  final FutureProvider<List<Command>> provider;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(clockProvider)();
+    return DataView(
+      value: ref.watch(provider),
+      errorTitle: Strings.historyFailed,
+      onRetry: () => ref.invalidate(provider),
+      builder: (context, commands) => commands.isEmpty
+          ? const FeedbackState.empty(
+              icon: AppIcons.clock,
+              title: Strings.historyEmpty,
+            )
+          : Keep(
+              value: [
+                for (final command in commands)
+                  (
+                    name: command.requestedBy.displayName,
+                    action: command.action,
+                    time: formatElapsed(command.createdAt, now),
+                    status: command.status,
+                  ),
+              ],
+              builder: (_, rows) => ListGroup(
                 children: [
-                  for (final command in commands)
+                  for (final row in rows)
                     AuditRow(
-                      actorName: command.requestedBy.displayName,
+                      actorName: row.name,
                       sentence: Strings.commandGiven(
-                        command.requestedBy.displayName,
-                        actionLabel(command.action),
+                        row.name,
+                        actionLabel(row.action),
                       ),
-                      detail: formatElapsed(command.createdAt, now),
-                      badge: commandBadge(command.status),
+                      detail: row.time,
+                      badge: commandBadge(row.status),
                     ),
                 ],
               ),
-      ),
-    ];
+            ),
+    );
   }
 }
 

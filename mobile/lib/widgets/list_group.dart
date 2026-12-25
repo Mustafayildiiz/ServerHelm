@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
-import '../core/turkish_text.dart';
 import 'tappable.dart';
 
-/// Opaque `bg/surface` card with r16 corners. Base of every card and list.
+/// Opaque `bg/surface` card with r14 corners. Base of every card and list.
 class SurfaceCard extends StatelessWidget {
   const SurfaceCard({
     super.key,
@@ -21,7 +20,7 @@ class SurfaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: context.colors.surface,
-      borderRadius: AppRadii.r16,
+      borderRadius: AppRadii.r14,
       clipBehavior: Clip.antiAlias,
       child: TappableSurface(
         onTap: onTap,
@@ -61,30 +60,24 @@ class ListGroup extends StatelessWidget {
   }
 }
 
-/// Section header, upper-cased with Turkish rules. Screen readers get [text] as
-/// it was written, so that they do not spell the capitals.
+/// Heading of a section.
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.text, {super.key, this.trailing});
 
   final String text;
 
-  /// Link at the end of the line, for example "Tümü".
+  /// Link or button at the end of the line, for example "Tümü".
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      spacing: AppSpacing.s12,
       children: [
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(
-              toUpperTurkish(text),
-              semanticsLabel: text,
-              style: AppText.footnoteStrong.copyWith(
-                color: context.colors.textSecondary,
-              ),
-            ),
+            child: Text(text, style: AppText.section),
           ),
         ),
         ?trailing,

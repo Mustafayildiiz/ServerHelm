@@ -263,6 +263,90 @@ void main() {
     });
   });
 
+  testWidgets('a card is edited, revoked and deleted without leaving', (
+    tester,
+  ) async {
+    final app = await TestApp.start(tester, session: TestSession.verified);
+    await app.go(AppRoutes.servers);
+    Future<void> edit(String name) async {
+      await tester.tap(find.bySemanticsLabel(Strings.editServerNamed(name)));
+      await app.settle();
+      expect(find.byType(GlassSheet), findsOneWidget);
+    }
+
+    await edit('Ev Sunucusu');
+    await app.enter(Strings.serverName, 'Salon');
+    await app.tap(Strings.save);
+    expect(app.path, AppRoutes.servers);
+    expect(find.text(Strings.serverUpdated), findsOneWidget);
+    expect(shown(tester), contains('Salon'));
+
+    await edit('Salon');
+    await app.tap(Strings.revokeAgent);
+    await app.tap(Strings.revoke);
+    expect(find.text(Strings.agentRevoked), findsOneWidget);
+    expect(find.text(Strings.pendingNote), findsOneWidget);
+
+    await edit('Salon');
+    // The key is gone, so there is nothing to revoke.
+    expect(find.text(Strings.revokeAgent), findsNothing);
+    await app.tap(Strings.deleteServer);
+    await app.enter(Strings.serverName, 'Salon');
+    await app.tap(Strings.delete);
+    expect(app.path, AppRoutes.servers);
+    expect(find.text(Strings.serverDeleted), findsOneWidget);
+    expect(shown(tester), isNot(contains('Salon')));
+  });
+
+  testWidgets('turning the phone moves the search and keeps it', (
+    tester,
+  ) async {
+    final app = await startWith(tester, ServerHttp(servers: servers));
+    final field = find.byType(TextField);
+    await tester.showKeyboard(field);
+    tester.testTextInput.enterText('dep');
+    await tester.pump(const Duration(milliseconds: 300));
+    await app.settle();
+    final below = tester.getRect(field).top;
+    expect(below, greaterThan(56));
+
+    setScreen(tester, landscape);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(field).bottom, lessThan(56));
+    expect(tester.widget<TextField>(field).controller!.text, 'dep');
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+    expect(shown(tester), ['Depo']);
+
+    setScreen(tester, portrait);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(field).top, below);
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+  });
+
+  testWidgets('a refresh builds only the cards that changed', (tester) async {
+    final http = ServerHttp(servers: servers);
+    final app = await startWith(tester, http);
+    Map<String, ServerCard> cards() => {
+      for (final card in tester.widgetList<ServerCard>(find.byType(ServerCard)))
+        card.name: card,
+    };
+    final before = cards();
+    // New samples with the same values, and one server that has another state.
+    http.servers = [
+      serverJson('s1'),
+      serverJson('s2', name: 'Atölye', health: 'ok'),
+      serverJson('s3', name: 'Depo', health: 'offline'),
+    ];
+    await tester.pump(const Duration(seconds: 30));
+    await app.settle();
+    expect(http.count('GET /servers'), 1);
+    final after = cards();
+    // The same widget was not built again.
+    expect(after['Ev Sunucusu'], same(before['Ev Sunucusu']));
+    expect(after['Depo'], same(before['Depo']));
+    expect(after['Atölye'], isNot(same(before['Atölye'])));
+  });
+
   group('card', () {
     Future<ServerCard> card(
       WidgetTester tester,
@@ -310,8 +394,8 @@ void main() {
       );
       expect(server.subtitle, '-');
       expect(find.text('%0'), findsNothing);
-      // Uptime, CPU and RAM.
-      expect(find.text('-'), findsNWidgets(3));
+      // Uptime, CPU, RAM and disk.
+      expect(find.text('-'), findsNWidgets(4));
     });
 
     testWidgets('offline: when it was seen, and what happens to commands', (
@@ -326,7 +410,14 @@ void main() {
       );
       expect(server.subtitle, '3 sa önce görüldü');
       expect(find.text(Strings.offlineNote), findsOneWidget);
-      expect(find.byType(Meter), findsNothing);
+      // The last known values, without the colour of a warning.
+      expect(
+        [
+          for (final meter in tester.widgetList<Meter>(find.byType(Meter)))
+            meter.level,
+        ],
+        [MeterLevel.offline, MeterLevel.offline, MeterLevel.offline],
+      );
     });
 
     testWidgets('pending: only its owner is asked to pair', (tester) async {
@@ -369,11 +460,9 @@ void main() {
     }
 
     testWidgets('a health of a later version is not guessed', (tester) async {
-      await card(tester, 'sleeping');
-      expect(
-        find.descendant(of: find.byType(StatusBadge), matching: find.text('-')),
-        findsOneWidget,
-      );
+      final server = await card(tester, 'sleeping');
+      expect(server.status.label, '-');
+      expect(server.status.kind, StatusKind.neutral);
     });
 
     for (final (percent, level) in [

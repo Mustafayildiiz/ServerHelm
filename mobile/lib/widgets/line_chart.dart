@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
@@ -10,6 +11,13 @@ class ChartPoint {
 
   final double x;
   final double? y;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChartPoint && other.x == x && other.y == y;
+
+  @override
+  int get hashCode => Object.hash(x, y);
 }
 
 /// Splits [points] into uninterrupted runs: a line ends at a missing value and
@@ -46,6 +54,7 @@ class LineChart extends StatelessWidget {
     this.maxY = 100,
     this.maxGap,
     this.warning = false,
+    this.compact = false,
   });
 
   final List<ChartPoint> points;
@@ -69,6 +78,9 @@ class LineChart extends StatelessWidget {
   /// Draws the line in `status/warning`.
   final bool warning;
 
+  /// Lower, for two rows of cards in landscape.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -80,19 +92,22 @@ class LineChart extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.s8,
+          spacing: compact ? AppSpacing.s4 : AppSpacing.s8,
           children: [
             SizedBox(
-              height: AppSizes.chart,
-              child: CustomPaint(
-                painter: _LineChartPainter(
-                  segments: chartSegments(points, maxGap: maxGap),
-                  minX: minX ?? (points.isEmpty ? 0 : points.first.x),
-                  maxX: maxX ?? (points.isEmpty ? 1 : points.last.x),
-                  minY: minY,
-                  maxY: maxY,
-                  line: warning ? colors.warning : colors.accent,
-                  grid: colors.chartGrid,
+              height: compact ? AppSizes.chartCompact : AppSizes.chart,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _LineChartPainter(
+                    points: points,
+                    maxGap: maxGap,
+                    minX: minX ?? (points.isEmpty ? 0 : points.first.x),
+                    maxX: maxX ?? (points.isEmpty ? 1 : points.last.x),
+                    minY: minY,
+                    maxY: maxY,
+                    line: warning ? colors.warning : colors.accent,
+                    grid: colors.chartGrid,
+                  ),
                 ),
               ),
             ),
@@ -105,7 +120,7 @@ class LineChart extends StatelessWidget {
                     Flexible(
                       child: Text(
                         label,
-                        style: AppText.caption.copyWith(
+                        style: AppText.caption.tabular.copyWith(
                           color: colors.textTertiary,
                         ),
                       ),
@@ -122,7 +137,8 @@ class LineChart extends StatelessWidget {
 
 class _LineChartPainter extends CustomPainter {
   const _LineChartPainter({
-    required this.segments,
+    required this.points,
+    required this.maxGap,
     required this.minX,
     required this.maxX,
     required this.minY,
@@ -131,7 +147,8 @@ class _LineChartPainter extends CustomPainter {
     required this.grid,
   });
 
-  final List<List<Offset>> segments;
+  final List<ChartPoint> points;
+  final double? maxGap;
   final double minX;
   final double maxX;
   final double minY;
@@ -171,7 +188,7 @@ class _LineChartPainter extends CustomPainter {
       ..strokeWidth = AppSizes.chartLine
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    for (final segment in segments) {
+    for (final segment in chartSegments(points, maxGap: maxGap)) {
       final first = place(segment.first);
       final path = Path()..moveTo(first.dx, first.dy);
       // A lone sample is drawn as a line of zero length, so it stays visible.
@@ -184,5 +201,13 @@ class _LineChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_LineChartPainter oldDelegate) => true;
+  bool shouldRepaint(_LineChartPainter oldDelegate) =>
+      minX != oldDelegate.minX ||
+      maxX != oldDelegate.maxX ||
+      minY != oldDelegate.minY ||
+      maxY != oldDelegate.maxY ||
+      maxGap != oldDelegate.maxGap ||
+      line != oldDelegate.line ||
+      grid != oldDelegate.grid ||
+      !listEquals(points, oldDelegate.points);
 }

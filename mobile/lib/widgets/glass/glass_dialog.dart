@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/strings.dart';
 import '../../core/theme/theme.dart';
 import '../app_button.dart';
+import '../keyboard_space.dart';
 import '../title_with_badge.dart';
 import 'glass_route.dart';
 import 'glass_surface.dart';
@@ -25,20 +26,19 @@ Future<bool> showGlassDialog(
     context,
     builder: (context) => SafeArea(
       child: Padding(
-        // Keeps the dialog above the keyboard.
-        padding:
-            MediaQuery.viewInsetsOf(context) +
-            const EdgeInsets.all(AppSpacing.s16),
-        child: Center(
-          child: GlassDialog(
-            title: title,
-            message: message,
-            confirmLabel: confirmLabel,
-            danger: danger,
-            content: content,
-            confirmEnabled: confirmEnabled,
-            onCancel: () => Navigator.of(context).pop(false),
-            onConfirm: () => Navigator.of(context).pop(true),
+        padding: const EdgeInsets.all(AppSpacing.s16),
+        child: AboveKeyboard(
+          child: Center(
+            child: GlassDialog(
+              title: title,
+              message: message,
+              confirmLabel: confirmLabel,
+              danger: danger,
+              content: content,
+              confirmEnabled: confirmEnabled,
+              onCancel: () => Navigator.of(context).pop(false),
+              onConfirm: () => Navigator.of(context).pop(true),
+            ),
           ),
         ),
       ),
@@ -79,8 +79,9 @@ class GlassDialog extends StatelessWidget {
       label: title,
       child: SizedBox(
         width: AppSizes.dialogWidth,
-        child: GlassSurface(
-          kind: GlassKind.dialog,
+        child: FloatingSurface(
+          color: context.colors.surface,
+          shadow: AppShadows.dialog(context.colors),
           borderRadius: AppRadii.r24,
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.s24),
@@ -116,7 +117,6 @@ class GlassDialog extends StatelessWidget {
     final cancel = AppButton.secondary(
       label: Strings.cancel,
       onPressed: onCancel,
-      inDialog: true,
     );
     final confirm = ValueListenableBuilder(
       valueListenable: confirmEnabled ?? const AlwaysStoppedAnimation(true),

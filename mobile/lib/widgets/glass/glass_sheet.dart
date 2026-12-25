@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/strings.dart';
 import '../../core/theme/theme.dart';
+import '../keyboard_space.dart';
 import 'glass_dialog.dart';
 import 'glass_route.dart';
 import 'glass_surface.dart';
@@ -12,6 +13,10 @@ import 'glass_surface.dart';
 ///
 /// While [hasUnsavedChanges] returns true, going back, tapping outside and
 /// dragging the sheet down ask first ("Değişiklikler silinsin mi?").
+///
+/// The sheet slides in as one finished picture: [content] and [actions] run once and
+/// not during the movement. Give a field no `autofocus`: the keyboard would come up in
+/// the middle of it.
 Future<T?> showGlassSheet<T>(
   BuildContext context, {
   required String title,
@@ -19,9 +24,8 @@ Future<T?> showGlassSheet<T>(
   List<Widget> Function(BuildContext context)? actions,
   bool Function()? hasUnsavedChanges,
 }) {
-  return showGlassLayer<T>(
+  return showSlidingLayer<T>(
     context,
-    origin: Alignment.bottomCenter,
     builder: (context) => PopScope<T>(
       canPop: hasUnsavedChanges == null,
       onPopInvokedWithResult: (didPop, _) async {
@@ -50,7 +54,7 @@ Future<T?> showGlassSheet<T>(
 }
 
 /// Places the sheet at the bottom, keeps it above the keyboard and lets it
-/// follow a downward drag.
+/// follow a downward drag. Opening, dragging and the keyboard only move the sheet.
 class _SheetFrame extends StatefulWidget {
   const _SheetFrame({required this.child});
 
@@ -60,58 +64,69 @@ class _SheetFrame extends StatefulWidget {
   State<_SheetFrame> createState() => _SheetFrameState();
 }
 
-class _SheetFrameState extends State<_SheetFrame> {
-  double _dragged = 0;
-  bool _dragging = false;
+class _SheetFrameState extends State<_SheetFrame>
+    with SingleTickerProviderStateMixin {
+  /// How far the sheet is dragged down, in dp.
+  late final _dragged = AnimationController.unbounded(vsync: this);
 
   /// Drag distance or speed that closes the sheet.
   static const double _closeDistance = AppSizes.topBar;
   static const double _closeVelocity = 700;
 
+  @override
+  void dispose() {
+    _dragged.dispose();
+    super.dispose();
+  }
+
   Future<void> _endDrag(DragEndDetails details) async {
     final close =
-        _dragged > _closeDistance ||
+        _dragged.value > _closeDistance ||
         details.velocity.pixelsPerSecond.dy > _closeVelocity;
-    setState(() => _dragging = false);
     if (close) {
       await Navigator.of(context).maybePop();
       if (!mounted || ModalRoute.of(context)?.isActive != true) return;
     }
-    setState(() => _dragged = 0);
+    final back = AppMotion.of(context, AppMotion.exitDuration);
+    if (back == Duration.zero) {
+      _dragged.value = 0;
+    } else {
+      _dragged.animateTo(0, duration: back, curve: AppMotion.curve).ignore();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final available =
-        size.height - keyboard - MediaQuery.viewPaddingOf(context).top;
+    final height = MediaQuery.sizeOf(context).height;
     return Padding(
-      padding: EdgeInsets.only(bottom: keyboard),
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.orientationOf(context) == Orientation.landscape
-                ? AppSizes.sheetMaxWidth
-                : double.infinity,
-            maxHeight: math.min(
-              size.height * AppSizes.sheetMaxHeightFactor,
-              available,
+      padding: EdgeInsets.only(top: MediaQuery.viewPaddingOf(context).top),
+      child: AboveKeyboard(
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth:
+                  MediaQuery.orientationOf(context) == Orientation.landscape
+                  ? AppSizes.sheetMaxWidth
+                  : double.infinity,
+              maxHeight: height * AppSizes.sheetMaxHeightFactor,
             ),
-          ),
-          child: GestureDetector(
-            excludeFromSemantics: true,
-            onVerticalDragStart: (_) => setState(() => _dragging = true),
-            onVerticalDragUpdate: (details) => setState(
-              () => _dragged = math.max(0, _dragged + details.delta.dy),
-            ),
-            onVerticalDragEnd: _endDrag,
-            child: AnimatedContainer(
-              duration: _dragging ? Duration.zero : AppMotion.exit(context),
-              curve: AppMotion.curve,
-              transform: Matrix4.translationValues(0, _dragged, 0),
-              child: widget.child,
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              onVerticalDragStart: (_) => _dragged.stop(),
+              onVerticalDragUpdate: (details) => _dragged.value = math.max(
+                0,
+                _dragged.value + details.delta.dy,
+              ),
+              onVerticalDragEnd: _endDrag,
+              child: AnimatedBuilder(
+                animation: _dragged,
+                builder: (context, child) => Transform.translate(
+                  offset: Offset(0, _dragged.value),
+                  child: child,
+                ),
+                child: SheetSlide(child: widget.child),
+              ),
             ),
           ),
         ),
@@ -120,9 +135,9 @@ class _SheetFrameState extends State<_SheetFrame> {
   }
 }
 
-/// `Glass/Sheet`: handle, title, scrolling content and buttons. In landscape
-/// the buttons move to a second column. There and above the keyboard, title and
-/// buttons scroll with the content. Use [showGlassSheet] to open it.
+/// `Glass/Sheet`: handle, title, content and buttons, opaque like a card. In landscape
+/// the buttons move to a second column. What does not fit scrolls below the handle. Use
+/// [showGlassSheet] to open it.
 class GlassSheet extends StatefulWidget {
   const GlassSheet({
     super.key,
@@ -140,47 +155,38 @@ class GlassSheet extends StatefulWidget {
 }
 
 class _GlassSheetState extends State<GlassSheet> {
-  /// Keeps a field and its focus while the content moves to another layout.
+  /// Keeps a field and its focus when the phone is turned.
   final _contentKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final actions = widget.actions;
     final content = KeyedSubtree(key: _contentKey, child: widget.content);
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final landscape =
-        MediaQuery.orientationOf(context) == Orientation.landscape;
-    // The keyboard already covers the system bar.
-    final systemBar = math.max(
-      0.0,
-      MediaQuery.viewPaddingOf(context).bottom - keyboard,
-    );
-    final bottom = AppSpacing.s24 + systemBar;
-
-    final heading = Semantics(
-      header: true,
-      child: Text(widget.title, style: AppText.title),
-    );
     final buttons = Column(
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.s12,
       children: actions,
     );
+    final sideBySide =
+        actions.isNotEmpty &&
+        MediaQuery.orientationOf(context) == Orientation.landscape;
 
     return Semantics(
       scopesRoute: true,
       namesRoute: true,
       explicitChildNodes: true,
       label: widget.title,
-      child: GlassSurface(
-        kind: GlassKind.sheet,
+      child: FloatingSurface(
+        color: colors.surface,
+        shadow: AppShadows.sheet(colors),
         borderRadius: AppRadii.r24Top,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(
+          padding: const EdgeInsets.fromLTRB(
             AppSpacing.s16,
             AppSpacing.s12,
             AppSpacing.s16,
-            landscape || keyboard > 0 ? 0 : bottom,
+            0,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -188,38 +194,38 @@ class _GlassSheetState extends State<GlassSheet> {
             spacing: AppSpacing.s16,
             children: [
               const Align(alignment: Alignment.centerLeft, child: _Handle()),
-              if (landscape || keyboard > 0)
-                // Very little height is left, so everything below the handle
-                // scrolls together.
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.only(bottom: bottom),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: AppSpacing.s16,
-                      children: [
-                        heading,
-                        if (actions.isEmpty || !landscape) ...[
-                          content,
-                          if (actions.isNotEmpty) buttons,
-                        ] else
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: AppSpacing.s16,
-                            children: [
-                              Expanded(child: content),
-                              Expanded(child: buttons),
-                            ],
-                          ),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(widget.title, style: AppText.title),
+                      ),
+                      const SizedBox(height: AppSpacing.s16),
+                      if (sideBySide)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: AppSpacing.s16,
+                          children: [
+                            Expanded(child: content),
+                            Expanded(child: buttons),
+                          ],
+                        )
+                      else ...[
+                        content,
+                        if (actions.isNotEmpty) ...[
+                          const SizedBox(height: AppSpacing.s16),
+                          buttons,
+                        ],
                       ],
-                    ),
+                      const SizedBox(height: AppSpacing.s24),
+                      const SystemBarSpace(),
+                    ],
                   ),
-                )
-              else ...[
-                heading,
-                Flexible(child: SingleChildScrollView(child: content)),
-                if (actions.isNotEmpty) buttons,
-              ],
+                ),
+              ),
             ],
           ),
         ),

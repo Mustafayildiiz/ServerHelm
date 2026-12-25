@@ -57,11 +57,15 @@ class MetricChartCard extends ConsumerWidget {
     required this.metric,
     required this.metrics,
     required this.range,
+    this.compact = false,
   });
 
   final ChartedMetric metric;
   final Metrics metrics;
   final MetricsRange range;
+
+  /// For two rows of cards in landscape.
+  final bool compact;
 
   static const _axisLabels = 4;
 
@@ -70,7 +74,11 @@ class MetricChartCard extends ConsumerWidget {
     final points = metrics.points;
     // The whole range, so that missing values at its end stay visible. The clock of the
     // phone may be behind the one of the server.
-    final now = ref.watch(clockProvider)();
+    // It moves on with the points and not with every refresh: without new values the
+    // chart stays as it is.
+    final step = math.max(metrics.bucket.inMilliseconds, 1);
+    final clock = ref.watch(clockProvider)().millisecondsSinceEpoch;
+    final now = DateTime.fromMillisecondsSinceEpoch(clock - clock % step);
     final end = points.last.time.isAfter(now) ? points.last.time : now;
     final start = end.subtract(range.length);
 
@@ -101,6 +109,7 @@ class MetricChartCard extends ConsumerWidget {
         minY: low,
         maxY: high,
         maxGap: metrics.bucket.inMilliseconds * 2,
+        compact: compact,
         warning: current != null && current >= metric._warnsAt,
         axisLabels: [
           for (var i = 0; i < _axisLabels; i++)

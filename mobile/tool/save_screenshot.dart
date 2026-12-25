@@ -5,6 +5,17 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Runs [body] with real shadows. Tests draw them as solid shapes, because blurring
+/// differs between computers.
+Future<void> withShadows(Future<void> Function() body) async {
+  debugDisableShadows = false;
+  try {
+    await body();
+  } finally {
+    debugDisableShadows = true;
+  }
+}
+
 /// Writes what is inside the outermost [RepaintBoundary] to
 /// `build/screenshots/[name].png`.
 Future<void> saveScreenshot(WidgetTester tester, String name) async {

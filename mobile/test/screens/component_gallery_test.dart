@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:serverhelm/core/strings.dart';
+import 'package:serverhelm/core/theme/theme.dart';
 import 'package:serverhelm/screens/debug/component_gallery_screen.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
@@ -22,8 +23,8 @@ void main() {
   for (final brightness in Brightness.values) {
     for (final variant in _variants) {
       group('gallery, ${brightness.name}, ${variant.name}:', () {
-        Widget gallery({bool reduced = false}) => testApp(
-          ComponentGalleryScreen(initialReduced: reduced),
+        Widget gallery() => testApp(
+          const ComponentGalleryScreen(),
           brightness: brightness,
           textScale: variant.scale,
         );
@@ -46,8 +47,9 @@ void main() {
             );
           }
 
-          // The search hint is a hint, it may end with an ellipsis.
-          expectNoCutText(tester, except: [AppSearchBar]);
+          // The search hint is a hint, it may end with an ellipsis. So may the name
+          // under a gauge: the list below has it in full.
+          expectNoCutText(tester, except: [AppSearchBar, Gauge]);
         });
 
         testWidgets('touch targets are at least 48 dp and labelled', (
@@ -86,14 +88,21 @@ void main() {
             setScreen(tester, variant.size);
             await tester.pumpWidget(gallery());
 
+            // A floating button in portrait, in the header row in landscape.
             final opener = button == null
-                ? find.byType(GlassFab)
+                ? find.bySemanticsLabel('Menüyü aç')
                 : find.text(button);
-            await tester.ensureVisible(opener);
-            await tester.pump();
+            if (button != null) {
+              // In the middle: the header row covers the edge.
+              await Scrollable.ensureVisible(
+                tester.element(opener),
+                alignment: 0.5,
+              );
+              await tester.pump();
+            }
             await tester.tap(opener);
             await tester.pump();
-            await tester.pump(const Duration(milliseconds: 300));
+            await tester.pump(const Duration(milliseconds: 341));
 
             expect(tester.takeException(), isNull);
             expect(find.byType(layer), findsOneWidget);
@@ -102,7 +111,7 @@ void main() {
             expect(screen.contains(rect.topLeft), isTrue, reason: '$rect');
             expect(rect.bottom, lessThanOrEqualTo(screen.bottom));
             expect(rect.right, lessThanOrEqualTo(screen.right));
-            expectNoCutText(tester, except: [AppSearchBar]);
+            expectNoCutText(tester, except: [AppSearchBar, Gauge]);
             await expectAccessibleTargets(tester);
           });
         }
@@ -133,7 +142,7 @@ void main() {
         await tester.pump();
         await tester.tap(find.text(button));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 341));
 
         tester.view
           ..padding = FakeViewPadding.zero
@@ -164,7 +173,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Alt sayfayı aç'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 341));
     final field = find.descendant(
       of: find.byType(GlassSheet),
       matching: find.byType(TextField),
@@ -179,20 +188,33 @@ void main() {
     expect(tester.getRect(field.last).bottom, lessThanOrEqualTo(160));
   });
 
-  testWidgets('switches change theme, effect and top bar', (tester) async {
+  testWidgets('switches change theme, colour, effect and top bar', (
+    tester,
+  ) async {
     setScreen(tester, portrait);
     await tester.pumpWidget(testApp(const ComponentGalleryScreen()));
     expect(find.byType(BackdropFilter), findsWidgets);
 
-    await tester.tap(find.text('Saydamlığı azalt (düşük efekt)'));
+    await tester.tap(find.text(Strings.glassEffect));
     await tester.pump();
     expect(find.byType(BackdropFilter), findsNothing);
 
-    await tester.tap(find.text('Koyu tema'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ThemeRow),
+        matching: find.text(Strings.themeLight),
+      ),
+    );
     await tester.pump();
-    final brightness = Theme.of(tester.element(find.byType(GlassTabBar)))
-        .brightness;
-    expect(brightness, Brightness.light);
+    ThemeData theme() => Theme.of(tester.element(find.byType(GlassTabBar)));
+    expect(theme().brightness, Brightness.light);
+
+    await tester.tap(find.bySemanticsLabel(Strings.accentTeal));
+    await tester.pump();
+    expect(
+      theme().extension<AppColors>(),
+      AppColors.of(Brightness.light, AppAccent.teal),
+    );
 
     await tester.tap(find.text('Detay üst barı'));
     await tester.pump();

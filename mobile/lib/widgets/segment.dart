@@ -22,7 +22,7 @@ class Segment<T> extends StatelessWidget {
     final colors = context.colors;
     return Material(
       color: colors.raised,
-      borderRadius: AppRadii.full,
+      borderRadius: AppRadii.r12,
       child: Padding(
         // The parts reach the top and bottom edge so that each of them has 48
         // dp of touch area; the visible gap comes from their inner padding.
@@ -66,6 +66,7 @@ class _SegmentPart extends StatelessWidget {
       onTap: onTap,
       selected: selected,
       inGroup: true,
+      borderRadius: AppRadii.r8,
       minHeight: AppSizes.segment,
       child: Container(
         constraints: const BoxConstraints(minHeight: AppSizes.segmentItem),
@@ -74,13 +75,16 @@ class _SegmentPart extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected ? colors.controlThumb : null,
-          borderRadius: AppRadii.full,
+          borderRadius: AppRadii.r8,
         ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: AppText.footnoteStrong.copyWith(
-            color: selected ? colors.textPrimary : colors.textSecondary,
+        // A label that is too wide at a large text scale shrinks instead of breaking.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style: AppText.footnoteStrong.copyWith(
+              color: selected ? colors.textPrimary : colors.textSecondary,
+            ),
           ),
         ),
       ),

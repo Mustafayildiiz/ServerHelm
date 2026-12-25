@@ -4,152 +4,204 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
 
-/// Floating glass layer (MASTER §6): blur, translucent fill, 1 dp edge, inner
-/// highlight and one soft outer shadow. Turns opaque and drops the blur when
-/// [AppEffects.reducedOf] says so.
+/// Opaque floating surface (MASTER §6): top bar buttons, floating button, snackbar and
+/// context menu with an edge, sheet and dialog with the fill of a card.
 ///
-/// The edge takes part in layout: [child] is inset by 1 dp on every side, which
-/// is how the measurements in BILESENLER add up.
-class GlassSurface extends StatelessWidget {
-  const GlassSurface({
+/// The edge takes part in layout: [child] is inset by 1 dp on every side, which is how
+/// the measurements in BILESENLER add up.
+class FloatingSurface extends StatelessWidget {
+  const FloatingSurface({
     super.key,
-    this.kind = GlassKind.bar,
     this.borderRadius = AppRadii.full,
+    this.color,
+    this.shadow,
     required this.child,
   });
 
-  final GlassKind kind;
   final BorderRadius borderRadius;
+
+  /// The opaque counterpart of the glass when `null`.
+  final Color? color;
+
+  /// The shadow of the menu when `null`.
+  final BoxShadow? shadow;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final style = GlassStyle.of(kind, colors);
-    final reduced = AppEffects.reducedOf(context);
-
-    Widget layer = Material(
-      color: reduced ? style.opaqueFill : style.fill,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSizes.border),
-        child: child,
-      ),
-    );
-    if (!reduced) {
-      layer = BackdropFilter(
-        filter: ui.ImageFilter.blur(
-          sigmaX: style.blurSigma,
-          sigmaY: style.blurSigma,
-        ),
-        child: layer,
-      );
-    }
-
-    return CustomPaint(
-      painter: _GlassShadowPainter(style: style, borderRadius: borderRadius),
-      foregroundPainter: GlassEdgePainter(
+    return DecoratedBox(
+      decoration: BoxDecoration(
         borderRadius: borderRadius,
-        edge: reduced ? colors.separator : colors.glassEdge,
-        highlight: reduced ? null : colors.glassHighlight,
-        hairline: reduced ? null : colors.glassHairline,
+        boxShadow: [shadow ?? AppShadows.bar(colors)],
       ),
-      child: ClipRRect(borderRadius: borderRadius, child: layer),
+      child: Material(
+        color: color ?? colors.opaqueBar,
+        shape: RoundedRectangleBorder(
+          borderRadius: borderRadius,
+          side: BorderSide(color: colors.opaqueEdge),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSizes.border),
+          child: child,
+        ),
+      ),
     );
   }
 }
 
-/// Paints the outer shadow only outside the shape. A plain [BoxShadow] would
-/// also show through the translucent fill and turn the glass grey.
-class _GlassShadowPainter extends CustomPainter {
-  const _GlassShadowPainter({required this.style, required this.borderRadius});
+/// The pill of the menu without its content: blur, translucent fill, edge, highlight
+/// and shadow, or the opaque counterpart. The only place in the app with a blur.
+class GlassPill extends StatelessWidget {
+  const GlassPill({super.key, required this.glass});
 
-  final GlassStyle style;
-  final BorderRadius borderRadius;
+  final bool glass;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return CustomPaint(
+      painter: _PillShadowPainter(AppShadows.bar(colors)),
+      foregroundPainter: glass
+          ? _PillEdgePainter(
+              edge: colors.glassEdge,
+              highlight: colors.glassHighlight,
+              lowlight: colors.glassLowlight,
+              hairline: colors.glassHairline,
+            )
+          : _PillEdgePainter(edge: colors.opaqueEdge),
+      child: ClipRRect(
+        borderRadius: AppRadii.full,
+        child: glass
+            ? BackdropFilter(
+                filter: ui.ImageFilter.blur(
+                  sigmaX: AppGlass.blurSigma,
+                  sigmaY: AppGlass.blurSigma,
+                ),
+                child: ColoredBox(
+                  color: colors.glassBar,
+                  child: const SizedBox.expand(),
+                ),
+              )
+            : ColoredBox(
+                color: colors.opaqueBar,
+                child: const SizedBox.expand(),
+              ),
+      ),
+    );
+  }
+}
+
+RRect _pill(Size size) => RRect.fromRectAndRadius(
+  Offset.zero & size,
+  Radius.circular(size.shortestSide / 2),
+);
+
+/// Paints the shadow only outside the pill. A plain [BoxShadow] would also show through
+/// the translucent fill and turn the glass grey.
+class _PillShadowPainter extends CustomPainter {
+  const _PillShadowPainter(this.shadow);
+
+  final BoxShadow shadow;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final shape = borderRadius.toRRect(Offset.zero & size);
-    final shadow = shape.shift(style.shadowOffset);
-    final reach = style.shadowBlur * 2;
+    final pill = _pill(size);
+    final shifted = pill.shift(shadow.offset);
     canvas
       ..save()
       ..clipPath(
         Path()
           ..fillType = PathFillType.evenOdd
-          ..addRect(shadow.outerRect.inflate(reach))
-          ..addRRect(shape),
+          ..addRect(shifted.outerRect.inflate(shadow.blurRadius * 2))
+          ..addRRect(pill),
       )
-      ..drawRRect(
-        shadow,
-        Paint()
-          ..color = style.shadowColor
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, style.shadowSigma),
-      )
+      ..drawRRect(shifted, shadow.toPaint())
       ..restore();
   }
 
   @override
-  bool shouldRepaint(_GlassShadowPainter oldDelegate) =>
-      style.shadowColor != oldDelegate.style.shadowColor ||
-      borderRadius != oldDelegate.borderRadius;
+  bool shouldRepaint(_PillShadowPainter oldDelegate) =>
+      shadow != oldDelegate.shadow;
 }
 
-/// Paints the 1 dp edge, the highlight below the top edge and, in light mode,
-/// the hairline around the shape.
-class GlassEdgePainter extends CustomPainter {
-  const GlassEdgePainter({
-    required this.borderRadius,
+/// Paints the 1 dp edge and, for glass, the light inside the top edge, the shade inside
+/// the bottom edge and the hairline around the pill.
+class _PillEdgePainter extends CustomPainter {
+  const _PillEdgePainter({
     required this.edge,
     this.highlight,
+    this.lowlight,
     this.hairline,
   });
 
-  final BorderRadius borderRadius;
   final Color edge;
   final Color? highlight;
+  final Color? lowlight;
   final Color? hairline;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final shape = borderRadius.toRRect(Offset.zero & size);
+    final pill = _pill(size);
     final stroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = AppSizes.border;
 
     if (hairline case final hairline?) {
       canvas.drawRRect(
-        shape.inflate(AppSizes.border / 2),
+        pill.inflate(AppSizes.border / 2),
         stroke..color = hairline,
       );
     }
-
-    canvas.drawRRect(shape.deflate(AppSizes.border / 2), stroke..color = edge);
-
+    if (lowlight case final lowlight?) {
+      _innerShadow(
+        canvas,
+        pill,
+        lowlight,
+        AppGlass.lowlightOffset,
+        AppGlass.lowlightSigma,
+      );
+    }
+    canvas.drawRRect(pill.deflate(AppSizes.border / 2), stroke..color = edge);
     if (highlight case final highlight?) {
-      // Inner shadow: everything outside the shifted shape, clipped to it.
-      canvas
-        ..save()
-        ..clipRRect(shape)
-        ..drawPath(
-          Path()
-            ..fillType = PathFillType.evenOdd
-            ..addRect(shape.outerRect.inflate(AppSpacing.s4))
-            ..addRRect(shape.shift(GlassStyle.highlightOffset)),
-          Paint()
-            ..color = highlight
-            ..maskFilter = const MaskFilter.blur(
-              BlurStyle.normal,
-              GlassStyle.highlightSigma,
-            ),
-        )
-        ..restore();
+      _innerShadow(
+        canvas,
+        pill,
+        highlight,
+        AppGlass.highlightOffset,
+        AppGlass.highlightSigma,
+      );
     }
   }
 
+  /// Everything outside the shifted pill, clipped to the pill.
+  void _innerShadow(
+    Canvas canvas,
+    RRect pill,
+    Color color,
+    Offset offset,
+    double sigma,
+  ) {
+    canvas
+      ..save()
+      ..clipRRect(pill)
+      ..drawPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(pill.outerRect.inflate(AppSpacing.s8))
+          ..addRRect(pill.shift(offset)),
+        Paint()
+          ..color = color
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, sigma),
+      )
+      ..restore();
+  }
+
   @override
-  bool shouldRepaint(GlassEdgePainter oldDelegate) =>
-      borderRadius != oldDelegate.borderRadius ||
+  bool shouldRepaint(_PillEdgePainter oldDelegate) =>
       edge != oldDelegate.edge ||
       highlight != oldDelegate.highlight ||
+      lowlight != oldDelegate.lowlight ||
       hairline != oldDelegate.hairline;
 }

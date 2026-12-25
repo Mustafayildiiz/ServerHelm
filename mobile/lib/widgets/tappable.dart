@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/theme/theme.dart';
 
 /// Shared tap behaviour of the custom controls: at least 48 dp of touch area,
-/// a spoken label, keyboard focus and a dimmed look while pressed, whatever the
-/// visible size is.
+/// a spoken label, keyboard focus and a slightly smaller look while pressed, whatever
+/// the visible size is.
 class Tappable extends StatefulWidget {
   const Tappable({
     super.key,
@@ -61,8 +61,8 @@ class _TappableState extends State<Tappable> {
             heightFactor: 1,
             child: ExcludeSemantics(
               excluding: widget.semanticLabel != null,
-              child: Opacity(
-                opacity: _pressed ? AppMotion.pressedOpacity : 1,
+              child: Transform.scale(
+                scale: _pressed ? AppMotion.pressedScale : 1,
                 child: widget.child,
               ),
             ),

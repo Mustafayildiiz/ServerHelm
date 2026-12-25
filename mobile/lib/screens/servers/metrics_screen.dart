@@ -28,28 +28,34 @@ class _MetricsScreenState extends ConsumerState<MetricsScreen> {
       serverId: widget.serverId,
       range: _range,
     ));
+    final segment = Segment(
+      options: const {
+        MetricsRange.hour: Strings.rangeHour,
+        MetricsRange.day: Strings.rangeDay,
+        MetricsRange.week: Strings.rangeWeek,
+      },
+      selected: _range,
+      onChanged: (range) => setState(() => _range = range),
+    );
     return AppPage(
       topBar: GlassTopBar.detail(
         title: Strings.titleMetrics,
         onBack: () =>
             goBack(context, fallback: AppRoutes.server(widget.serverId)),
       ),
+      tool: Align(
+        alignment: Alignment.centerRight,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppSizes.segmentTool),
+          child: segment,
+        ),
+      ),
       builder: (context, padding) {
+        final landscape = AppPage.hasHeaderRow(context);
         Widget page(List<Widget> cards, [List<Widget> trailing = const []]) =>
             AppPageColumns(
               padding: padding,
-              leading: [
-                Segment(
-                  options: const {
-                    MetricsRange.hour: Strings.rangeHour,
-                    MetricsRange.day: Strings.rangeDay,
-                    MetricsRange.week: Strings.rangeWeek,
-                  },
-                  selected: _range,
-                  onChanged: (range) => setState(() => _range = range),
-                ),
-                ...cards,
-              ],
+              leading: [if (!landscape) segment, ...cards],
               trailing: trailing,
             );
 
@@ -57,43 +63,42 @@ class _MetricsScreenState extends ConsumerState<MetricsScreen> {
           every: _range == MetricsRange.hour ? AutoRefresh.usual : null,
           edgeOffset: padding.top,
           onRefresh: () => ref.refresh(provider.future),
-          child: DataView(
-            value: ref.watch(provider),
-            errorTitle: Strings.metricsFailed,
-            onRetry: () => ref.invalidate(provider),
-            frame: (state) => page([state]),
-            builder: (context, metrics) {
-              if (metrics.points.isEmpty) {
-                return page(const [
-                  FeedbackState.empty(
-                    icon: AppIcons.chartLine,
-                    title: Strings.noMetrics,
-                    message: Strings.noMetricsText,
-                  ),
-                ]);
-              }
-              Widget card(ChartedMetric metric) => MetricChartCard(
-                key: ValueKey(metric),
-                metric: metric,
-                metrics: metrics,
-                range: _range,
-              );
-              final hasTemperature = metrics.points.any(
-                (point) => point.tempMax != null,
-              );
-              final cpu = card(ChartedMetric.cpu);
-              final ram = card(ChartedMetric.ram);
-              final disk = card(ChartedMetric.disk);
-              final temperature = [
-                if (hasTemperature) card(ChartedMetric.temperature),
-              ];
-              return MediaQuery.orientationOf(context) == Orientation.landscape
-                  ? page([cpu, ...temperature], [ram, disk])
-                  : page([cpu, ram, disk, ...temperature]);
-            },
+          child: Consumer(
+            builder: (context, ref, _) => DataView(
+              value: ref.watch(provider),
+              errorTitle: Strings.metricsFailed,
+              onRetry: () => ref.invalidate(provider),
+              frame: (state) => page([state]),
+              builder: (context, metrics) {
+                if (metrics.points.isEmpty) return page(const [_empty]);
+                Widget card(ChartedMetric metric) => MetricChartCard(
+                  key: ValueKey(metric),
+                  metric: metric,
+                  metrics: metrics,
+                  range: _range,
+                  compact: landscape,
+                );
+                final cpu = card(ChartedMetric.cpu);
+                final ram = card(ChartedMetric.ram);
+                final disk = card(ChartedMetric.disk);
+                final temperature = [
+                  if (metrics.points.any((point) => point.tempMax != null))
+                    card(ChartedMetric.temperature),
+                ];
+                return landscape
+                    ? page([cpu, disk], [ram, ...temperature])
+                    : page([cpu, ram, disk, ...temperature]);
+              },
+            ),
           ),
         );
       },
     );
   }
+
+  static const _empty = FeedbackState.empty(
+    icon: AppIcons.chartLine,
+    title: Strings.noMetrics,
+    message: Strings.noMetricsText,
+  );
 }

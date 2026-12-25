@@ -6,12 +6,10 @@ import '../../core/routes.dart';
 import '../../core/strings.dart';
 import '../../core/theme/theme.dart';
 import '../../models/models.dart';
-import '../../providers/form_notifier.dart';
 import '../../providers/server_providers.dart';
-import '../../services/api_exception.dart';
 import '../../widgets/widgets.dart';
 import '../labels.dart';
-import 'server_fields.dart';
+import 'server_management.dart';
 import 'server_summary_card.dart';
 
 /// 6. One server: its state, the ways to its details, and its management.
@@ -24,33 +22,12 @@ class ServerDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<ServerDetailScreen> createState() => _ServerDetailScreenState();
 }
 
-/// Entries of the "more" menu.
-enum _Manage { edit, revoke, delete }
-
-class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
+class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen>
+    with ServerManagement<ServerDetailScreen> {
   /// Interval while the agent connects for the first time (docs/17, 5).
   static const _connecting = Duration(seconds: 3);
 
-  // Of the sheet and the dialog. They live here because those still show them while
-  // they close.
-  final _name = TextEditingController();
-  final _description = TextEditingController();
-  final _typedName = TextEditingController();
-  final _nameMatches = ValueNotifier(false);
-
   String get _id => widget.serverId;
-
-  ServerValues get _values =>
-      (name: _name.text.trim(), description: _description.text.trim());
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _description.dispose();
-    _typedName.dispose();
-    _nameMatches.dispose();
-    super.dispose();
-  }
 
   Future<void> _refresh() async {
     // A server that is being deleted would answer with 404.
@@ -66,199 +43,105 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
   /// For changes on this screen. An error is left to `DataView`.
   void _reload() => ref.invalidate(serverProvider(_id));
 
-  // Management.
+  @override
+  void onServerDeleted() => leaveFor(context, AppRoutes.servers);
 
   Future<void> _openMenu(BuildContext anchor, Server server) async {
-    final choice = await showGlassContextMenu<_Manage>(
+    final choice = await showGlassContextMenu<ServerTask>(
       anchor,
       items: [
         const GlassMenuItem(
-          value: _Manage.edit,
+          value: ServerTask.edit,
           icon: AppIcons.pencil,
           label: Strings.editServer,
         ),
         if (server.agentPaired)
           const GlassMenuItem(
-            value: _Manage.revoke,
+            value: ServerTask.revoke,
             icon: AppIcons.key,
             label: Strings.revokeAgent,
           ),
         const GlassMenuItem(
-          value: _Manage.delete,
+          value: ServerTask.delete,
           icon: AppIcons.trash,
           label: Strings.deleteServer,
           danger: true,
         ),
       ],
     );
-    if (mounted) await _manage(choice, server);
+    if (mounted) await manage(choice, server);
   }
-
-  Future<void> _manage(_Manage? choice, Server server) async =>
-      switch (choice) {
-        _Manage.edit => _edit(server),
-        _Manage.revoke => _revoke(),
-        _Manage.delete => _delete(server),
-        null => null,
-      };
-
-  Future<void> _edit(Server server) async {
-    _name.text = server.name;
-    _description.text = server.description ?? '';
-    final before = _values;
-    // The dialogs open on the page, after the sheet has closed.
-    final next = await showGlassSheet<_Manage>(
-      context,
-      title: Strings.editServer,
-      hasUnsavedChanges: () => _values != before,
-      content: (sheet) => Consumer(
-        builder: (_, ref, _) => ServerFormFields(
-          form: ref.watch(editServerProvider(_id)),
-          name: _name,
-          description: _description,
-          onChanged: (field) =>
-              ref.read(editServerProvider(_id).notifier).change(_values, field),
-          onSubmitted: () => _save(sheet),
-        ),
-      ),
-      actions: (sheet) => [
-        _SheetButton(
-          serverId: _id,
-          builder: (form) => SubmitButton(
-            label: Strings.save,
-            busy: form.busy,
-            wait: form.wait,
-            onPressed: () => _save(sheet),
-          ),
-        ),
-        if (server.agentPaired)
-          _SheetButton(
-            serverId: _id,
-            builder: (form) => AppButton.secondary(
-              label: Strings.revokeAgent,
-              onPressed: form.busy
-                  ? null
-                  : () => Navigator.of(sheet).pop(_Manage.revoke),
-            ),
-          ),
-        _SheetButton(
-          serverId: _id,
-          builder: (form) => AppButton.danger(
-            label: Strings.deleteServer,
-            onPressed: form.busy
-                ? null
-                : () => Navigator.of(sheet).pop(_Manage.delete),
-          ),
-        ),
-      ],
-    );
-    if (mounted) await _manage(next, server);
-  }
-
-  Future<void> _save(BuildContext sheet) async {
-    final notifier = ref.read(editServerProvider(_id).notifier);
-    try {
-      if (!await notifier.submit(_values)) return;
-      if (sheet.mounted) Navigator.of(sheet).pop();
-      if (!mounted) return;
-      showGlassSnackbar(context, Strings.serverUpdated);
-      _reload();
-    } on ApiException catch (error) {
-      // The permission or the server is gone. The sheet would cover the message.
-      if (sheet.mounted) Navigator.of(sheet).pop();
-      if (mounted) showApiError(context, error, reload: _reload);
-    }
-  }
-
-  Future<void> _revoke() async {
-    final confirmed = await showGlassDialog(
-      context,
-      title: Strings.revokeTitle,
-      message: Strings.revokeText,
-      confirmLabel: Strings.revoke,
-      danger: true,
-    );
-    if (confirmed && mounted && await _send(ServerAction.revokeAgent)) {
-      if (!mounted) return;
-      showGlassSnackbar(context, Strings.agentRevoked);
-      _reload();
-    }
-  }
-
-  Future<void> _delete(Server server) async {
-    _typedName.clear();
-    _nameMatches.value = false;
-    final confirmed = await showGlassDialog(
-      context,
-      title: Strings.deleteServerTitle(server.name),
-      message: Strings.deleteServerText,
-      confirmLabel: Strings.delete,
-      danger: true,
-      confirmEnabled: _nameMatches,
-      content: AppTextField(
-        label: Strings.serverName,
-        controller: _typedName,
-        autofocus: true,
-        textInputAction: TextInputAction.done,
-        // Keyboards like to add a space.
-        onChanged: (text) => _nameMatches.value = text.trim() == server.name,
-      ),
-    );
-    if (confirmed && mounted && await _send(ServerAction.delete)) {
-      if (!mounted) return;
-      showGlassSnackbar(context, Strings.serverDeleted);
-      leaveFor(context, AppRoutes.servers);
-    }
-  }
-
-  Future<bool> _send(ServerAction action) => showFormResult(
-    context,
-    ref.read(serverActionProvider(_id).notifier).submit(action),
-    reload: _reload,
-  );
 
   // Page.
 
   @override
   Widget build(BuildContext context) {
-    final value = ref.watch(serverProvider(_id));
-    // Alive as long as the screen, because a request may run.
-    ref.watch(serverActionProvider(_id));
-    final server = value.value;
-    final managed = server != null && server.can(Capability.serverManage);
-
+    final provider = serverProvider(_id);
+    // Alive as long as the screen, see [_refresh].
+    ref.listen(serverActionProvider(_id), (_, _) {});
+    final (name, managed) = ref.watch(
+      provider.select(
+        (server) => (
+          server.value?.name,
+          server.value?.can(Capability.serverManage) ?? false,
+        ),
+      ),
+    );
     return AppPage(
       topBar: GlassTopBar.detail(
-        title: server?.name ?? Strings.titleServer,
+        title: name ?? Strings.titleServer,
         onBack: () => goBack(context, fallback: AppRoutes.servers),
-        onMore: managed ? (anchor) => _openMenu(anchor, server) : null,
-      ),
-      builder: (context, padding) => Countdown(
-        wait: server?.health == ServerHealth.pending
-            ? ref.watch(agentWaitProvider(_id))
+        onMore: managed
+            ? (anchor) => _openMenu(anchor, ref.read(provider).requireValue)
             : null,
-        builder: (context, connecting) => AutoRefresh(
-          every: connecting == null ? AutoRefresh.usual : _connecting,
-          edgeOffset: padding.top,
-          onRefresh: _refresh,
-          child: DataView(
-            value: value,
-            errorTitle: Strings.serverFailed,
-            onRetry: _reload,
-            frame: (state) =>
-                AppPageColumns(padding: padding, leading: [state]),
-            builder: (context, server) => AppPageColumns(
-              padding: padding,
-              leading: _state(server, isConnecting: connecting != null),
-              trailing: [..._monitoring(server), ..._management(server)],
+      ),
+      builder: (context, padding) => Consumer(
+        builder: (context, ref, _) {
+          final value = ref.watch(provider);
+          return Countdown(
+            wait: value.value?.health == ServerHealth.pending
+                ? ref.watch(agentWaitProvider(_id))
+                : null,
+            builder: (context, connecting) => AutoRefresh(
+              every: connecting == null ? AutoRefresh.usual : _connecting,
+              edgeOffset: padding.top,
+              onRefresh: _refresh,
+              child: DataView(
+                value: value,
+                errorTitle: Strings.serverFailed,
+                onRetry: _reload,
+                frame: (state) =>
+                    AppPageColumns(padding: padding, leading: [state]),
+                builder: (context, server) {
+                  final state = _state(
+                    ref,
+                    server,
+                    isConnecting: connecting != null,
+                  );
+                  final management = _management(server);
+                  final landscape = AppPage.hasHeaderRow(context);
+                  return AppPageColumns(
+                    padding: padding,
+                    leading: [...state, if (landscape) ...management],
+                    trailing: [
+                      ..._monitoring(server),
+                      if (!landscape) ...management,
+                    ],
+                  );
+                },
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
 
-  List<Widget> _state(Server server, {required bool isConnecting}) {
+  List<Widget> _state(
+    WidgetRef ref,
+    Server server, {
+    required bool isConnecting,
+  }) {
     final pairs =
         server.health == ServerHealth.pending &&
         !server.agentPaired &&
@@ -272,7 +155,11 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
     ].join(' · ');
     final about = [?server.description, if (agent.isNotEmpty) agent];
     return [
-      ServerSummaryCard(server: server, onTap: pairs ? pair : null),
+      ServerSummaryCard(
+        server: server,
+        onTap: pairs ? pair : null,
+        onEdit: () => editServer(server),
+      ),
       if (about.isNotEmpty) _Footnote(about.join('\n')),
       if (pairs)
         InfoBanner(
@@ -281,14 +168,14 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
           action: AppButton(label: Strings.pair, onPressed: pair),
         ),
       if (server.health == ServerHealth.offline) ...[
-        ..._queue(),
+        ..._queue(ref),
         const _Footnote(Strings.offlineText),
       ],
     ];
   }
 
   /// What waits for the agent. Left out while it is unknown.
-  List<Widget> _queue() {
+  List<Widget> _queue(WidgetRef ref) {
     final commands = ref.watch(queuedCommandsProvider(_id)).value ?? const [];
     if (commands.isEmpty) return const [];
     return [
@@ -354,17 +241,25 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
         ),
       ])
         if (server.can(capability))
-          SettingRow(
-            icon: icon,
-            label: label,
-            value: value,
-            onTap: () => context.push(route),
-          ),
+          (icon: icon, label: label, value: value, route: route),
     ];
     return [
       if (rows.isNotEmpty) ...[
         const SectionHeader(Strings.monitoring),
-        ListGroup(children: rows),
+        Keep(
+          value: rows,
+          builder: (context, rows) => ListGroup(
+            children: [
+              for (final row in rows)
+                SettingRow(
+                  icon: row.icon,
+                  label: row.label,
+                  value: row.value,
+                  onTap: () => context.push(row.route),
+                ),
+            ],
+          ),
+        ),
       ],
     ];
   }
@@ -377,13 +272,13 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
           SettingRow(
             icon: AppIcons.pencil,
             label: Strings.editServer,
-            onTap: () => _edit(server),
+            onTap: () => editServer(server),
           ),
           SettingRow(
             icon: AppIcons.trash,
             label: Strings.deleteServer,
             danger: true,
-            onTap: () => _delete(server),
+            onTap: () => deleteServer(server),
           ),
         ],
       ),
@@ -401,16 +296,4 @@ class _Footnote extends StatelessWidget {
     text,
     style: AppText.footnote.copyWith(color: context.colors.textSecondary),
   );
-}
-
-/// A button of the sheet that follows the state of its form.
-class _SheetButton extends ConsumerWidget {
-  const _SheetButton({required this.serverId, required this.builder});
-
-  final String serverId;
-  final Widget Function(FormStatus form) builder;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      builder(ref.watch(editServerProvider(serverId)));
 }

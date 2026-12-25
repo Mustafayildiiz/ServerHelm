@@ -172,8 +172,7 @@ void main() {
       await app.signIn(id: adminId);
       expect(app.path, AppRoutes.home);
 
-      await tester.tap(find.text(Strings.navServers).last);
-      await app.settle();
+      await app.openTab(AppDestination.servers);
       expect(app.path, AppRoutes.servers);
     });
 
@@ -189,22 +188,12 @@ void main() {
   group('navigation', () {
     testWidgets('destinations keep their pages', (tester) async {
       final app = await TestApp.start(tester, session: TestSession.verified);
-      Future<void> select(String label) async {
-        await tester.tap(
-          find.descendant(
-            of: find.byType(GlassTabBar),
-            matching: find.text(label),
-          ),
-        );
-        await app.settle();
-      }
-
       await app.go(AppRoutes.metrics(homeServer));
-      await select(Strings.navSettings);
+      await app.openTab(AppDestination.settings);
       expect(app.path, AppRoutes.settings);
-      await select(Strings.navServers);
+      await app.openTab(AppDestination.servers);
       expect(app.path, AppRoutes.metrics(homeServer));
-      await select(Strings.navServers);
+      await app.openTab(AppDestination.servers);
       expect(app.path, AppRoutes.servers);
     });
 

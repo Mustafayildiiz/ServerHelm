@@ -118,14 +118,8 @@ class _AppTextFieldState extends State<AppTextField> {
   /// Keeps the field clear of the title bar, which floats above the page.
   EdgeInsets _scrollPadding(BuildContext context) {
     const space = EdgeInsets.all(AppSpacing.s20);
-    final page = context.findAncestorWidgetOfExactType<AppPage>();
-    if (page?.topBar?.title == null) return space;
-    return space.copyWith(
-      top:
-          MediaQuery.viewPaddingOf(context).top +
-          AppSizes.pageTop +
-          AppSpacing.s12,
-    );
+    final covered = AppPage.coveredTopOf(context);
+    return covered == 0 ? space : space.copyWith(top: covered + AppSpacing.s12);
   }
 
   Widget? _visibilityButton() {

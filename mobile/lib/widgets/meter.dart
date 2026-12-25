@@ -5,7 +5,10 @@ import '../core/theme/theme.dart';
 enum MeterLevel {
   normal,
   warning,
-  error;
+  error,
+
+  /// Last known value of a server that is offline.
+  offline;
 
   /// Below 80 normal, 80 to 90 warning, above 90 error (docs/17, `Card/Server`).
   factory MeterLevel.fromPercent(double? percent) => switch (percent) {
@@ -18,10 +21,11 @@ enum MeterLevel {
     normal => colors.accent,
     warning => colors.warning,
     error => colors.error,
+    offline => colors.neutral,
   };
 }
 
-/// `Meter`: 8 dp bar for a percentage. It says nothing to a screen reader, the
+/// `Meter`: 4 dp bar for a percentage. It says nothing to a screen reader, the
 /// value has to be written next to it.
 class Meter extends StatelessWidget {
   const Meter({super.key, required this.percent, this.level});

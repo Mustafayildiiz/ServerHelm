@@ -12,16 +12,15 @@ abstract final class AppSpacing {
   static const double s40 = 40;
   static const double s48 = 48;
 
-  /// Screen edge in portrait and landscape.
+  /// Screen edge.
   static const double edge = s16;
-  static const double edgeLandscape = s24;
 }
 
 /// Radius scale (MASTER §4). No other value is allowed.
 abstract final class AppRadii {
   static const r8 = BorderRadius.all(Radius.circular(8));
   static const r12 = BorderRadius.all(Radius.circular(12));
-  static const r16 = BorderRadius.all(Radius.circular(16));
+  static const r14 = BorderRadius.all(Radius.circular(14));
   static const r24 = BorderRadius.all(Radius.circular(24));
   static const r24Top = BorderRadius.vertical(top: Radius.circular(24));
   static const full = BorderRadius.all(Radius.circular(999));
@@ -48,16 +47,34 @@ abstract final class AppSizes {
   static const double chip = 40;
   static const double segment = 48;
   static const double segmentItem = 40;
-  static const double meter = 8;
+  static const double meter = 4;
+
+  // Gauge: an open ring of 270° with the name and the status below.
+  static const double gaugeWidth = 104;
+  static const double gaugeDial = 96;
+  static const double gaugeRing = 80;
+  static const double gaugeStroke = 7;
+
+  // Colour choice: a circle inside its touch area.
+  static const double swatch = 32;
+  static const double swatchCheck = 18;
+
   static const double field = 48;
   static const double codeCellWidth = 48;
   static const double codeCellHeight = 56;
 
-  /// Round icon or avatar at the start of a card or row.
+  /// Round avatar at the start of a row.
   static const double leading = 40;
+
+  /// Width of a status icon without a background at the start of a card or row.
+  static const double statusIcon = 28;
 
   static const double statCard = 120;
   static const double chart = 80;
+  static const double chartCompact = 48;
+
+  /// Segment in the header row in landscape.
+  static const double segmentTool = 280;
   static const double chartAxis = 16;
   static const double chartLine = 2;
   static const double memberRow = 68;
@@ -70,7 +87,7 @@ abstract final class AppSizes {
   // QR viewfinder, with the corner lines around the place for the code.
   static const double viewfinderWidth = 280;
   static const double viewfinderHeight = 240;
-  static const double viewfinderCorner = 30;
+  static const double viewfinderCorner = 28;
   static const double viewfinderLine = 3;
 
   static const double brandTile = 64;
@@ -87,10 +104,15 @@ abstract final class AppSizes {
   /// Touch area of a top bar circle beyond its visible edge, per side.
   static const double topBarOverhang = (touch - topBarCircle) / 2;
 
-  static const double tabBar = 60;
-  static const double tabItem = 50;
-  static const double railWidth = 80;
+  /// The menu: a pill below in portrait, on the left side in landscape.
+  static const double menuInset = 5;
+  static const double tabBar = 66;
+  static const double tabItem = 56;
+  static const double tabSelected = 136;
+  static const double railWidth = 72;
+  static const double railHeight = 272;
   static const double railItem = 56;
+  static const double railSelected = 94;
   static const double railMargin = 12;
 
   static const double fab = 56;
@@ -111,9 +133,16 @@ abstract final class AppSizes {
   static const double sheetHandleWidth = 36;
   static const double sheetHandleHeight = 5;
 
-  /// Content padding of a screen: under the top bar and above the tab bar.
+  /// Content padding of a screen: from the top, and above the tab bar.
   static const double pageTop = 72;
   static const double pageBottom = 96;
+
+  // Landscape: the content starts right of the side menu and below the header row.
+  static const double pageStart = 100;
+  static const double pageTopLandscape = 64;
+
+  /// Used instead of [pageTopLandscape] when the first item is a row of chips.
+  static const double pageTopFilters = 60;
 
   /// Content padding of a screen without navigation (identity screens).
   static const double identityTop = 96;

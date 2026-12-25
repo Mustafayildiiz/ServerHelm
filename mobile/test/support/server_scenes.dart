@@ -25,6 +25,51 @@ final serverScenes = <String, Scene>{
     await app.go(AppRoutes.home);
     return app;
   },
+  '03-genel-cok-sunucu': (tester, size) => _startWith(
+    tester,
+    size,
+    ServerHttp(
+      servers: [
+        for (final (i, (name, health)) in const [
+          ('Ev Sunucusu', 'ok'),
+          ('Atölye Mini PC', 'warning'),
+          ('Atölye NAS', 'offline'),
+          ('Yazlık kamera sunucusu', 'ok'),
+          ('Yeni sunucu', 'pending'),
+        ].indexed)
+          serverJson('s$i', name: name, health: health),
+      ],
+    ),
+  ),
+  '03-genel-uyari-yok': (tester, size) => _startWith(
+    tester,
+    size,
+    ServerHttp(
+      servers: [
+        serverJson('s1'),
+        serverJson('s2', name: 'Depo'),
+      ],
+    ),
+  ),
+  '03-genel-cam-kapali': (tester, size) => TestApp.start(
+    tester,
+    size: size,
+    session: TestSession.verified,
+    preferences: const {'appearance.glass': false},
+  ),
+  '03-genel-duzenle': (tester, size) async {
+    final app = await _start(tester, size);
+    final pencil = find.bySemanticsLabel(
+      Strings.editServerNamed('Ev Sunucusu'),
+    );
+    // In the middle: the header row covers the edge.
+    await Scrollable.ensureVisible(tester.element(pencil), alignment: 0.5);
+    await tester.pump();
+    await tester.tap(pencil);
+    await app.settle();
+    expect(find.byType(GlassSheet), findsOneWidget);
+    return app;
+  },
   '03-genel-bos': (tester, size) => _startWith(tester, size, ServerHttp()),
   '03-genel-yukleniyor': (tester, size) => _startWith(tester, size, _loading()),
   '03-genel-hata': (tester, size) => _startWith(tester, size, _offline()),
@@ -49,7 +94,8 @@ final serverScenes = <String, Scene>{
   },
   '04-sunucular-menu': (tester, size) async {
     final app = await _list(tester, size);
-    await tester.tap(find.byType(GlassFab));
+    // A floating button in portrait, in the header row in landscape.
+    await tester.tap(find.bySemanticsLabel(Strings.titleAddServer));
     await app.settle();
     return app;
   },

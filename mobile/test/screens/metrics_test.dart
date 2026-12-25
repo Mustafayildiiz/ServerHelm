@@ -250,16 +250,47 @@ void main() {
     );
   });
 
-  testWidgets('landscape has two columns', (tester) async {
+  testWidgets('landscape shows all four at once, two in a row', (tester) async {
     await startWith(
       tester,
       withPoints(points(tester, [5, 0])),
       size: landscape,
     );
-    double left(String label) => tester.getTopLeft(find.text(label)).dx;
-    expect(left('CPU'), left('Sıcaklık'));
-    expect(left('RAM'), left('Disk'));
-    expect(left('RAM'), greaterThan(left('CPU')));
+    Rect card(String label) =>
+        tester.getRect(find.widgetWithText(MetricCard, label));
+    expect(card('CPU').left, card('Disk').left);
+    expect(card('RAM').left, card('Sıcaklık').left);
+    expect(card('CPU').top, card('RAM').top);
+    expect(card('Disk').top, card('Sıcaklık').top);
+    expect(card('RAM').left, greaterThan(card('CPU').right));
+    expect(card('CPU').height, 128);
+    expect(card('Disk').bottom, lessThanOrEqualTo(360 - 16));
+    // The range is in the header row.
+    expect(tester.getRect(find.text('24 sa')).bottom, lessThan(56));
+  });
+
+  testWidgets('a refresh with the same values draws no chart again', (
+    tester,
+  ) async {
+    // The axis moves on with every step of the points, here once per hour.
+    final http = ServerHttp()
+      ..metrics = metricsJson(points(tester, [5, 0]), bucketSeconds: 3600);
+    final app = await startWith(tester, http);
+    await app.tap('1 sa');
+    CustomPainter painter() => tester
+        .widget<CustomPaint>(
+          find.descendant(
+            of: find.byType(LineChart).first,
+            matching: find.byType(CustomPaint),
+          ),
+        )
+        .painter!;
+    final before = painter();
+    http.requests.clear();
+    await tester.pump(const Duration(seconds: 30));
+    await app.settle();
+    expect(http.count(_call), 1);
+    expect(painter().shouldRepaint(before), isFalse);
   });
 
   testWidgets('no data yet', (tester) async {

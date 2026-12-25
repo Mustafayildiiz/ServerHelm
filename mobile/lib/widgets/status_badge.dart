@@ -74,3 +74,22 @@ class StatusBadge extends StatelessWidget {
     );
   }
 }
+
+/// The icon of a [status] without its text, in its own colour. Where a card has no room
+/// for a badge; a screen reader says the label.
+class StatusIcon extends StatelessWidget {
+  const StatusIcon(this.status, {super.key});
+
+  final StatusBadge status;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: AppSizes.statusIcon,
+    height: AppSizes.leading,
+    child: Icon(
+      status.icon ?? status.kind.icon,
+      color: status.kind.color(context.colors),
+      semanticLabel: status.label,
+    ),
+  );
+}

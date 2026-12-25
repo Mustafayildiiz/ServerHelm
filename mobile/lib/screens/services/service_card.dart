@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -46,7 +47,8 @@ class ServiceCard extends ConsumerStatefulWidget {
   ConsumerState<ServiceCard> createState() => _ServiceCardState();
 }
 
-class _ServiceCardState extends ConsumerState<ServiceCard> {
+class _ServiceCardState extends ConsumerState<ServiceCard>
+    with AutomaticKeepAliveClientMixin {
   /// The agent sends the new state of a container about a second after the result of the
   /// command (docs/03, Tam servis senkronu).
   static const _statusDelay = Duration(seconds: 2);
@@ -54,6 +56,15 @@ class _ServiceCardState extends ConsumerState<ServiceCard> {
   Timer? _lateReload;
 
   CommandLane get _lane => (serviceId: widget.service.id, isLog: false);
+
+  /// A list drops cards that are far away. One that waits for the result of its command
+  /// has to stay, because it tells the user how it ended.
+  @override
+  bool get wantKeepAlive =>
+      widget.onTap != null &&
+      (ref.read(followedCommandProvider(_lane)).command != null ||
+          ref.read(sendCommandProvider(_lane)).busy ||
+          (_lateReload?.isActive ?? false));
 
   @override
   void dispose() {
@@ -113,6 +124,7 @@ class _ServiceCardState extends ConsumerState<ServiceCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final service = widget.service;
     final followed = ref.watch(followedCommandProvider(_lane));
     final active = followed.activeOf(service);
@@ -120,8 +132,6 @@ class _ServiceCardState extends ConsumerState<ServiceCard> {
         active != null || ref.watch(sendCommandProvider(_lane)).busy;
     final inList = widget.onTap != null;
 
-    VoidCallback? send(CommandAction action) =>
-        isClosed ? null : () => _send(action);
     final memory = service.memLimitBytes;
     return CommandPoll(
       lane: _lane,
@@ -129,33 +139,72 @@ class _ServiceCardState extends ConsumerState<ServiceCard> {
       commandId: inList ? followed.command?.id : active?.id,
       onEnded: _ended,
       onUnreadable: _reload,
-      child: ServiceRow(
-        name: service.name,
-        detail: Strings.serviceDetail(
-          service.image,
-          memory == null ? null : formatMemory(memory),
+      child: Keep(
+        value: (
+          name: service.name,
+          detail: Strings.serviceDetail(
+            service.image,
+            memory == null ? null : formatMemory(memory),
+          ),
+          status: service.status,
+          active: active?.status,
+          actions: _Actions(possibleActions(service)),
+          isClosed: isClosed,
+          hasLog: widget.onLog != null,
+          inList: inList,
         ),
-        badge: active != null && inList
-            ? commandBadge(active.status)
-            : serviceBadge(service.status),
-        statusText: active == null || inList
-            ? null
-            : Strings.inProgress(commandStatusLabel(active.status)),
-        actions: [
-          for (final action in possibleActions(service))
-            switch (action) {
-              CommandAction.start => ServiceAction.start(
-                onPressed: send(action),
-              ),
-              CommandAction.stop => ServiceAction.stop(onPressed: send(action)),
-              CommandAction.restart => ServiceAction.restart(
-                onPressed: send(action),
-              ),
-              _ => ServiceAction.log(onPressed: isClosed ? null : widget.onLog),
-            },
-        ],
-        onTap: widget.onTap,
+        builder: (_, shown) => ServiceRow(
+          name: shown.name,
+          detail: shown.detail,
+          badge: switch (shown.active) {
+            final active? when shown.inList => commandBadge(active),
+            _ => serviceBadge(shown.status),
+          },
+          statusText: switch (shown.active) {
+            final active? when !shown.inList => Strings.inProgress(
+              commandStatusLabel(active),
+            ),
+            _ => null,
+          },
+          // The callbacks use the newest widget, because this one is kept.
+          actions: [
+            for (final action in shown.actions.values)
+              _button(action, isClosed: shown.isClosed, hasLog: shown.hasLog),
+          ],
+          onTap: shown.inList ? () => widget.onTap?.call() : null,
+        ),
       ),
     );
   }
+
+  ServiceAction _button(
+    CommandAction action, {
+    required bool isClosed,
+    required bool hasLog,
+  }) {
+    final send = isClosed ? null : () => _send(action);
+    return switch (action) {
+      CommandAction.start => ServiceAction.start(onPressed: send),
+      CommandAction.stop => ServiceAction.stop(onPressed: send),
+      CommandAction.restart => ServiceAction.restart(onPressed: send),
+      _ => ServiceAction.log(
+        onPressed: isClosed || !hasLog ? null : () => widget.onLog?.call(),
+      ),
+    };
+  }
+}
+
+/// A set with value equality.
+@immutable
+class _Actions {
+  const _Actions(this.values);
+
+  final Set<CommandAction> values;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Actions && setEquals(values, other.values);
+
+  @override
+  int get hashCode => Object.hashAllUnordered(values);
 }

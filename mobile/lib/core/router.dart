@@ -17,6 +17,7 @@ import '../screens/servers/server_detail_screen.dart';
 import '../screens/servers/server_list_screen.dart';
 import '../screens/services/service_detail_screen.dart';
 import '../screens/services/service_list_screen.dart';
+import '../screens/settings_screen.dart';
 import '../services/app_links.dart';
 import '../services/session.dart';
 import '../widgets/widgets.dart';
@@ -121,7 +122,7 @@ GoRouter createRouter({
               AppRoutes.servers,
               (state) => ServerListScreen(
                 request: switch (state.extra) {
-                  final ServerListRequest request => request,
+                  final SearchRequest request => request,
                   _ => null,
                 },
               ),
@@ -203,12 +204,7 @@ GoRouter createRouter({
           ],
         ),
         StatefulShellBranch(
-          routes: [
-            _page(
-              AppRoutes.settings,
-              (_) => const PlaceholderScreen.root(title: Strings.navSettings),
-            ),
-          ],
+          routes: [_page(AppRoutes.settings, (_) => const SettingsScreen())],
         ),
       ],
     ),

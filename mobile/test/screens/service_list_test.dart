@@ -16,11 +16,14 @@ import '../support/test_app.dart';
 const _list = 'GET /servers/s1/services';
 const _send = 'POST /services/v1/commands';
 
+/// High enough for every service: the list builds only those near the screen.
+const _tall = Size(360, 1600);
+
 void main() {
   Future<TestApp> startWith(
     WidgetTester tester,
     ServerHttp http, {
-    Size size = portrait,
+    Size size = _tall,
   }) async {
     final app = await TestApp.start(
       tester,
@@ -335,6 +338,25 @@ void main() {
       expect(row(tester, 'minecraft').badge.label, 'Çalışıyor');
     });
 
+    testWidgets('tells its result while the row is far off the screen', (
+      tester,
+    ) async {
+      final http = withCommand();
+      http.services = [
+        ...http.services,
+        for (var i = 3; i < 30; i++) serviceJson('v$i', name: 'dienst-$i'),
+      ];
+      final app = await startWith(tester, http, size: portrait);
+      await stop(app);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(find.text('minecraft').hitTestable(), findsNothing);
+      http.commands = [commandJson('c1', status: 'succeeded')];
+      await tester.pump(const Duration(seconds: 2));
+      await app.settle();
+      expect(find.text('minecraft durduruldu'), findsOneWidget);
+    });
+
     testWidgets('goes on in the detail', (tester) async {
       final http = withCommand();
       final app = await startWith(tester, http);
@@ -457,13 +479,17 @@ void main() {
     expect(names(tester), hasLength(6));
   });
 
-  testWidgets('landscape has the search and the first service on the left', (
+  testWidgets('landscape has the search in the header row and two columns', (
     tester,
   ) async {
     await startWith(tester, everyState(), size: landscape);
     double left(String text) => tester.getTopLeft(find.text(text)).dx;
     expect(left('jellyfin'), greaterThan(left('minecraft') + 200));
-    expect(left('nextcloud'), left('jellyfin'));
+    expect(left('nextcloud'), left('minecraft'));
+    expect(
+      tester.getRect(find.byType(AppSearchBar)).bottom,
+      lessThanOrEqualTo(56),
+    );
   });
 }
 

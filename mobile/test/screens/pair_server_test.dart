@@ -121,9 +121,9 @@ void main() {
       expect(app.backend!.servers, hasLength(4));
 
       // Neither does the home screen, where the form was opened.
-      await app.tap(Strings.navHome);
+      await app.openTab(AppDestination.home);
       expect(app.path, AppRoutes.home);
-      expect(find.text('SUNUCU SAĞLIĞI'), findsOneWidget);
+      expect(find.byType(GaugeCard), findsOneWidget);
     });
   });
 
@@ -288,7 +288,7 @@ void main() {
       expect(scanner.starts, 2);
       expect(scanner.questions, 1);
 
-      await app.tap(Strings.navSettings);
+      await app.openTab(AppDestination.settings);
       expect(scanner.isRunning, isFalse);
     });
 

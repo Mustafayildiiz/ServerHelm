@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
-/// Loads every font of the app (Inter, JetBrains Mono, Phosphor, Material
+/// Loads every font of the app (Barlow, JetBrains Mono, Phosphor, Material
 /// icons) into the test engine. Without it all text is measured with a square
 /// test font and overflow checks mean nothing.
 Future<void> loadAppFonts() async {

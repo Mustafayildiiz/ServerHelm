@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:serverhelm/core/theme/theme.dart';
 import 'package:serverhelm/main.dart';
+import 'package:serverhelm/widgets/widgets.dart';
 
 /// Design sizes of docs/05.
 const portrait = Size(360, 800);
@@ -16,18 +17,28 @@ void setScreen(WidgetTester tester, Size size) {
   addTearDown(tester.view.reset);
 }
 
+/// The card of a server with this status. The card only shows its icon.
+Finder serverCard(String status) => find.byWidgetPredicate(
+  (widget) => widget is ServerCard && widget.status.label == status,
+);
+
+/// The touch area of a tab in the menu. Only the selected tab shows its name.
+Finder menuTab(AppDestination destination) => find.byKey(ValueKey(destination));
+
 /// Wraps [home] like the real app does. [textScale] and [disableAnimations]
-/// replace the system settings.
+/// replace the system settings, [glass] and [motion] are the settings of the user.
 Widget testApp(
   Widget home, {
   Brightness brightness = Brightness.dark,
+  AppAccent accent = AppAccent.graphite,
   double textScale = 1,
   bool disableAnimations = false,
-  bool reduceTransparency = false,
+  bool glass = true,
+  bool motion = true,
 }) {
   return MaterialApp(
     debugShowCheckedModeBanner: false,
-    theme: brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
+    theme: AppTheme.of(brightness, accent),
     locale: const Locale('tr'),
     supportedLocales: const [Locale('tr')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -36,7 +47,7 @@ Widget testApp(
         textScaler: TextScaler.linear(textScale),
         disableAnimations: disableAnimations,
       ),
-      child: AppFrame(reduceTransparency: reduceTransparency, child: child!),
+      child: AppFrame(glass: glass, motion: motion, child: child!),
     ),
     home: home,
   );
@@ -46,9 +57,11 @@ Widget testApp(
 Widget testComponent(
   Widget child, {
   Brightness brightness = Brightness.dark,
+  AppAccent accent = AppAccent.graphite,
   double textScale = 1,
   bool disableAnimations = false,
-  bool reduceTransparency = false,
+  bool glass = true,
+  bool motion = true,
 }) => testApp(
   Scaffold(
     body: Center(
@@ -56,7 +69,9 @@ Widget testComponent(
     ),
   ),
   brightness: brightness,
+  accent: accent,
   textScale: textScale,
   disableAnimations: disableAnimations,
-  reduceTransparency: reduceTransparency,
+  glass: glass,
+  motion: motion,
 );

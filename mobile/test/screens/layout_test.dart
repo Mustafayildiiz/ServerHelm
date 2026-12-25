@@ -11,6 +11,7 @@ import '../support/fake_api.dart';
 import '../support/layout_checks.dart';
 import '../support/server_scenes.dart';
 import '../support/service_scenes.dart';
+import '../support/settings_scenes.dart';
 import '../support/test_app.dart';
 
 void main() {
@@ -21,6 +22,7 @@ void main() {
     ...authScenes,
     ...serverScenes,
     ...serviceScenes,
+    ...settingsScenes,
   }.entries) {
     for (final brightness in Brightness.values) {
       testWidgets('$name fits, ${brightness.name}', (tester) async {
@@ -35,12 +37,13 @@ void main() {
           smallPortrait,
           smallLandscape,
         ]) {
-          for (final scale in [1.0, 2.0]) {
+          for (final scale in [1.0, 1.3, 2.0]) {
             setScreen(tester, size);
             platform.textScaleFactorTestValue = scale;
             await tester.pumpAndSettle();
             // An overflow fails the test by itself.
-            expectNoCutText(tester);
+            // The name under a gauge: the card below has it in full.
+            expectNoCutText(tester, except: [Gauge]);
             await expectAccessibleTargets(tester);
           }
         }
@@ -58,7 +61,7 @@ void main() {
       String? button,
     ) async {
       final height = size.width > size.height ? 200.0 : 300.0;
-      for (final scale in [1.0, 2.0]) {
+      for (final scale in [1.0, 1.3, 2.0]) {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         await tester.pumpAndSettle();
         await tester.showKeyboard(field());

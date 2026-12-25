@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 /// Font packages shipped with the app and the asset that holds their licence.
 const _bundledLicenses = {
-  'Inter': 'assets/licenses/inter_ofl.txt',
+  'Barlow': 'assets/licenses/barlow_ofl.txt',
   'JetBrains Mono': 'assets/licenses/jetbrains_mono_ofl.txt',
   'Phosphor Icons': 'assets/licenses/phosphor_mit.txt',
 };

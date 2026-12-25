@@ -9,6 +9,7 @@ import 'package:serverhelm/widgets/field_error.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
 import '../support/api_docs.dart';
+import '../support/app.dart';
 import '../support/auth_steps.dart';
 import '../support/fake_api.dart';
 import '../support/fake_http.dart';
@@ -107,7 +108,8 @@ void main() {
       );
       expect(find.textContaining('ajan'), findsNothing);
       expect(find.textContaining('null'), findsNothing);
-      expect(find.text('-'), findsNWidgets(2));
+      // CPU, RAM and disk.
+      expect(find.text('-'), findsNWidgets(3));
     });
 
     for (final (label, path) in [
@@ -162,7 +164,7 @@ void main() {
       expect(app.path, AppRoutes.servers);
       expect(find.text(Strings.errorNoAccess), findsOneWidget);
 
-      await app.tap(Strings.navHome);
+      await app.openTab(AppDestination.home);
       expect(app.path, AppRoutes.home);
       expect(find.text(Strings.noServers), findsOneWidget);
     });
@@ -211,7 +213,7 @@ void main() {
       expect(request.uri.queryParameters, {'status': 'queued'});
       expect(find.text('2 komut kuyrukta bekliyor'), findsOneWidget);
       expect(find.text(Strings.queuedText), findsOneWidget);
-      expect(find.text('KUYRUKTAKİ KOMUTLAR'), findsOneWidget);
+      expect(find.text('Kuyruktaki komutlar'), findsOneWidget);
       expect(find.text('nextcloud · Başlat'), findsOneWidget);
       expect(find.text('jellyfin · Yeniden başlat'), findsOneWidget);
       expect(find.text('Kuyrukta'), findsNWidgets(2));
@@ -221,7 +223,7 @@ void main() {
     testWidgets('without a queue only the note stays', (tester) async {
       await startWith(tester, offline([]));
       expect(find.textContaining('kuyrukta bekliyor'), findsNothing);
-      expect(find.text('KUYRUKTAKİ KOMUTLAR'), findsNothing);
+      expect(find.text('Kuyruktaki komutlar'), findsNothing);
       expect(find.text(Strings.offlineText), findsOneWidget);
     });
 
@@ -294,7 +296,7 @@ void main() {
       expect(app.path, isNot(endsWith('/pair')));
       expect(find.byType(GlassSnackbar), findsOneWidget);
       // Neither asked to pair again, nor online yet.
-      expect(find.text(Strings.healthPending), findsOneWidget);
+      expect(serverCard(Strings.healthPending), findsOneWidget);
       expect(find.text(Strings.pairingUnfinished), findsNothing);
       expect(find.text(Strings.pendingNote), findsNothing);
       expect(find.text(Strings.paired), findsNWidgets(2));
@@ -302,8 +304,8 @@ void main() {
       // The agent reports five seconds later.
       await tester.pump(const Duration(seconds: 6));
       await app.settle();
-      expect(find.text(Strings.healthOk), findsOneWidget);
-      expect(find.byType(Meter), findsNWidgets(2));
+      expect(serverCard(Strings.healthOk), findsOneWidget);
+      expect(find.byType(Meter), findsNWidgets(3));
 
       await app.back();
       expect(app.path, AppRoutes.servers);
@@ -335,7 +337,7 @@ void main() {
       http.servers = [serverJson('s1')];
       await tester.pump(const Duration(seconds: 3));
       await app.settle();
-      expect(find.text(Strings.healthOk), findsOneWidget);
+      expect(serverCard(Strings.healthOk), findsOneWidget);
       http.requests.clear();
       await tester.pump(const Duration(seconds: 20));
       expect(loads(), 0);
@@ -455,11 +457,38 @@ void main() {
       await app.tap(Strings.pair);
       await tester.pump(const Duration(seconds: 6));
       await app.settle();
-      expect(find.text(Strings.healthOk), findsOneWidget);
+      expect(serverCard(Strings.healthOk), findsOneWidget);
     });
   });
 
   group('edit', () {
+    testWidgets('opens from the pencil on the card, if allowed', (
+      tester,
+    ) async {
+      final pencil = find.bySemanticsLabel(
+        Strings.editServerNamed('Ev Sunucusu'),
+      );
+      final http = ServerHttp(servers: [serverJson('s1')]);
+      final app = await startWith(tester, http);
+      await tester.tap(pencil);
+      await app.settle();
+      expect(find.byType(GlassSheet), findsOneWidget);
+      expect(app.path, AppRoutes.server('s1'));
+      await app.back();
+
+      http.servers = [
+        serverJson(
+          's1',
+          values: {
+            'capabilities': ['server.view'],
+          },
+        ),
+      ];
+      await tester.pump(const Duration(seconds: 30));
+      await app.settle();
+      expect(pencil, findsNothing);
+    });
+
     testWidgets('changes name and description', (tester) async {
       final app = await start(tester, homeServer);
       await app.tap(Strings.editServer);
@@ -565,13 +594,13 @@ void main() {
         expect(find.text(Strings.revokeTitle), findsOneWidget);
         expect(find.text(Strings.revokeText), findsOneWidget);
         await app.tap(Strings.cancel);
-        expect(find.text(Strings.healthOk), findsOneWidget);
+        expect(serverCard(Strings.healthOk), findsOneWidget);
 
         await openMenu(app);
         await app.tap(Strings.revokeAgent);
         await app.tap(Strings.revoke);
         expect(find.text('Ajan anahtarı iptal edildi'), findsOneWidget);
-        expect(find.text(Strings.healthPending), findsOneWidget);
+        expect(serverCard(Strings.healthPending), findsOneWidget);
         expect(find.text(Strings.pairingUnfinished), findsOneWidget);
       });
     }
@@ -591,7 +620,7 @@ void main() {
       await app.enter(Strings.pairingCode, 'K7F2-9QXM');
       http.servers = [serverJson('s1')];
       await app.tap(Strings.pair);
-      expect(find.text(Strings.healthOk), findsOneWidget);
+      expect(serverCard(Strings.healthOk), findsOneWidget);
 
       await openMenu(app);
       await app.tap(Strings.revokeAgent);
@@ -662,7 +691,7 @@ void main() {
       expect(find.text('Ev Sunucusu'), findsNothing);
       expect(app.backend!.servers, hasLength(2));
 
-      await app.tap(Strings.navHome);
+      await app.openTab(AppDestination.home);
       expect(app.path, AppRoutes.home);
       expect(find.text('Ev Sunucusu'), findsNothing);
       await tester.pump(const Duration(seconds: 30));
