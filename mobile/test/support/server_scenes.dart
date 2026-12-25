@@ -67,6 +67,7 @@ final serverScenes = <String, Scene>{
     await tester.pump();
     await tester.tap(pencil);
     await app.settle();
+    expect(find.byType(GlassSheet), findsOneWidget);
     return app;
   },
   '03-genel-bos': (tester, size) => _startWith(tester, size, ServerHttp()),
