@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/theme.dart';
 import 'app_filter_chip.dart';
 import 'app_icon_button.dart';
+import 'app_link.dart';
 import 'app_shell.dart';
 import 'glass/glass_fab.dart';
 import 'glass/glass_top_bar.dart';
@@ -332,7 +333,8 @@ class AppPageColumns extends StatelessWidget {
 }
 
 /// Content of an [AppPage] that is mainly a list of cards: one column in portrait, two
-/// in landscape. Cards are built when they come near the screen.
+/// in landscape unless they are [fullWidth]. Cards are built when they come near the
+/// screen.
 class AppPageList extends StatelessWidget {
   const AppPageList({
     super.key,
@@ -340,6 +342,7 @@ class AppPageList extends StatelessWidget {
     this.header = const [],
     required this.itemCount,
     required this.itemBuilder,
+    this.fullWidth = false,
     this.controller,
   });
 
@@ -350,6 +353,9 @@ class AppPageList extends StatelessWidget {
   final List<Widget> header;
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
+
+  /// Keeps one column in landscape, for wide rows that are close to each other.
+  final bool fullWidth;
   final ScrollController? controller;
 
   @override
@@ -357,7 +363,8 @@ class AppPageList extends StatelessWidget {
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
     final gap = landscape ? AppSpacing.s12 : AppSpacing.s16;
-    final columns = landscape ? 2 : 1;
+    final itemGap = landscape && fullWidth ? AppSpacing.s8 : gap;
+    final columns = landscape && !fullWidth ? 2 : 1;
     final title = _PageScope.of(context)?.title;
     final top = [if (title != null) _PageTitle(title), ...header];
     return CustomScrollView(
@@ -382,7 +389,7 @@ class AppPageList extends StatelessWidget {
             padding: top.isEmpty ? padding : padding.copyWith(top: 0),
             sliver: SliverList.separated(
               itemCount: (itemCount / columns).ceil(),
-              separatorBuilder: (_, _) => SizedBox(height: gap),
+              separatorBuilder: (_, _) => SizedBox(height: itemGap),
               itemBuilder: (context, row) => columns == 1
                   ? itemBuilder(context, row)
                   : Row(
@@ -410,13 +417,22 @@ class AppPageList extends StatelessWidget {
 
 /// Touch area above and below what is visible of [widget]. Gaps are measured from what
 /// is visible.
-double _touchEdge(Widget widget) =>
-    widget is FilterChipWrap ? (AppSizes.touch - AppSizes.chip) / 2 : 0;
+double _touchEdge(Widget widget) => switch (widget) {
+  FilterChipWrap() || FilterRow() => (AppSizes.touch - AppSizes.chip) / 2,
+  // Its touch area has to stay clear of the header row.
+  HeaderLink() => AppSpacing.s8,
+  _ => 0,
+};
 
 List<Widget> _withGaps(List<Widget> children, double gap) => [
   for (final (i, child) in children.indexed) ...[
     if (i > 0)
-      SizedBox(height: gap - _touchEdge(children[i - 1]) - _touchEdge(child)),
+      SizedBox(
+        height: math.max(
+          0,
+          gap - _touchEdge(children[i - 1]) - _touchEdge(child),
+        ),
+      ),
     child,
   ],
 ];

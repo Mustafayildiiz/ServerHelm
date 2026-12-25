@@ -64,7 +64,8 @@ void main() {
   test('sign-out works without a connection', () async {
     await login();
     http.answer = noConnection;
-    await auth().signOut(fcmToken: 'test-fcm');
+    container.read(deviceTokenProvider.notifier).set('test-fcm');
+    await auth().signOut();
 
     expect(user(), isNull);
     expect(store.values, isEmpty);

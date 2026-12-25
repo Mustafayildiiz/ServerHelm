@@ -47,8 +47,23 @@ final authServiceProvider = Provider(
   (ref) => AuthService(
     ref.watch(sessionManagerProvider),
     ref.watch(repositoriesProvider),
+    deviceToken: () => ref.read(deviceTokenProvider),
   ),
 );
+
+/// The token that the backend sends push messages for the signed-in user to. Signing out
+/// takes it back. Never log it.
+final deviceTokenProvider = NotifierProvider<DeviceToken, String?>(
+  DeviceToken.new,
+);
+
+class DeviceToken extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String token) => state = token;
+  void clear() => state = null;
+}
 
 /// See [AppLinks.inviteCode].
 final inviteCodeProvider = Provider<String?>(

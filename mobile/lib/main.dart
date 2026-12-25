@@ -15,13 +15,23 @@ import 'core/strings.dart';
 import 'core/theme/theme.dart';
 import 'providers/app_providers.dart';
 import 'providers/appearance_provider.dart';
+import 'providers/push_provider.dart';
 import 'services/app_links.dart';
+import 'services/firebase_push_service.dart';
+import 'widgets/glass/glass_snackbar.dart';
 import 'widgets/glass/layer_scope.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerBundledLicenses();
-  final container = await createAppContainer(AppConfig.fromEnvironment());
+  final config = AppConfig.fromEnvironment();
+  final container = await createAppContainer(
+    config,
+    overrides: [
+      if (!config.useFakeApi)
+        pushServiceProvider.overrideWithValue(const FirebasePushService()),
+    ],
+  );
   unawaited(container.read(authServiceProvider).syncUser());
   runApp(
     UncontrolledProviderScope(
@@ -43,6 +53,7 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
     with WidgetsBindingObserver {
   late final AppLinks _links = ref.read(appLinksProvider);
   late final GoRouter _router;
+  late final StreamSubscription<PushEvent> _pushes;
 
   @override
   void initState() {
@@ -61,13 +72,62 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
           ? AppRoutes.resetPassword
           : AppRoutes.start,
     );
+    // Keeps it alive.
+    ref.listenManual(pushProvider, (_, _) {});
+    _pushes = ref.read(pushProvider.notifier).events.listen(_showPush);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _pushes.cancel().ignore();
     _router.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(pushProvider.notifier).resumed();
+    }
+  }
+
+  /// A push arrived while the app is open, or one was tapped (docs/11, FCM iletisi).
+  void _showPush(PushEvent event) {
+    // After the frame: the router may be about to follow a sign-in.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        final navigator = _router.routerDelegate.navigatorKey.currentState;
+        if (!mounted || navigator == null) return;
+        final message = event.message;
+        switch (event) {
+          case PushReceived():
+            showGlassSnackbar(
+              navigator.context,
+              '${message.title}\n${message.body}',
+              kind: SnackbarKind.info,
+            );
+          case PushOpened(:final startedApp):
+            final alert = AppRoutes.alert(message.alertId);
+            // Back leads to the list (docs/17, 24).
+            if (startedApp) return _router.go(alert);
+            _closeLayer(navigator);
+            if (_router.state.uri.path != alert) {
+              unawaited(_router.push(alert));
+            }
+        }
+      })
+      ..scheduleFrame();
+  }
+
+  /// A sheet or dialog would cover the alert. One with unsaved changes asks first.
+  void _closeLayer(NavigatorState navigator) {
+    Route<Object?>? top;
+    navigator.popUntil((route) {
+      top = route;
+      return true;
+    });
+    if (top is PopupRoute) unawaited(navigator.maybePop());
   }
 
   /// A link arrived while the app is running. Only the links of docs/05 lead anywhere.

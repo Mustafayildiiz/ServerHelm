@@ -11,7 +11,7 @@ import 'feedback_state.dart';
 ///
 /// Data that is already there stays when loading it again fails. There are two
 /// exceptions: after a 403 the user may not see it any more, and after a 404 the screen
-/// leaves to [list].
+/// leaves to [list], if there is one.
 class DataView<T> extends StatefulWidget {
   const DataView({
     super.key,
@@ -39,7 +39,10 @@ class DataView<T> extends StatefulWidget {
 
   /// Skeleton cards while loading.
   final int loadingCards;
-  final String list;
+
+  /// `null` for a section that the rest of the screen does not depend on: it shows a 404
+  /// like any other error.
+  final String? list;
 
   /// Whether [value] is shown, and not the loading or error state. For controls of the
   /// page that are outside of this widget.
@@ -64,7 +67,8 @@ class DataView<T> extends StatefulWidget {
 class _DataViewState<T> extends State<DataView<T>> {
   ApiException? get _error => DataView._errorOf(widget.value);
 
-  bool get _isGone => _error?.code == ApiErrorCode.notFound;
+  bool get _isGone =>
+      widget.list != null && _error?.code == ApiErrorCode.notFound;
 
   @override
   void initState() {
@@ -79,7 +83,8 @@ class _DataViewState<T> extends State<DataView<T>> {
   }
 
   void _leave() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (mounted) leaveToList(context, widget.list);
+    if (!mounted) return;
+    if (widget.list case final list?) leaveToList(context, list);
   });
 
   @override

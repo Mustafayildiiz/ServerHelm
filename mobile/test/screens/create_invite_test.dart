@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:serverhelm/core/routes.dart';
 import 'package:serverhelm/core/strings.dart';
-import 'package:serverhelm/widgets/field_error.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
 import '../support/api_docs.dart';

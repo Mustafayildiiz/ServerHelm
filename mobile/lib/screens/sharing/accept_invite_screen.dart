@@ -12,7 +12,6 @@ import '../../providers/app_providers.dart';
 import '../../providers/member_providers.dart';
 import '../../widgets/widgets.dart';
 import '../labels.dart';
-import 'sharing_parts.dart';
 
 /// 25. Shows what an invite offers and joins the server. The code is typed, or comes
 /// with a link.
@@ -195,8 +194,7 @@ class _AcceptInviteScreenState extends ConsumerState<AcceptInviteScreen> {
             )
           else if (preview != null) ...[
             _PreviewGroup(key: _result, preview: preview),
-            if (roleDescription(preview.role) case final text?)
-              SharingNote(text),
+            if (roleDescription(preview.role) case final text?) PageNote(text),
             SubmitButton(
               label: Strings.join,
               busy: accept.busy,

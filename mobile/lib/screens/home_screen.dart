@@ -10,6 +10,7 @@ import '../models/models.dart';
 import '../providers/app_providers.dart';
 import '../providers/server_providers.dart';
 import '../widgets/widgets.dart';
+import 'alerts/alert_parts.dart';
 import 'labels.dart';
 import 'root_top_bar.dart';
 import 'servers/server_management.dart';
@@ -231,27 +232,11 @@ class _Alerts extends ConsumerWidget {
       spacing: AppSpacing.s8,
       children: [
         for (final alert in alerts)
-          Keep(
+          AlertTile(
             key: ValueKey(alert.id),
-            value: (
-              id: alert.id,
-              severity: alert.severity,
-              title: alert.title,
-              subtitle: Strings.alertSubtitle(
-                alert.serverName,
-                formatElapsed(alert.openedAt, now),
-              ),
-            ),
-            builder: (context, shown) {
-              final (kind, severity) = severityLabel(shown.severity);
-              return AlertRow(
-                kind: kind,
-                severity: severity,
-                title: shown.title,
-                subtitle: shown.subtitle,
-                onTap: () => context.push(AppRoutes.alert(shown.id)),
-              );
-            },
+            alert: alert,
+            now: now,
+            onTap: () => context.push(AppRoutes.alert(alert.id)),
           ),
       ],
     );

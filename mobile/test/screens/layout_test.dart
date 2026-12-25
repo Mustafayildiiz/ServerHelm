@@ -4,6 +4,7 @@ import 'package:serverhelm/core/routes.dart';
 import 'package:serverhelm/core/strings.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
+import '../support/alert_scenes.dart';
 import '../support/app.dart';
 import '../support/auth_scenes.dart';
 import '../support/auth_steps.dart';
@@ -25,6 +26,7 @@ void main() {
     ...serviceScenes,
     ...settingsScenes,
     ...sharingScenes,
+    ...alertScenes,
   }.entries) {
     for (final brightness in Brightness.values) {
       testWidgets('$name fits, ${brightness.name}', (tester) async {
@@ -50,7 +52,7 @@ void main() {
             await expectAccessibleTargets(tester);
           }
         }
-      });
+      }, timeout: const Timeout(Duration(minutes: 1)));
     }
   }
 
@@ -214,6 +216,47 @@ void main() {
           () => app.field(Strings.serverName),
           Strings.delete,
         );
+      });
+
+      testWidgets('also in the sheets of rules and settings, $name', (
+        tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        final app = await TestApp.start(
+          tester,
+          size: size,
+          session: TestSession.verified,
+        );
+        await app.go(AppRoutes.alertRules);
+        await app.addRule();
+        for (final label in [Strings.ruleThreshold('%'), Strings.ruleMinutes]) {
+          await check(tester, size, () => app.field(label), Strings.save);
+        }
+        await app.back();
+
+        await app.go(AppRoutes.settings);
+        await app.tapCentered(find.text(Strings.editProfile));
+        await check(
+          tester,
+          size,
+          () => app.field(Strings.displayName),
+          Strings.save,
+        );
+        await app.back();
+
+        await app.tapCentered(find.text(Strings.changePassword));
+        for (final label in [
+          Strings.currentPassword,
+          Strings.newPassword,
+          Strings.confirmNewPassword,
+        ]) {
+          await check(
+            tester,
+            size,
+            () => app.field(label),
+            Strings.updatePassword,
+          );
+        }
       });
     }
   });

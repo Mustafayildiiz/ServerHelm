@@ -11,6 +11,7 @@ import '../../providers/auth_providers.dart';
 import '../../widgets/widgets.dart';
 import 'auth_fields.dart';
 import 'identity_page.dart';
+import 'sign_out.dart';
 
 /// 22. Asks for the code that was sent to the address of the account.
 class VerifyEmailScreen extends ConsumerStatefulWidget {
@@ -120,18 +121,6 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     if (changed && sheet.mounted) Navigator.of(sheet).pop(true);
   }
 
-  Future<void> _confirmSignOut() async {
-    final confirmed = await showGlassDialog(
-      context,
-      title: Strings.signOutTitle,
-      message: Strings.signOutText,
-      confirmLabel: Strings.signOut,
-    );
-    if (confirmed && mounted) {
-      await ref.read(verifyEmailProvider.notifier).signOut();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     if (ref.watch(currentUserProvider) case final user?) _address = user.email;
@@ -142,9 +131,9 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
 
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (_, _) => _confirmSignOut(),
+      onPopInvokedWithResult: (_, _) => confirmSignOut(context, ref),
       child: IdentityPage.form(
-        onBack: _confirmSignOut,
+        onBack: () => confirmSignOut(context, ref),
         title: Strings.titleVerifyEmail,
         text: Strings.verifyEmailText(_address),
         endGap: AppSpacing.s16,

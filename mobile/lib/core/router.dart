@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../screens/alerts/alert_detail_screen.dart';
+import '../screens/alerts/alert_list_screen.dart';
+import '../screens/alerts/alert_rules_screen.dart';
 import '../screens/auth/forgot_password_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
@@ -17,7 +20,7 @@ import '../screens/servers/server_detail_screen.dart';
 import '../screens/servers/server_list_screen.dart';
 import '../screens/services/service_detail_screen.dart';
 import '../screens/services/service_list_screen.dart';
-import '../screens/settings_screen.dart';
+import '../screens/settings/settings_screen.dart';
 import '../screens/sharing/accept_invite_screen.dart';
 import '../screens/sharing/create_invite_screen.dart';
 import '../screens/sharing/members_screen.dart';
@@ -198,19 +201,21 @@ GoRouter createRouter({
           routes: [
             _page(
               AppRoutes.alerts,
-              (_) => const PlaceholderScreen.root(
-                title: Strings.navAlerts,
-                links: {Strings.titleAlertRules: AppRoutes.alertRules},
+              (state) => AlertListScreen(
+                request: switch (state.extra) {
+                  final NotificationsRequest request => request,
+                  _ => null,
+                },
               ),
               routes: [
-                _detail(':id', Strings.titleAlert, parent: AppRoutes.alerts),
+                _page(
+                  ':id',
+                  (state) =>
+                      AlertDetailScreen(alertId: state.pathParameters['id']!),
+                ),
               ],
             ),
-            _detail(
-              AppRoutes.alertRules,
-              Strings.titleAlertRules,
-              parent: AppRoutes.alerts,
-            ),
+            _page(AppRoutes.alertRules, (_) => const AlertRulesScreen()),
           ],
         ),
         StatefulShellBranch(
@@ -234,13 +239,7 @@ GoRoute _page(
   routes: routes,
 );
 
-GoRoute _detail(
-  String path,
-  String title, {
-  String parent = AppRoutes.servers,
-  List<RouteBase> routes = const [],
-}) => _page(
+GoRoute _detail(String path, String title) => _page(
   path,
-  (_) => PlaceholderScreen.detail(title: title, parent: parent),
-  routes: routes,
+  (_) => PlaceholderScreen(title: title, parent: AppRoutes.servers),
 );

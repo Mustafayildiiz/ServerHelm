@@ -78,7 +78,9 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout({required String refreshToken, String? fcmToken}) =>
-      _backend.call(access: FakeAccess.public, () {});
+      _backend.call(access: FakeAccess.public, () {
+        _backend.devices.remove(fcmToken);
+      });
 
   @override
   Future<void> forgotPassword(String email) =>
@@ -177,7 +179,10 @@ class FakeAccountRepository implements AccountRepository {
     required String newPassword,
   }) => _backend.call(() {
     if (currentPassword.length < 10) {
-      throw _backend.error(ApiErrorCode.invalidCredentials);
+      throw _backend.error(
+        ApiErrorCode.invalidCredentials,
+        message: 'Mevcut parola hatalı.',
+      );
     }
   });
 }
@@ -883,7 +888,9 @@ class FakeNotificationRepository implements NotificationRepository {
       _servers.removeWhere((row) => (row! as Row)['server_id'] == serverId);
 
   @override
-  Future<void> registerDevice(String fcmToken) => _backend.call(() {});
+  Future<void> registerDevice(String fcmToken) => _backend.call(() {
+    _backend.devices[fcmToken] = _backend.userId;
+  });
 }
 
 /// Shows the sample log of the first server. Actions in the app do not add to it.

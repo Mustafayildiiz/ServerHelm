@@ -19,6 +19,7 @@ flutter test tool/screens.dart                                 # bitmiş ekranla
 |---|---|---|
 | `API_BASE_URL` | `--dart-define`, yolsuz adres | debug: `http://10.0.2.2:8080`, diğer: `https://serverhelm.invalid` |
 | `USE_FAKE_API` | `--dart-define` | `false` |
+| Firebase | `android/app/google-services.json` (git dışında) | push kapalı kalır, uygulama ve testler aynı çalışır |
 | `serverhelm.linkHost` | `android/local.properties` (git dışında) | `serverhelm.invalid`; davet ve sıfırlama bağlantıları uygulamayı açmaz |
 
 Düz HTTP yalnızca debug derlemede çalışır. Manifest bunu Dart soketlerinde uygulamadığı için `lib/core/config.dart` da denetler.
@@ -27,7 +28,7 @@ Düz HTTP yalnızca debug derlemede çalışır. Manifest bunu Dart soketlerinde
 | Klasör | İçerik |
 |---|---|
 | `lib/models` | [11](../docs/11-api-sozlesmesi.md)'deki nesneler. Tanınmayan enum değeri `unknown` olur, tanınmayan izin kodu atlanır. |
-| `lib/services` | `ApiClient` (tek ağ noktası), `SessionManager` (token'lar), `AuthService`, `AppLinks`, `AppearanceStore` (görünüm ayarları) |
+| `lib/services` | `ApiClient` (tek ağ noktası), `SessionManager` (token'lar), `AuthService`, `AppLinks`, `PushService` (FCM), `AppearanceStore` (görünüm ayarları) |
 | `lib/repositories` | Alan başına arayüz ve gerçek uygulama; `fake/` altında sahte uygulama |
 | `lib/providers` | Riverpod girişleri: `repositoriesProvider`, `authServiceProvider`, `sessionProvider`, `currentUserProvider`, `appearanceProvider` |
 | `lib/core/router.dart` | Rotalar ve açılış yönlendirmesi; yollar `routes.dart` içinde |
@@ -42,6 +43,19 @@ Düz HTTP yalnızca debug derlemede çalışır. Manifest bunu Dart soketlerinde
 - **Paylaşma:** `ShareSheet` (`lib/services/share_sheet.dart`) metni `MainActivity.kt` içindeki `serverhelm/share` kanalıyla Android'in paylaşım sayfasına verir; paket kullanılmaz.
 - **Komutlar:** `sendCommand` (`lib/screens/services/service_commands.dart`) gönderir ve hataları gösterir, `CommandPoll` ekran görünürken son duruma kadar 2 sn'de bir sorar. Durum `lib/providers/service_providers.dart` içindedir; servis listesi ve detayı aynı komutu izler. Görünürlüğe bağlı her zamanlayıcı `Repeat` bileşenini kullanır.
 - **Gizli değerler:** Davet kodu, eşleştirme kodu, sıfırlama token'ı ve e-posta rotaya, `extra` alanına veya loga yazılmaz. Bağlantıdaki değerler `inviteCodeProvider` ve `resetTokenProvider` ile okunur.
+
+- **Sayfa sayfa gelen liste:** `PagedNotifier` (`lib/providers/paged_list.dart`) ve listenin sonunda `LoadMore`. Yenileme yüklenmiş sayfaları korur, eski yanıt yeni listenin üzerine yazılmaz. Örnek: `NotificationList` ve `lib/screens/alerts/alert_list_screen.dart`.
+- **Listedeki bir kaydı değiştirme:** `showChangeResult` hatayı gösterir ve kayıt artık yoksa listeyi yeniler. Alt sayfa snackbar'ı örteceği için form hatası sayfanın içinde kalır; yetki veya kayıt kalktıysa sayfa kapanır.
+
+## Bildirimler
+`pushProvider` (`lib/providers/push_provider.dart`) cihazı açılışta, her girişte ve token değişince kaydeder; olmadıysa uygulama öne gelince yeniden dener. Oturum nasıl biterse bitsin token cihazdan silinir, çıkışta backend'e de bildirilir. Token loga, hataya veya ekrana yazılmaz.
+
+- **`google-services.json` yoksa** Gradle eklentisi uygulanmaz, `Firebase.initializeApp` başarısız olur ve uygulama sessizce push'suz çalışır. Sahte API ile de push yoktur.
+- **Uygulama kapalı veya arka plandayken** bildirimi Android gösterir; `alerts` kanalını `MainActivity.kt` açar. Dokununca `/alerts/:id` açılır; oturum yoksa girişten sonra.
+- **Uygulama açıkken** Android bildirimi göstermez; başlık ve metin cam snackbar olarak görünür, uyarı ve bildirim listeleri yenilenir. Bunun için ek paket gerekmez.
+- **İzin** (Android 13 ve üstü) giriş başına bir kez sorulur; `serverhelm/notifications` kanalı `MainActivity.kt` içindedir. İzin kapalıysa Ayarlar'da uyarı çıkar.
+- **Test:** `test/support/fake_push.dart` içindeki `FakePush` ve `FakePermission`, `TestApp.start`'a verilir.
+- Backend `fcm_token` beklediği için paketin kullanımdan kaldırılan token çağrıları kullanılır; yerine gelen kurulum kimliği sözleşme değişikliği ister.
 
 ## Kamera ve QR
 Ekran 5 kamerayı `QrScanner` arayüzünden (`lib/services/qr_scanner.dart`) kullanır; testte yerine `test/support/fake_scanner.dart` geçer. İzin ve "Ayarları aç" `MainActivity.kt` içindeki `serverhelm/camera` kanalındadır. Önizleme yalnızca izin verilmişken ekrandadır; ekran kapanınca, örtülünce veya uygulama arka plana geçince kalkar ve kamera kapanır.

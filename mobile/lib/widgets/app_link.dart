@@ -2,6 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
 
+/// A small link at the end of a line of its own, above a list.
+class HeaderLink extends StatelessWidget {
+  const HeaderLink({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerRight,
+    child: AppLink.small(label: label, onPressed: onPressed),
+  );
+}
+
 /// Text that works as a button, for example "Parolamı unuttum".
 ///
 /// The free space above and below the text belongs to the touch area. Put nothing else

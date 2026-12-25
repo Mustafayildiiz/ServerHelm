@@ -9,6 +9,22 @@ const noValue = '-';
 String formatPercent(num? value) =>
     value == null ? noValue : '%${value.round()}';
 
+/// A number as it is written in Turkish, with at most two decimals: `90`, `87,5`.
+String formatNumber(num value) {
+  final text = value.toStringAsFixed(2);
+  return text.replaceFirst(RegExp(r'\.?0+$'), '').replaceFirst('.', ',');
+}
+
+/// Reads what [formatNumber] writes; a point works too. `null` for anything else.
+double? parseNumber(String text) {
+  final value = double.tryParse(text.trim().replaceFirst(',', '.'));
+  return value != null && value.isFinite ? value : null;
+}
+
+/// How long a condition has to last: `5 dk`, or `90 sn` for what are no whole minutes.
+String formatDuration(int seconds) =>
+    seconds >= 60 && seconds % 60 == 0 ? '${seconds ~/ 60} dk' : '$seconds sn';
+
 /// Whole degrees: `54 °C`.
 String formatTemperature(num? celsius) =>
     celsius == null ? noValue : '${celsius.round()} °C';

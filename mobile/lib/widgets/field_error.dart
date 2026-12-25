@@ -36,3 +36,30 @@ class FieldError extends StatelessWidget {
     );
   }
 }
+
+/// Scrolls to the first [FieldError] below [context] once it is there. For a form whose
+/// button can be on the screen while the wrong field is not.
+void showFirstError(BuildContext context) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!context.mounted) return;
+    Element? first;
+    void search(Element element) {
+      if (first != null) return;
+      if (element.widget is FieldError) {
+        first = element;
+      } else {
+        element.visitChildElements(search);
+      }
+    }
+
+    context.visitChildElements(search);
+    if (first case final error?) {
+      Scrollable.ensureVisible(
+        error,
+        alignment: 0.5,
+        duration: AppMotion.of(context, AppMotion.enterDuration),
+        curve: AppMotion.curve,
+      ).ignore();
+    }
+  });
+}

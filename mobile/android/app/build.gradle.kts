@@ -6,6 +6,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase settings for push. The file is private and git-ignored (docs/12). The plugin
+// stops the build without it, so then it stays off, and the app runs without push.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Domain of the invite and password reset links. It is private, so it comes from
 // the git-ignored local.properties. Without it the app still builds and links open
 // nothing: `.invalid` is reserved and never resolves (RFC 2606).

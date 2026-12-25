@@ -129,6 +129,9 @@ abstract final class AppSizes {
   static const double menuWidth = 240;
   static const double menuItem = 48;
   static const double sheetMaxWidth = 520;
+
+  /// Wheels that choose a time, in a dialog.
+  static const double timeWheel = 160;
   static const double sheetMaxHeightFactor = 0.9;
   static const double sheetHandleWidth = 36;
   static const double sheetHandleHeight = 5;

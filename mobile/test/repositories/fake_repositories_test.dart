@@ -778,4 +778,42 @@ void main() {
       expect(api.backend.error(code).message, isNotEmpty);
     }
   });
+
+  group('devices', () {
+    test('a token moves to the user who signs in next', () async {
+      await api.signIn(ownerEmail);
+      await repositories.notifications.registerDevice('test-device');
+      await api.signIn(viewerEmail);
+      await repositories.notifications.registerDevice('test-device');
+      expect(api.backend.devices, {'test-device': viewerId});
+      await repositories.auth.logout(
+        refreshToken: 'test-refresh',
+        fcmToken: 'test-device',
+      );
+      expect(api.backend.devices, isEmpty);
+    });
+
+    test('an unverified user has none', () async {
+      await register();
+      await expectLater(
+        repositories.notifications.registerDevice('test-device'),
+        throwsCode(ApiErrorCode.emailNotVerified),
+      );
+    });
+  });
+
+  test('a wrong current password has its own message', () async {
+    await api.signIn(ownerEmail);
+    await expectLater(
+      repositories.account.changePassword(
+        currentPassword: 'x',
+        newPassword: testPassword,
+      ),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.code, 'code', ApiErrorCode.invalidCredentials)
+            .having((e) => e.message, 'message', 'Mevcut parola hatalı.'),
+      ),
+    );
+  });
 }

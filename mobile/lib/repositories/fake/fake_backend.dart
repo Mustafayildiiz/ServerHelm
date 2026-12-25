@@ -155,6 +155,9 @@ class FakeBackend {
   final Map<String, List<Row>> notifications = {};
   final Map<String, Row> preferences = {};
 
+  /// User that each device token belongs to.
+  final Map<String, String> devices = {};
+
   /// Reset tokens that were used.
   final Set<String> usedResetTokens = {};
 
@@ -216,16 +219,18 @@ class FakeBackend {
     }
   }
 
-  /// The error of the backend for [code], with the text of docs/18.
+  /// The error of the backend for [code], with the text of docs/18
+  /// unless the endpoint has its own [message].
   ApiException error(
     ApiErrorCode code, {
+    String? message,
     Map<String, String> fields = const {},
     Duration? retryAfter,
   }) {
     final entry = Json(errors[code.code]);
     return ApiException(
       code,
-      entry.string('message'),
+      message ?? entry.string('message'),
       statusCode: entry.integer('status'),
       fields: fields,
       retryAfter: retryAfter,

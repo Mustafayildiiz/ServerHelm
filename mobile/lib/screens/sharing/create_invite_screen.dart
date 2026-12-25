@@ -13,7 +13,6 @@ import '../../providers/member_providers.dart';
 import '../../providers/server_providers.dart';
 import '../../widgets/widgets.dart';
 import '../labels.dart';
-import 'sharing_parts.dart';
 
 /// 14. Creates an invite and lists the ones that can still be used.
 ///
@@ -192,7 +191,7 @@ class _CreateInviteScreenState extends ConsumerState<CreateInviteScreen> {
           ),
       ],
     ),
-    SharingNote(
+    PageNote(
       assignable.contains(Role.admin)
           ? Strings.roleNote
           : '${Strings.roleNote} ${Strings.roleNoteAdmin}',
@@ -296,7 +295,7 @@ class _InviteCardState extends ConsumerState<_InviteCard> {
               Text(Strings.inviteCodeLine(code), style: AppText.code),
             ],
           ),
-          SharingNote(
+          PageNote(
             Strings.inviteSummary(
               widget.days,
               invite.maxUses,
@@ -327,9 +326,9 @@ class _InviteCardState extends ConsumerState<_InviteCard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: AppSpacing.s4,
             children: [
-              const SharingNote(Strings.inviteOnce),
+              const PageNote(Strings.inviteOnce),
               if (invite.role == Role.operator)
-                const SharingNote(Strings.inviteOperatorNote),
+                const PageNote(Strings.inviteOperatorNote),
             ],
           ),
         ],
@@ -410,7 +409,7 @@ class _InviteRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, style: AppText.body.tabular),
-              SharingNote(detail),
+              PageNote(detail),
             ],
           ),
         ),

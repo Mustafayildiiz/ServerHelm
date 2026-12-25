@@ -1,10 +1,14 @@
 package com.serverhelm.app
 
 import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -13,6 +17,18 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     /** Waits for the answer to the camera question. */
     private var cameraRequest: MethodChannel.Result? = null
+
+    /** Waits for the answer to the notification question. */
+    private var notificationRequest: MethodChannel.Result? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Firebase shows a push in this channel while the app is not open. Creating it again
+        // keeps what the user has changed in the settings of the phone.
+        notificationManager.createNotificationChannel(
+            NotificationChannel(ALERT_CHANNEL, "Uyarılar", NotificationManager.IMPORTANCE_HIGH),
+        )
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -32,6 +48,16 @@ class MainActivity : FlutterActivity() {
                     "isAllowed" -> result.success(isCameraAllowed())
                     "askPermission" -> askForCamera(result)
                     "openSettings" -> result.success(openAppSettings())
+                    else -> result.notImplemented()
+                }
+            }
+        // See lib/services/notification_permission.dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "serverhelm/notifications")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isAllowed" -> result.success(areAlertsAllowed())
+                    "askPermission" -> askForNotifications(result)
+                    "openSettings" -> result.success(openNotificationSettings())
                     else -> result.notImplemented()
                 }
             }
@@ -84,10 +110,43 @@ class MainActivity : FlutterActivity() {
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != CAMERA_REQUEST) return
-        cameraRequest?.success(isCameraAllowed())
-        cameraRequest = null
+        when (requestCode) {
+            CAMERA_REQUEST -> {
+                cameraRequest?.success(isCameraAllowed())
+                cameraRequest = null
+            }
+            NOTIFICATION_REQUEST -> {
+                notificationRequest?.success(areAlertsAllowed())
+                notificationRequest = null
+            }
+        }
     }
+
+    private val notificationManager: NotificationManager
+        get() = getSystemService(NotificationManager::class.java)
+
+    /** The user can turn off the whole app or only the channel. */
+    private fun areAlertsAllowed(): Boolean =
+        notificationManager.areNotificationsEnabled() &&
+            notificationManager.getNotificationChannel(ALERT_CHANNEL)?.importance !=
+            NotificationManager.IMPORTANCE_NONE
+
+    /** Before Android 13 notifications are allowed without a question. */
+    private fun askForNotifications(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            result.success(areAlertsAllowed())
+            return
+        }
+        notificationRequest?.success(areAlertsAllowed())
+        notificationRequest = result
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_REQUEST)
+    }
+
+    private fun openNotificationSettings(): Boolean =
+        open(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+        )
 
     private fun openAppSettings(): Boolean =
         open(
@@ -107,5 +166,9 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val CAMERA_REQUEST = 1
+        const val NOTIFICATION_REQUEST = 2
+
+        /** The backend names it in every push (docs/11). */
+        const val ALERT_CHANNEL = "alerts"
     }
 }

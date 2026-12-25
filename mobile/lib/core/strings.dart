@@ -72,6 +72,7 @@ abstract final class Strings {
   static const errorInternal =
       'Beklenmeyen bir hata oluştu. Biraz sonra yeniden dene.';
   static const errorSignedOut = 'Oturum bulunamadı. Yeniden giriş yap.';
+  static const errorForbidden = 'Bu eylem için yetkin yok.';
   static const errorNoAccess = 'Bu sunucuya artık erişimin yok.';
 
   // Why the session ended (docs/18, `refresh_invalid` and `account_disabled`).
@@ -94,6 +95,9 @@ abstract final class Strings {
   static const healthPending = 'Eşleşme bekliyor';
   static const severityWarning = 'Uyarı';
   static const severityCritical = 'Hata';
+  static const alertResolved = 'Çözüldü';
+  static const kindAgentOffline = 'Ajan çevrimdışı';
+  static const kindServiceDown = 'Servis durdu';
   static const commandQueued = 'Kuyrukta';
 
   // State/Feedback of the servers and alerts (docs/17, common rules).
@@ -465,6 +469,105 @@ abstract final class Strings {
   static String joined(String server) => '$server sunucusuna katıldın';
   static const alreadyMember = 'Bu sunucunun zaten üyesisin.';
   static const goToServers = 'Sunuculara git';
+
+  // 11. Alerts and notifications.
+  static const alerts = 'Uyarılar';
+  static String notificationsWith(int unread) =>
+      unread == 0 ? notifications : '$notifications ($unread)';
+  static const filterOpen = 'Açık';
+  static const filterAcknowledged = 'Onaylanan';
+  static const filterResolved = 'Çözülen';
+  static const noOpenAlerts = 'Açık uyarı yok';
+  static const noOpenAlertsText = 'Her şey yolunda.';
+  static const noAcknowledgedAlerts = 'Onaylanan uyarı yok';
+  static const noResolvedAlerts = 'Çözülen uyarı yok';
+  static const acknowledge = 'Onayla';
+  static const resolve = 'Çöz';
+  static const alertAcknowledged = 'Uyarı onaylandı';
+  static const alertResolvedNow = 'Uyarı çözüldü';
+  static const notificationsFailed = 'Bildirimler yüklenemedi';
+  static const noNotifications = 'Bildirim yok';
+  static const noNotificationsText = 'Yeni uyarılar burada listelenir.';
+  static const readAll = 'Tümünü okundu yap';
+
+  /// Spoken before an unread notification.
+  static const unread = 'Okunmamış';
+
+  // 24. Alert detail.
+  static const alertFailed = 'Uyarı yüklenemedi';
+  static const alertServer = 'Sunucu';
+  static const alertService = 'Servis';
+  static const alertKind = 'Tür';
+  static const alertValue = 'Eşik / değer';
+  static String thresholdAndValue(String threshold, String value) =>
+      '$threshold / $value';
+  static const alertStart = 'Başlangıç';
+  static const alertAcknowledgedBy = 'Onaylayan';
+  static const alertResolvedBy = 'Çözen';
+  static const bySystem = 'Kendiliğinden';
+
+  /// Two parts of one value: `14:41 · 5 dk önce`.
+  static String withDetail(String first, String second) => '$first · $second';
+
+  // 10. Alert rules.
+  static const rulesFailed = 'Kurallar yüklenemedi';
+  static const noRules = 'Henüz kural yok';
+  static const noRulesText = 'Kural eklemek için + düğmesine dokun.';
+  static const rulesNote =
+      'Kural tetiklenince sunucu üyelerine, bildirim tercihlerine göre haber '
+      'gider.';
+  static const ruleOn = 'Açık';
+  static const ruleOff = 'Kapalı';
+  static const allServices = 'tüm servisler';
+  static const addRule = 'Kural ekle';
+  static const editRule = 'Kuralı düzenle';
+  static const deleteRule = 'Kuralı sil';
+  static const deleteRuleTitle = 'Kural silinsin mi?';
+  static const deleteRuleText = 'Bu kurala bağlı açık uyarılar çözülür.';
+  static const ruleServer = 'Sunucu';
+  static const ruleKind = 'Tür';
+  static const ruleService = 'Servis';
+  static const ruleAllServices = 'Tüm servisler';
+  static const ruleCondition = 'Koşul';
+  static const ruleAbove = 'Üzerinde';
+  static const ruleBelow = 'Altında';
+  static const ruleSeverity = 'Önem';
+  static String ruleThreshold(String unit) => 'Eşik ($unit)';
+  static const ruleMinutes = 'Süre (dakika)';
+  static const ruleSeconds = 'Süre (saniye)';
+  static String errorThreshold(int min, int max) =>
+      'Eşik $min-$max arasında olmalı.';
+  static String errorDuration(int min, int max) =>
+      'Süre $min-$max saniye arasında olmalı.';
+
+  // 17. Settings, everything but Görünüm.
+  static const pushAlerts = 'Uyarı bildirimleri';
+  static const quietHours = 'Sessiz saatler';
+  static const quietHoursNote =
+      "Sessiz saatte bildirim gelmez ama Uyarılar'da görünür.";
+  static String timeRange(String start, String end) => '$start-$end';
+  static const quietStart = 'Başlangıç';
+  static const quietEnd = 'Bitiş';
+  static const errorQuietHours =
+      'Sessiz saatin başlangıcı ve bitişi birlikte girilmeli.';
+  static const notificationPreferences = 'Bildirim tercihleri';
+  static const preferencesFailed = 'Bildirim tercihleri yüklenemedi';
+  static const preferenceScope = 'Kapsam';
+  static const preferenceGeneral = 'Genel';
+  static const serverPreference = 'Bu sunucu için özel ayar';
+  static const alertKinds = 'Uyarı türleri';
+  static const notificationsOff = 'Bildirim izni kapalı';
+  static const notificationsOffText = 'Uyarı alabilmek için izin ver.';
+  static const account = 'Hesap';
+  static const editProfile = 'Profili düzenle';
+  static const editProfileValue = 'Ad';
+  static const emailFixed = 'E-posta değiştirilemez.';
+  static const changePassword = 'Parolayı değiştir';
+  static const currentPassword = 'Mevcut parola';
+  static const confirmNewPassword = 'Yeni parolayı doğrula';
+  static const passwordChanged =
+      'Parolan güncellendi. Diğer oturumlar kapatıldı.';
+  static String version(String version) => '$appName $version';
 
   // 17. Settings, Görünüm.
   static const appearance = 'Görünüm';

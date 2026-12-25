@@ -9,6 +9,8 @@ import 'package:serverhelm/core/strings.dart';
 import 'package:serverhelm/main.dart';
 import 'package:serverhelm/models/models.dart';
 import 'package:serverhelm/providers/app_providers.dart';
+import 'package:serverhelm/providers/notification_providers.dart';
+import 'package:serverhelm/providers/push_provider.dart';
 import 'package:serverhelm/providers/server_providers.dart';
 import 'package:serverhelm/repositories/fake/fake_backend.dart';
 import 'package:serverhelm/repositories/fake/fake_repositories.dart';
@@ -20,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'fake_api.dart';
+import 'fake_push.dart';
 import 'fake_scanner.dart';
 
 /// Signed-in state for a test, or signed out.
@@ -36,6 +39,9 @@ class TestApp {
   ///
   /// [preferences] is what the phone has stored; `null` keeps what the last start left.
   ///
+  /// [push] is Firebase, which other tests do not have; [permission] is that of
+  /// Android to show notifications.
+  ///
   /// [http] answers instead of the fake API, through the real network layer.
   static Future<TestApp> start(
     WidgetTester tester, {
@@ -45,6 +51,8 @@ class TestApp {
     String link = '/',
     HttpClientAdapter? http,
     FakeScanner? scanner,
+    FakePush? push,
+    FakePermission? permission,
     Size size = portrait,
     Map<String, Object>? preferences = const {},
   }) async {
@@ -83,6 +91,11 @@ class TestApp {
       now: clock.now,
       overrides: [
         if (scanner != null) qrScannerProvider.overrideWithValue(scanner),
+        if (push != null) pushServiceProvider.overrideWithValue(push),
+        if (push != null || permission != null)
+          notificationPermissionProvider.overrideWithValue(
+            permission ?? FakePermission(),
+          ),
       ],
     );
     addTearDown(container.dispose);

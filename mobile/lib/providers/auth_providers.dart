@@ -34,7 +34,7 @@ String? validatePassword(String value) {
   return value.runes.length > 128 ? Strings.errorPasswordLong : null;
 }
 
-String? _validateDisplayName(String value) =>
+String? validateDisplayName(String value) =>
     value.isEmpty || value.runes.length > 80 ? Strings.errorDisplayName : null;
 
 // 1. Login.
@@ -91,7 +91,7 @@ class RegisterNotifier extends FormNotifier<RegisterValues> {
 
   @override
   Map<String, String> validate(RegisterValues values) => {
-    AuthFields.displayName: ?_validateDisplayName(values.displayName),
+    AuthFields.displayName: ?validateDisplayName(values.displayName),
     AuthFields.email: ?validateEmail(values.email),
     AuthFields.password: ?validatePassword(values.password),
   };
@@ -253,8 +253,6 @@ class VerifyEmailNotifier extends FormNotifier<String> {
     ApiErrorCode.codeExpired => {AuthFields.code: Strings.codeExpired},
     _ => super.fieldErrors(error),
   };
-
-  Future<void> signOut() => ref.read(authServiceProvider).signOut();
 }
 
 /// When the next verification code can be sent. It lives outside of 22, because

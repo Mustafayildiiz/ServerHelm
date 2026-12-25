@@ -23,33 +23,16 @@ class ResetPasswordScreen extends ConsumerStatefulWidget {
 class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
-  final _confirmationFocus = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    _confirmationFocus.addListener(() => setState(() {}));
-  }
 
   @override
   void dispose() {
     _password.dispose();
     _confirmation.dispose();
-    _confirmationFocus.dispose();
     super.dispose();
   }
 
-  bool get _longEnough => isPasswordLongEnough(_password.text);
-
-  bool get _matching =>
-      _password.text.isNotEmpty && _password.text == _confirmation.text;
-
-  /// While the user is still typing the same password, nothing is wrong yet.
-  bool get _differs =>
-      _confirmation.text.isNotEmpty &&
-      !_matching &&
-      (!_confirmationFocus.hasFocus ||
-          !_password.text.startsWith(_confirmation.text));
+  bool get _isValid =>
+      NewPasswordFields.areValid(_password.text, _confirmation.text);
 
   void _changed() => setState(
     () => ref
@@ -58,7 +41,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   );
 
   Future<void> _submit() async {
-    if (!_longEnough || !_matching) return;
+    if (!_isValid) return;
     final sent = await showFormResult(
       context,
       ref.read(resetPasswordProvider.notifier).submit(_password.text),
@@ -82,35 +65,20 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       title: Strings.titleResetPassword,
       text: Strings.resetPasswordText,
       children: [
-        PasswordField.fresh(
-          label: Strings.newPassword,
-          controller: _password,
+        NewPasswordFields(
+          password: _password,
+          confirmation: _confirmation,
           enabled: !form.busy,
           error: form.errors[AuthFields.password],
-          textInputAction: TextInputAction.next,
-          onChanged: _changed,
-          // The next control would be the show button of this field.
-          onSubmitted: _confirmationFocus.requestFocus,
-        ),
-        formGap,
-        PasswordField.fresh(
-          label: Strings.confirmPassword,
-          controller: _confirmation,
-          focusNode: _confirmationFocus,
-          enabled: !form.busy,
-          error: _differs ? Strings.passwordsDiffer : null,
-          textInputAction: TextInputAction.done,
           onChanged: _changed,
           onSubmitted: _submit,
         ),
-        formGap,
-        PasswordRules(longEnough: _longEnough, matching: _matching),
         formGap,
         SubmitButton(
           label: Strings.updatePassword,
           busy: form.busy,
           wait: form.wait,
-          onPressed: _longEnough && _matching ? _submit : null,
+          onPressed: _isValid ? _submit : null,
         ),
       ],
     );

@@ -155,6 +155,9 @@ enum AlertKind implements ApiEnum {
   const AlertKind(this.code);
   factory AlertKind.parse(String code) => enumFromCode(values, code, unknown);
 
+  /// Compares a measured value with a threshold. The other kinds have neither.
+  bool get isMetric => const {cpu, mem, disk, temp}.contains(this);
+
   @override
   final String code;
 }

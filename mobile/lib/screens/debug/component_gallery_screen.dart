@@ -690,6 +690,30 @@ class _RowsSection extends StatelessWidget {
           severity: 'Çözüldü',
           subtitle: 'Ev Sunucusu, dün',
         ),
+        FilterRow(
+          chips: FilterChipWrap(
+            children: [
+              AppFilterChip(label: 'Açık', selected: true, onTap: () {}),
+              AppFilterChip(label: 'Çözülen', selected: false, onTap: () {}),
+            ],
+          ),
+          button: CompactButton(label: 'Uyarı kuralları', onTap: () {}),
+        ),
+        HeaderLink(label: 'Tümünü okundu yap', onPressed: () {}),
+        NotificationRow(
+          title: 'CPU %92',
+          body: 'Ev Sunucusu · son 5 dakikadır %90 üzerinde',
+          time: '4 dk önce',
+          isUnread: true,
+          onTap: () {},
+        ),
+        const NotificationRow(
+          title: 'Disk %88',
+          body: 'Ev Sunucusu · son 5 dakikadır %85 üzerinde',
+          time: 'dün',
+          isUnread: false,
+        ),
+        const PageNote('Sayfanın altındaki açıklama.'),
         ListGroup(
           children: [
             const MemberRow(

@@ -78,4 +78,24 @@ void main() {
     expect(formatDate(DateTime(2026, 12, 31, 12), now), '31 Ara');
     expect(formatDate(DateTime(2027, 1, 14, 12), now), '14 Oca 2027');
   });
+
+  test('numbers have at most two decimals and a comma', () {
+    expect(formatNumber(90), '90');
+    expect(formatNumber(100.0), '100');
+    expect(formatNumber(1.5), '1,5');
+    expect(formatNumber(100 / 60), '1,67');
+    expect(parseNumber('82,5'), 82.5);
+    expect(parseNumber(' 82.5 '), 82.5);
+    for (final text in ['', ',', '1,2,3', 'x', 'NaN', 'Infinity']) {
+      expect(parseNumber(text), isNull, reason: text);
+    }
+  });
+
+  test('a duration is in minutes where they are whole', () {
+    expect(formatDuration(300), '5 dk');
+    expect(formatDuration(60), '1 dk');
+    expect(formatDuration(3600), '60 dk');
+    expect(formatDuration(90), '90 sn');
+    expect(formatDuration(10), '10 sn');
+  });
 }

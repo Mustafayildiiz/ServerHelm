@@ -37,13 +37,23 @@ final latestAlertsProvider = FutureProvider.autoDispose<List<Alert>>((
 });
 
 /// Unread notifications, for the dot on the bell of the root screens.
-final unreadCountProvider = FutureProvider.autoDispose<int>((ref) async {
-  final page = await ref
-      .watch(repositoriesProvider)
-      .notifications
-      .notifications(limit: 1);
-  return page.unreadCount;
-});
+final unreadCountProvider = AsyncNotifierProvider.autoDispose<UnreadCount, int>(
+  UnreadCount.new,
+);
+
+class UnreadCount extends AsyncNotifier<int> {
+  @override
+  Future<int> build() async {
+    final page = await ref
+        .watch(repositoriesProvider)
+        .notifications
+        .notifications(limit: 1);
+    return page.unreadCount;
+  }
+
+  /// Shows a number that came with something else, without asking for it again.
+  void set(int count) => state = AsyncData(count);
+}
 
 /// The server that was paired last. Its agent fetches the key a moment later, and until
 /// then the backend still calls the server unpaired.
