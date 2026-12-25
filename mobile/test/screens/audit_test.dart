@@ -438,6 +438,10 @@ void main() {
       final http = withLogs([]);
       final app = await startWith(tester, http);
       final field = find.byType(TextField);
+      expect(
+        tester.getSemantics(find.byType(EditableText)),
+        isSemantics(label: 'Kullanıcı veya hedef ara', isTextField: true),
+      );
       await tester.enterText(field, 'je');
       await tester.pump(const Duration(milliseconds: 200));
       await tester.enterText(field, ' jelly ');
