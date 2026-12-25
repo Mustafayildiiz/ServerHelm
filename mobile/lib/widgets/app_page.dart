@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
+import 'app_filter_chip.dart';
 import 'app_icon_button.dart';
 import 'app_shell.dart';
 import 'glass/glass_fab.dart';
@@ -324,6 +325,11 @@ class AppPageList extends StatelessWidget {
   final IndexedWidgetBuilder itemBuilder;
   final ScrollController? controller;
 
+  /// Touch area above and below what is visible of [widget]. Gaps are measured from
+  /// what is visible.
+  static double _touchEdge(Widget widget) =>
+      widget is FilterChipWrap ? (AppSizes.touch - AppSizes.chip) / 2 : 0;
+
   @override
   Widget build(BuildContext context) {
     final landscape =
@@ -338,12 +344,23 @@ class AppPageList extends StatelessWidget {
       slivers: [
         if (top.isNotEmpty)
           SliverPadding(
-            padding: padding.copyWith(bottom: itemCount == 0 ? null : gap),
+            padding: padding.copyWith(
+              top: padding.top - _touchEdge(top.first),
+              bottom: itemCount == 0 ? null : gap - _touchEdge(top.last),
+            ),
             sliver: SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: gap,
-                children: top,
+                children: [
+                  for (final (i, child) in top.indexed) ...[
+                    if (i > 0)
+                      SizedBox(
+                        height:
+                            gap - _touchEdge(top[i - 1]) - _touchEdge(child),
+                      ),
+                    child,
+                  ],
+                ],
               ),
             ),
           ),

@@ -37,8 +37,10 @@ void main() {
           addTearDown(
             tester.platformDispatcher.clearPlatformBrightnessTestValue,
           );
-          await scene(tester, size);
-          await saveScreenshot(tester, '$name-$direction-$theme');
+          await withShadows(() async {
+            await scene(tester, size);
+            await saveScreenshot(tester, '$name-$direction-$theme');
+          });
         });
       }
     }

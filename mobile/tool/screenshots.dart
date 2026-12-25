@@ -22,7 +22,7 @@ void main() {
 
     for (final (size, name) in [(portrait, 'dikey'), (landscape, 'yatay')]) {
       for (final scale in [1.0, 1.3]) {
-        testWidgets('gallery $name $theme $scale', (tester) async {
+        _shots('gallery $name $theme $scale', (tester) async {
           await _open(tester, size, dark: dark, scale: scale);
           final position = _scrollPosition(tester);
           final step = size.height * 0.75;
@@ -44,7 +44,7 @@ void main() {
         ('Alt sayfayı aç', 'alt-sayfa'),
       ]) {
         for (final glass in [true, false]) {
-          testWidgets('$layer $name $theme glass=$glass', (tester) async {
+          _shots('$layer $name $theme glass=$glass', (tester) async {
             await _open(tester, size, dark: dark, glass: glass);
             await _tap(tester, find.text(button));
             await saveScreenshot(
@@ -56,28 +56,28 @@ void main() {
       }
 
       for (final accent in AppAccent.values) {
-        testWidgets('${accent.name} $name $theme', (tester) async {
+        _shots('${accent.name} $name $theme', (tester) async {
           await _open(tester, size, dark: dark, accent: accent);
           await saveScreenshot(tester, 'renk-${accent.name}-$name-$theme');
         });
       }
 
-      testWidgets('menu $name $theme', (tester) async {
+      _shots('menu $name $theme', (tester) async {
         await _open(tester, size, dark: dark);
-        await _tap(tester, find.byType(GlassFab));
+        await _tap(tester, find.bySemanticsLabel('Menüyü aç'));
         await saveScreenshot(tester, 'menu-$name-$theme');
         await _tap(tester, find.text('Ajan anahtarını iptal et').last);
         await saveScreenshot(tester, 'snackbar-$name-$theme');
       });
 
-      testWidgets('detail bar $name $theme', (tester) async {
+      _shots('detail bar $name $theme', (tester) async {
         await _open(tester, size, dark: dark);
         await _tap(tester, find.text('Detay üst barı'));
         _scrollPosition(tester).jumpTo(150);
         await saveScreenshot(tester, 'detay-bar-$name-$theme');
       });
 
-      testWidgets('no glass $name $theme', (tester) async {
+      _shots('no glass $name $theme', (tester) async {
         await _open(tester, size, dark: dark, glass: false);
         _scrollPosition(tester).jumpTo(150);
         await saveScreenshot(tester, 'galeri-$name-$theme-cam-kapali');
@@ -85,6 +85,9 @@ void main() {
     }
   }
 }
+
+void _shots(String name, Future<void> Function(WidgetTester tester) body) =>
+    testWidgets(name, (tester) => withShadows(() => body(tester)));
 
 Future<void> _open(
   WidgetTester tester,

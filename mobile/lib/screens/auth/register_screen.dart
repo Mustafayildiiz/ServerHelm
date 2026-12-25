@@ -55,20 +55,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return IdentityPage.entrance(
       title: Strings.titleRegister,
       text: Strings.registerText,
+      firstField: AppTextField(
+        label: Strings.displayName,
+        hint: Strings.displayNameHint,
+        controller: _displayName,
+        enabled: !form.busy,
+        error: form.errors[AuthFields.displayName],
+        keyboardType: TextInputType.name,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.next,
+        autofillHints: const [AutofillHints.name],
+        onChanged: (_) => _changed(AuthFields.displayName),
+      ),
       children: [
-        AppTextField(
-          label: Strings.displayName,
-          hint: Strings.displayNameHint,
-          controller: _displayName,
-          enabled: !form.busy,
-          error: form.errors[AuthFields.displayName],
-          keyboardType: TextInputType.name,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.next,
-          autofillHints: const [AutofillHints.name],
-          onChanged: (_) => _changed(AuthFields.displayName),
-        ),
-        formGap,
         EmailField(
           controller: _email,
           enabled: !form.busy,

@@ -153,6 +153,24 @@ void main() {
       expect(find.text(Strings.accountDisabled), findsNothing);
     });
 
+    for (final (size, name) in [
+      (portrait, 'portrait'),
+      (landscape, 'landscape'),
+    ]) {
+      testWidgets('"next" follows the order of the fields in $name', (
+        tester,
+      ) async {
+        final app = await TestApp.start(tester, size: size);
+        await app.go(AppRoutes.register);
+        await tester.showKeyboard(app.field(Strings.displayName));
+        for (final label in [Strings.email, Strings.password]) {
+          await tester.testTextInput.receiveAction(TextInputAction.next);
+          await tester.pump();
+          expect(hasFocus(tester, app.field(label)), isTrue, reason: label);
+        }
+      });
+    }
+
     testWidgets('typed values and focus survive a rotation', (tester) async {
       final app = await TestApp.start(tester);
       await app.enter(Strings.email, ownerEmail);

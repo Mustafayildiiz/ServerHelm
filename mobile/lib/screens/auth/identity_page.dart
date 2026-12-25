@@ -16,6 +16,7 @@ class IdentityPage extends StatelessWidget {
     this.tile,
     required this.title,
     required this.text,
+    this.firstField,
     required this.children,
   }) : _kind = _Kind.entrance,
        onBack = null,
@@ -30,7 +31,8 @@ class IdentityPage extends StatelessWidget {
     this.endGap = 0,
     required this.children,
   }) : _kind = _Kind.form,
-       tile = null;
+       tile = null,
+       firstField = null;
 
   /// Only a message. In portrait its buttons are at the bottom.
   const IdentityPage.message({
@@ -41,7 +43,8 @@ class IdentityPage extends StatelessWidget {
     required this.text,
     this.endGap = 0,
     required this.children,
-  }) : _kind = _Kind.message;
+  }) : _kind = _Kind.message,
+       firstField = null;
 
   final _Kind _kind;
   final VoidCallback? onBack;
@@ -52,6 +55,10 @@ class IdentityPage extends StatelessWidget {
   /// `AppLink.gap` of a link at the end of [children]. The layout measures from its
   /// text and not from its touch area.
   final double endGap;
+
+  /// Belongs to the heading: in landscape it stays below it on the left, so that the
+  /// rest fits on the right.
+  final Widget? firstField;
 
   /// Fields and buttons, with their own gaps.
   final List<Widget> children;
@@ -73,7 +80,10 @@ class IdentityPage extends StatelessWidget {
       topBar: onBack == null ? null : GlassTopBar.back(onBack: onBack!),
       builder: (context, page) => LayoutBuilder(
         builder: (context, constraints) {
+          final side = centered ? AppSpacing.s16 : 0.0;
           final padding = page.copyWith(
+            left: page.left + side,
+            right: page.right + side,
             top: system.top + top,
             bottom: system.bottom + bottom,
           );
@@ -101,10 +111,10 @@ class IdentityPage extends StatelessWidget {
                       : landscape
                       ? CrossAxisAlignment.start
                       : CrossAxisAlignment.stretch,
-                  spacing: landscape
-                      ? AppSpacing.s32
-                      : _kind == _Kind.entrance
+                  spacing: _kind == _Kind.entrance
                       ? AppSpacing.s16
+                      : landscape
+                      ? AppSpacing.s32
                       : AppSpacing.s24,
                   children: [
                     _half(
@@ -115,7 +125,10 @@ class IdentityPage extends StatelessWidget {
                             ? AppSizes.topBar - AppSpacing.s16
                             : 0,
                       ),
-                      _heading(context),
+                      [
+                        ..._heading(context),
+                        if (firstField case final field?) ...[formGap, field],
+                      ],
                     ),
                     _half(
                       landscape,
@@ -136,12 +149,19 @@ class IdentityPage extends StatelessWidget {
       Flexible(
         flex: landscape ? 1 : 0,
         fit: landscape ? FlexFit.tight : FlexFit.loose,
-        child: Padding(
-          padding: padding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: children,
+        // "Next" on the keyboard and a screen reader go through the left half first.
+        child: FocusTraversalGroup(
+          child: Semantics(
+            container: true,
+            explicitChildNodes: true,
+            child: Padding(
+              padding: padding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: children,
+              ),
+            ),
           ),
         ),
       );

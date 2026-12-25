@@ -228,7 +228,7 @@ class _Alerts extends ConsumerWidget {
     final now = ref.watch(clockProvider)();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppPage.hasHeaderRow(context) ? AppSpacing.s12 : AppSpacing.s16,
+      spacing: AppSpacing.s8,
       children: [
         for (final alert in alerts)
           Keep(
