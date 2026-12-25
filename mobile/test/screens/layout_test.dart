@@ -217,6 +217,47 @@ void main() {
           Strings.delete,
         );
       });
+
+      testWidgets('also in the sheets of rules and settings, $name', (
+        tester,
+      ) async {
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        final app = await TestApp.start(
+          tester,
+          size: size,
+          session: TestSession.verified,
+        );
+        await app.go(AppRoutes.alertRules);
+        await app.addRule();
+        for (final label in [Strings.ruleThreshold('%'), Strings.ruleMinutes]) {
+          await check(tester, size, () => app.field(label), Strings.save);
+        }
+        await app.back();
+
+        await app.go(AppRoutes.settings);
+        await app.tapCentered(find.text(Strings.editProfile));
+        await check(
+          tester,
+          size,
+          () => app.field(Strings.displayName),
+          Strings.save,
+        );
+        await app.back();
+
+        await app.tapCentered(find.text(Strings.changePassword));
+        for (final label in [
+          Strings.currentPassword,
+          Strings.newPassword,
+          Strings.confirmNewPassword,
+        ]) {
+          await check(
+            tester,
+            size,
+            () => app.field(label),
+            Strings.updatePassword,
+          );
+        }
+      });
     }
   });
 

@@ -10,7 +10,6 @@ import 'package:serverhelm/services/session.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
 import '../support/alert_scenes.dart';
-import '../support/app.dart';
 import '../support/auth_steps.dart';
 import '../support/fake_api.dart';
 import '../support/fake_http.dart';
