@@ -538,6 +538,16 @@ void main() {
         );
       }
     });
+
+    test('have an empty report before the first agent', () async {
+      await api.signIn(adminEmail);
+      final server = await repositories.servers.create(name: 'Depo');
+      final report = await repositories.servers.report(server.id, days: 7);
+      expect(report.uptimePct, isNull);
+      expect(report.offline, Duration.zero);
+      expect(report.commands.total, 0);
+      expect(report.dailyCommands, hasLength(7));
+    });
   });
 
   group('invites', () {
@@ -738,6 +748,16 @@ void main() {
       from: DateTime.utc(2030, 5, 6),
     );
     expect(recent.items, isNotEmpty);
+    // The start counts and the end does not (docs/11, backend).
+    final newest = recent.items.first.createdAt;
+    expect(
+      (await repositories.audit.logs(server.id, from: newest)).items,
+      hasLength(1),
+    );
+    expect(
+      (await repositories.audit.logs(server.id, to: newest)).items,
+      isNot(contains(predicate<AuditLog>((log) => log.createdAt == newest))),
+    );
     final page = await repositories.audit.logs(server.id, limit: 5);
     expect(page.items, hasLength(5));
     expect(page.nextCursor, isNotNull);

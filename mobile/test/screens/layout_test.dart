@@ -9,6 +9,7 @@ import '../support/app.dart';
 import '../support/auth_scenes.dart';
 import '../support/auth_steps.dart';
 import '../support/fake_api.dart';
+import '../support/history_scenes.dart';
 import '../support/layout_checks.dart';
 import '../support/server_scenes.dart';
 import '../support/service_scenes.dart';
@@ -27,6 +28,7 @@ void main() {
     ...settingsScenes,
     ...sharingScenes,
     ...alertScenes,
+    ...historyScenes,
   }.entries) {
     for (final brightness in Brightness.values) {
       testWidgets('$name fits, ${brightness.name}', (tester) async {

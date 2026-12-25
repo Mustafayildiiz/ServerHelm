@@ -15,11 +15,12 @@ import 'fake_backend.dart';
 bool _contains(Object? text, String query) =>
     text is String && text.toLowerCase().contains(query.toLowerCase());
 
-/// Whether [time] is inside the optional limits of a filter.
+/// Whether [time] is inside the optional limits of a filter. Like in the backend, [to]
+/// itself is outside.
 bool _isBetween(Object? time, DateTime? from, DateTime? to) {
   final moment = DateTime.parse(time! as String);
   return (from == null || !moment.isBefore(from)) &&
-      (to == null || !moment.isAfter(to));
+      (to == null || moment.isBefore(to));
 }
 
 class FakeAuthRepository implements AuthRepository {
@@ -329,6 +330,8 @@ class FakeServerRepository implements ServerRepository {
   Future<Report> report(String id, {required int days}) => _backend.call(() {
     _backend.require(id, 'report.view');
     final sample = _backend.report;
+    // Without an agent nothing was ever measured.
+    final isNew = _backend.find(_backend.servers, id)['last_seen_at'] == null;
     final counts = [
       for (final day
           in (sample['daily_commands']! as List<Object?>).cast<Row>())
@@ -341,7 +344,7 @@ class FakeServerRepository implements ServerRepository {
           'date': FakeBackend.iso(
             DateTime.utc(now.year, now.month, now.day - i),
           ).substring(0, 10),
-          'count': counts[(days - 1 - i) % counts.length],
+          'count': isNew ? 0 : counts[(days - 1 - i) % counts.length],
         },
     ];
     final total = daily.fold(0, (sum, day) => sum + (day['count']! as int));
@@ -357,6 +360,12 @@ class FakeServerRepository implements ServerRepository {
           'total': total,
           'succeeded': total - failed,
           'failed': failed,
+          if (isNew) 'denied': 0,
+        },
+        if (isNew) ...{
+          'uptime_pct': null,
+          'offline_seconds': 0,
+          'alerts': {'opened': 0, 'resolved': 0},
         },
         'daily_commands': daily,
       }),

@@ -16,6 +16,7 @@ import '../screens/placeholder_screen.dart';
 import '../screens/servers/add_server_screen.dart';
 import '../screens/servers/metrics_screen.dart';
 import '../screens/servers/pair_server_screen.dart';
+import '../screens/servers/reports_screen.dart';
 import '../screens/servers/server_detail_screen.dart';
 import '../screens/servers/server_list_screen.dart';
 import '../screens/services/service_detail_screen.dart';
@@ -178,7 +179,11 @@ GoRouter createRouter({
                         serverId: state.pathParameters['id']!,
                       ),
                     ),
-                    _detail('reports', Strings.titleReports),
+                    _page(
+                      'reports',
+                      (state) =>
+                          ReportsScreen(serverId: state.pathParameters['id']!),
+                    ),
                     _detail('audit', Strings.titleAudit),
                   ],
                 ),

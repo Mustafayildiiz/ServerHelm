@@ -225,7 +225,7 @@ void main() {
                   'new_role',
                   'metric',
                 ])
-                  if (value != null) key: value,
+                  key: ?value,
               },
             ),
           );
