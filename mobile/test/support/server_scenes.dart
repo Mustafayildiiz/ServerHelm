@@ -62,7 +62,9 @@ final serverScenes = <String, Scene>{
     final pencil = find.bySemanticsLabel(
       Strings.editServerNamed('Ev Sunucusu'),
     );
-    await tester.ensureVisible(pencil);
+    // In the middle: the header row covers the edge.
+    await Scrollable.ensureVisible(tester.element(pencil), alignment: 0.5);
+    await tester.pump();
     await tester.tap(pencil);
     await app.settle();
     return app;

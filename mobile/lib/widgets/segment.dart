@@ -77,11 +77,14 @@ class _SegmentPart extends StatelessWidget {
           color: selected ? colors.controlThumb : null,
           borderRadius: AppRadii.r8,
         ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: AppText.footnoteStrong.copyWith(
-            color: selected ? colors.textPrimary : colors.textSecondary,
+        // A label that is too wide at a large text scale shrinks instead of breaking.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style: AppText.footnoteStrong.copyWith(
+              color: selected ? colors.textPrimary : colors.textSecondary,
+            ),
           ),
         ),
       ),
