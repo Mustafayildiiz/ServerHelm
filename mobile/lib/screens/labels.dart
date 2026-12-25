@@ -98,3 +98,19 @@ StatusBadge commandBadge(CommandStatus status) {
   };
   return StatusBadge(kind: kind, label: commandStatusLabel(status), icon: icon);
 }
+
+String roleLabel(Role role) => switch (role) {
+  Role.owner => Strings.roleOwner,
+  Role.admin => Strings.roleAdmin,
+  Role.operator => Strings.roleOperator,
+  Role.viewer => Strings.roleViewer,
+  Role.unknown => noValue,
+};
+
+/// What the role allows, for somebody who is invited (docs/17, 25).
+String? roleDescription(Role role) => switch (role) {
+  Role.admin => Strings.roleAdminText,
+  Role.operator => Strings.roleOperatorText,
+  Role.viewer => Strings.roleViewerText,
+  Role.owner || Role.unknown => null,
+};

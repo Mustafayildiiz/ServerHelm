@@ -326,8 +326,7 @@ class AppPageColumns extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
-          spacing: gap,
-          children: children,
+          children: _withGaps(children, gap),
         ),
       );
 }
@@ -353,11 +352,6 @@ class AppPageList extends StatelessWidget {
   final IndexedWidgetBuilder itemBuilder;
   final ScrollController? controller;
 
-  /// Touch area above and below what is visible of [widget]. Gaps are measured from
-  /// what is visible.
-  static double _touchEdge(Widget widget) =>
-      widget is FilterChipWrap ? (AppSizes.touch - AppSizes.chip) / 2 : 0;
-
   @override
   Widget build(BuildContext context) {
     final landscape =
@@ -379,16 +373,7 @@ class AppPageList extends StatelessWidget {
             sliver: SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (i, child) in top.indexed) ...[
-                    if (i > 0)
-                      SizedBox(
-                        height:
-                            gap - _touchEdge(top[i - 1]) - _touchEdge(child),
-                      ),
-                    child,
-                  ],
-                ],
+                children: _withGaps(top, gap),
               ),
             ),
           ),
@@ -422,3 +407,16 @@ class AppPageList extends StatelessWidget {
     );
   }
 }
+
+/// Touch area above and below what is visible of [widget]. Gaps are measured from what
+/// is visible.
+double _touchEdge(Widget widget) =>
+    widget is FilterChipWrap ? (AppSizes.touch - AppSizes.chip) / 2 : 0;
+
+List<Widget> _withGaps(List<Widget> children, double gap) => [
+  for (final (i, child) in children.indexed) ...[
+    if (i > 0)
+      SizedBox(height: gap - _touchEdge(children[i - 1]) - _touchEdge(child)),
+    child,
+  ],
+];

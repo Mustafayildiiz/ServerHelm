@@ -76,10 +76,16 @@ class _TappableState extends State<Tappable> {
 /// Tap behaviour of cards and rows: the whole surface is highlighted while
 /// pressed. The texts inside are read as one button.
 class TappableSurface extends StatelessWidget {
-  const TappableSurface({super.key, required this.onTap, required this.child});
+  const TappableSurface({
+    super.key,
+    required this.onTap,
+    this.selected,
+    required this.child,
+  });
 
   /// `null` makes it a plain surface.
   final VoidCallback? onTap;
+  final bool? selected;
   final Widget child;
 
   @override
@@ -88,6 +94,7 @@ class TappableSurface extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
+      selected: selected,
       child: InkWell(onTap: onTap, child: child),
     );
   }

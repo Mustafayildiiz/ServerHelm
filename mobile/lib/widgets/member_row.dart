@@ -14,6 +14,7 @@ class MemberRow extends StatelessWidget {
     required this.email,
     this.role,
     this.isOwner = false,
+    this.isSelected = false,
     this.onTap,
   });
 
@@ -25,6 +26,9 @@ class MemberRow extends StatelessWidget {
 
   /// Adds the shield icon to the role.
   final bool isOwner;
+
+  /// Spoken only: the screen shows below or next to the list who is selected.
+  final bool isSelected;
 
   /// `null` when the member cannot be edited.
   final VoidCallback? onTap;
@@ -45,6 +49,7 @@ class MemberRow extends StatelessWidget {
     final avatar = LeadingCircle.avatar(name);
     return TappableSurface(
       onTap: onTap,
+      selected: isSelected ? true : null,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSizes.memberRow),
         child: Padding(
