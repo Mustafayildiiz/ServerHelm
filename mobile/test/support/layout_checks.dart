@@ -62,6 +62,25 @@ final _plainWord = RegExp(r'(?<=^|\s)\p{L}+(?=\s|$)', unicode: true);
 
 /// Checks size (48 dp) and label of every tap target on the screen.
 Future<void> expectAccessibleTargets(WidgetTester tester) async {
-  await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+  await expectLater(tester, meetsGuideline(_tapTargets));
   await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+}
+
+final _tapTargets = _TapTargetGuideline(
+  size: (androidTapTargetGuideline as MinimumTapTargetGuideline).size,
+  link: (androidTapTargetGuideline as MinimumTapTargetGuideline).link,
+);
+
+/// Leaves out what is half scrolled away. Flutter means to do that too, but misses it
+/// when the scrolling part does not start at the corner of its parent, as in a sheet.
+class _TapTargetGuideline extends MinimumTapTargetGuideline {
+  const _TapTargetGuideline({required super.size, required super.link});
+
+  @override
+  bool shouldSkipNode(SemanticsNode node) {
+    if (super.shouldSkipNode(node)) return true;
+    final visible = node.parentPaintClipRect;
+    return visible != null &&
+        (node.rect.top <= visible.top || node.rect.bottom >= visible.bottom);
+  }
 }
