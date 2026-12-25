@@ -26,7 +26,7 @@ class MainActivity : FlutterActivity() {
         // Firebase shows a push in this channel while the app is not open. Creating it again
         // keeps what the user has changed in the settings of the phone.
         notificationManager.createNotificationChannel(
-            NotificationChannel(ALERT_CHANNEL, "Uyarýlar", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(ALERT_CHANNEL, "UyarÄ±lar", NotificationManager.IMPORTANCE_HIGH),
         )
     }
 
