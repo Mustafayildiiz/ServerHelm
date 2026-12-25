@@ -225,7 +225,10 @@ Future<TestApp> _manyServers(WidgetTester tester, Size size) => _startWith(
   ),
 );
 
-const _calm = {'open_alert_count': 0};
+const _calm = {
+  'open_alert_count': 0,
+  'capabilities': ['server.view', 'server.manage', 'service.view'],
+};
 
 Future<TestApp> _startWith(WidgetTester tester, Size size, ServerHttp http) =>
     TestApp.start(
