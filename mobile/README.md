@@ -81,10 +81,11 @@ Komutlar 1, 2 ve 5 saniyede ilerler; çevrimdışı sunucuda 5 dakika sonra zama
 - Bileşenler `lib/widgets/widgets.dart` ile içe aktarılır. Hepsi **Bileşen galerisi** ekranındadır; ekran yalnızca debug derlemede, giriş ekranındaki marka karosuna uzun basınca açılır.
 - Biten ekranların durumları `test/support/*_scenes.dart` içindedir. `tool/screens.dart` resimlerini çizer, `test/screens/layout_test.dart` küçük ekranda ve 2.0 yazı ölçeğinde taşma arar.
 - **Görünüm ayarları:** Tema, ana renk, cam efekti ve animasyonlar `appearanceProvider`'dadır; `shared_preferences` ile saklanır ve ilk kareden önce okunur. Renk `context.colors`, cam `AppEffects.glassOf`, süre `AppMotion.of` ile okunur. "Animasyonlar" ve telefonun "animasyonları kaldır" ayarı `AppFrame` içinde birleşir; camı etkilemez.
-- **Yeni ekranın yerleşimi:** `AppPage` > `AppPageColumns` (iki sütun), uzun listede `AppPageList` (kartlar görününce kurulur). Büyük başlığı onlar ekler. Yataydaki sabit satır için arama, segment, not veya yazılı ana düğme (`HeaderButton`) `tool` ile, artı düğmesi `action` ile verilir; `tool` dikeyde görünmez, içeriğe ayrıca konur (`AppPage.hasHeaderRow`). Dikeyde kaydırınca yerinde kalan düğme `footer` ile verilir (ekran 13'teki "Kaydet").
+- **Yeni ekranın yerleşimi:** `AppPage` > `AppPageColumns` (iki sütun), uzun listede `AppPageList` (kartlar görününce kurulur). Büyük başlığı onlar ekler. Yataydaki sabit satır için arama, segment veya yazılı ana düğme (`HeaderButton`) `tool` ile, artı düğmesi `action` ile verilir; `tool` dikeyde görünmez, içeriğe ayrıca konur (`AppPage.hasHeaderRow`). Dikeyde kaydırınca yerinde kalan düğme `footer` ile verilir (ekran 13'teki "Kaydet").
 - **Sayılar:** Değişen sayıda `AppText.<stil>.tabular` kullanılır; Barlow'un rakamları yoksa farklı genişliktedir.
 
 ### Akıcılık kuralları
+- Yana kayan kartlar `CardCarousel` ile yapılır: kaydırma yalnızca noktaları yeniden kurar, her kart kendi katmanındadır. Kartın içinde `LayoutBuilder` kullanılmaz, yükseklik önceden ölçülür.
 - Bulanıklık (`BackdropFilter`) yalnızca menüdedir. Alt sayfa, diyalog ve bağlam menüsü `showGlassSheet`, `showGlassDialog`, `showGlassContextMenu` ile açılır; bunlar `LayerScope`'a yazılır ve menü o sürede opak çizilir.
 - Klavye yüksekliğini (`viewInsets`) yalnızca `keyboard_space.dart` okur. Ekranda okunursa klavyenin her karesinde sayfa yeniden kurulur.
 - Alt sayfa kayarken içeriği kurulmaz; alana `autofocus` verilmez, klavye harekete karışır.

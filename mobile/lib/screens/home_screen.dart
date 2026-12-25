@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/format.dart';
 import '../core/routes.dart';
 import '../core/strings.dart';
 import '../core/theme/theme.dart';
@@ -11,12 +10,11 @@ import '../providers/app_providers.dart';
 import '../providers/server_providers.dart';
 import '../widgets/widgets.dart';
 import 'alerts/alert_parts.dart';
-import 'labels.dart';
 import 'root_top_bar.dart';
 import 'servers/server_management.dart';
 import 'servers/server_summary_card.dart';
 
-/// 3. Processor load and health of all servers, open alerts and the servers themselves.
+/// 3. The servers as cards that are swiped sideways, and the open alerts.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -39,7 +37,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   Widget build(BuildContext context) => AppPage(
     topBar: rootTopBar(context, ref, title: Strings.navHome),
-    tool: const _GaugeNoteTool(),
     builder: (context, padding) => AutoRefresh(
       every: AutoRefresh.usual,
       edgeOffset: padding.top,
@@ -68,27 +65,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (servers.isEmpty) {
       return AppPageColumns(padding: padding, leading: [_noServers(context)]);
     }
-    final landscape = AppPage.hasHeaderRow(context);
-    final gauges = [
-      GaugeCard(
-        gauges: [
-          for (final server in servers)
-            _ServerGauge(key: ValueKey(server.id), server),
-        ],
-      ),
-      if (!landscape) const _GaugeNote(),
-    ];
-    final cards = [
-      const SectionHeader(Strings.navServers),
-      for (final server in servers)
-        ServerSummaryCard(
-          key: ValueKey(server.id),
-          server: server,
-          showCpu: false,
-          onTap: () => context.push(AppRoutes.server(server.id)),
-          onEdit: () => editServer(server),
-        ),
-    ];
     final alertCount = servers.fold(
       0,
       (sum, server) => sum + server.openAlertCount,
@@ -107,22 +83,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         ),
       ],
     ];
-    return switch ((landscape, alertSection.isEmpty)) {
-      (false, _) => AppPageColumns(
-        padding: padding,
-        leading: [...gauges, ...alertSection, ...cards],
-      ),
-      (true, true) => AppPageColumns(
-        padding: padding,
-        leading: gauges,
-        trailing: cards,
-      ),
-      (true, false) => AppPageColumns(
-        padding: padding,
-        leading: [...gauges, ...cards],
-        trailing: alertSection,
-      ),
-    };
+    final landscape = AppPage.hasHeaderRow(context);
+    final oneColumn = !landscape || alertSection.isEmpty;
+    return AppPageColumns(
+      padding: padding,
+      leading: [
+        CardCarousel(
+          key: const ValueKey('servers'),
+          sideBySide: landscape && oneColumn ? 2 : 1,
+          // Up to the edges of the screen, but not below the menu at the side.
+          bleed: EdgeInsets.only(
+            left: landscape ? 0 : padding.left,
+            right: oneColumn ? padding.right : 0,
+          ),
+          cards: [
+            for (final server in servers)
+              ServerSummaryCard(
+                key: ValueKey(server.id),
+                server: server,
+                isOverview: true,
+                onTap: () => context.push(AppRoutes.server(server.id)),
+                onEdit: () => editServer(server),
+              ),
+          ],
+        ),
+      ],
+      trailing: alertSection,
+    );
   }
 
   Widget _noServers(BuildContext context) => FeedbackState.empty(
@@ -132,71 +119,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     actionLabel: Strings.titleAddServer,
     onAction: () => context.push(AppRoutes.addServer),
   );
-}
-
-/// Load of the processor, coloured by the health of the server.
-class _ServerGauge extends StatelessWidget {
-  const _ServerGauge(this.server, {super.key});
-
-  final Server server;
-
-  @override
-  Widget build(BuildContext context) => Keep(
-    value: (
-      id: server.id,
-      name: server.name,
-      health: server.health,
-      cpu: server.latestMetrics?.cpuPct,
-    ),
-    builder: (context, shown) {
-      final status = healthBadge(shown.health);
-      final isOff =
-          shown.health == ServerHealth.offline ||
-          shown.health == ServerHealth.pending;
-      final cpu = isOff ? null : shown.cpu;
-      return Gauge(
-        name: shown.name,
-        value: isOff ? Strings.gaugeOff : formatPercent(cpu),
-        percent: cpu,
-        status: status,
-        semanticLabel: Strings.gaugeSummary(shown.name, status.label, cpu),
-        onTap: () => context.push(AppRoutes.server(shown.id)),
-      );
-    },
-  );
-}
-
-class _GaugeNote extends StatelessWidget {
-  const _GaugeNote();
-
-  static const TextStyle _style = AppText.footnote;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    Strings.gaugeNote,
-    style: _style.copyWith(color: context.colors.textSecondary),
-  );
-}
-
-/// The note in the header row. Left out where it does not fit on one line.
-class _GaugeNoteTool extends ConsumerWidget {
-  const _GaugeNoteTool();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final hasServers = ref.watch(
-      serversProvider(allServers)
-          .select((servers) => servers.value?.isNotEmpty ?? false),
-    );
-    if (!hasServers) return const SizedBox.shrink();
-    return LayoutBuilder(
-      builder: (context, constraints) =>
-          measureTextWidth(context, Strings.gaugeNote, _GaugeNote._style) >
-              constraints.maxWidth
-          ? const SizedBox.shrink()
-          : const _GaugeNote(),
-    );
-  }
 }
 
 class _AlertsHeader extends StatelessWidget {

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../core/format.dart';
+import '../core/strings.dart';
 import '../core/theme/theme.dart';
 import 'app_icon_button.dart';
+import 'gauge.dart';
 import 'list_group.dart';
 import 'meter.dart';
 import 'status_badge.dart';
@@ -20,7 +22,27 @@ class ServerCard extends StatelessWidget {
     this.editLabel,
     this.onEdit,
     this.onTap,
-  });
+  }) : details = const [],
+       noteIcon = null,
+       _isOverview = false;
+
+  /// The card of the overview: gauges instead of meters, and [details] below them. In a
+  /// higher box these are in the middle of the space that is left. A screen reader gets
+  /// one sentence.
+  const ServerCard.overview({
+    super.key,
+    required this.name,
+    this.subtitle,
+    required this.status,
+    this.meters = const [],
+    this.isOffline = false,
+    this.details = const [],
+    this.note,
+    this.noteIcon,
+    this.editLabel,
+    this.onEdit,
+    this.onTap,
+  }) : _isOverview = true;
 
   final String name;
 
@@ -36,64 +58,196 @@ class ServerCard extends StatelessWidget {
 
   /// The values are the last known ones, drawn neutral.
   final bool isOffline;
+
+  /// Label, if it needs one, and value.
+  final List<(String?, String)> details;
   final String? note;
+
+  /// Fills the place of the gauges, above the [note], when there are no [meters].
+  final IconData? noteIcon;
 
   /// Spoken name of the pencil button, which is shown when [onEdit] is given.
   final String? editLabel;
   final VoidCallback? onEdit;
   final VoidCallback? onTap;
+  final bool _isOverview;
 
   @override
   Widget build(BuildContext context) {
     final secondary = AppText.footnote.copyWith(
       color: context.colors.textSecondary,
     );
-    return SurfaceCard(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.s16,
-        children: [
-          Row(
-            spacing: AppSpacing.s12,
-            children: [
-              StatusIcon(status),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, style: AppText.headline),
-                    if (subtitle case final subtitle?)
-                      Text(subtitle, style: secondary),
-                  ],
-                ),
-              ),
-              if (onEdit != null)
-                AppIconButton(
-                  icon: AppIcons.pencil,
-                  label: editLabel!,
-                  onPressed: onEdit,
-                ),
-            ],
-          ),
-          if (meters.isNotEmpty)
+    final header = Row(
+      spacing: AppSpacing.s12,
+      children: [
+        Expanded(
+          child: _silent(
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.s16,
+              spacing: AppSpacing.s12,
               children: [
-                for (final (label, percent) in meters)
-                  Expanded(
-                    child: _LabelledMeter(
-                      label: label,
-                      percent: percent,
-                      level: isOffline ? MeterLevel.offline : null,
-                    ),
+                StatusIcon(status),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: AppText.headline),
+                      if (subtitle case final subtitle?)
+                        Text(subtitle, style: secondary),
+                    ],
                   ),
+                ),
               ],
             ),
-          if (note case final note?) Text(note, style: secondary),
+          ),
+        ),
+        if (onEdit != null)
+          AppIconButton(
+            icon: AppIcons.pencil,
+            label: editLabel!,
+            onPressed: onEdit,
+          ),
+      ],
+    );
+    final level = isOffline ? MeterLevel.offline : null;
+    final values = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: _isOverview ? AppSpacing.s4 : AppSpacing.s16,
+      children: [
+        for (final (label, percent) in meters)
+          Expanded(
+            child: _isOverview
+                ? Gauge(label: label, percent: percent, level: level)
+                : _LabelledMeter(label: label, percent: percent, level: level),
+          ),
+      ],
+    );
+    final noteText = switch (note) {
+      final note? => Text(note, style: secondary),
+      null => null,
+    };
+    if (!_isOverview) {
+      return SurfaceCard(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.s16,
+          children: [header, if (meters.isNotEmpty) values, ?noteText],
+        ),
+      );
+    }
+    return SurfaceCard(
+      onTap: onTap,
+      semanticLabel: _sentence,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.s12,
+            children: [header, if (meters.isNotEmpty) _silent(values)],
+          ),
+          if (details.isNotEmpty || note != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.s12),
+              child: _silent(
+                meters.isEmpty
+                    ? _Placeholder(icon: noteIcon, note: note!)
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppSpacing.s8,
+                        children: [
+                          if (details.isNotEmpty) _Details(details),
+                          ?noteText,
+                        ],
+                      ),
+              ),
+            ),
+          // The same space below as above.
+          const SizedBox.shrink(),
         ],
       ),
+    );
+  }
+
+  /// [_sentence] says it already.
+  Widget _silent(Widget child) =>
+      _isOverview ? ExcludeSemantics(child: child) : child;
+
+  String get _sentence => [
+    name,
+    status.label,
+    for (final (label, percent) in meters) Strings.spokenValue(label, percent),
+    if (subtitle case final subtitle? when subtitle != noValue) subtitle,
+    for (final (label, value) in details)
+      label == null ? value : '$label $value',
+    ?note,
+  ].join(', ');
+}
+
+/// What a card without gauges shows in their place.
+class _Placeholder extends StatelessWidget {
+  const _Placeholder({required this.icon, required this.note});
+
+  final IconData? icon;
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Column(
+      spacing: AppSpacing.s12,
+      children: [
+        if (icon != null)
+          Container(
+            width: AppSizes.feedbackIcon,
+            height: AppSizes.feedbackIcon,
+            decoration: BoxDecoration(
+              color: colors.raised,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              icon,
+              size: AppSizes.iconLarge,
+              color: colors.textSecondary,
+            ),
+          ),
+        Text(
+          note,
+          textAlign: TextAlign.center,
+          style: AppText.footnote.copyWith(color: colors.textSecondary),
+        ),
+      ],
+    );
+  }
+}
+
+/// Labels and values on one line, or on more where they do not fit.
+class _Details extends StatelessWidget {
+  const _Details(this.details);
+
+  final List<(String?, String)> details;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = AppText.footnote.copyWith(
+      color: context.colors.textSecondary,
+    );
+    return Wrap(
+      spacing: AppSpacing.s16,
+      runSpacing: AppSpacing.s4,
+      children: [
+        for (final (name, value) in details)
+          Text.rich(
+            TextSpan(
+              children: [
+                if (name != null) TextSpan(text: '$name ', style: label),
+                TextSpan(text: value),
+              ],
+            ),
+            style: AppText.footnoteStrong.tabular,
+          ),
+      ],
     );
   }
 }

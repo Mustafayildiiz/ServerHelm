@@ -6,7 +6,7 @@
 Platform: Android 10+, Flutter, 360x800 dikey / 800x360 yatay. Arayüz dili Türkçe.
 
 ## 1. Stil yönü
-Kaptan köşkü: sunucuların durumu önce kadranlardan okunur, ayrıntı altındadır. Sakin, dar ve okunaklı başlıklar, yuvarlak köşeli opak kartlar, nötr bir ana renk. Doygun renk yalnızca durum anlatır.
+Kaptan köşkü: her sunucunun kendi kartı vardır; durumu ikondan, yükü üç kadrandan (CPU, RAM, Disk) okunur, ayrıntı altındadır. Sakin, dar ve okunaklı başlıklar, yuvarlak köşeli opak kartlar, nötr bir ana renk. Doygun renk yalnızca durum anlatır.
 - **Cam tek yerdedir: menü** (dikeyde alt bar, yatayda ray). Aynı anda ekranda en çok **bir** bulanıklık katmanı olur; "Cam efekti" kapalıyken hiç olmaz.
 - Kart, liste, grafik, log, form, üst bar düğmeleri, FAB, bağlam menüsü, snackbar, alt sayfa ve diyalog **opaktır**.
 - Neon, parıltı, gradyan, süs illüstrasyonu ve emoji yoktur. Saf siyah ve saf beyaz zemin kullanılmaz.
@@ -59,7 +59,7 @@ Ayarlar > Görünüm'den değişir. **Varsayılan Grafit.** Ana renk; birincil d
 Hepsi ≥ 4.5.
 
 ### Durumun anlatımı
-Durum hiçbir yerde yalnızca renkle verilmez. Rozette **renk + ikon + metin** vardır. `Card/Server` ve `Row/Alert`'te yer kazanmak için metin yerine durumun **kendi ikonu** kullanılır (şekilleri farklıdır: onay, üçgen, çarpı, kesik wifi, saat); bu ikonların ekran okuyucu metni [18](../../docs/18-metinler.md#durum-etiketleri)'deki durum etiketidir ve zorunludur. Kadranın altında durum metni her zaman yazar.
+Durum hiçbir yerde yalnızca renkle verilmez. Rozette **renk + ikon + metin** vardır. `Card/Server` ve `Row/Alert`'te yer kazanmak için metin yerine durumun **kendi ikonu** kullanılır (şekilleri farklıdır: onay, üçgen, çarpı, kesik wifi, saat); bu ikonların ekran okuyucu metni [18](../../docs/18-metinler.md#durum-etiketleri)'deki durum etiketidir ve zorunludur. Kadranda düzey rengin yanında sayıyla da yazar.
 
 ## 3. Yazı tipi
 **Barlow Semi Condensed** (başlık, ad, değer) + **Barlow** (gövde, düğme) + **JetBrains Mono** (log, kod, imaj adı). Üçü de OFL 1.1; uygulamaya **gömülür**, çalışırken indirilmez.
@@ -75,7 +75,7 @@ Durum hiçbir yerde yalnızca renkle verilmez. Rozette **renk + ikon + metin** v
 | Section | Semi Condensed | 20/24 | 600 | Bölüm başlığı, yatayda detay ekranının başlığı. Cümle düzeninde yazılır, büyük harfe çevrilmez |
 | Headline | Semi Condensed | 19/24 | 600 | Kart başlığı, dikeyde detay ekranının başlığı |
 | Body Strong | Semi Condensed | 18/24 | 600 | Satır adı, avatar harfleri |
-| Tab | Semi Condensed | 16/20 | 600 | Seçili sekmenin adı (dikey menü), kadranın altındaki ad |
+| Tab | Semi Condensed | 16/20 | 600 | Seçili sekmenin adı (dikey menü) |
 | Body | Barlow | 16/24 | 400 | Gövde |
 | Button | Barlow | 16/24 | 600 | Düğme etiketi |
 | Callout | Barlow | 15/22 | 400 | İkincil gövde |
@@ -91,7 +91,7 @@ Harf aralığı her stilde 0. Gövde en az 14. Metin ölçeği 1.0-1.3 desteklen
 - Dokunma alanı ≥ 48x48 dp.
 - **Dikey:** cam alt menü 328 × 66 (kenarlardan ve alttan 16). Üst bar 56; tam genişlikte şerit değildir, düğmeler içeriğin üstünde durur. FAB 56.
 - **Yatay:** cam ray solda 72 × 272, kenardan 12, dikey ortalı. İçerik 96'dan başlar. 56 yüksekliğindeki **başlık satırı** sabittir: geri, başlık, sayfanın aracı (arama, dönem segmenti veya ana düğme) ve üst bar düğmeleri tek satırdadır. İçerik iki sütundur (ara 16). FAB yoktur; `+` başlık satırındadır.
-- Yarıçap ölçeği: **r8** (iskelet satırı, segment bölümü) · **r12** (düğme, metin girdisi, arama, kod hanesi, segment, menü satırı) · **r14** (kart, liste grubu, bilgi ve log kutusu, snackbar, bağlam menüsü, marka karosu) · **r24** (alt sayfa üstü, diyalog, QR vizörü, ikon karosu) · **full** (menü, ray, ikon düğme, çip, rozet, FAB, anahtar, avatar, gösterge). Başka değer yok.
+- Yarıçap ölçeği: **r8** (iskelet satırı, segment bölümü) · **r12** (düğme, metin girdisi, arama, kod hanesi, segment, menü satırı) · **r14** (kart, liste grubu, bilgi ve log kutusu, snackbar, bağlam menüsü, marka karosu) · **r24** (alt sayfa üstü, diyalog, QR vizörü, ikon karosu) · **full** (menü, ray, ikon düğme, çip, rozet, FAB, anahtar, avatar, gösterge, sayfa noktası). Başka değer yok.
 - Kart, düğme, çip, arama ve form alanında **kenarlık yok**; ayrım dolgu farkıyla. Kenarlık yalnızca odak (`accent/default`, 2 px) ve hata (`status/error`, 2 px) durumundadır.
 - Seçili çip nötrdür: zemin `text/primary`, yazı `bg/canvas`, solda onay ikonu. Avatar nötr (`bg/raised`), ad ve soyadın baş harfleri.
 
@@ -134,6 +134,7 @@ Cam üstünde yalnızca `accent/bar` (seçili) ve `text/secondary` (diğer) kull
 | Menü merceği | Gittiği yöndeki kenar 240 ms, arkadaki kenar 500 ms; `cubic-bezier(.32, .72, 0, 1)`. Böylece mercek damla gibi uzayıp toplanır |
 | Sekmenin genişlemesi ve adının açılması | 420 ms, aynı eğri; ad ayrıca 200 ms'de belirir |
 | Alt sayfa | Yalnızca aşağıdan yukarı kayar: açılış 340 ms aynı eğri, kapanış 220 ms ease-in. Büyüme, solma ve bulanıklık yok; scrim'in opaklığı değişir |
+| Sunucu kartları (ekran 3) | Parmağı izler, bırakınca yay hareketiyle en yakın karta oturur |
 | Diyalog, bağlam menüsü, snackbar | 200 ms giriş, 150 ms çıkış, ease-out; opaklık ve en çok %4 ölçek |
 
 - Bulanıklık değeri hiçbir zaman canlandırılmaz.

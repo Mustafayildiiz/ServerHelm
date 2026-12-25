@@ -180,6 +180,14 @@ class TestApp {
     await settle();
   }
 
+  /// Swipes the row of servers on the overview to the next card.
+  Future<void> swipeCards({int times = 1}) async {
+    for (var i = 0; i < times; i++) {
+      await tester.fling(find.byType(CardCarousel), const Offset(-150, 0), 800);
+      await settle();
+    }
+  }
+
   Future<void> push(String location) async {
     router.push<void>(location).ignore();
     await settle();

@@ -3,26 +3,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
 import '../../core/strings.dart';
+import '../../core/theme/theme.dart';
 import '../../models/models.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/server_providers.dart';
 import '../../widgets/widgets.dart';
 import '../labels.dart';
 
-/// `Card/Server` of a [server], the same on screens 3, 4 and 6 (docs/17, 3).
+/// `Card/Server` of a [server], on screens 4 and 6, and with gauges on screen 3 (docs/17, 3).
 class ServerSummaryCard extends ConsumerStatefulWidget {
   const ServerSummaryCard({
     super.key,
     required this.server,
-    this.showCpu = true,
+    this.isOverview = false,
     this.onTap,
     required this.onEdit,
   });
 
   final Server server;
 
-  /// Off on screen 3, where the gauges show it.
-  final bool showCpu;
+  /// Screen 3: gauges, and temperature, services and alerts below them.
+  final bool isOverview;
   final VoidCallback? onTap;
 
   /// Opens "Sunucuyu düzenle". The pencil is shown only with `server.manage`.
@@ -66,28 +67,72 @@ class _ServerSummaryCardState extends ConsumerState<ServerSummaryCard> {
             managed ? Strings.pendingNote : Strings.pendingMemberNote,
           _ => null,
         },
-        showCpu: widget.showCpu,
+        overview: widget.isOverview
+            ? (
+                temperature: metrics?.tempC,
+                services: server.can(Capability.serviceView)
+                    ? server.serviceCount
+                    : null,
+                alerts: server.openAlertCount,
+              )
+            : null,
         managed: managed,
         opens: widget.onTap != null,
       ),
-      builder: (_, shown) => ServerCard(
-        name: shown.name,
-        subtitle: shown.subtitle,
-        status: healthBadge(shown.health),
-        isOffline: shown.health == ServerHealth.offline,
-        meters: [
-          if (shown.health != ServerHealth.pending) ...[
-            if (shown.showCpu) (Strings.cpu, shown.cpu),
+      builder: (_, shown) {
+        final paired = shown.health != ServerHealth.pending;
+        final meters = [
+          if (paired) ...[
+            (Strings.cpu, shown.cpu),
             (Strings.ram, shown.ram),
             (Strings.disk, shown.disk),
           ],
-        ],
-        note: shown.note,
-        editLabel: Strings.editServerNamed(shown.name),
+        ];
+        final status = healthBadge(shown.health);
+        final isOffline = shown.health == ServerHealth.offline;
+        final editLabel = Strings.editServerNamed(shown.name);
         // The callbacks of the newest widget, because this one is kept.
-        onEdit: shown.managed ? () => widget.onEdit() : null,
-        onTap: shown.opens ? () => widget.onTap?.call() : null,
-      ),
+        final onEdit = shown.managed ? () => widget.onEdit() : null;
+        final onTap = shown.opens ? () => widget.onTap?.call() : null;
+        return switch (shown.overview) {
+          null => ServerCard(
+            name: shown.name,
+            subtitle: shown.subtitle,
+            status: status,
+            isOffline: isOffline,
+            meters: meters,
+            note: shown.note,
+            editLabel: editLabel,
+            onEdit: onEdit,
+            onTap: onTap,
+          ),
+          final overview => ServerCard.overview(
+            name: shown.name,
+            subtitle: shown.subtitle,
+            status: status,
+            isOffline: isOffline,
+            meters: meters,
+            details: [
+              if (paired) ...[
+                if (overview.temperature case final celsius?)
+                  (Strings.temperature, formatTemperature(celsius)),
+                if (overview.services case final count?)
+                  (Strings.titleServices, '$count'),
+                if (overview.alerts > 0)
+                  (null, Strings.openAlerts(overview.alerts)),
+              ],
+            ],
+            note: shown.note,
+            // The way to pair, or something to wait for.
+            noteIcon: shown.note == Strings.pendingNote
+                ? AppIcons.qrCode
+                : AppIcons.clock,
+            editLabel: editLabel,
+            onEdit: onEdit,
+            onTap: onTap,
+          ),
+        };
+      },
     );
   }
 }

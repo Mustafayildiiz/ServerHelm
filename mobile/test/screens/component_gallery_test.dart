@@ -47,9 +47,8 @@ void main() {
             );
           }
 
-          // The search hint is a hint, it may end with an ellipsis. So may the name
-          // under a gauge: the list below has it in full.
-          expectNoCutText(tester, except: [AppSearchBar, Gauge, MemberEmail]);
+          // The search hint is a hint, it may end with an ellipsis.
+          expectNoCutText(tester, except: [AppSearchBar, MemberEmail]);
         });
 
         testWidgets('touch targets are at least 48 dp and labelled', (
@@ -111,7 +110,7 @@ void main() {
             expect(screen.contains(rect.topLeft), isTrue, reason: '$rect');
             expect(rect.bottom, lessThanOrEqualTo(screen.bottom));
             expect(rect.right, lessThanOrEqualTo(screen.right));
-            expectNoCutText(tester, except: [AppSearchBar, Gauge, MemberEmail]);
+            expectNoCutText(tester, except: [AppSearchBar, MemberEmail]);
             await expectAccessibleTargets(tester);
           });
         }

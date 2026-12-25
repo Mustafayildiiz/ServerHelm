@@ -489,44 +489,46 @@ class _CardsSection extends StatelessWidget {
     icon: AppIcons.clock,
   );
 
-  static const _gauges = [
-    Gauge(
-      name: 'Ev Sunucusu',
-      value: '%34',
-      percent: 34,
-      status: _online,
-      semanticLabel: 'Ev Sunucusu, Çevrimiçi, işlemci yüzde 34',
-    ),
-    Gauge(
-      name: 'Atölye Mini PC',
-      value: '%92',
-      percent: 92,
-      status: _warning,
-      semanticLabel: 'Atölye Mini PC, Uyarı, işlemci yüzde 92',
-    ),
-    Gauge(
-      name: 'Atölye NAS',
-      value: 'Yok',
-      percent: null,
-      status: _offline,
-      semanticLabel: 'Atölye NAS, Çevrimdışı',
-    ),
-    Gauge(
-      name: 'Salondaki yeni sunucu',
-      value: 'Yok',
-      percent: null,
-      status: _pending,
-      semanticLabel: 'Salondaki yeni sunucu, Eşleşme bekliyor',
-    ),
-  ];
+  static const _values = [('CPU', 34.0), ('RAM', 85.0), ('Disk', 91.0)];
 
   @override
   Widget build(BuildContext context) {
     return _Section(
       'Kartlar ve grafik',
       children: [
-        GaugeCard(gauges: _gauges.take(3).toList()),
-        GaugeCard(gauges: _gauges),
+        CardCarousel(
+          cards: [
+            ServerCard.overview(
+              key: const ValueKey('online'),
+              name: 'Ev Sunucusu',
+              subtitle: '12 gün çalışıyor',
+              status: _online,
+              meters: _values,
+              details: const [('Sıcaklık', '54 °C'), ('Servisler', '3')],
+              editLabel: 'Ev Sunucusu: Sunucuyu düzenle',
+              onEdit: () {},
+              onTap: () {},
+            ),
+            ServerCard.overview(
+              key: const ValueKey('offline'),
+              name: 'Atölye NAS',
+              subtitle: '12 dk önce görüldü',
+              status: _offline,
+              isOffline: true,
+              meters: _values,
+              details: const [('Servisler', '1'), (null, '1 açık uyarı')],
+              note: 'Ajan çevrimdışı. Komutlar 5 dakika kuyrukta bekler.',
+              onTap: () {},
+            ),
+            const ServerCard.overview(
+              key: ValueKey('pending'),
+              name: 'Salondaki yeni sunucu',
+              status: _pending,
+              note: 'Sahibin eşleştirmesi bekleniyor.',
+              noteIcon: AppIcons.clock,
+            ),
+          ],
+        ),
         ServerCard(
           name: 'Ev Sunucusu',
           subtitle: '12 gün çalışıyor',

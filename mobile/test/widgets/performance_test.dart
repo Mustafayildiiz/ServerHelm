@@ -183,14 +183,8 @@ void main() {
       semanticLabel: 'CPU',
     );
 
-    Gauge gauge(double percent, {StatusKind kind = StatusKind.success}) =>
-        Gauge(
-          name: 'Ev Sunucusu',
-          value: '%34',
-          percent: percent,
-          status: StatusBadge(kind: kind, label: 'Çevrimiçi'),
-          semanticLabel: 'Ev Sunucusu',
-        );
+    Gauge gauge(double percent, {MeterLevel? level}) =>
+        Gauge(label: 'CPU', percent: percent, level: level);
 
     /// The painter of the only drawing below [type], and its own layer.
     CustomPainter painterOf(WidgetTester tester, Type type) => tester
@@ -225,7 +219,7 @@ void main() {
             'gauge',
             gauge(34),
             gauge(34),
-            [gauge(35), gauge(35, kind: StatusKind.warning)],
+            [gauge(35), gauge(35, level: MeterLevel.offline)],
           ),
         ]) {
       testWidgets('$name: only for other data', (tester) async {

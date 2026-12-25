@@ -36,7 +36,7 @@ class AppPage extends StatelessWidget {
 
   final GlassTopBar? topBar;
 
-  /// Search field, segment, note or [HeaderButton] for the header row. Shown only in
+  /// Search field, segment or [HeaderButton] for the header row. Shown only in
   /// landscape: in portrait it belongs to the content or to the [footer].
   final Widget? tool;
   final PageAction? action;

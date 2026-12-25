@@ -48,9 +48,8 @@ void main() {
             platform.textScaleFactorTestValue = scale;
             await tester.pumpAndSettle();
             // An overflow fails the test by itself.
-            // The name under a gauge: the card below has it in full. The address of a
-            // member stays on one line, as in docs/ekranlar.
-            expectNoCutText(tester, except: [Gauge, MemberEmail]);
+            // The address of a member stays on one line, as in docs/ekranlar.
+            expectNoCutText(tester, except: [MemberEmail]);
             await expectAccessibleTargets(tester);
           }
         }

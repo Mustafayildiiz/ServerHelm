@@ -137,6 +137,78 @@ void main() {
       expect(opened, 1);
     });
 
+    testWidgets('on the overview: gauges in the colour of the value', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      var (opened, edited) = (0, 0);
+      await tester.pumpWidget(
+        testComponent(
+          ServerCard.overview(
+            name: 'Ev Sunucusu',
+            subtitle: '12 gün çalışıyor',
+            status: online,
+            meters: const [('CPU', 79), ('RAM', 90), ('Disk', 91)],
+            details: const [('Sıcaklık', '54 °C'), (null, '1 açık uyarı')],
+            editLabel: Strings.editServerNamed('Ev Sunucusu'),
+            onEdit: () => edited++,
+            onTap: () => opened++,
+          ),
+        ),
+      );
+      expect(find.byType(Meter), findsNothing);
+      const colors = AppColors.dark;
+      for (final (value, color) in [
+        ('%79', colors.accent),
+        ('%90', colors.warning),
+        ('%91', colors.error),
+      ]) {
+        expect(
+          find
+              .ancestor(
+                of: find.text(value),
+                matching: find.byType(CustomPaint),
+              )
+              .first,
+          paints
+            ..arc(color: colors.raised)
+            ..arc(color: color),
+        );
+      }
+
+      // One button for the card and one for the pencil, and nothing else.
+      final card = find.bySemanticsLabel(
+        'Ev Sunucusu, Çevrimiçi, CPU yüzde 79, RAM yüzde 90, Disk yüzde 91, '
+        '12 gün çalışıyor, Sıcaklık 54 °C, 1 açık uyarı',
+      );
+      final pencil = find.bySemanticsLabel('Ev Sunucusu: Sunucuyu düzenle');
+      expect(tester.getSemantics(card).childrenCount, 1);
+      expect(tester.getSemantics(pencil), isSemantics(isButton: true));
+      await tester.tap(pencil);
+      expect((opened, edited), (0, 1));
+      await tester.tap(find.text('CPU'));
+      expect((opened, edited), (1, 1));
+      semantics.dispose();
+    });
+
+    testWidgets('on the overview: no value, no arc', (tester) async {
+      await tester.pumpWidget(
+        testComponent(
+          const ServerCard.overview(
+            name: 'Ev Sunucusu',
+            status: online,
+            meters: [('CPU', null)],
+          ),
+        ),
+      );
+      expect(
+        find
+            .ancestor(of: find.text('-'), matching: find.byType(CustomPaint))
+            .first,
+        paintsExactlyCountTimes(#drawArc, 1),
+      );
+    });
+
     testWidgets('the pencil edits and does not open', (tester) async {
       final semantics = tester.ensureSemantics();
       var (opened, edited) = (0, 0);

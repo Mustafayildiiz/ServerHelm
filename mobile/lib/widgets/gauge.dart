@@ -2,107 +2,73 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/format.dart';
 import '../core/theme/theme.dart';
-import 'list_group.dart';
-import 'status_badge.dart';
+import 'meter.dart';
 
-/// `Gauge`: an open ring with a value in the middle, and the name and status of what it
-/// measures below. [GaugeCard] puts several of them next to each other.
+/// `Gauge`: a [Meter] as an open ring, with the value in the middle and its [label] in
+/// the opening below.
 class Gauge extends StatelessWidget {
   const Gauge({
     super.key,
-    required this.name,
-    required this.value,
+    required this.label,
     required this.percent,
-    required this.status,
-    required this.semanticLabel,
-    this.onTap,
+    this.level,
   });
 
-  final String name;
+  final String label;
 
-  /// Text in the middle, for example `%34`.
-  final String value;
-
-  /// Length of the arc from 0 to 100; `null` draws none.
+  /// 0 to 100; `null` draws no arc and is written as "-".
   final double? percent;
 
-  /// Its colour is also the colour of the arc: the ring shows how the server is, not
-  /// how high the value is.
-  final StatusBadge status;
-
-  /// One sentence instead of the single texts.
-  final String semanticLabel;
-  final VoidCallback? onTap;
+  /// Defaults to [MeterLevel.fromPercent].
+  final MeterLevel? level;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final color = status.kind.color(colors);
-    return Semantics(
-      container: true,
-      button: onTap != null,
-      label: semanticLabel,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadii.r14,
-        child: SizedBox(
-          width: AppSizes.gaugeWidth,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: AppSpacing.s4 / 2,
-            children: [
-              SizedBox(
-                height: AppSizes.gaugeDial,
-                width: AppSizes.gaugeWidth,
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: _GaugePainter(
-                      share: ((percent ?? 0) / 100).clamp(0, 1).toDouble(),
-                      track: colors.raised,
-                      color: color,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        top: 2 * _GaugePainter.drop,
-                      ),
-                      child: Center(
-                        child: SizedBox(
-                          width:
-                              AppSizes.gaugeRing -
-                              AppSizes.gaugeStroke -
-                              AppSpacing.s12,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(value, style: AppText.gauge.tabular),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+    final level = this.level ?? MeterLevel.fromPercent(percent);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        RepaintBoundary(
+          child: CustomPaint(
+            painter: _GaugePainter(
+              share: ((percent ?? 0) / 100).clamp(0, 1).toDouble(),
+              track: colors.raised,
+              color: level.color(colors),
+            ),
+            child: Container(
+              width: AppSizes.gaugeRing,
+              height: AppSizes.gaugeDial,
+              // The middle of the ring is below the middle of what is drawn of it.
+              padding: const EdgeInsets.fromLTRB(
+                _textInset,
+                AppSizes.gaugeRing - AppSizes.gaugeDial,
+                _textInset,
+                0,
+              ),
+              alignment: Alignment.center,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  formatPercent(percent),
+                  style: AppText.gauge.tabular,
                 ),
               ),
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.tab,
-              ),
-              Text(
-                status.label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: AppText.footnote.copyWith(color: color),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: AppText.footnote.copyWith(color: colors.textSecondary),
+        ),
+      ],
     );
   }
+
+  static const double _textInset = AppSizes.gaugeStroke + AppSpacing.s4;
 }
 
 class _GaugePainter extends CustomPainter {
@@ -116,17 +82,15 @@ class _GaugePainter extends CustomPainter {
   final Color track;
   final Color color;
 
-  /// The ring is open at the bottom, so its centre is a little below the middle.
-  static const double drop = AppSpacing.s4;
-
   static const _start = math.pi * 3 / 4;
   static const _sweep = math.pi * 3 / 2;
 
   @override
   void paint(Canvas canvas, Size size) {
     final ring = Rect.fromCircle(
-      center: size.center(const Offset(0, drop)),
-      radius: AppSizes.gaugeRing / 2,
+      center: Offset(size.width / 2, AppSizes.gaugeRing / 2),
+      radius:
+          (math.min(size.width, AppSizes.gaugeRing) - AppSizes.gaugeStroke) / 2,
     );
     final paint = Paint()
       ..style = PaintingStyle.stroke
@@ -143,44 +107,4 @@ class _GaugePainter extends CustomPainter {
       share != oldDelegate.share ||
       track != oldDelegate.track ||
       color != oldDelegate.color;
-}
-
-/// Card with a row of [Gauge]s: up to three share the width, more scroll sideways and
-/// the next one peeks in.
-class GaugeCard extends StatelessWidget {
-  const GaugeCard({super.key, required this.gauges});
-
-  final List<Widget> gauges;
-
-  static const _shared = 3;
-
-  @override
-  Widget build(BuildContext context) {
-    return SurfaceCard(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final fits =
-              gauges.length <= _shared &&
-              gauges.length * AppSizes.gaugeWidth <= constraints.maxWidth;
-          if (fits) {
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: gauges,
-            );
-          }
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.s12,
-              children: gauges,
-            ),
-          );
-        },
-      ),
-    );
-  }
 }

@@ -85,10 +85,11 @@ Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx 
 | K-60 | Parola sıfırlanınca cihaz token'ları silinir | Oturumu kapanan telefona bildirim gitmeye devam ederdi | S |
 | K-61 | Sunucudan çıkan üyenin o sunucuya ait bildirimleri silinir | Erişimi biten kişi eski uyarıları görmeye devam ederdi | V |
 | K-62 | `Server.agent_paired` alanı eklenir | Eşleşmiş ama henüz bağlanmamış sunucu, eşleşmemiş gibi görünüyor ve yeniden eşleştirme 409 veriyordu | S |
-| K-63 | Yeni görünüm: kadranlı "Köprüüstü" düzeni, Barlow yazı ailesi, yeni renkler ([MASTER](../design-system/serverhelm/MASTER.md)) | Eski arayüz beğenilmedi; üç yön ve iki karışım denenip seçildi | S |
+| K-63 | Yeni görünüm: kadranlı "Köprüüstü" düzeni, Barlow yazı ailesi, yeni renkler ([MASTER](../design-system/serverhelm/MASTER.md)). Ekran 3'teki kadran kartının yerini K-70 aldı | Eski arayüz beğenilmedi; üç yön ve iki karışım denenip seçildi | S |
 | K-64 | Menü cam hap: seçili sekme genişleyip adını açar, yatayda aynı menünün yan hâli kullanılır | İki yönde aynı hareket | S |
 | K-65 | Tema, ana renk, cam efekti ve animasyonlar ayarlardan değişir; varsayılan ana renk Grafit. "Saydamlığı azalt" ayarının yerini "Cam efekti" alır | İstek | S |
 | K-66 | Cam yalnızca menüdedir; alt sayfa ve diyalog opaktır ve alt sayfa yalnızca kayar | "Sunucuyu düzenle" açılırken takılıyordu; büyük bulanık yüzey her karede yeniden hesaplanıyordu | V |
 | K-67 | "Animasyonları kaldır" telefon ayarı yalnızca hareketi kapatır, camı kapatmaz | İki ayrı ayar olunca eski tek "düşük efekt" anlamını yitirdi | V |
 | K-68 | Ana renk seçenekleri yeşil, turuncu ve kırmızı içermez; uygulama ikonu, e-posta ve web sayfaları ana rengi izlemez | O renkler durum anlatır; ikon ve e-posta cihaz ayarını bilemez | V |
 | K-69 | Yeni görünüm ve performans, M-6'dan önce ayrı bir pakettir (M-9) | Kalan ekranlar iki kez yapılmasın | S |
+| K-70 | Genel ekranında sunucu başına bir işlemci kadranı yerine yana kayan kartlar vardır; her kart bir sunucunun CPU, RAM ve disk kadranlarını ve diğer bilgilerini gösterir. Alttaki sunucu listesi kalktı | İstek; liste aynı veriyi iki kez gösterirdi | S |

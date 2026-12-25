@@ -210,20 +210,9 @@ abstract final class Strings {
       'Hesabın hazır. Şimdi ilk sunucunu ekleyebilirsin.';
 
   // 3. Home.
-  static const gaugeNote = 'Göstergeler anlık işlemci yükünü verir.';
-
-  /// Value of a gauge while the server is offline or was never paired.
-  static const gaugeOff = 'Yok';
   static String openAlerts(int count) => '$count açık uyarı';
   static String alertSubtitle(String server, String elapsed) =>
       '$server, $elapsed';
-
-  /// What a screen reader says for a gauge.
-  static String gaugeSummary(String server, String health, num? cpu) => [
-    server,
-    health,
-    if (cpu != null) 'işlemci ${spokenPercent(cpu)}',
-  ].join(', ');
 
   // 4. Server list.
   static const searchServers = 'Sunucu ara';
@@ -294,6 +283,10 @@ abstract final class Strings {
   static String spokenPercent(num value) => 'yüzde ${value.round()}';
   static String spokenDegrees(num value) => '${value.round()} derece';
   static const spokenUnknown = 'bilinmiyor';
+
+  /// What a screen reader says for a gauge: "CPU yüzde 34".
+  static String spokenValue(String metric, num? percent) =>
+      '$metric ${percent == null ? spokenUnknown : spokenPercent(percent)}';
 
   /// What a screen reader says for a chart.
   static String chartSummary({
