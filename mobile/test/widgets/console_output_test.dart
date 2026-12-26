@@ -1,4 +1,6 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
@@ -121,5 +123,61 @@ void main() {
     await tester.drag(output, const Offset(0, 30));
     await tester.pumpAndSettle();
     expect(fromTop(tester, visible), greaterThan(top));
+  });
+
+  testWidgets('everything can be copied, also what was never visible', (
+    tester,
+  ) async {
+    String? copied;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String?;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(key);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+    }
+
+    Future<void> select(Offset from, Offset to) async {
+      final drag = await tester.startGesture(
+        from,
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      await drag.moveTo(to);
+      await tester.pump();
+      await drag.up();
+      await tester.pump();
+    }
+
+    const status = (
+      id: 2,
+      command: 'status',
+      time: '14:32',
+      lines: [
+        ConsoleLine('CPU %34'),
+        ConsoleLine('Çalışıyor', name: 'cs2', icon: Icons.check),
+      ],
+    );
+    await show(tester, [_block(1, 200), status]);
+    await select(
+      tester.getTopLeft(line('status')) + const Offset(1, 4),
+      tester.getBottomRight(line('Çalışıyor')) + const Offset(4, -2),
+    );
+    await press(LogicalKeyboardKey.keyC);
+    expect(copied, 'status\nCPU %34\ncs2 Çalışıyor');
+
+    await press(LogicalKeyboardKey.keyA);
+    await press(LogicalKeyboardKey.keyC);
+    expect(copied, startsWith('command 1\n1 line 0\n1 line 1\n'));
+    expect(copied, endsWith('1 line 199\nstatus\nCPU %34\ncs2 Çalışıyor'));
   });
 }

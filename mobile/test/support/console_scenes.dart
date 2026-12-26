@@ -6,6 +6,7 @@ import 'package:serverhelm/widgets/widgets.dart';
 
 import 'auth_scenes.dart';
 import 'fake_api.dart';
+import 'fake_http.dart';
 import 'server_http.dart';
 import 'test_app.dart';
 
@@ -95,7 +96,25 @@ final consoleScenes = <String, Scene>{
     return app;
   },
   '26-konsol-komut': (tester, size) async {
-    final app = await _open(tester, size);
+    // The fake API would end the command during the test.
+    final http = ServerHttp(
+      servers: [serverJson('s1')],
+      services: [
+        for (final name in ['minecraft', 'valheim', 'terraria', 'jellyfin'])
+          serviceJson('id-$name', name: name),
+      ],
+    );
+    final command = commandJson('c1', action: 'restart', status: 'acked');
+    http.on['POST /services/id-minecraft/commands'] = (_) =>
+        jsonAnswer(202, command);
+    http.on['GET /commands/c1'] = (_) => jsonAnswer(200, command);
+    final app = await TestApp.start(
+      tester,
+      size: size,
+      session: TestSession.verified,
+      http: http,
+    );
+    await app.go(AppRoutes.console('s1'));
     await app.run('restart minecraft');
     await app.answer(Strings.actionRestart);
     await app.type('stop ');

@@ -5,6 +5,7 @@ import 'package:serverhelm/core/strings.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
 import '../support/auth_steps.dart';
+import '../support/console_scenes.dart';
 import '../support/fake_api.dart';
 import '../support/server_http.dart';
 import '../support/test_app.dart';
@@ -106,6 +107,40 @@ void main() {
       await app.back();
     });
   }
+
+  testWidgets(
+    'typing in the console and its keyboard build only what changes',
+    (tester) async {
+      final app = await TestApp.start(tester, session: TestSession.verified);
+      await app.go(AppRoutes.console(homeServer));
+      await app.run('status');
+      await tester.showKeyboard(app.consoleInput);
+      await tester.pumpAndSettle();
+      const rest = {
+        ..._expensive,
+        'ConsoleScreen',
+        'ConsolePanel',
+        'ConsoleOutput',
+        'ConsoleHeading',
+        'ConsoleRow',
+      };
+      final whileOpening = await _built(() async {
+        for (var height = 30.0; height <= 300; height += 30) {
+          tester.view.viewInsets = FakeViewPadding(bottom: height);
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      });
+      expect(whileOpening.intersection(rest), isEmpty);
+      expect(whileOpening, contains('AboveKeyboard'));
+      expect(tester.getRect(find.byType(ConsolePanel)).bottom, 500);
+
+      final whileTyping = await _built(() => app.type('r'));
+      expect(app.chips, ['restart']);
+      expect(whileTyping.intersection({...rest}..remove('Text')), isEmpty);
+      // So that the hook is known to work.
+      expect(whileTyping, contains('ValueListenableBuilder<TextEditingValue>'));
+    },
+  );
 
   testWidgets('swiping the servers builds only the dots', (tester) async {
     final app = await TestApp.start(tester, session: TestSession.verified);
