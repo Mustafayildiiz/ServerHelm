@@ -1,8 +1,10 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
+import 'sliding_mark.dart';
 
 /// A row of cards that is swiped sideways and always rests on one of them, with dots
 /// below. All cards are as high as the highest one.
@@ -297,14 +299,19 @@ class _Dots extends StatelessWidget {
       runSpacing: AppSpacing.s8,
       children: [
         for (var i = 0; i < count; i++)
-          Container(
-            width: i == active
-                ? AppSizes.carouselDotActive
-                : AppSizes.carouselDot,
-            height: AppSizes.carouselDot,
-            decoration: BoxDecoration(
-              color: i == active ? colors.accent : colors.textTertiary,
-              borderRadius: AppRadii.full,
+          SelectionFade(
+            selected: i == active,
+            builder: (_, amount) => Container(
+              width: lerpDouble(
+                AppSizes.carouselDot,
+                AppSizes.carouselDotActive,
+                amount,
+              ),
+              height: AppSizes.carouselDot,
+              decoration: BoxDecoration(
+                color: Color.lerp(colors.textTertiary, colors.accent, amount),
+                borderRadius: AppRadii.full,
+              ),
             ),
           ),
       ],

@@ -12,6 +12,7 @@ import '../support/app.dart';
 import '../support/auth_steps.dart';
 import '../support/fake_api.dart';
 import '../support/fake_http.dart';
+import '../support/marks.dart';
 import '../support/server_http.dart';
 import '../support/sharing_scenes.dart';
 import '../support/test_app.dart';
@@ -397,6 +398,30 @@ void main() {
       expect(find.text(Strings.readAll), findsOneWidget);
       expect(find.text(Strings.notificationsWith(1)), findsOneWidget);
     });
+
+    for (final size in [portrait, landscape]) {
+      testWidgets('the pill slides from one list to the other, $size', (
+        tester,
+      ) async {
+        final app = await openAs(tester, size, AppRoutes.alerts);
+        final segment = find.bySubtype<Segment<Object?>>();
+        expect(markIn(tester, segment), (start: 0.0, end: 0.0));
+        await tester.tap(
+          find.descendant(
+            of: segment,
+            matching: find.textContaining(Strings.notifications),
+          ),
+        );
+        await tester.pump();
+        expect(markIn(tester, segment), (start: 0.0, end: 0.0));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        final moving = markIn(tester, segment);
+        expect(moving.end, inExclusiveRange(moving.start, 1));
+        await app.settle();
+        expect(markIn(tester, segment), (start: 1.0, end: 1.0));
+      });
+    }
 
     testWidgets('the bell opens them every time', (tester) async {
       final app = await openAs(tester, portrait, AppRoutes.home);

@@ -168,7 +168,14 @@ void main() {
 
     Future<void> change(List<String> names) async {
       await tester.pumpWidget(_row(names));
-      expect(tester.hasRunningAnimations, isFalse);
+      // The cards are in their place in this frame already. Only the dots move.
+      List<Rect> places() => [
+        for (final name in names)
+          if (find.text(name).evaluate().isNotEmpty) card(tester, name),
+      ];
+      final first = places();
+      await tester.pumpAndSettle();
+      expect(places(), first);
     }
 
     // Another order.

@@ -233,6 +233,8 @@ void main() {
         painter = again;
         for (final other in others) {
           await tester.pumpWidget(testComponent(other));
+          // The arc of a gauge moves on to the new value.
+          await tester.pumpAndSettle();
           final next = painterOf(tester, type);
           expect(next.shouldRepaint(painter), isTrue);
           painter = next;

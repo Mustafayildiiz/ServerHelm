@@ -32,11 +32,15 @@ class Gauge extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         RepaintBoundary(
-          child: CustomPaint(
-            painter: _GaugePainter(
-              share: ((percent ?? 0) / 100).clamp(0, 1).toDouble(),
-              track: colors.raised,
-              color: level.color(colors),
+          child: MeterFill(
+            percent: percent,
+            builder: (_, share, child) => CustomPaint(
+              painter: _GaugePainter(
+                share: share,
+                track: colors.raised,
+                color: level.color(colors),
+              ),
+              child: child,
             ),
             child: Container(
               width: AppSizes.gaugeRing,

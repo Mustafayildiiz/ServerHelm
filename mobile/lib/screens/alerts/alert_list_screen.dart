@@ -40,6 +40,10 @@ class _AlertListScreenState extends ConsumerState<AlertListScreen> {
       : _Section.notifications;
   AlertStatus _status = AlertStatus.open;
 
+  /// The sections are different lists. This keeps the pill of the segment sliding from
+  /// one to the other.
+  final _segmentKey = GlobalKey();
+
   AlertList get _alerts => ref.read(alertsProvider(_status).notifier);
   NotificationList get _notifications =>
       ref.read(notificationsProvider.notifier);
@@ -94,6 +98,7 @@ class _AlertListScreenState extends ConsumerState<AlertListScreen> {
   @override
   Widget build(BuildContext context) {
     final segment = Consumer(
+      key: _segmentKey,
       builder: (_, ref, _) => Segment(
         options: {
           _Section.alerts: Strings.alerts,

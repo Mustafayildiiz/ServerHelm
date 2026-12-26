@@ -27,7 +27,7 @@ Görseller: [1](../../docs/ekranlar/bilesenler-1.png) rozet, düğme, çip, anah
 | `Switch` | 52×32, p 2, r full | Açık: zemin `accent/default`, 24'lük başlık `accent/on` · Kapalı: zemin `bg/raised`, 2 px `text/tertiary` kenar, başlık `text/tertiary` |
 | `Meter` | **y 4**, r full, dolgu genişliği değerle orantılı | yol `bg/raised`; dolgu Normal `accent/default`, Warning `status/warning`, Error `status/error`, çevrimdışı sunucuda düzeyden bağımsız `status/neutral` |
 | `Gauge` | 76×86, dikey | `Meter`'ın halka hâli. Kadran 76×66: 6 kalınlığında, 270° yay (dış çap 76, altta 90° açıklık, uçları yuvarlak; yer darsa halka küçülür); yol `bg/raised`, yayın rengi `Meter` dolgusuyla aynı kurallarla. Ortada değer (Gauge, sığmazsa küçülür), altında ad (Footnote, `text/secondary`). Davranış: [17](../../docs/17-ekran-ayrintilari.md#3-genel) |
-| `Segment` | y 48, p 4, g 4, **r12** | zemin `bg/raised`; eşit bölümler y 40, r8; seçili zemin `control/thumb` + `text/primary`, diğerleri `text/secondary`; Footnote Strong |
+| `Segment` | y 48, p 4, g 4, **r full** | zemin `bg/raised`; eşit bölümler y 40, r full; kayan hap `control/thumb` + `text/primary`, diğerleri `text/secondary`; Footnote Strong |
 | `Swatch` | 48×48 dokunma alanı, içinde 32'lik daire | Ana renk örneği. Seçili: 2 px `accent/default` halka + `check` 18. Ekran okuyucu: rengin adı ve seçili olup olmadığı |
 | `Field/Text` | etiket + girdi, g 8; girdi y 48, p 12/16, r12 | etiket Footnote Strong `text/secondary`; girdi zemini `bg/raised`, değer Body `text/primary`, ipucu `text/tertiary`; Focus 2 px `accent/default`; Error 2 px `status/error` + altta `warning` 16 ikon ve Footnote `status/error` metin |
 | `Field/Code` | hane 48×56, r12, g 8 (sığmazsa hane daralır) | rakam Title; Focus ve Error kenarları `Field/Text` ile aynı |
@@ -49,7 +49,7 @@ Görseller: [1](../../docs/ekranlar/bilesenler-1.png) rozet, düğme, çip, anah
 | `Row/Permission` | y ≥ 56, p 8/16, g 12 | etiket Body · durum Footnote `text/secondary` · `Switch` |
 | `Row/Toggle` | y ≥ 56, p 12/16, g 12 | etiket Body + (varsa) açıklama Footnote `text/secondary` · `Switch`. Satırın tamamı anahtarı değiştirir |
 | `Row/Theme` | p 12/16, g 8 | etiket Body · altında `Segment` |
-| `Row/Accent` | y 104, p 12/16, g 8 | etiket Body · sağda seçili rengin adı (Footnote `text/secondary`) · altında dört `Swatch` (g 12) |
+| `Row/Accent` | y 104, p 12/16, g 8 | etiket Body · sağda seçili rengin adı (Footnote `text/secondary`) · altında dört `Swatch` (g 12, dar sütunda daha az) |
 | `Row/Audit` | p 12/16, g 12 | avatar 40 · cümle Body · alt satır: saat (Footnote) + sonuç rozeti |
 | `Row/Setting` | y 56, p 0/16, g 12 | ikon 24 · etiket Body · değer Footnote `text/secondary` · `caret-right` 20 |
 | `State/Feedback` | p 32, g 16, r14, `bg/surface`, ortalı | Empty ve Error: 64'lük daire içinde 32'lik ikon · Headline · Callout · (Error) Secondary düğme "Yeniden dene". Loading: 16 yüksekliğinde üç iskelet satırı (r8) + "Yükleniyor…" |

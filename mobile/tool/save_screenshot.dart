@@ -17,11 +17,18 @@ Future<void> withShadows(Future<void> Function() body) async {
 }
 
 /// Writes what is inside the outermost [RepaintBoundary] to
-/// `build/screenshots/[name].png`.
-Future<void> saveScreenshot(WidgetTester tester, String name) async {
-  await tester.pump();
-  // Moves the spinner past its first frame, which is only a dot.
-  await tester.pump(const Duration(milliseconds: 400));
+/// `build/screenshots/[name].png`. With [settled] off it takes the frame that is on the
+/// screen, for looking at a movement.
+Future<void> saveScreenshot(
+  WidgetTester tester,
+  String name, {
+  bool settled = true,
+}) async {
+  if (settled) {
+    await tester.pump();
+    // Moves the spinner past its first frame, which is only a dot.
+    await tester.pump(const Duration(milliseconds: 400));
+  }
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byType(RepaintBoundary).first,
   );
