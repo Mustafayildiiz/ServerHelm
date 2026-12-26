@@ -50,6 +50,20 @@ Gereksinim → modül → uç → tablo → ekran → iş paketi. [İş paketler
 
 V2: FR-35, FR-70, FR-71 (iş paketi yoktur).
 
+## E-1 sonucu (2026-12-26)
+Gerçek backend, WSL2'de gerçek ajan ve Android emülatörüyle denendi.
+
+| FR | Sonuç |
+|---|---|
+| FR-01 - FR-07, FR-10, FR-12 - FR-15 | çalışıyor |
+| FR-11 | çalışıyor (kod elle); emülatörde QR okutma denenemedi, [E-1 açık kalanlar](isler/E-1-acik-kalanlar.md) |
+| FR-20, FR-21, FR-23, FR-24, FR-30 - FR-34, FR-36 | çalışıyor |
+| FR-22 | birim/entegrasyon testi ve `7d` yanıtı; saatlik özetin uzun süreli davranışı izlenmedi |
+| FR-40 - FR-47 | çalışıyor; davet bağlantısının uygulamayı açması [açık](isler/E-1-acik-kalanlar.md) |
+| FR-50, FR-52 - FR-55 | çalışıyor |
+| FR-51 | uyarı ve gönderim kaydı çalışıyor (`PUSH_MODE=log`); gerçek FCM [açık](isler/E-1-acik-kalanlar.md) |
+| FR-60 - FR-62, FR-80 | çalışıyor |
+
 ## Fonksiyonel olmayan gereksinimler
 | NFR | Uygulayan | Doğrulama |
 |---|---|---|

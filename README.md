@@ -7,7 +7,7 @@ Ev ve küçük ekip sunucularını mobilden izlemek ve **en az yetki prensibiyle
 - Yetki sunucu bazlı rol ve servis bazlı izinle backend'de uygulanır.
 - Yapılan ve reddedilen her eylem denetim kaydına düşer.
 
-**Durum:** Geliştirme sürüyor. Backend, ajan ve mobil paketleri tamamlandı; sırada üçünün uçtan uca birleştirilmesi var. Henüz yayımlanmadı.
+**Durum:** Geliştirme sürüyor. Backend, ajan ve mobil birleştirildi ve uçtan uca denendi; sırada yayın (E-2) var. Henüz yayımlanmadı.
 
 ## Depo
 | Klasör | İçerik |
