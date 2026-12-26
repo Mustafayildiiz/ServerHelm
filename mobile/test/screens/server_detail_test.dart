@@ -79,6 +79,7 @@ void main() {
         [
           ('Metrikler', 'CPU, RAM, Disk'),
           ('Servisler', '6'),
+          ('Konsol', 'Komut ve log'),
           ('Üyeler', '4'),
           ('Raporlar', null),
           ('Denetim kaydı', null),
@@ -114,6 +115,7 @@ void main() {
     for (final (label, path) in [
       (Strings.titleMetrics, '/metrics'),
       (Strings.titleServices, '/services'),
+      (Strings.titleConsole, '/console'),
       (Strings.titleMembers, '/members'),
       (Strings.titleReports, '/reports'),
       (Strings.titleAudit, '/audit'),

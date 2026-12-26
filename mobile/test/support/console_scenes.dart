@@ -59,12 +59,12 @@ extension ConsoleSteps on TestApp {
     await settle();
   }
 
-  /// The commands of the output with their lines, oldest first.
-  List<(String, List<String>)> get output => [
+  /// The commands of the output, each followed by its lines, oldest first.
+  List<List<String>> get output => [
     if (find.byType(ConsoleOutput).evaluate().isNotEmpty)
       for (final block
           in tester.widget<ConsoleOutput>(find.byType(ConsoleOutput)).blocks)
-        (block.command, [for (final line in block.lines) line.plainText]),
+        [block.command, for (final line in block.lines) line.plainText],
   ];
 
   /// Lets time pass until the commands have ended.

@@ -173,6 +173,8 @@ void main() {
           await app.go(list);
           await check(tester, size, () => find.byType(TextField), null);
         }
+        await app.go(AppRoutes.console(homeServer));
+        await check(tester, size, () => app.consoleInput, null);
         await app.go(AppRoutes.servers);
         await app.push(AppRoutes.addServer);
         await check(
