@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -239,6 +240,21 @@ void main() {
       expect(app.output.single.first, 'stop cs2');
     });
 
+    testWidgets('does not stop a command of another service', (tester) async {
+      final http = _ConsoleHttp({'cs2': 'stopped', 'terraria': 'running'});
+      final app = await open(tester, http);
+      await app.run('start cs2');
+      await app.run('stop terraria');
+      http
+        ..move('succeeded')
+        ..setStatus('cs2', 'running');
+      await app.wait(seconds: 6);
+      await app.answer(Strings.cancel);
+      expect(app.output.single, ['start cs2', Strings.serviceStarted('cs2')]);
+      await app.type('stop ');
+      expect(app.chips, ['cs2', 'terraria']);
+    });
+
     testWidgets('closes before the screen does', (tester) async {
       final app = await open(tester, _ConsoleHttp({'cs2': 'running'}));
       for (final goBack in [
@@ -369,6 +385,31 @@ void main() {
       expect(app.output.last.skip(1), [Strings.deniedLog('cs2')]);
     });
 
+    testWidgets('that has just come is no answer to a new line', (
+      tester,
+    ) async {
+      final http = _ConsoleHttp({'cs2': 'running'});
+      final app = await open(tester, http);
+      await app.run('logs cs2');
+      // Without an output the services are loaded again, which takes long here.
+      final answer = Completer<void>();
+      http.on[_services] = (request) async {
+        await answer.future;
+        return http.servicesAnswer(request);
+      };
+      http.move('succeeded');
+      await tester.pump(const Duration(seconds: 2));
+      await app.settle();
+      expect(app.output.single, ['logs cs2', Strings.deniedLog('cs2')]);
+      await app.run('logs cs2');
+      expect(http.sent, hasLength(2));
+      answer.complete();
+      await app.settle();
+      http.move('succeeded', output: 'a');
+      await app.wait(seconds: 4);
+      expect(app.output.last, ['logs cs2', 'a']);
+    });
+
     testWidgets('asked for too often says how long to wait', (tester) async {
       final http = _ConsoleHttp({'cs2': 'running'});
       http.on[_sendLog('cs2')] = (_) => errorAnswer(
@@ -479,6 +520,27 @@ void main() {
     }
   });
 
+  testWidgets('leaving while something loads does no harm', (tester) async {
+    final http = _ConsoleHttp({'cs2': 'stopped'});
+    final app = await open(tester, http);
+    final answer = Completer<void>();
+    for (final call in [_services, _send('cs2')]) {
+      final usual = http.on[call] ?? http.servicesAnswer;
+      http.on[call] = (request) async {
+        await answer.future;
+        return usual(request);
+      };
+    }
+    await app.run('start cs2');
+    await app.run('status');
+    await app.run('stop cs2');
+    await app.back();
+    expect(app.path, AppRoutes.server('s1'));
+    answer.complete();
+    await app.wait(seconds: 6);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('leaving forgets the output', (tester) async {
     final app = await open(tester, _ConsoleHttp({'cs2': 'running'}));
     await app.run('help');
@@ -525,6 +587,23 @@ void main() {
     });
   });
 
+  testWidgets('a screen reader says how the last command ended', (
+    tester,
+  ) async {
+    final app = await open(tester, _ConsoleHttp({'cs2': 'running'}));
+    await app.run('status');
+    await app.run('reboot');
+    expect(
+      [
+        for (final row in tester.widgetList<ConsoleRow>(
+          find.byType(ConsoleRow),
+        ))
+          if (row.isLive) row.line.text,
+      ],
+      [Strings.unknownCommand('reboot')],
+    );
+  });
+
   testWidgets('the command line and its button are 48 high', (tester) async {
     final app = await open(tester, _ConsoleHttp({'cs2': 'running'}));
     expect(tester.getSize(app.consoleInput).height, 48);
@@ -546,11 +625,63 @@ void main() {
       await tester.pumpAndSettle();
       final panel = tester.getRect(find.byType(ConsolePanel));
       expect(panel.bottom, 500);
-      final last = tester.getRect(find.byType(ConsoleRow).last);
-      expect(last.bottom, lessThanOrEqualTo(panel.top));
-      expect(last.bottom, greaterThan(panel.top - 40));
+      final rows = find.byType(ConsoleRow, skipOffstage: false);
+      final end = [
+        for (var i = 0; i < rows.evaluate().length; i++)
+          tester.getRect(rows.at(i)).bottom,
+      ].reduce(math.max);
+      expect(end, inInclusiveRange(panel.top - 24, panel.top));
       // It stays open for the next command.
       expect(tester.testTextInput.isVisible, isTrue);
+    });
+
+    testWidgets('keeps focus, output and place when the top bar goes', (
+      tester,
+    ) async {
+      final app = await open(
+        tester,
+        _ConsoleHttp({'cs2': 'running'}),
+        size: landscape,
+      );
+      tester.view.viewPadding = const FakeViewPadding(top: 24);
+      addTearDown(tester.view.resetViewPadding);
+      await app.run('help');
+      await app.run('help');
+      await tester.showKeyboard(app.consoleInput);
+      final state = tester.state(find.byType(ConsoleOutput));
+      final field = tester.widget<TextField>(app.consoleInput).focusNode!;
+
+      for (final isScrolledUp in [false, true]) {
+        if (isScrolledUp) {
+          await tester.drag(find.byType(ConsoleOutput), const Offset(0, 120));
+          await tester.pumpAndSettle();
+        }
+        openKeyboard(tester, 220);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.bySemanticsLabel(Strings.clearScreen), findsNothing);
+        expect(field.hasFocus, isTrue);
+        expect(tester.testTextInput.isVisible, isTrue);
+        expect(tester.state(find.byType(ConsoleOutput)), same(state));
+        final output = tester.getRect(find.byType(ConsoleOutput));
+        expect(output.top, 24);
+        expect(output.bottom, landscape.height - 220);
+        // A long output builds its rows from the end, so the order says nothing.
+        final rows = find.byType(ConsoleRow, skipOffstage: false);
+        final end = [
+          for (var i = 0; i < rows.evaluate().length; i++)
+            tester.getRect(rows.at(i)).bottom,
+        ].reduce(math.max);
+        expect(
+          end,
+          isScrolledUp
+              ? greaterThan(output.bottom)
+              : inInclusiveRange(output.bottom - 24, output.bottom),
+        );
+        openKeyboard(tester, 0);
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsLabel(Strings.clearScreen), findsOneWidget);
+      }
     });
 
     testWidgets('leaves one line of suggestions in landscape', (tester) async {

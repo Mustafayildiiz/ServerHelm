@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,7 +108,13 @@ class _ConsoleScreenState extends ConsumerState<ConsoleScreen> {
   @override
   Widget build(BuildContext context) {
     // Alive as long as the screen.
-    ref.listen(consoleProvider(_id), (_, _) {});
+    ref
+      ..listen(consoleProvider(_id), (_, _) {})
+      // Also while a question takes the place of the suggestions.
+      ..listen(
+        servicesProvider((serverId: _id, query: allServices)),
+        (_, _) {},
+      );
     final name = ref.watch(
       serverProvider(_id).select((server) => server.value?.name),
     );
@@ -159,7 +166,9 @@ class _ConsoleScreenState extends ConsumerState<ConsoleScreen> {
     final system = MediaQuery.viewPaddingOf(context);
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
-    final top = room == _Room.withoutTopBar ? system.top : padding.top;
+    // Without the top bar nothing covers what scrolls behind the clock.
+    final clock = room == _Room.withoutTopBar ? system.top : 0.0;
+    final top = room == _Room.withoutTopBar ? AppSpacing.s4 : padding.top;
     return Stack(
       children: [
         Positioned.fill(
@@ -173,6 +182,7 @@ class _ConsoleScreenState extends ConsumerState<ConsoleScreen> {
                   // The rows have the space at the edge of the screen themselves.
                   padding: EdgeInsets.only(
                     left: padding.left - AppSpacing.edge,
+                    top: clock,
                     right: landscape ? 0 : padding.right - AppSpacing.edge,
                   ),
                   child: _Output(serverId: _id, top: top, onRepeat: _write),
@@ -181,7 +191,7 @@ class _ConsoleScreenState extends ConsumerState<ConsoleScreen> {
               Padding(
                 padding: landscape
                     ? EdgeInsets.only(
-                        top: top,
+                        top: clock + top,
                         right: padding.right,
                         bottom: room == _Room.full
                             ? system.bottom + AppSpacing.s16
@@ -306,7 +316,7 @@ class _OutputState extends ConsumerState<_Output> {
       blocks: _shown,
       onRepeat: widget.onRepeat,
       // The first heading starts with the space between two commands.
-      top: widget.top - AppSpacing.s24,
+      top: math.max(0, widget.top - AppSpacing.s24),
     );
   }
 }

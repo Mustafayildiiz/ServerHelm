@@ -184,6 +184,11 @@ class _ConsoleOutputState extends State<ConsoleOutput> {
           : ConsoleRow(
               block.lines[line - 1],
               isLast: line == block.lines.length,
+              // How the newest command has ended.
+              isLive:
+                  id == widget.blocks.last.id &&
+                  block.lines[line - 1].kind != null &&
+                  block.lines[line - 1].name == null,
               selection: _selection,
             );
       return KeyedSubtree(

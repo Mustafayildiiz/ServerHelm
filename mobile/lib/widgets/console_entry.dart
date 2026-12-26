@@ -113,6 +113,7 @@ class ConsoleRow extends StatelessWidget {
     this.line, {
     super.key,
     this.isLast = false,
+    this.isLive = false,
     required this.selection,
   });
 
@@ -120,6 +121,9 @@ class ConsoleRow extends StatelessWidget {
 
   /// Nothing of the same command follows, so there is no space below.
   final bool isLast;
+
+  /// Whether a screen reader says it by itself.
+  final bool isLive;
   final LinesSelection selection;
 
   @override
@@ -131,7 +135,10 @@ class ConsoleRow extends StatelessWidget {
             null || StatusKind.neutral => colors.textSecondary,
             final kind => kind.color(colors),
           };
-    final text = Text(line.text, style: AppText.code.copyWith(color: color));
+    final text = Semantics(
+      liveRegion: isLive,
+      child: Text(line.text, style: AppText.code.copyWith(color: color)),
+    );
     return Padding(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.edge,

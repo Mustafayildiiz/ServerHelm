@@ -159,6 +159,9 @@ class ConsoleNotifier extends Notifier<ConsoleState> {
   /// Services whose status is older than the end of their last command.
   final _outdated = <String>{};
 
+  /// Logs that were asked for and have not come yet.
+  final _openLogs = <CommandLane>{};
+
   /// What the backend said last when it wanted the user to wait.
   final _tooMany = <CommandLane, String>{};
 
@@ -286,10 +289,7 @@ class ConsoleNotifier extends Notifier<ConsoleState> {
     _follow(lane);
     _add(line, ConsoleWaiting(lane));
     // A log that is on its way already is the answer to this line too.
-    if (ref.read(sendCommandProvider(lane)).busy ||
-        ref.read(followedCommandProvider(lane)).command != null) {
-      return;
-    }
+    if (lane.isLog && !_openLogs.add(lane)) return;
     try {
       final sender = ref.read(sendCommandProvider(lane).notifier);
       final accepted = await sender.submit(action);
@@ -429,8 +429,10 @@ class ConsoleNotifier extends Notifier<ConsoleState> {
         _ => false,
       };
 
-  void _finishLane(CommandLane lane, ConsoleResult result) =>
-      _replace((entry) => _waitsFor(entry, lane), result);
+  void _finishLane(CommandLane lane, ConsoleResult result) {
+    _openLogs.remove(lane);
+    _replace((entry) => _waitsFor(entry, lane), result);
+  }
 
   void _updateWaiting(
     CommandLane lane,
