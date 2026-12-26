@@ -49,6 +49,8 @@ services:
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?}
+      # http2 (TCP) where the network drops QUIC (UDP), as phone hotspots do.
+      TUNNEL_TRANSPORT_PROTOCOL: ${TUNNEL_TRANSPORT_PROTOCOL:-auto}
     depends_on:
       backend:
         condition: service_healthy
