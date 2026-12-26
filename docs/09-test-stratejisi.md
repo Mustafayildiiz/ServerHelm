@@ -25,6 +25,13 @@ Modüle özgü senaryolar her [modül belgesinin](README.md#modüller) "Testler"
 6. **Sözleşme:** `mobile/assets/fake/` örnekleri mobil modellerle ayrıştırılır; backend entegrasyon testleri yanıt alanlarını [11](11-api-sozlesmesi.md) ile karşılaştırır.
 7. **Ajan güvenliği:** `agent/` içinde `os/exec` içe aktarımı varsa test düşer.
 
+## Ekran turu
+`mobile/integration_test/screens_test.dart`, 05'teki ekranları dört rolle açar. CI'da çalışmaz; çalışan backend, örnek veri ve eşleşmiş ajan ister. `mobile/` içinde:
+
+```powershell
+flutter test integration_test/screens_test.dart -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:8080 --dart-define=SEED_PASSWORD=<örnek veri parolası>
+```
+
 ## CI (GitHub Actions)
 | İş | Adımlar |
 |---|---|
