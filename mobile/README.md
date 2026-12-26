@@ -10,6 +10,7 @@ flutter run --dart-define=USE_FAKE_API=true                    # backend olmadan
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
+flutter test tool/motion.dart                                  # kayan seçimlerin kareleri, build/screenshots/hareket-*
 flutter test tool/screenshots.dart                             # bileşen galerisi, build/screenshots/ altına PNG yazar
 flutter test tool/screens.dart                                 # bitmiş ekranlar ve durumları, aynı klasöre
 ```
@@ -90,6 +91,7 @@ Komutlar 1, 2 ve 5 saniyede ilerler; çevrimdışı sunucuda 5 dakika sonra zama
 - Klavye yüksekliğini (`viewInsets`) yalnızca `keyboard_space.dart` okur. Ekranda okunursa klavyenin her karesinde sayfa yeniden kurulur.
 - Alt sayfa kayarken içeriği kurulmaz; alana `autofocus` verilmez, klavye harekete karışır.
 - Sağlayıcı, ekranın `build`'inde bütün olarak izlenmez: `AppPage.builder` içinde `Consumer`, tek değer için `select`. Süreli yenilemede değişmeyen kart ve satırı `Keep` korur; anahtarı ekranda görünen her değeri içerir.
+- Tek seçimin işareti `SlidingMark` ile kayar; hap çizilirken yalnızca seçenekler kurulur, sayfa kurulmaz. Sayfa seçimden sonra başka bir listeye geçiyorsa `Segment`'e `GlobalKey` verilir, yoksa hap atlar. Seçili görünüm `SelectionFade` ile karıştırılır; renk canlandırılırsa tema değişince eski palet görünür.
 - Kendi çizimi olan bileşen (`Gauge`, `LineChart`) `RepaintBoundary` içindedir ve `shouldRepaint` veriyi karşılaştırır. `Opacity` kullanılmaz.
 
 ## Gömülü dosyalar

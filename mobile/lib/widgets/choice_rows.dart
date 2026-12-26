@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/strings.dart';
 import '../core/theme/theme.dart';
 import 'segment.dart';
+import 'sliding_mark.dart';
 import 'swatch.dart';
 
 /// `Row/Theme`, for use inside a `ListGroup`: a label above a `Segment`.
@@ -49,6 +50,22 @@ class AccentRow extends StatelessWidget {
     AppAccent.purple => Strings.accentPurple,
   };
 
+  static final double _width =
+      AppAccent.values.length * (AppSizes.touch + AppSpacing.s12) -
+      AppSpacing.s12;
+
+  /// The ring takes on the colours that it passes.
+  static Color _ringColor(Brightness brightness, MarkEdges mark) {
+    final middle = (mark.start + mark.end) / 2;
+    Color at(int index) =>
+        AppColors.of(brightness, AppAccent.values[index]).accent;
+    return Color.lerp(
+      at(middle.floor()),
+      at(middle.ceil()),
+      middle - middle.floor(),
+    )!;
+  }
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: _padding,
@@ -71,17 +88,36 @@ class AccentRow extends StatelessWidget {
             ),
           ],
         ),
-        Wrap(
-          spacing: AppSpacing.s12,
-          children: [
-            for (final accent in AppAccent.values)
-              ColorSwatchButton(
-                accent: accent,
-                label: nameOf(accent),
-                selected: accent == selected,
-                onTap: onChanged == null ? null : () => onChanged!(accent),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            // A narrow column in landscape moves them closer together.
+            constraints: BoxConstraints(maxWidth: _width),
+            child: SlidingMark(
+              index: selected.index,
+              painter: (mark) => MarkPainter(
+                mark: mark,
+                color: _ringColor(Theme.of(context).brightness, mark),
+                count: AppAccent.values.length,
+                extent: AppSizes.touch,
+                stroke: AppSizes.focusBorder,
               ),
-          ],
+              builder: (context, _) => Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final accent in AppAccent.values)
+                    ColorSwatchButton(
+                      accent: accent,
+                      label: nameOf(accent),
+                      selected: accent == selected,
+                      onTap: onChanged == null
+                          ? null
+                          : () => onChanged!(accent),
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     ),

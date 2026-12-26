@@ -15,6 +15,17 @@ abstract final class AppMotion {
   static const tabResize = Duration(milliseconds: 420);
   static const tabName = Duration(milliseconds: 200);
 
+  // The mark of a single choice. It has a shorter way than the lens.
+  static const markLead = Duration(milliseconds: 240);
+  static const markTrail = Duration(milliseconds: 440);
+
+  // A control while a finger is on it: it gives way quickly and comes back softly.
+  static const press = Duration(milliseconds: 100);
+  static const release = Duration(milliseconds: 180);
+
+  /// A measured value that changed on the screen.
+  static const value = Duration(milliseconds: 500);
+
   // The sheet only slides.
   static const sheetEnter = Duration(milliseconds: 340);
   static const sheetExit = Duration(milliseconds: 220);
@@ -30,6 +41,9 @@ abstract final class AppMotion {
   /// Size of a custom control while it is pressed. Fading it would need an extra
   /// drawing pass.
   static const double pressedScale = 0.92;
+
+  /// The same for a wide button, whose edges move further.
+  static const double pressedButtonScale = 0.98;
 
   /// How long a snackbar stays visible.
   static const snackbar = Duration(seconds: 4);

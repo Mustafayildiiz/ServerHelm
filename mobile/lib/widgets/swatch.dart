@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
+import 'sliding_mark.dart';
 import 'tappable.dart';
 
-/// `Swatch`: one main colour to choose. The selected one has a ring and a check.
+/// `Swatch`: one main colour to choose. The selected one has a check, and the ring of the
+/// row around it.
 class ColorSwatchButton extends StatelessWidget {
   const ColorSwatchButton({
     super.key,
@@ -28,30 +30,27 @@ class ColorSwatchButton extends StatelessWidget {
       semanticLabel: label,
       selected: selected,
       inGroup: true,
-      child: Container(
-        width: AppSizes.touch,
-        height: AppSizes.touch,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: selected
-              ? Border.all(color: colors.accent, width: AppSizes.focusBorder)
-              : null,
-        ),
-        child: Container(
-          width: AppSizes.swatch,
-          height: AppSizes.swatch,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: colors.accent,
+      child: SizedBox.square(
+        dimension: AppSizes.touch,
+        child: Center(
+          child: Container(
+            width: AppSizes.swatch,
+            height: AppSizes.swatch,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: colors.accent,
+            ),
+            child: SelectionFade(
+              selected: selected,
+              builder: (_, amount) => amount > 0
+                  ? Icon(
+                      AppIcons.check,
+                      size: AppSizes.swatchCheck,
+                      color: colors.onAccent.withValues(alpha: amount),
+                    )
+                  : const SizedBox.shrink(),
+            ),
           ),
-          child: selected
-              ? Icon(
-                  AppIcons.check,
-                  size: AppSizes.swatchCheck,
-                  color: colors.onAccent,
-                )
-              : null,
         ),
       ),
     );

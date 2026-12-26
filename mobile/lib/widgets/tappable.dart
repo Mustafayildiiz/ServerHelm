@@ -61,8 +61,13 @@ class _TappableState extends State<Tappable> {
             heightFactor: 1,
             child: ExcludeSemantics(
               excluding: widget.semanticLabel != null,
-              child: Transform.scale(
+              child: AnimatedScale(
                 scale: _pressed ? AppMotion.pressedScale : 1,
+                duration: AppMotion.of(
+                  context,
+                  _pressed ? AppMotion.press : AppMotion.release,
+                ),
+                curve: AppMotion.curve,
                 child: widget.child,
               ),
             ),

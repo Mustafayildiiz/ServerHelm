@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/app.dart';
 import '../support/auth_steps.dart';
+import '../support/marks.dart';
 import '../support/test_app.dart';
 
 Future<AppearanceStore> _openStore(Map<String, Object> stored) {
@@ -74,6 +75,45 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     await app.settle();
     expect(colors(tester), AppColors.dark);
+  });
+
+  testWidgets('the pill and the ring slide while the palette is new at once', (
+    tester,
+  ) async {
+    await open(tester);
+    Color? label(String text) =>
+        tester.widget<Text>(find.text(text)).style?.color;
+    final theme = find.byType(ThemeRow);
+    final accent = find.byType(AccentRow);
+    // The default follows the phone, which is dark here.
+    await tester.tap(find.text(Strings.themeDark));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(markIn(tester, theme), (start: 2.0, end: 2.0));
+
+    await tester.tap(find.text(Strings.themeLight));
+    await tester.pump();
+    expect(colors(tester), AppColors.light);
+    // Nothing has moved yet, and no label has a colour of the old palette.
+    expect(markIn(tester, theme), (start: 2.0, end: 2.0));
+    expect(label(Strings.themeDark), AppColors.light.textPrimary);
+    expect(label(Strings.themeLight), AppColors.light.textSecondary);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final moving = markIn(tester, theme);
+    expect(moving.start, inExclusiveRange(1, moving.end));
+    await tester.pumpAndSettle();
+    expect(markIn(tester, theme), (start: 1.0, end: 1.0));
+    expect(label(Strings.themeLight), AppColors.light.textPrimary);
+
+    await tester.tap(find.bySemanticsLabel(Strings.accentPurple));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final ring = markIn(tester, accent);
+    expect(ring.end, inExclusiveRange(ring.start, 3));
+    await tester.pumpAndSettle();
+    expect(markIn(tester, accent), (start: 3.0, end: 3.0));
   });
 
   testWidgets('every choice applies at once and survives a restart', (

@@ -133,10 +133,16 @@ Cam üstünde yalnızca `accent/bar` (seçili) ve `text/secondary` (diğer) kull
 |---|---|
 | Menü merceği | Gittiği yöndeki kenar 240 ms, arkadaki kenar 500 ms; `cubic-bezier(.32, .72, 0, 1)`. Böylece mercek damla gibi uzayıp toplanır |
 | Sekmenin genişlemesi ve adının açılması | 420 ms, aynı eğri; ad ayrıca 200 ms'de belirir |
+| Seçim hapı (`Segment`) ve ana renk halkası | Yeni seçeneğe kayar: öndeki kenar 240 ms, arkadaki 440 ms, aynı eğri. Yazının rengi hapın altında kalan kısma göre değişir; halka geçtiği rengi alır. `Segment`'in hapı parmakla da çekilir ve bırakınca en yakın bölüme oturur |
+| Filtre çipi, kart noktaları | Dolgu, tik ve genişlik yerinde 200 ms'de değişir, ease-out. Çipler arasında hap kaymaz |
+| Basma | Özel denetimler %92'ye, `Button` %98'e küçülür: 100 ms basış, 180 ms bırakış, ease-out |
+| `Meter`, `Gauge` | Yeni değere eskisinden 500 ms'de gider. İlk değer anında çizilir, ekran açılırken sıfırdan dolmaz |
 | Alt sayfa | Yalnızca aşağıdan yukarı kayar: açılış 340 ms aynı eğri, kapanış 220 ms ease-in. Büyüme, solma ve bulanıklık yok; scrim'in opaklığı değişir |
 | Sunucu kartları (ekran 3) | Parmağı izler, bırakınca yay hareketiyle en yakın karta oturur |
 | Diyalog, bağlam menüsü, snackbar | 200 ms giriş, 150 ms çıkış, ease-out; opaklık ve en çok %4 ölçek |
 
 - Bulanıklık değeri hiçbir zaman canlandırılmaz.
-- Kullanıcı canlandırma bitmeden başka sekmeye dokunursa mercek bulunduğu yerden yeni hedefe döner.
+- Kullanıcı canlandırma bitmeden başka sekmeye veya bölüme dokunursa mercek ya da hap bulunduğu yerden yeni hedefe döner.
+- Tema ve ana renk değişince palet anında değişir; hareket yalnızca yeni paletin renklerini karıştırır.
+- Liste girişleri, sayılar ve ekran içerikleri canlandırılmaz: hareket kullanıcının yaptığını veya değişen değeri gösterir, süs değildir.
 - "Animasyonlar" kapalıyken **veya** telefonda "animasyonları kaldır" açıkken yukarıdakilerin hepsi anında olur. Yükleniyor göstergesi döner. Bu iki ayar camı etkilemez; cam yalnızca "Cam efekti" ayarına bağlıdır.

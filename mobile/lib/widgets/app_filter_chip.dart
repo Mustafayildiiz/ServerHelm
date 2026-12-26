@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
+import 'sliding_mark.dart';
 import 'tappable.dart';
 
 /// `Chip/Filter`: 40 dp high, 48 dp of touch area. Put several of them into a
@@ -20,34 +21,57 @@ class AppFilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final foreground = selected ? colors.canvas : colors.textSecondary;
     return Tappable(
       onTap: onTap,
       selected: selected,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: AppSizes.chip),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s16,
-          vertical: AppSpacing.s8,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? colors.textPrimary : colors.raised,
-          borderRadius: AppRadii.full,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.s8,
-          children: [
-            if (selected)
-              Icon(AppIcons.check, size: AppSizes.iconSmall, color: foreground),
-            Flexible(
-              child: Text(
-                label,
-                style: AppText.footnoteStrong.copyWith(color: foreground),
-              ),
+      child: SelectionFade(
+        selected: selected,
+        builder: (context, amount) {
+          // Changes quickly in the middle. With the pace of the background the label
+          // would have the same grey for a moment and disappear.
+          final foreground = Color.lerp(
+            colors.textSecondary,
+            colors.canvas,
+            const Interval(0.4, 0.6).transform(amount),
+          )!;
+          return Container(
+            constraints: const BoxConstraints(minHeight: AppSizes.chip),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s16,
+              vertical: AppSpacing.s8,
             ),
-          ],
-        ),
+            decoration: BoxDecoration(
+              color: Color.lerp(colors.raised, colors.textPrimary, amount),
+              borderRadius: AppRadii.full,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (amount > 0)
+                  ClipRect(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      widthFactor: amount,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: AppSpacing.s8),
+                        child: Icon(
+                          AppIcons.check,
+                          size: AppSizes.iconSmall,
+                          color: foreground,
+                        ),
+                      ),
+                    ),
+                  ),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: AppText.footnoteStrong.copyWith(color: foreground),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

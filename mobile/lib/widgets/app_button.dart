@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../core/theme/theme.dart';
 
@@ -107,28 +108,79 @@ class AppButton extends StatelessWidget {
       );
     }
 
-    return FilledButton(
-      onPressed: busy ? null : onPressed,
-      style: FilledButton.styleFrom(
-        backgroundColor: background,
-        foregroundColor: foreground,
-        disabledBackgroundColor: busy ? background : colors.raised,
-        disabledForegroundColor: busy ? foreground : colors.textTertiary,
-        overlayColor: foreground,
-        textStyle: AppText.button,
-        elevation: 0,
-        minimumSize: Size(
-          expand ? double.infinity : AppSizes.button,
-          AppSizes.button,
+    return _PressScale(
+      builder: (states) => FilledButton(
+        statesController: states,
+        onPressed: busy ? null : onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: background,
+          foregroundColor: foreground,
+          disabledBackgroundColor: busy ? background : colors.raised,
+          disabledForegroundColor: busy ? foreground : colors.textTertiary,
+          overlayColor: foreground,
+          textStyle: AppText.button,
+          elevation: 0,
+          minimumSize: Size(
+            expand ? double.infinity : AppSizes.button,
+            AppSizes.button,
+          ),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s24,
+            vertical: AppSpacing.s12,
+          ),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadii.r12),
         ),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s24,
-          vertical: AppSpacing.s12,
-        ),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadii.r12),
+        child: child,
       ),
-      child: child,
     );
   }
+}
+
+/// Makes a Material button a little smaller while it is pressed.
+class _PressScale extends StatefulWidget {
+  const _PressScale({required this.builder});
+
+  final Widget Function(WidgetStatesController states) builder;
+
+  @override
+  State<_PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<_PressScale> {
+  late final _states = WidgetStatesController()..addListener(_read);
+  bool _pressed = false;
+
+  /// The button also reports while it is built, for example when it becomes busy.
+  void _read() {
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => _show());
+    } else {
+      _show();
+    }
+  }
+
+  void _show() {
+    if (!mounted) return;
+    final pressed = _states.value.contains(WidgetState.pressed);
+    if (pressed != _pressed) setState(() => _pressed = pressed);
+  }
+
+  @override
+  void dispose() {
+    _states.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedScale(
+    scale: _pressed ? AppMotion.pressedButtonScale : 1,
+    duration: AppMotion.of(
+      context,
+      _pressed ? AppMotion.press : AppMotion.release,
+    ),
+    curve: AppMotion.curve,
+    child: widget.builder(_states),
+  );
 }
