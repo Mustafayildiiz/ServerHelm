@@ -8,7 +8,7 @@ Her ekranın içeriği, metinleri ve davranışı. Rota, izin ve uç listesi: [0
 **Üst bar**
 - Kök ekranlar (3, 4, 11, 17): sağda arama ve bildirim. Arama → Sunucular ekranını arama alanı odaklı açar. Bildirim → Uyarılar ekranının **Bildirimler** bölümü; okunmamış varsa ikonda 8 dp `status/error` nokta (`GET /notifications?limit=1` → `unread_count`).
 - Detay ekranları: solda geri, ortada başlık. Sağdaki "daha fazla" düğmesi yalnızca **ekran 6**'da ve `server.manage` varsa görünür; diğerlerinde yeri boş kalır.
-- **Yatay (3-17, 24, 25):** başlık satırı sabittir: geri · başlık · araç · düğmeler ([ölçüler](../design-system/serverhelm/BILESENLER.md#ekran-düzeni)). Araç, ekranın kendi maddesinde yazar. İçerik altında kayar. Sütun dağılımı verilmemişse kartlar soldan sağa, yukarıdan aşağıya iki sütuna dizilir.
+- **Yatay (3-17, 24-26):** başlık satırı sabittir: geri · başlık · araç · düğmeler ([ölçüler](../design-system/serverhelm/BILESENLER.md#ekran-düzeni)). Araç, ekranın kendi maddesinde yazar. İçerik altında kayar. Sütun dağılımı verilmemişse kartlar soldan sağa, yukarıdan aşağıya iki sütuna dizilir.
 
 **Menü:** seçili sekmeye yeniden dokunmak o sekmenin kök ekranına döner; kökteyse bir şey yapmaz. Alt sayfa, diyalog veya bağlam menüsü açıkken menü opak çizilir ([MASTER §6](../design-system/serverhelm/MASTER.md#6-cam-tarifi)).
 
@@ -18,7 +18,7 @@ Her ekranın içeriği, metinleri ve davranışı. Rota, izin ve uç listesi: [0
 
 **Alt sayfa:** Kaydedilmemiş değişiklik varken kapatılırsa "Değişiklikler silinsin mi?" sorulur (Vazgeç / Sil).
 
-**Onay diyaloğu:** solda Vazgeç, sağda eylemin adı (dolu Danger; tehlikesiz eylemde Primary). Sayfadaki ve alt sayfadaki tehlikeli düğmeler Danger quiet'tir.
+**Onay diyaloğu:** solda Vazgeç, sağda eylemin adı (dolu Danger; tehlikesiz eylemde Primary). Sayfadaki ve alt sayfadaki tehlikeli düğmeler Danger quiet'tir. Ekran 26 aynı metin ve düğmeleri diyalog yerine alt panelinde gösterir.
 
 | Eylem | Başlık | Metin | Düğme |
 |---|---|---|---|
@@ -126,6 +126,7 @@ Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikle
 |---|---|---|
 | Metrikler (`chart-line`) → 7 | "CPU, RAM, Disk" | `server.view` |
 | Servisler (`hard-drives`) → 8 | `service_count` | `service.view` |
+| Konsol (`terminal-window`) → 26 | "Komut ve log" | `service.view` |
 | Üyeler (`users`) → 12 | `member_count` | `member.manage` |
 | Raporlar (`file-text`) → 15 | - | `report.view` |
 | Denetim kaydı (`shield-check`) → 16 | - | `audit.read` |
@@ -334,3 +335,66 @@ Başlık "Davete katıl". Yerleşim ekran 5'in elle giriş bölümü gibidir; ya
 3. **Hatalar:** 404 ve 410 kod alanının altında [18](18-metinler.md#api-hata-mesajları)'deki metinle. `already_member`: bilgi kutusu "Bu sunucunun zaten üyesisin." + "Sunuculara git" → 4.
 
 Rol açıklamaları: Yönetici "Servisleri yönetir, üye ve uyarı kuralı ekler." · Operatör "Yalnızca izin verilen servisleri yönetir." · İzleyici "Yalnızca durumu ve metrikleri görür."
+
+## 26. Konsol
+<img src="ekranlar/26-dikey.png" width="220" alt="Konsol dikey"> <img src="ekranlar/26-dikey-acik.png" width="220" alt="Konsol dikey açık tema"> <img src="ekranlar/26-yatay.png" width="420" alt="Konsol yatay"> <img src="ekranlar/26-yatay-acik.png" width="420" alt="Konsol yatay açık tema">
+
+Durumlar: <img src="ekranlar/durum-konsol-onay.png" width="190" alt="Panelde durdurma onayı"> <img src="ekranlar/durum-konsol-operator.png" width="190" alt="İzinli operatör: reddedilen ve bilinmeyen komut">
+
+Ekran 9'daki eylemlerin yazılarak veya öneriye dokunularak verildiği yer. **Kabuk değildir:** aşağıdaki yedi komuttan başkası sunucuya gitmez. Görsellerdeki servis adları örnektir; adlar sunucunun listesinden gelir.
+
+**Yerleşim**
+- Üst bar: geri · "Konsol", altında sunucu adı (Footnote) · "Ekranı temizle" (`eraser`, `clear` ile aynı). Yatayda sunucu adı başlığın yanındadır.
+- Dikey: çıktı üstte, `Console/Panel` altta; alt menü yok. Yatay: yan menü · solda çıktı · sağda panel.
+- Klavye açılınca panel onun üstüne çıkar, çıktı kısalır ve sonda kalır. Yatayda klavye açıkken öneriler tek satırda yana kayar; panel sığmıyorsa üst bar gizlenir. Yan menü yerinde kalır, klavye üstünü örter.
+- Girdi: ipucu "Komut yaz", ekran okuyucu adı "Komut". Otomatik düzeltme, öneri ve büyük harf kapalı; klavyenin gönder tuşu gönder düğmesiyle ("Çalıştır") aynıdır.
+- Yeni kayıtta çıktı sona kayar; kullanıcı yukarı kaydırmışsa yerinde kalır. Metin seçilebilir. Bir komutun başlığına dokunmak onu girdiye yeniden yazar, çalıştırmaz.
+- İlk durumda: "Aşağıdan bir komut seç veya yaz. Yalnızca iznin olan komutlar önerilir."
+
+**Komutlar**
+
+| Komut | Ne yapar | `help` açıklaması |
+|---|---|---|
+| `status` | Sunucuyu ve servisleri yeniden yükler, yazar | sunucu ve servis durumu |
+| `logs {servis}` | `POST logs`, `lines` = 200 | son log satırları |
+| `restart {servis}` | onay → `POST commands` | servisi yeniden başlat |
+| `start {servis}` | `POST commands` | servisi başlat |
+| `stop {servis}` | onay → `POST commands` | servisi durdur |
+| `help` | Önerilen komutları açıklamasıyla yazar | bu liste |
+| `clear` | Çıktıyı siler, süren komutu etkilemez | ekranı temizle |
+
+- **Ayrıştırma:** ilk sözcük komut, **kalanın tamamı** servis adıdır (ad boşluk içerebilir). Baştaki ve sondaki boşluk atılır. Komutta ve adda büyük/küçük harf ayrımı yoktur; I, İ, ı ve i aynı sayılır.
+- **Öneriler:** girdi boşken veya komut yazılırken komutlar, komuttan sonra servisler; yazılana göre süzülür. Komut, en az bir serviste izni varsa önerilir; `status`, `help` ve `clear` her zaman. Servisler [ekran 9'un tablosuna](#9-servis-detayı) göre süzülür: izin var, durum uygun, etkin komut yok (log için aranmaz).
+- `status`, `help` veya `clear` önerisine dokunmak hemen çalıştırır; diğerleri girdiye yazılır ve servisler çıkar. Servise dokunmak çalıştırır veya onay sorar.
+- Öneri yoksa yerinde: "Böyle bir komut yok." · "Uyan servis yok." · "Başlatabileceğin durmuş servis yok." · "Bunu yapabileceğin çalışan servis yok."
+- **Onay:** panel, onay diyaloğu tablosundaki başlık, metin ve düğmeleri gösterir; klavye kapanır. Geri tuşu önce onayı kapatır. Vazgeçilen komut çıktıya yazılmaz.
+- **`status` çıktısı:** "CPU %34, RAM %61, Disk %72" (değer yoksa "-"), sonra servis başına ikon · ad · [durum etiketi](18-metinler.md#durum-etiketleri). Sunucu `offline` ise ilk satır "Metrikler ve servis durumu, ajan bağlanana kadar güncellenmez."; `pending` ise durum etiketi. Servis yoksa ekran 8'in boş durum başlığı.
+
+**Komut akışı** ekran 9 ile aynıdır; snackbar ve kutu yerine kayda yazılır ve aynı satır güncellenir:
+
+| Durum | Satır |
+|---|---|
+| Gönderildi | "Kuyrukta…", sonra "Yürütülüyor…" (`clock-counter-clockwise`); logda "Log isteniyor…" |
+| Başarılı | "{servis} başlatıldı / durduruldu / yeniden başlatıldı" (`check-circle`, `status/success`); logda satırlar, boşsa "Log boş." |
+| Başarısız | "{Eylem} tamamlanamadı: {message veya durum etiketi}" (`x-circle`, `status/error`) |
+| Sunucu çevrimdışı | ayrıca "Ajan çevrimdışı. 5 dakika içinde bağlanmazsa komut iptal olur." |
+| 403 | ekran 9'daki "{servis} servisini … iznin yok. Sunucu sahibinden izin iste."; logda "{servis} servisinin logunu okuma iznin yok. Sunucu sahibinden izin iste." Servisler yenilenir |
+| Diğer API ve bağlantı hataları | [18](18-metinler.md#api-hata-mesajları)'deki metin |
+
+**İzin mobilde karara bağlanmaz:** izni olmayan komut elle yazılırsa istek yine gönderilir ve backend'in 403'ü gösterilir. Aşağıdakiler ise gönderilmeden yanıtlanır:
+
+| Durum | Satır |
+|---|---|
+| Bilinmeyen komut | "{x}" diye bir komut yok. Komutları görmek için help yaz. |
+| Servis yazılmadı | Hangi servis? Örnek: {komut} {ilk servis} |
+| Servis bulunamadı | "{x}" adlı bir servis yok. Servisleri görmek için status yaz. |
+| Aynı adı taşıyan birden çok servis | "{x}" adında birden çok servis var. Komutu servisin kendi sayfasından ver. |
+| Zaten çalışıyor (`start`; `running`, `unhealthy`) | {servis} zaten çalışıyor. |
+| Yeniden başlıyor (`start`, `restart`; `restarting`) | {servis} yeniden başlıyor. Bitmesini bekle. |
+| Zaten durmuş (`stop`, `restart`) | {servis} zaten durmuş. (`service.start` varsa:) Başlatmak için: start {servis} |
+| Etkin komut var | `command_in_progress` metni |
+| `missing` | `service_missing` metni |
+
+Son beş satır eski bilgiye dayanmasın diye servis listesi, yanıttan önce bir kez yenilenir. Aynı adı taşıyan servisler önerilmez.
+
+**Bellek:** Çıktı cihaza yazılmaz (logda sır olabilir), ekrandan çıkınca silinir ve en çok son 50 komutu tutar. Çıkınca sorgu durur, gönderilmiş komut sürer; sonucu yeniden girince `status` ile görülür. Uzun log satır satır kurulur, tek metin olarak çizilmez.

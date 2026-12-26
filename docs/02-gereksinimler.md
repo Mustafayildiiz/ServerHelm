@@ -42,6 +42,7 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 | FR-33 | Aynı istek ikinci kez komut üretmez; aynı komut iki kez yürütülmez | M |
 | FR-34 | Yetkili kullanıcı servis logunun son satırlarını görür | S |
 | FR-36 | Komut geçmişi yönetici ve sahibe gösterilir | S |
+| FR-37 | Kullanıcı, izinli olduğu servis komutlarını ve logu konsol ekranında yazarak veya öneriye dokunarak kullanır; konsol FR-31 ve FR-34 dışında bir eylem sunmaz | S |
 | FR-35 | Oyun sunucusu için oyuncu sayısı gösterilir | V2 |
 
 ## Rol ve yetki

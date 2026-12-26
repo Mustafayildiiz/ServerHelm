@@ -8,7 +8,7 @@
 ## İlkeler
 - Ana değer: **hızlı durum + hızlı karar**. Bildirimden bulguya tek dokunuş.
 - Kullanıcı yetkisi olmayan eylemi **görmez**; görünürlük yalnızca `capabilities`'ten gelir. Asıl koruma backend'dedir.
-- Tehlikeli eylem onay diyaloğu ister: durdur, yeniden başlat, üyeyi çıkar, sunucuyu sil, ajan anahtarını iptal et, daveti iptal et, kuralı sil.
+- Tehlikeli eylem onay diyaloğu ister: durdur, yeniden başlat, üyeyi çıkar, sunucuyu sil, ajan anahtarını iptal et, daveti iptal et, kuralı sil. Konsolda (26) aynı soru diyalog yerine alt panelde sorulur.
 - Tek elle kullanım, dikey ve yatay yön, metin ölçeği 1.0-1.3. Temel çerçeve 360×800.
 - Görünüm kullanıcınındır: tema (Sistem, Açık, Koyu), ana renk (Grafit, Mavi, Turkuaz, Mor), cam efekti ve animasyonlar Ayarlar'dan değişir ([ekran 17](17-ekran-ayrintilari.md#17-ayarlar-ve-profil)). Renkler yalnızca token'dan gelir.
 - Cam efekti **yalnızca menüdedir**; diğer her şey opaktır. "Cam efekti" kapalıyken menü de opak olur.
@@ -17,13 +17,13 @@
 - Arayüz Türkçe. Kullanıcıya "sen" diye hitap edilir. Emoji, neon, gradyan ve süs illüstrasyonu yoktur.
 
 ## Navigasyon
-Alt menü, cam bir haptır: **Genel · Sunucular · Uyarılar · Ayarlar**. Seçili sekme genişleyip adını açar, diğer üçü yalnızca ikondur; arkasındaki cam mercek yeni sekmeye damla gibi uzayarak kayar. Yatayda aynı menü soldadır ve aşağı doğru açılır. Kimlik ekranlarında (1, 2, 18-23) menü yoktur.
+Alt menü, cam bir haptır: **Genel · Sunucular · Uyarılar · Ayarlar**. Seçili sekme genişleyip adını açar, diğer üçü yalnızca ikondur; arkasındaki cam mercek yeni sekmeye damla gibi uzayarak kayar. Yatayda aynı menü soldadır ve aşağı doğru açılır. Kimlik ekranlarında (1, 2, 18-23) menü yoktur. Konsolda (26) dikeyde menü gizlidir, çünkü komut alanı alttadır; yatayda yan menü durur.
 
 Yatayda sayfanın başlığı, ana aracı (arama, dönem veya ana düğme) ve üst bar düğmeleri tek, sabit bir satırdadır; `+` da buradadır.
 
 **Açılış yönlendirmesi:** oturum yok → Giriş · e-posta doğrulanmamış → E-posta doğrulama · aksi → Genel. Davet linki oturumsuz açılırsa kod saklanır; giriş/kayıt/doğrulama bitince davet ekranı açılır.
 
-## Ekranlar (25)
+## Ekranlar (26)
 `:id` sunucu, `:sid` servis, `:uid` kullanıcı kimliğidir. Figma sütunu: dikey / yatay düğüm kimliği. Düğüm bağlantısı: `https://www.figma.com/design/HO6KAaGIDyMeHg2buz5Tcj?node-id=9-2` (`:` yerine `-`).
 
 | # | Ekran | Rota | Görebilen | Figma | Uçlar |
@@ -53,6 +53,7 @@ Yatayda sayfanın başlığı, ana aracı (arama, dönem veya ana düğme) ve ü
 | 23 | E-posta doğrulandı | `/verify-email/done` | - | 24:1659 / 24:1671 | - |
 | 24 | Uyarı detayı | `/alerts/:id` | üye | 13:880 / yok | `GET alerts/:id`, `ack`, `resolve`, `metrics` |
 | 25 | Daveti kabul et | `/invite` | doğrulanmış | yok | `invites/preview`, `invites/accept` |
+| 26 | Konsol | `/servers/:id/console` | üye | 84:1910 / 85:1782 | `GET servers/:id`, `GET servers/:id/services`, `POST services/:sid/commands`, `POST services/:sid/logs`, `GET commands/:id` |
 
 Derin bağlantılar: `https://<alan-adı>/davet/{kod}` → 25, `https://<alan-adı>/sifirla/{token}` → 20.
 
@@ -70,6 +71,7 @@ Derin bağlantılar: `https://<alan-adı>/davet/{kod}` → 25, `https://<alan-ad
 - **17:** Alt sayfalar: profili düzenle (ad), parolayı değiştir, bildirim tercihleri (genel + sunucu bazlı: tür seçimi, sessiz saat). Görünüm ayarları yalnızca cihazda saklanır.
 - **20:** Oturum açıkken link gelirse de çalışır; başarıda yerel oturum silinir.
 - **25:** Kod alanı → önizleme (sunucu adı, rol, davet eden) → **Katıl**. `already_member` ise "Zaten üyesin" ve sunucuya git düğmesi.
+- **26:** Yalnızca ekran 9'daki eylemler; kabuk değildir. Öneriler `capabilities` ∩ servis durumu. Servis adları sunucunun listesinden gelir, hiçbir oyuna özel komut yoktur.
 
 ## Durumlar
 Görüntüleri [17](17-ekran-ayrintilari.md) ve [18](18-metinler.md)'de; aşağıdakiler Figma düğüm kimlikleridir.
@@ -84,6 +86,8 @@ Görüntüleri [17](17-ekran-ayrintilari.md) ve [18](18-metinler.md)'de; aşağ�
 | Genel: üçten fazla sunucu / cam efekti kapalı | 53:4517 · 53:4568 |
 | Ayarlar: ana renk Turkuaz / Mor (açık) · kaydırılmış | 53:4612 · 53:4645 · 49:2361 |
 | Sunucuyu düzenle, açık tema | 53:4738 |
+| Konsol: durdurma onayı / izinli operatör | 85:3485 · 85:3551 |
+| Konsol, açık tema: dikey / yatay | 84:2009 · 85:1884 |
 | Açık tema, dikey: 1 / 3 / 9 / 17 | 9:407 · 9:451 · 10:1963 · 49:2310 |
 | Açık tema, yatay: 1 / 3 / 9 / 17 | 9:428 · 9:586 · 10:2048 · 53:3420 |
 | Ajan çevrimdışı, kuyrukta komut | 13:790 |
@@ -97,18 +101,19 @@ Diğer ekranların yükleniyor, boş ve hata durumları aynı `State/Feedback` b
 ## Yenileme
 | Ekran | Ne zaman yenilenir |
 |---|---|
-| Tüm veri ekranları | Açılışta, uygulama öne gelince, aşağı çekince |
+| Tüm veri ekranları (26 hariç) | Açılışta, uygulama öne gelince, aşağı çekince |
 | 3, 4, 6, 8, 11 | Ayrıca görünürken 30 sn'de bir |
 | 7 | Ayrıca 1 saat aralığında 30 sn'de bir |
 | 9 | Kendiliğinden **yenilenmez**; yalnızca etkin komut varken komut 2 sn'de bir sorulur, komut bitince ve 403'te servis yeniden yüklenir |
 | 24 | Push ile açılınca ve onayla/çöz sonrası |
+| 26 | Servis listesi: açılışta, uygulama öne gelince, `status` ile, komut bitince ve 403'te. Etkin komut veya log varken 2 sn'de bir sorulur. Aşağı çekince yenileme yoktur |
 
 Arka planda sorgu yapılmaz. Zamanlı yenileme hata verirse eldeki veri korunur, tam ekran hata gösterilmez.
 
 ## Bileşen eşlemesi
 Figma bileşen adı Flutter widget adının temelidir (`Card/Server` → `ServerCard`).
 
-`Badge/Status` · `Button` · `Button/Icon` · `Chip/Filter` · `Switch` · `Meter` · `Gauge` · `Segment` · `Swatch` · `Field/Text` · `Field/Code` · `Bar/Search` · `Chart/Line` · `Card/Metric` · `Card/Server` · `Card/Carousel` · `Card/Stat` · `Row/Service` · `Row/Alert` · `Row/Member` · `Row/Permission` · `Row/Audit` · `Row/Setting` · `Row/Toggle` · `Row/Theme` · `Row/Accent` · `State/Feedback` · `Glass/TabBar` · `Glass/NavRail` · `Glass/TopBar` · `Glass/FAB` · `Glass/Snackbar` · `Glass/Dialog` · `Glass/ContextMenu` · `Glass/Sheet`
+`Badge/Status` · `Button` · `Button/Icon` · `Chip/Filter` · `Chip/Command` · `Switch` · `Meter` · `Gauge` · `Segment` · `Swatch` · `Field/Text` · `Field/Code` · `Bar/Search` · `Chart/Line` · `Card/Metric` · `Card/Server` · `Card/Carousel` · `Card/Stat` · `Row/Service` · `Row/Alert` · `Row/Member` · `Row/Permission` · `Row/Audit` · `Row/Setting` · `Row/Toggle` · `Row/Theme` · `Row/Accent` · `State/Feedback` · `Console/Panel` · `Console/Entry` · `Glass/TabBar` · `Glass/NavRail` · `Glass/TopBar` · `Glass/FAB` · `Glass/Snackbar` · `Glass/Dialog` · `Glass/ContextMenu` · `Glass/Sheet`
 
 ## Figma'dan bilinçli sapmalar
 | Figma | Uygulama | Neden |

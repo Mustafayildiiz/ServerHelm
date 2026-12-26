@@ -2,7 +2,7 @@
 
 **Paket:** E-2 · **Kulvar:** Birleştirme · **Gereksinimler:** NFR-03
 
-**Bağımlı olduğu:** [E-1](E-1-integration.md), [P-1](P-1-accounts.md)
+**Bağımlı olduğu:** [E-1](E-1-integration.md), [M-10](M-10-console.md), [P-1](P-1-accounts.md)
 
 **Dal:** `feat/e2-release`
 

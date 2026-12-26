@@ -93,3 +93,7 @@ Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx 
 | K-68 | Ana renk seçenekleri yeşil, turuncu ve kırmızı içermez; uygulama ikonu, e-posta ve web sayfaları ana rengi izlemez | O renkler durum anlatır; ikon ve e-posta cihaz ayarını bilemez | V |
 | K-69 | Yeni görünüm ve performans, M-6'dan önce ayrı bir pakettir (M-9) | Kalan ekranlar iki kez yapılmasın | S |
 | K-70 | Genel ekranında sunucu başına bir işlemci kadranı yerine yana kayan kartlar vardır; her kart bir sunucunun CPU, RAM ve disk kadranlarını ve diğer bilgilerini gösterir. Alttaki sunucu listesi kalktı | İstek; liste aynı veriyi iki kez gösterirdi | S |
+| K-71 | Terminal yerine yalnızca izinli servis komutlarını çalıştıran bir konsol eklenir (ekran 26, M-10). Kabuk açılmaz, backend ve ajan değişmez | İstek; tam terminal, telefonu ele geçirene sunucunun tamamını verirdi | S |
+| K-72 | Konsolda öneriler izne göre süzülür, ama elle yazılan izinsiz komut backend'e gönderilir | Yetki kararı yalnızca backend'dedir; ret denetim kaydına da böyle düşer | V |
+| K-73 | Konsol çıktısı yalnızca bellekte durur, ekrandan çıkınca silinir | Logda sır olabilir | V |
+| K-74 | "Konsol" satırını sunucunun her üyesi görür | Komut izinleri servis bazlıdır, sunucu yanıtında yoktur; `status` herkese açıktır | V |

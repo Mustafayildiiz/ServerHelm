@@ -1,7 +1,7 @@
 # Modül: Komut Kuyruğu
 
 **Amaç:** Mobilden verilen servis eylemlerini güvenli ve en fazla bir kez çalışacak biçimde ajana iletmek.
-**Gereksinimler:** FR-31, 32, 33, 34, 36, 62 · **Tablolar:** `commands`, `command_results` · **Ekranlar:** 6, 9
+**Gereksinimler:** FR-31, 32, 33, 34, 36, 37, 62 · **Tablolar:** `commands`, `command_results` · **Ekranlar:** 6, 9, 26
 Durum makinesi: [03](../03-mimari.md#komut-durum-makinesi).
 
 ## Akış

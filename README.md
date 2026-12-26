@@ -17,7 +17,7 @@ Ev ve küçük ekip sunucularını mobilden izlemek ve **en az yetki prensibiyle
 | `mobile/` | Flutter Android uygulaması |
 | `deploy/` | Docker Compose; ajan kurulumu *(planlandı)* |
 | [`docs/`](docs/README.md) | Gereksinim, mimari, API, veritabanı, ekranlar, metinler, test |
-| [`docs/isler/`](docs/isler/README.md) | 31 iş paketi, sırası ve bağımlılıkları |
+| [`docs/isler/`](docs/isler/README.md) | 32 iş paketi, sırası ve bağımlılıkları |
 | [`design-system/`](design-system/serverhelm/MASTER.md) | Tasarım sistemi |
 
 - Tasarım: [ekranlar](docs/17-ekran-ayrintilari.md) · [Figma (isteğe bağlı)](https://www.figma.com/design/HO6KAaGIDyMeHg2buz5Tcj)
