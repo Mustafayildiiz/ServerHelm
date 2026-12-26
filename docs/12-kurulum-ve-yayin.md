@@ -123,7 +123,8 @@ docker compose --env-file .env.production -f deploy/docker-compose.yml up -d --b
 - Backend portu ana makinede yalnızca `127.0.0.1:8081`'e açılır (yerel sağlık denetimi için; 8080 geliştirmede kullanılır). PostgreSQL hiç açılmaz. Geliştirme compose'unun portları da yalnızca `127.0.0.1`'dedir.
 - `seed` yayında çalıştırılmaz; komut `APP_ENV=production` iken hata verir.
 - Bilgisayarın uyku modu kapatılır; Docker açılışta başlar.
-- Ağ QUIC (UDP) bağlantısını düşürüyorsa (ör. telefonun erişim noktası; günlükte `timeout: no recent network activity`, sitede `error code: 1033`) `.env.production` içine `TUNNEL_TRANSPORT_PROTOCOL=http2` yazılır.
+- Ağ QUIC (UDP) bağlantısını engelliyorsa `.env.production` içine `TUNNEL_TRANSPORT_PROTOCOL=http2` yazılır.
+- Sunucu internetini telefonun erişim noktasından alıyorsa bant **2,4 GHz** seçilir. 5 GHz'te telefon Türkiye'de sunucuya kapalı bir kanal (ör. 149) seçebilir; Linux 60 sn sonra bağlantıyı keser, 5 sn sonra yeniden bağlanır (günlükte `reason=3 locally_generated=1`, sitede `502` / `1033`).
 - İmzalı APK: `mobile/android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`; repoya girmez) varsa sürüm derlemesi bu anahtarla, yoksa hata ayıklama anahtarıyla imzalanır.
 - **Yedek:** `docker compose --env-file .env.production -f deploy/docker-compose.yml exec -T postgres pg_dump -U serverhelm -Fc serverhelm > yedek.dump`. PowerShell 5.1 yönlendirmesi ikili dosyayı bozduğu için bu komut Git Bash'te çalıştırılır.
 - **Geri yükleme** (boş veritabanına): önce `... exec -T postgres createdb -U serverhelm geri`, sonra `... exec -T postgres pg_restore -U serverhelm -d geri < yedek.dump`.
