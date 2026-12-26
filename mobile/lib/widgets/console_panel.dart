@@ -72,7 +72,11 @@ class ConsolePanel extends StatelessWidget {
     final isBelow = place == ConsolePanelPlace.below;
     final isLow = place == ConsolePanelPlace.besideLow;
     // The chips have 4 dp of touch area above and below what is visible.
-    final top = isLow ? AppSpacing.s4 : AppSpacing.s8;
+    final top = switch (place) {
+      ConsolePanelPlace.below => AppSpacing.s8,
+      ConsolePanelPlace.beside => AppSpacing.s12,
+      ConsolePanelPlace.besideLow => AppSpacing.s4,
+    };
     return Container(
       width: isBelow ? null : AppSizes.consolePanel,
       padding: EdgeInsets.only(
@@ -232,6 +236,9 @@ class ConsoleInput extends StatelessWidget {
                       color: colors.textTertiary,
                     ),
                     prefixIconConstraints: const BoxConstraints(),
+                    constraints: const BoxConstraints(
+                      minHeight: AppSizes.touch,
+                    ),
                     contentPadding: const EdgeInsets.fromLTRB(
                       0,
                       AppSpacing.s12,

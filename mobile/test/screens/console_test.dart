@@ -525,6 +525,12 @@ void main() {
     });
   });
 
+  testWidgets('the command line and its button are 48 high', (tester) async {
+    final app = await open(tester, _ConsoleHttp({'cs2': 'running'}));
+    expect(tester.getSize(app.consoleInput).height, 48);
+    expect(tester.getSize(find.bySemanticsLabel(Strings.run)).height, 48);
+  });
+
   group('the keyboard', () {
     void openKeyboard(WidgetTester tester, double height) =>
         tester.view.viewInsets = FakeViewPadding(bottom: height);

@@ -181,7 +181,11 @@ class _ConsoleOutputState extends State<ConsoleOutput> {
               onTap: () => widget.onRepeat(block.command),
               selection: _selection,
             )
-          : ConsoleRow(block.lines[line - 1], selection: _selection);
+          : ConsoleRow(
+              block.lines[line - 1],
+              isLast: line == block.lines.length,
+              selection: _selection,
+            );
       return KeyedSubtree(
         key: ValueKey(_rows[index]),
         child: index > 0 && index < _rows.length - 1

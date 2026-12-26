@@ -109,9 +109,17 @@ class ConsolePrompt extends StatelessWidget {
 
 /// One [line] of a `Console/Entry`.
 class ConsoleRow extends StatelessWidget {
-  const ConsoleRow(this.line, {super.key, required this.selection});
+  const ConsoleRow(
+    this.line, {
+    super.key,
+    this.isLast = false,
+    required this.selection,
+  });
 
   final ConsoleLine line;
+
+  /// Nothing of the same command follows, so there is no space below.
+  final bool isLast;
   final LinesSelection selection;
 
   @override
@@ -125,11 +133,11 @@ class ConsoleRow extends StatelessWidget {
           };
     final text = Text(line.text, style: AppText.code.copyWith(color: color));
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.edge,
         0,
         AppSpacing.edge,
-        AppSpacing.s4,
+        isLast ? 0 : AppSpacing.s4,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
