@@ -131,7 +131,7 @@ void main() {
         }
       });
       expect(whileOpening.intersection(rest), isEmpty);
-      expect(whileOpening, contains('AboveKeyboard'));
+      expect(whileOpening, contains('PageAboveKeyboard'));
       expect(tester.getRect(find.byType(ConsolePanel)).bottom, 500);
 
       final whileTyping = await _built(() => app.type('r'));
