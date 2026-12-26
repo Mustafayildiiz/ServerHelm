@@ -97,3 +97,4 @@ Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx 
 | K-72 | Konsolda öneriler izne göre süzülür, ama elle yazılan izinsiz komut backend'e gönderilir | Yetki kararı yalnızca backend'dedir; ret denetim kaydına da böyle düşer | V |
 | K-73 | Konsol çıktısı yalnızca bellekte durur, ekrandan çıkınca silinir | Logda sır olabilir | V |
 | K-74 | "Konsol" satırını sunucunun her üyesi görür | Komut izinleri servis bazlıdır, sunucu yanıtında yoktur; `status` herkese açıktır | V |
+| K-75 | Yayın, geliştiricinin bilgisayarı yerine sürekli açık duran eski bir laptopta (Ubuntu Server, Docker) çalışır; K-10'un barındırma yeri değişti, Cloudflare Tunnel aynı | Ana bilgisayar kapanınca sistem durmasın; ek maliyet yok | S |

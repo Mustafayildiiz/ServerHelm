@@ -4,7 +4,7 @@ Olasılık / Etki: D = düşük, O = orta, Y = yüksek.
 
 | # | Risk | O | E | Önlem |
 |---|---|---|---|---|
-| R1 | Backend bilgisayarda çalışıyor: uyku, kapanma, internet kesintisi tüm sistemi durdurur | Y | Y | Uyku kapalı; açılışta 90 sn bekleme; compose VPS'e taşınabilir; demo için önceden kayıt |
+| R1 | Backend evdeki bir laptopta çalışıyor: kapanma, internet kesintisi tüm sistemi durdurur | Y | Y | Uyku kapalı; açılışta 90 sn bekleme; compose VPS'e taşınabilir; demo için önceden kayıt |
 | R2 | Ajan ↔ backend iletişimi: kopma, çift komut | O | Y | Long-poll, idempotency, en fazla bir kez teslim, durum makinesi testleri |
 | R3 | RBAC hatası / IDOR | O | Y | Tek `Authorizer`, matris testi, 404 politikası |
 | R4 | Sır sızıntısı (depo herkese açık) | O | Y | `.gitignore`, `.env.example`, CI'da gitleaks, yalnızca hash saklama |
