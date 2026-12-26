@@ -23,6 +23,14 @@ val localProperties =
 val linkHost: String =
     localProperties.getProperty("serverhelm.linkHost")?.trim().orEmpty().ifEmpty { "serverhelm.invalid" }
 
+// The release key is private: its file and passwords come from the git-ignored
+// key.properties (docs/12). Without it a release build is signed with the debug key.
+val keyProperties =
+    Properties().apply {
+        val file = rootProject.file("key.properties")
+        if (file.exists()) file.inputStream().use { load(it) }
+    }
+
 android {
     namespace = "com.serverhelm.app"
     compileSdk = flutter.compileSdkVersion
@@ -48,11 +56,21 @@ android {
         manifestPlaceholders["linkHost"] = linkHost
     }
 
+    signingConfigs {
+        if (keyProperties.isNotEmpty()) {
+            create("release") {
+                storeFile = file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig =
+                signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 }
