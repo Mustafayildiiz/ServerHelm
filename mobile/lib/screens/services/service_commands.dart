@@ -10,37 +10,50 @@ import '../../services/api_exception.dart';
 import '../../widgets/widgets.dart';
 import '../labels.dart';
 
-/// What the user can do with [service] now: the permissions that make sense in its state
-/// (docs/17, 9).
-Set<CommandAction> possibleActions(Service service) => {
-  for (final action in switch (service.status) {
-    ServiceStatus.running || ServiceStatus.unhealthy => const [
-      CommandAction.restart,
-      CommandAction.stop,
-      CommandAction.logsTail,
-    ],
-    ServiceStatus.stopped => const [
-      CommandAction.start,
-      CommandAction.logsTail,
-    ],
-    ServiceStatus.restarting => const [
-      CommandAction.stop,
-      CommandAction.logsTail,
-    ],
-    ServiceStatus.missing || ServiceStatus.unknown => const <CommandAction>[],
-  })
-    if (_permissionOf(action) case final permission?
-        when service.can(permission))
-      action,
+/// The agent sends the new state of a container about a second after the result of the
+/// command (docs/03, Tam servis senkronu). The services are loaded once more after this.
+const serviceStatusDelay = Duration(seconds: 2);
+
+/// What has to be confirmed before [action] is sent to a service, or `null`.
+({String title, String text, bool danger})? questionFor(
+  CommandAction action,
+  String service,
+) => switch (action) {
+  CommandAction.stop => (
+    title: Strings.stopTitle(service),
+    text: Strings.stopText,
+    danger: true,
+  ),
+  CommandAction.restart => (
+    title: Strings.restartTitle(service),
+    text: Strings.restartText,
+    danger: false,
+  ),
+  _ => null,
 };
 
-Capability? _permissionOf(CommandAction action) => switch (action) {
-  CommandAction.start => Capability.serviceStart,
-  CommandAction.stop => Capability.serviceStop,
-  CommandAction.restart => Capability.serviceRestart,
-  CommandAction.logsTail => Capability.logsRead,
-  CommandAction.unknown => null,
+/// What to say when the backend has refused [action].
+String deniedText(CommandAction action, String service) => switch (action) {
+  CommandAction.start => Strings.deniedStart(service),
+  CommandAction.stop => Strings.deniedStop(service),
+  CommandAction.restart => Strings.deniedRestart(service),
+  _ => Strings.deniedLog(service),
 };
+
+/// How [command] has ended.
+String outcomeText(Command command, String service) {
+  final done = command.status == CommandStatus.succeeded;
+  final message = switch (command.result?.message) {
+    final text? when text.isNotEmpty => text,
+    _ => commandStatusLabel(command.status),
+  };
+  return switch (command.action) {
+    CommandAction.start when done => Strings.serviceStarted(service),
+    CommandAction.stop when done => Strings.serviceStopped(service),
+    CommandAction.restart when done => Strings.serviceRestarted(service),
+    final action => Strings.commandNotDone(actionLabel(action), message),
+  };
+}
 
 /// Sends [action] to [service] and says whether it was accepted. What the agent makes of
 /// it comes later, see [CommandPoll].
@@ -94,19 +107,14 @@ Future<bool> sendCommand(
 }
 
 /// Tells how [command] on [service] has ended.
-void showOutcome(BuildContext context, Service service, Command command) {
-  final done = command.status == CommandStatus.succeeded;
-  final message = switch (command.result?.message) {
-    final text? when text.isNotEmpty => text,
-    _ => commandStatusLabel(command.status),
-  };
-  showGlassSnackbar(context, switch (command.action) {
-    CommandAction.start when done => Strings.serviceStarted(service.name),
-    CommandAction.stop when done => Strings.serviceStopped(service.name),
-    CommandAction.restart when done => Strings.serviceRestarted(service.name),
-    final action => Strings.commandNotDone(actionLabel(action), message),
-  }, kind: done ? SnackbarKind.success : SnackbarKind.error);
-}
+void showOutcome(BuildContext context, Service service, Command command) =>
+    showGlassSnackbar(
+      context,
+      outcomeText(command, service.name),
+      kind: command.status == CommandStatus.succeeded
+          ? SnackbarKind.success
+          : SnackbarKind.error,
+    );
 
 /// Asks for the state of a command until it has ended, but only while the page is
 /// visible.

@@ -52,7 +52,7 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
           .read(serviceProvider(_id).future)
           .then((service) {
             if (mounted &&
-                possibleActions(service).contains(CommandAction.logsTail)) {
+                service.possibleActions.contains(CommandAction.logsTail)) {
               return _fetchLog(service);
             }
           })
@@ -153,7 +153,7 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                 padding: padding,
                 leading: [..._state(ref, service), if (landscape) ...history],
                 trailing: [
-                  if (possibleActions(service).contains(CommandAction.logsTail))
+                  if (service.possibleActions.contains(CommandAction.logsTail))
                     _logSection(service),
                   if (!landscape) ...history,
                 ],
@@ -187,12 +187,7 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
         InfoBanner(
           kind: BannerKind.error,
           title: Strings.deniedTitle,
-          message: switch (action) {
-            CommandAction.start => Strings.deniedStart(service.name),
-            CommandAction.stop => Strings.deniedStop(service.name),
-            CommandAction.restart => Strings.deniedRestart(service.name),
-            _ => Strings.deniedLog(service.name),
-          },
+          message: deniedText(action, service.name),
         ),
       if (service.status == ServiceStatus.missing)
         const InfoBanner(
