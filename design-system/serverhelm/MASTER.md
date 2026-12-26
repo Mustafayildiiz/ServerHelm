@@ -97,7 +97,7 @@ Harf aralığı her stilde 0. Gövde en az 14. Metin ölçeği 1.0-1.3 desteklen
 
 ## 5. İkon seti
 **Phosphor Icons** (MIT), Regular ağırlık; seçili sekmede Fill. 24 dp. Emoji yok, SF Symbols kullanılmaz (lisans).
-Çekirdek: house, hard-drives, bell, gear, play, stop, arrow-clockwise, check-circle, warning, x-circle, wifi-slash, qr-code, magnifying-glass, funnel, users, shield-check, clock-counter-clockwise, scroll, chart-line, file-text, plus, trash, pencil-simple, caret-right.
+Çekirdek: house, hard-drives, bell, gear, play, stop, arrow-clockwise, check-circle, warning, x-circle, wifi-slash, qr-code, magnifying-glass, funnel, users, shield-check, clock-counter-clockwise, scroll, chart-line, file-text, plus, trash, pencil-simple, caret-right. Konsolda ayrıca terminal-window, eraser, arrow-up.
 
 **Uygulama ikonu:** Phosphor `hard-drives` (Regular), `#409CFF`, zemin `#1C1C1E`; seçilen ana renge göre **değişmez**. Android uyarlanabilir ikonda ön plan 108 dp tuvalde 48 dp. Giriş ekranındaki marka karosu 64×64, r14, `bg/surface`, ikon 32 `accent/default`. Bildirim küçük ikonu aynı simgenin tek renk (beyaz) hâlidir.
 

@@ -29,13 +29,13 @@ Rol **sunucu bazlıdır**: aynı kişi bir sunucuda sahip, diğerinde izleyici o
 
 ## Kapsam
 ### v1 (ilk sürüm)
-Hesap (kayıt, giriş, e-posta doğrulama, parola sıfırlama), ajan ve eşleştirme, telemetri, servisler, komut kuyruğu, roller/izinler/davet, uyarılar ve push, raporlar, denetim kaydı. **25 mobil ekran** ([05](05-ui-ux.md)), **28 tablo** ([04](04-veritabani.md)).
+Hesap (kayıt, giriş, e-posta doğrulama, parola sıfırlama), ajan ve eşleştirme, telemetri, servisler, komut kuyruğu, roller/izinler/davet, uyarılar ve push, raporlar, denetim kaydı. **26 mobil ekran** ([05](05-ui-ux.md)), **28 tablo** ([04](04-veritabani.md)).
 
 ### v2 (ilk sürümde yapılmaz)
 Zamanlanmış görevler, yedek takibi, oyuncu sayısı, AI özeti. Tabloları v1 migration'ında yer alır; **uç, ekran ve iş mantığı yazılmaz**.
 
 ### Kapsam dışı
-Keyfi shell/terminal, dosya yöneticisi, iOS, web paneli, çoklu bulut sağlayıcı yönetimi, sahiplik devri, hesap silme, doğrulanmış e-postayı değiştirme, bir sunucuya birden fazla ajan.
+Keyfi shell/terminal (ekran 26'daki konsol yalnızca izinli servis komutlarını çalıştırır), dosya yöneticisi, iOS, web paneli, çoklu bulut sağlayıcı yönetimi, sahiplik devri, hesap silme, doğrulanmış e-postayı değiştirme, bir sunucuya birden fazla ajan.
 
 ## Teknoloji
 | Katman | Seçim |
@@ -49,5 +49,5 @@ Keyfi shell/terminal, dosya yöneticisi, iOS, web paneli, çoklu bulut sağlayı
 | Yayın | Docker Compose + Cloudflare Tunnel ([12](12-kurulum-ve-yayin.md)) |
 
 ## Başarı ölçütleri
-- Ödev: en az 15 tablo (28), en az 15 ekran (25), çevrimiçi backend, kimlik doğrulama, backend'de yetkilendirme, çoklu rol, Android'de çalışma, PDD dokümantasyonu.
+- Ödev: en az 15 tablo (28), en az 15 ekran (26), çevrimiçi backend, kimlik doğrulama, backend'de yetkilendirme, çoklu rol, Android'de çalışma, PDD dokümantasyonu.
 - Ürün: [05](05-ui-ux.md#demo-senaryosu) içindeki demo senaryosu baştan sona hatasız çalışır.

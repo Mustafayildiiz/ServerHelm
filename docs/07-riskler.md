@@ -8,7 +8,7 @@ Olasılık / Etki: D = düşük, O = orta, Y = yüksek.
 | R2 | Ajan ↔ backend iletişimi: kopma, çift komut | O | Y | Long-poll, idempotency, en fazla bir kez teslim, durum makinesi testleri |
 | R3 | RBAC hatası / IDOR | O | Y | Tek `Authorizer`, matris testi, 404 politikası |
 | R4 | Sır sızıntısı (depo herkese açık) | O | Y | `.gitignore`, `.env.example`, CI'da gitleaks, yalnızca hash saklama |
-| R5 | Kapsam şişmesi (25 ekran, 28 tablo) | Y | O | V2 sınırı net; ortak bileşenler önce |
+| R5 | Kapsam şişmesi (26 ekran, 28 tablo) | Y | O | V2 sınırı net; ortak bileşenler önce |
 | R6 | Docker soketi root'a denk yetki verir | O | Y | Sabit eylem listesi, etiket denetimi, `os/exec` yasağı, belgede açıkça belirtme |
 | R7 | FCM / App Link kurulumu yalnızca gerçek cihazda sorun çıkarır | O | O | Erken cihaz denemesi (iş paketi P-1); elle kod ve uygulama içi bildirim yedeği |
 | R8 | Cloudflare bölge ayarları ajan isteklerini engeller | D | Y | Yayın kontrol listesi; yalnızca alt alan adına istisna |
