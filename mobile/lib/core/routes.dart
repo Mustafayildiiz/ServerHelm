@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
-/// Paths of the 25 screens (docs/05).
+/// Paths of the 26 screens (docs/05).
 abstract final class AppRoutes {
   /// Not a screen: leads to the right one for the session.
   static const start = '/';
@@ -29,6 +29,7 @@ abstract final class AppRoutes {
   static String createInvite(String id) => '/servers/$id/invite';
   static String reports(String id) => '/servers/$id/reports';
   static String audit(String id) => '/servers/$id/audit';
+  static String console(String id) => '/servers/$id/console';
   static String service(String id) => '/services/$id';
 
   /// Accept an invite. The code is not part of the path, see `AppLinks`.

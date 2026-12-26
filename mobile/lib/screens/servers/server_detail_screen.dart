@@ -219,6 +219,13 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen>
           AppRoutes.services(_id),
         ),
         (
+          Capability.serviceView,
+          AppIcons.terminal,
+          Strings.titleConsole,
+          Strings.consoleValue,
+          AppRoutes.console(_id),
+        ),
+        (
           Capability.memberManage,
           AppIcons.users,
           Strings.titleMembers,

@@ -51,6 +51,37 @@ class Service {
   final ActiveCommand? activeCommand;
 
   bool can(Capability capability) => capabilities.contains(capability);
+
+  /// Whether the user has the permission for [action], whatever the [status] is.
+  bool mayRun(CommandAction action) => switch (action) {
+    CommandAction.start => can(Capability.serviceStart),
+    CommandAction.stop => can(Capability.serviceStop),
+    CommandAction.restart => can(Capability.serviceRestart),
+    CommandAction.logsTail => can(Capability.logsRead),
+    CommandAction.unknown => false,
+  };
+
+  /// What the user can do now: the permissions that make sense in this [status]
+  /// (docs/17, 9).
+  Set<CommandAction> get possibleActions => {
+    for (final action in switch (status) {
+      ServiceStatus.running || ServiceStatus.unhealthy => const [
+        CommandAction.restart,
+        CommandAction.stop,
+        CommandAction.logsTail,
+      ],
+      ServiceStatus.stopped => const [
+        CommandAction.start,
+        CommandAction.logsTail,
+      ],
+      ServiceStatus.restarting => const [
+        CommandAction.stop,
+        CommandAction.logsTail,
+      ],
+      ServiceStatus.missing || ServiceStatus.unknown => const <CommandAction>[],
+    })
+      if (mayRun(action)) action,
+  };
 }
 
 /// `Service.active_command`.

@@ -31,6 +31,7 @@ class AppPage extends StatelessWidget {
     this.action,
     this.footer,
     this.startsWithFilters = false,
+    this.showsTabBar = true,
     required this.builder,
   });
 
@@ -47,6 +48,9 @@ class AppPage extends StatelessWidget {
 
   /// The content starts with a row of chips. In landscape it moves up a little.
   final bool startsWithFilters;
+
+  /// Whether the menu stays below the page in portrait.
+  final bool showsTabBar;
   final Widget Function(BuildContext context, EdgeInsets padding) builder;
 
   /// Height at the top of the page that [context] is on where controls or a title cover
@@ -65,7 +69,10 @@ class AppPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final navigation = AppShell.navigationOf(context);
+    final navigation = switch (AppShell.navigationOf(context)) {
+      ShellNavigation.bottom when !showsTabBar => null,
+      final navigation => navigation,
+    };
     final system = MediaQuery.viewPaddingOf(context);
     final title = topBar?.title;
     final headerRow =
@@ -129,7 +136,7 @@ class AppPage extends StatelessWidget {
         : tabBar + AppSizes.snackbarGap;
 
     final theme = Theme.of(context);
-    return _PageScope(
+    final page = _PageScope(
       title: isRoot && !headerRow ? title : null,
       headerRow: headerRow,
       coveredTop: title == null || (isRoot && !headerRow) ? 0 : padding.top,
@@ -172,7 +179,7 @@ class AppPage extends StatelessWidget {
                     left: left - (topBar.isRoot ? 0 : AppSizes.topBarOverhang),
                     right:
                         right -
-                        (topBar.onMore == null ? 0 : AppSizes.topBarOverhang),
+                        (topBar.hasEndButton ? AppSizes.topBarOverhang : 0),
                     top: system.top,
                     child: GlassHeaderRow(
                       bar: topBar,
@@ -219,6 +226,7 @@ class AppPage extends StatelessWidget {
         ),
       ),
     );
+    return showsTabBar ? page : WithoutTabBar(child: page);
   }
 }
 

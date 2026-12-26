@@ -8,6 +8,7 @@ import '../support/alert_scenes.dart';
 import '../support/app.dart';
 import '../support/auth_scenes.dart';
 import '../support/auth_steps.dart';
+import '../support/console_scenes.dart';
 import '../support/fake_api.dart';
 import '../support/history_scenes.dart';
 import '../support/layout_checks.dart';
@@ -25,6 +26,7 @@ void main() {
     ...authScenes,
     ...serverScenes,
     ...serviceScenes,
+    ...consoleScenes,
     ...settingsScenes,
     ...sharingScenes,
     ...alertScenes,
@@ -171,6 +173,8 @@ void main() {
           await app.go(list);
           await check(tester, size, () => find.byType(TextField), null);
         }
+        await app.go(AppRoutes.console(homeServer));
+        await check(tester, size, () => app.consoleInput, null);
         await app.go(AppRoutes.servers);
         await app.push(AppRoutes.addServer);
         await check(

@@ -11,15 +11,16 @@ import '../support/test_app.dart';
 
 /// What the four sample users see of the same server.
 const _roles = [
-  (name: 'owner', id: ownerId, monitoring: 5, manages: true),
-  (name: 'admin', id: adminId, monitoring: 5, manages: false),
-  (name: 'operator', id: operatorId, monitoring: 2, manages: false),
-  (name: 'viewer', id: viewerId, monitoring: 2, manages: false),
+  (name: 'owner', id: ownerId, monitoring: 6, manages: true),
+  (name: 'admin', id: adminId, monitoring: 6, manages: false),
+  (name: 'operator', id: operatorId, monitoring: 3, manages: false),
+  (name: 'viewer', id: viewerId, monitoring: 3, manages: false),
 ];
 
 const _monitoring = [
   Strings.titleMetrics,
   Strings.titleServices,
+  Strings.titleConsole,
   Strings.titleMembers,
   Strings.titleReports,
   Strings.titleAudit,
@@ -147,6 +148,7 @@ void main() {
       expect(rows(tester), [
         if (capability == 'server.manage') Strings.editServer,
         label,
+        if (capability == 'service.view') Strings.titleConsole,
       ]);
 
       // Without it an owner sees nothing.

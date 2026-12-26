@@ -42,16 +42,17 @@ final _screens = <(int, String, String)>[
   (23, AppRoutes.verifyEmailDone, Strings.titleVerifyEmailDone),
   (24, AppRoutes.alert(cpuAlert), Strings.titleAlert),
   (25, AppRoutes.acceptInvite, Strings.titleAcceptInvite),
+  (26, AppRoutes.console(homeServer), Strings.titleConsole),
 ];
 
 /// Screens without navigation (docs/05).
 const _identity = {1, 2, 18, 19, 20, 21, 22, 23};
 
 void main() {
-  test('the table holds all 25 screens', () {
+  test('the table holds all 26 screens', () {
     expect(
       {for (final (number, _, _) in _screens) number},
-      {for (var i = 1; i <= 25; i++) i},
+      {for (var i = 1; i <= 26; i++) i},
     );
   });
 
@@ -74,7 +75,10 @@ void main() {
       );
       expect(
         find.byType(GlassTabBar),
-        _identity.contains(number) ? findsNothing : findsOneWidget,
+        // The console has its command line there.
+        _identity.contains(number) || number == 26
+            ? findsNothing
+            : findsOneWidget,
       );
       expect(tester.takeException(), isNull);
     });

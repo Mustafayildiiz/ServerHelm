@@ -483,6 +483,51 @@ abstract final class Strings {
     required int highest,
   }) => '$dailyCommands, son $days gün, toplam $total, en yoğun günde $highest';
 
+  // 26. Console.
+  static const titleConsole = 'Konsol';
+  static const consoleValue = 'Komut ve log';
+  static const clearScreen = 'Ekranı temizle';
+  static const consoleEmpty =
+      'Aşağıdan bir komut seç veya yaz. Yalnızca iznin olan komutlar '
+      'önerilir.';
+  static const command = 'Komut';
+  static const commandHint = 'Komut yaz';
+  static const run = 'Çalıştır';
+  static const helpStatus = 'sunucu ve servis durumu';
+  static const helpLogs = 'son log satırları';
+  static const helpRestart = 'servisi yeniden başlat';
+  static const helpStart = 'servisi başlat';
+  static const helpStop = 'servisi durdur';
+  static const helpHelp = 'bu liste';
+  static const helpClear = 'ekranı temizle';
+  static const noSuchCommand = 'Böyle bir komut yok.';
+  static const noMatchingService = 'Uyan servis yok.';
+  static const nothingToStart = 'Başlatabileceğin durmuş servis yok.';
+  static const nothingToControl = 'Bunu yapabileceğin çalışan servis yok.';
+  static String unknownCommand(String text) =>
+      '"$text" diye bir komut yok. Komutları görmek için help yaz.';
+  static String whichService(String command, String? service) => service == null
+      ? 'Hangi servis?'
+      : 'Hangi servis? Örnek: $command $service';
+  static String unknownService(String name) =>
+      '"$name" adlı bir servis yok. Servisleri görmek için status yaz.';
+  static String ambiguousService(String name) =>
+      '"$name" adında birden çok servis var. Komutu servisin kendi '
+      'sayfasından ver.';
+  static String alreadyRunning(String service) => '$service zaten çalışıyor.';
+  static String stillRestarting(String service) =>
+      '$service yeniden başlıyor. Bitmesini bekle.';
+  static String alreadyStopped(String service, {required bool canStart}) =>
+      '$service zaten durmuş.'
+      '${canStart ? ' Başlatmak için: start $service' : ''}';
+  static String serverValues(String cpu, String ram, String disk) =>
+      'CPU $cpu, RAM $ram, Disk $disk';
+
+  // Told without asking the backend (docs/18, API hata mesajları).
+  static const errorCommandInProgress =
+      'Bu serviste süren bir komut var. Bitmesini bekle.';
+  static const errorServiceMissing = 'Bu servis sunucudan kaldırılmış.';
+
   // 16. Audit log.
   static const auditFailed = 'Denetim kaydı yüklenemedi';
   static const searchAudit = 'Kullanıcı veya hedef ara';

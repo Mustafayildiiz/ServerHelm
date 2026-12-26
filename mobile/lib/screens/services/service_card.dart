@@ -49,10 +49,6 @@ class ServiceCard extends ConsumerStatefulWidget {
 
 class _ServiceCardState extends ConsumerState<ServiceCard>
     with AutomaticKeepAliveClientMixin {
-  /// The agent sends the new state of a container about a second after the result of the
-  /// command (docs/03, Tam servis senkronu).
-  static const _statusDelay = Duration(seconds: 2);
-
   Timer? _lateReload;
 
   CommandLane get _lane => (serviceId: widget.service.id, isLog: false);
@@ -81,20 +77,7 @@ class _ServiceCardState extends ConsumerState<ServiceCard>
   }
 
   Future<void> _send(CommandAction action) async {
-    final name = widget.service.name;
-    final question = switch (action) {
-      CommandAction.stop => (
-        title: Strings.stopTitle(name),
-        text: Strings.stopText,
-        danger: true,
-      ),
-      CommandAction.restart => (
-        title: Strings.restartTitle(name),
-        text: Strings.restartText,
-        danger: false,
-      ),
-      _ => null,
-    };
+    final question = questionFor(action, widget.service.name);
     if (question != null) {
       final confirmed = await showGlassDialog(
         context,
@@ -119,7 +102,7 @@ class _ServiceCardState extends ConsumerState<ServiceCard>
   Future<void> _ended(Command command) async {
     showOutcome(context, widget.service, command);
     await _reload();
-    if (mounted) _lateReload = Timer(_statusDelay, _reload);
+    if (mounted) _lateReload = Timer(serviceStatusDelay, _reload);
   }
 
   @override
@@ -148,7 +131,7 @@ class _ServiceCardState extends ConsumerState<ServiceCard>
           ),
           status: service.status,
           active: active?.status,
-          actions: _Actions(possibleActions(service)),
+          actions: _Actions(service.possibleActions),
           isClosed: isClosed,
           hasLog: widget.onLog != null,
           inList: inList,

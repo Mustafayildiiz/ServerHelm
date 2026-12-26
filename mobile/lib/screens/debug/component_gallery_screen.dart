@@ -91,6 +91,7 @@ class _ComponentGalleryScreenState extends State<ComponentGalleryScreen> {
                 const _BasicsSection(),
                 const _FieldsSection(),
                 const _FeedbackSection(),
+                const _ConsoleSection(),
               ],
               trailing: const [
                 _OverlaysSection(),
@@ -394,6 +395,87 @@ class _FeedbackSection extends StatelessWidget {
       ],
     );
   }
+}
+
+class _ConsoleSection extends StatefulWidget {
+  const _ConsoleSection();
+
+  @override
+  State<_ConsoleSection> createState() => _ConsoleSectionState();
+}
+
+class _ConsoleSectionState extends State<_ConsoleSection> {
+  final _input = TextEditingController();
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _Section(
+    'Konsol',
+    children: [
+      SizedBox(
+        height: 280,
+        child: ConsoleOutput(
+          onRepeat: (command) => _input.text = command,
+          blocks: [
+            (
+              id: 1,
+              command: 'status',
+              time: '14:32',
+              lines: [
+                const ConsoleLine('CPU %34, RAM %61, Disk %72'),
+                const ConsoleLine(
+                  'Çalışıyor',
+                  name: 'minecraft',
+                  icon: AppIcons.checkCircle,
+                  kind: StatusKind.success,
+                ),
+              ],
+            ),
+            (
+              id: 2,
+              command: 'stop jellyfin',
+              time: '14:33',
+              lines: [
+                ConsoleLine.status(
+                  StatusKind.error,
+                  'jellyfin servisini durdurma iznin yok. Sunucu sahibinden '
+                  'izin iste.',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      ConsolePanel(
+        place: ConsolePanelPlace.below,
+        content: ConsoleSuggestions(
+          chips: [
+            for (final label in ['status', 'logs', 'restart', 'start', 'stop'])
+              CommandChip(label: label, onTap: () => _input.text = label),
+          ],
+        ),
+        controls: ConsoleInput(controller: _input, onSend: _input.clear),
+      ),
+      ConsolePanel(
+        place: ConsolePanelPlace.below,
+        content: const ConsoleQuestionText(
+          title: 'minecraft durdurulsun mu?',
+          text: 'Bu servisi kullananların bağlantısı kesilir.',
+        ),
+        controls: ConfirmButtons(
+          label: 'Durdur',
+          danger: true,
+          onCancel: () {},
+          onConfirm: () {},
+        ),
+      ),
+    ],
+  );
 }
 
 class _OverlaysSection extends StatelessWidget {
