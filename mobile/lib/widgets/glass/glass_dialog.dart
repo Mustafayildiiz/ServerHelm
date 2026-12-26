@@ -1,11 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/strings.dart';
 import '../../core/theme/theme.dart';
-import '../app_button.dart';
+import '../confirm_buttons.dart';
 import '../keyboard_space.dart';
-import '../title_with_badge.dart';
 import 'glass_route.dart';
 import 'glass_surface.dart';
 
@@ -102,49 +100,18 @@ class GlassDialog extends StatelessWidget {
                     ),
                   ),
                 ?content,
-                _buttons(context),
+                ConfirmButtons(
+                  label: confirmLabel,
+                  danger: danger,
+                  enabled: confirmEnabled,
+                  onCancel: onCancel,
+                  onConfirm: onConfirm,
+                ),
               ],
             ),
           ),
         ),
       ),
-    );
-  }
-
-  /// Two equal buttons. "Yeniden başlat" does not fit into half of the dialog,
-  /// so with a long label they are stacked, the action first.
-  Widget _buttons(BuildContext context) {
-    final cancel = AppButton.secondary(
-      label: Strings.cancel,
-      onPressed: onCancel,
-    );
-    final confirm = ValueListenableBuilder(
-      valueListenable: confirmEnabled ?? const AlwaysStoppedAnimation(true),
-      builder: (context, enabled, _) => AppButton(
-        label: confirmLabel,
-        variant: danger ? AppButtonVariant.danger : AppButtonVariant.primary,
-        onPressed: enabled ? onConfirm : null,
-      ),
-    );
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final labelWidth =
-            (constraints.maxWidth - AppSpacing.s12) / 2 - 2 * AppSpacing.s24;
-        final fits = [Strings.cancel, confirmLabel].every(
-          (label) =>
-              measureTextWidth(context, label, AppText.button) <= labelWidth,
-        );
-        return fits
-            ? Row(
-                spacing: AppSpacing.s12,
-                children: [
-                  Expanded(child: cancel),
-                  Expanded(child: confirm),
-                ],
-              )
-            : Column(spacing: AppSpacing.s12, children: [confirm, cancel]);
-      },
     );
   }
 }

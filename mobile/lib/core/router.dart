@@ -10,6 +10,7 @@ import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/auth/reset_password_screen.dart';
 import '../screens/auth/verify_email_screen.dart';
+import '../screens/console/console_screen.dart';
 import '../screens/debug/component_gallery_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/servers/add_server_screen.dart';
@@ -157,6 +158,11 @@ GoRouter createRouter({
                       (state) => ServiceListScreen(
                         serverId: state.pathParameters['id']!,
                       ),
+                    ),
+                    _page(
+                      'console',
+                      (state) =>
+                          ConsoleScreen(serverId: state.pathParameters['id']!),
                     ),
                     _page(
                       'members',

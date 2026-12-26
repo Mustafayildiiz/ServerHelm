@@ -12,6 +12,9 @@ import 'glass_surface.dart';
 /// context menu can open next to it.
 typedef AnchoredCallback = void Function(BuildContext anchor);
 
+/// A button at the end of the top bar with another meaning than "more".
+typedef TopBarButton = ({IconData icon, String label, VoidCallback onPressed});
+
 /// `Glass/TopBar`: floating controls on a transparent area, not a strip.
 ///
 /// `AppPage` places it, in landscape as part of a [GlassHeaderRow]. In portrait it
@@ -27,23 +30,32 @@ class GlassTopBar extends StatelessWidget {
     required VoidCallback this.onNotifications,
     this.hasUnread = false,
   }) : onBack = null,
-       onMore = null;
+       onMore = null,
+       subtitle = null,
+       button = null;
 
-  /// Detail screens: back, centred title and an optional "more" button. The
-  /// title stays centred when there is no "more" button.
+  /// Detail screens: back, centred title and an optional "more" button, or another
+  /// [button] instead. The title stays centred when there is neither.
+  ///
+  /// The [subtitle] is only for portrait. In landscape it is the tool of the page.
   const GlassTopBar.detail({
     super.key,
     required String this.title,
     required VoidCallback this.onBack,
+    this.subtitle,
     this.onMore,
-  }) : onSearch = null,
+    this.button,
+  }) : assert(onMore == null || button == null),
+       onSearch = null,
        onNotifications = null,
        hasUnread = false;
 
   /// Identity screens: only back. The large title belongs to the content.
   const GlassTopBar.back({super.key, required VoidCallback this.onBack})
     : title = null,
+      subtitle = null,
       onMore = null,
+      button = null,
       onSearch = null,
       onNotifications = null,
       hasUnread = false;
@@ -52,10 +64,15 @@ class GlassTopBar extends StatelessWidget {
   final VoidCallback? onNotifications;
   final bool hasUnread;
   final String? title;
+  final String? subtitle;
   final VoidCallback? onBack;
   final AnchoredCallback? onMore;
+  final TopBarButton? button;
 
   bool get isRoot => onBack == null;
+
+  /// Whether a round button ends the bar.
+  bool get hasEndButton => onMore != null || button != null;
 
   @override
   Widget build(BuildContext context) {
@@ -72,16 +89,10 @@ class GlassTopBar extends StatelessWidget {
               children: [
                 _back(),
                 if (title case final title?)
-                  Expanded(
-                    child: _Title(
-                      title,
-                      style: AppText.headline,
-                      textAlign: TextAlign.center,
-                    ),
-                  )
+                  Expanded(child: _centredTitle(context, title))
                 else
                   const Spacer(),
-                _more() ?? const SizedBox.square(dimension: AppSizes.touch),
+                _end() ?? const SizedBox.square(dimension: AppSizes.touch),
               ],
             ),
     );
@@ -93,14 +104,58 @@ class GlassTopBar extends StatelessWidget {
     onTap: (_) => onBack!(),
   );
 
-  Widget? _more() => switch (onMore) {
-    final onMore? => _CircleButton(
+  Widget? _end() => switch ((onMore, button)) {
+    (final onMore?, _) => _CircleButton(
       icon: AppIcons.dotsThree,
       label: Strings.more,
       onTap: onMore,
     ),
-    null => null,
+    (_, final button?) => _CircleButton(
+      icon: button.icon,
+      label: button.label,
+      onTap: (_) => button.onPressed(),
+    ),
+    _ => null,
   };
+
+  Widget _centredTitle(BuildContext context, String title) {
+    final subtitle = this.subtitle;
+    if (subtitle == null) {
+      return _Title(
+        title,
+        style: AppText.headline,
+        textAlign: TextAlign.center,
+      );
+    }
+    // Both lines are a little lower than usual, or they would not fit into the bar with
+    // the largest text.
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Title(
+          title,
+          style: AppText.headline.copyWith(
+            height: _titleLine / AppText.headline.fontSize!,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        Text(
+          subtitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: AppText.footnote.copyWith(
+            height: _subtitleLine / AppText.footnote.fontSize!,
+            color: context.colors.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  static const double _titleLine = 23;
+  static const double _subtitleLine = 19;
 
   Widget _capsule(BuildContext context) => FloatingSurface(
     child: Row(
@@ -183,9 +238,9 @@ class GlassHeaderRow extends StatelessWidget {
           if (bar.isRoot) ...[
             const SizedBox(width: AppSpacing.s12),
             bar._capsule(context),
-          ] else if (bar._more() case final more?) ...[
+          ] else if (bar._end() case final end?) ...[
             const SizedBox(width: AppSpacing.s12 - AppSizes.topBarOverhang),
-            more,
+            end,
           ],
         ],
       ),

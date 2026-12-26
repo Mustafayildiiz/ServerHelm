@@ -119,9 +119,9 @@ List<ConsoleVerb> usableVerbs(List<Service> services) => [
 typedef ConsoleSuggestion = ({String label, String line, bool runs});
 
 /// What goes with the text typed so far, or the [hint] why nothing does.
-typedef ConsoleSuggestions = ({List<ConsoleSuggestion> items, String? hint});
+typedef SuggestionList = ({List<ConsoleSuggestion> items, String? hint});
 
-ConsoleSuggestions suggestFor(
+SuggestionList suggestFor(
   String input,
   List<Service> services, {
   required bool Function(Service service) isActive,
@@ -147,7 +147,7 @@ ConsoleSuggestions suggestFor(
   return (items: items, hint: items.isEmpty ? Strings.noSuchCommand : null);
 }
 
-ConsoleSuggestions _suggestServices(
+SuggestionList _suggestServices(
   ConsoleVerb verb,
   CommandAction action,
   String text,

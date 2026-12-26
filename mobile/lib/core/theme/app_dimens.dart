@@ -131,6 +131,13 @@ abstract final class AppSizes {
   /// Gap between a snackbar and the tab bar below it.
   static const double snackbarGap = 40;
 
+  // Console: icon of a line, shortest column for the name of a service, and the panel
+  // beside the output in landscape with the least height it needs above the keyboard.
+  static const double iconConsole = 20;
+  static const double consoleName = 100;
+  static const double consolePanel = 296;
+  static const double consolePanelLow = 132;
+
   static const double dialogWidth = 312;
   static const double menuWidth = 240;
   static const double menuItem = 48;

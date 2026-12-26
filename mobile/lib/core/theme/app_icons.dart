@@ -6,6 +6,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 /// Screens and widgets use this list instead of the package.
 abstract final class AppIcons {
   static const IconData arrowClockwise = PhosphorIconsRegular.arrowClockwise;
+  static const IconData arrowUp = PhosphorIconsRegular.arrowUp;
   static const IconData bell = PhosphorIconsRegular.bell;
   static const IconData bellFill = PhosphorIconsFill.bell;
   static const IconData calendar = PhosphorIconsRegular.calendarBlank;
@@ -20,6 +21,7 @@ abstract final class AppIcons {
   static const IconData cpu = PhosphorIconsRegular.cpu;
   static const IconData dotsThree = PhosphorIconsRegular.dotsThree;
   static const IconData envelope = PhosphorIconsRegular.envelopeSimple;
+  static const IconData eraser = PhosphorIconsRegular.eraser;
   static const IconData eye = PhosphorIconsRegular.eye;
   static const IconData eyeSlash = PhosphorIconsRegular.eyeSlash;
   static const IconData fileText = PhosphorIconsRegular.fileText;
@@ -44,6 +46,7 @@ abstract final class AppIcons {
   static const IconData shieldCheck = PhosphorIconsRegular.shieldCheck;
   static const IconData signOut = PhosphorIconsRegular.signOut;
   static const IconData stop = PhosphorIconsRegular.stop;
+  static const IconData terminal = PhosphorIconsRegular.terminalWindow;
   static const IconData thermometer = PhosphorIconsRegular.thermometer;
   static const IconData trash = PhosphorIconsRegular.trash;
   static const IconData user = PhosphorIconsRegular.user;

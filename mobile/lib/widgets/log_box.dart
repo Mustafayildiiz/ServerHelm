@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import '../core/theme/theme.dart';
+import 'selectable_lines.dart';
 
 /// Log box: selectable monospace lines, scrolled to the newest one. Lines are built
 /// when they come into view.
@@ -15,13 +15,7 @@ class LogBox extends StatefulWidget {
 }
 
 class _LogBoxState extends State<LogBox> {
-  late final _selection = _LogSelection(widget.lines);
-
-  @override
-  void didUpdateWidget(LogBox oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _selection.lines = widget.lines;
-  }
+  late final _selection = LinesSelection(() => widget.lines);
 
   @override
   void dispose() {
@@ -60,108 +54,25 @@ class _LogBoxState extends State<LogBox> {
   }
 }
 
-class _LogLine extends StatefulWidget {
+class _LogLine extends StatelessWidget {
   const _LogLine(this.text, {required this.all});
 
   final String text;
-  final _LogSelection all;
+  final LinesSelection all;
 
   @override
-  State<_LogLine> createState() => _LogLineState();
+  Widget build(BuildContext context) => SelectableLine(
+    all: all,
+    child: Text(
+      text,
+      style: AppText.code.copyWith(color: logColor(text, context.colors)),
+    ),
+  );
 }
 
-class _LogLineState extends State<_LogLine> {
-  late final _selection = _LineSelection(widget.all);
-
-  @override
-  void dispose() {
-    _selection.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final text = widget.text;
-    return SelectionContainer(
-      delegate: _selection,
-      child: Text(
-        text,
-        style: AppText.code.copyWith(
-          color: text.contains('ERROR')
-              ? colors.error
-              : text.contains('WARN')
-              ? colors.warning
-              : colors.textSecondary,
-        ),
-      ),
-    );
-  }
-}
-
-/// The selection of the whole box. "Tümünü seç" also means the lines that are not built
-/// yet; Flutter would only select the visible ones.
-class _LogSelection extends StaticSelectionContainerDelegate {
-  _LogSelection(this.lines);
-
-  List<String> lines;
-
-  bool get isAll => _isAll;
-  bool _isAll = false;
-
-  @override
-  void add(Selectable selectable) {
-    super.add(selectable);
-    // Flutter tells the next container after the next frame, but asks for none. On a
-    // still screen the text could not be selected until something else moved.
-    WidgetsBinding.instance.ensureVisualUpdate();
-  }
-
-  @override
-  SelectionResult dispatchSelectionEvent(SelectionEvent event) {
-    _isAll = event.type == SelectionEventType.selectAll;
-    return super.dispatchSelectionEvent(event);
-  }
-
-  @override
-  SelectedContent? getSelectedContent() {
-    if (_isAll) return SelectedContent(plainText: lines.join('\n'));
-    final text = super.getSelectedContent()?.plainText;
-    if (text == null) return null;
-    return SelectedContent(
-      plainText: text.endsWith('\n')
-          ? text.substring(0, text.length - 1)
-          : text,
-    );
-  }
-}
-
-/// The selection inside one line. Puts a line break behind it; by default Flutter glues
-/// separate texts together.
-class _LineSelection extends StaticSelectionContainerDelegate {
-  _LineSelection(this._all);
-
-  final _LogSelection _all;
-
-  @override
-  void add(Selectable selectable) {
-    super.add(selectable);
-    WidgetsBinding.instance.ensureVisualUpdate();
-    // A line that scrolls into view after "Tümünü seç".
-    if (_all.isAll) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_all.isAll && selectables.contains(selectable)) {
-          dispatchSelectionEvent(const SelectAllSelectionEvent());
-        }
-      });
-    }
-  }
-
-  @override
-  SelectedContent? getSelectedContent() =>
-      switch (super.getSelectedContent()?.plainText) {
-        // Empty: touched by the selection, but nothing of it is selected.
-        null || '' => null,
-        final selected => SelectedContent(plainText: '$selected\n'),
-      };
-}
+/// Colour of a line of a log: its level, if it names one.
+Color logColor(String line, AppColors colors) => line.contains('ERROR')
+    ? colors.error
+    : line.contains('WARN')
+    ? colors.warning
+    : colors.textSecondary;
