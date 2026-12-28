@@ -306,16 +306,21 @@ class _Permissions extends ConsumerWidget {
       // As high with the button as without it. Otherwise a switch further down would
       // move away below the finger that has just changed it.
       ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.touch),
-        child: Row(
+        constraints: const BoxConstraints(
+          minWidth: double.infinity,
+          minHeight: AppSizes.touch,
+        ),
+        // With a large font the button goes below the text.
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          runAlignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
           spacing: AppSpacing.s12,
           children: [
-            Expanded(
-              child: PageNote(
-                edited.isCustomized
-                    ? Strings.customizedPreset(roleLabel(edited.role))
-                    : presetDescription(edited.role) ?? '',
-              ),
+            PageNote(
+              edited.isCustomized
+                  ? Strings.customizedPreset(roleLabel(edited.role))
+                  : presetDescription(edited.role) ?? '',
             ),
             if (preset != null &&
                 preset.assignable &&
