@@ -103,7 +103,7 @@ void main() {
         'service': AppRoutes.service(service),
         'members': AppRoutes.members(server),
         if (members != null)
-          'permissions': AppRoutes.servicePermissions(
+          'permissions': AppRoutes.memberPermissions(
             server,
             members.firstWhere((m) => m.role.name == 'operator').userId,
           ),

@@ -684,7 +684,7 @@ void main() {
         userId: operatorId,
       );
       await app.go(AppRoutes.service(minecraft));
-      app.backend!.permissions[(homeServer, operatorId)] = [];
+      app.backend!.grants[(homeServer, operatorId)] = [];
       // Nothing changes by itself.
       await tester.pump(const Duration(minutes: 5));
       await app.sleep(const Duration(minutes: 5));

@@ -27,8 +27,8 @@ final _screens = <(int, String, String)>[
   (12, AppRoutes.members(homeServer), Strings.titleMembers),
   (
     13,
-    AppRoutes.servicePermissions(homeServer, operatorId),
-    Strings.titleServicePermissions,
+    AppRoutes.memberPermissions(homeServer, operatorId),
+    Strings.titleMemberPermissions,
   ),
   (14, AppRoutes.createInvite(homeServer), Strings.titleCreateInvite),
   (15, AppRoutes.reports(homeServer), Strings.titleReports),
@@ -203,7 +203,7 @@ void main() {
 
     testWidgets('back leads through the parents', (tester) async {
       final app = await TestApp.start(tester, session: TestSession.verified);
-      await app.go(AppRoutes.servicePermissions(homeServer, operatorId));
+      await app.go(AppRoutes.memberPermissions(homeServer, operatorId));
       final paths = <String>[];
       while (await app.back()) {
         paths.add(app.path);

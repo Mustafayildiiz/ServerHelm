@@ -51,7 +51,7 @@ void main() {
             await tester.pumpAndSettle();
             // An overflow fails the test by itself.
             // The address of a member stays on one line, as in docs/ekranlar.
-            expectNoCutText(tester, except: [MemberEmail]);
+            expectNoCutText(tester, except: [MemberDetail]);
             await expectAccessibleTargets(tester);
           }
         }

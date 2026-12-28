@@ -43,10 +43,10 @@ final _files =
         single: false,
       ),
       (
-        file: 'service_permissions',
-        object: 'ServicePermission',
-        parse: ServicePermission.fromJson,
-        single: false,
+        file: 'member_permissions',
+        object: 'MemberPermissions',
+        parse: MemberPermissions.fromJson,
+        single: true,
       ),
       (
         file: 'invites',

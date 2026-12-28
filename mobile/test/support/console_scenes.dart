@@ -128,7 +128,7 @@ final consoleScenes = <String, Scene>{
   },
   '26-konsol-operator': (tester, size) async {
     final app = await _open(tester, size, userId: operatorId);
-    app.backend!.permissions[(homeServer, operatorId)] = [];
+    app.backend!.grants[(homeServer, operatorId)] = [];
     await app.run('stop minecraft');
     await app.answer(Strings.actionStop);
     await app.run('reboot');
