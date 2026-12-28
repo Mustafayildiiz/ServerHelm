@@ -1,0 +1,105 @@
+name: release-apk
+
+# Publishes a signed APK as a GitHub release (docs/12, APK yayını).
+# Never runs for pull requests: it reads the signing key.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/release-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      API_BASE_URL: ${{ secrets.API_BASE_URL }}
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      GOOGLE_SERVICES_BASE64: ${{ secrets.GOOGLE_SERVICES_BASE64 }}
+
+    steps:
+      - name: Check that the secrets are set
+        id: secrets
+        run: |
+          for name in API_BASE_URL KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD GOOGLE_SERVICES_BASE64; do
+            if [ -z "${!name}" ]; then
+              echo "::notice::No APK was published: the secret behind $name is not set."
+              exit 0
+            fi
+          done
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        if: steps.secrets.outputs.ready == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.6"
+          channel: stable
+          cache: true
+
+      - name: Write the private files
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: mobile/android
+        run: |
+          escape() { printf '%s' "$1" | sed 's/\\/\\\\/g'; }
+          host=${API_BASE_URL#https://}
+          host=${host%%/*}
+          echo "::add-mask::$host"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "$GOOGLE_SERVICES_BASE64" | base64 -d > app/google-services.json
+          echo "serverhelm.linkHost=$host" >> local.properties
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$(escape "$KEYSTORE_PASSWORD")"
+            echo "keyAlias=$(escape "$KEY_ALIAS")"
+            echo "keyPassword=$(escape "$KEY_PASSWORD")"
+          } > key.properties
+
+      - name: Test and build
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter test
+          # The offset keeps every release above the version code of a hand-built APK.
+          flutter build apk --release \
+            --build-number=$((100 + GITHUB_RUN_NUMBER)) \
+            --dart-define=API_BASE_URL="${API_BASE_URL%/}"
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/ServerHelm.apk"
+
+      - name: Publish the release
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$((100 + GITHUB_RUN_NUMBER))
+          gh release create "app-$number" "$RUNNER_TEMP/ServerHelm.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "ServerHelm $number" --notes "Built from $GITHUB_SHA."
+
+      - name: Remove the private files
+        if: always() && steps.secrets.outputs.ready == 'true'
+        run: rm -f "$RUNNER_TEMP/release.jks" mobile/android/key.properties mobile/android/app/google-services.json
