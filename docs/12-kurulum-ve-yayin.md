@@ -154,7 +154,8 @@ sudo docker compose --env-file .env.production -f deploy/docker-compose.yml up -
 - Kurulum: deponun `deploy/` klasörü sunucuya kopyalanır, sonra `sudo bash deploy/install-updater.sh ghcr.io/<sahip>/serverhelm-backend:latest`.
 - Günlük: `journalctl -u serverhelm-update`. Kapatma: `sudo systemctl disable --now serverhelm-update.timer`.
 - Güncellenen yalnızca backend'dir; compose dosyası, ajan ve mobil uygulama ayrıca kurulur.
-- Veritabanını değiştiren bir sürüm bozuk çıkarsa önceki imaj yetmeyebilir; yedekten geri yükleme gerekir.
+- Yeni migration içeren bir sürümden sonra eski imaj açılamaz; geri dönmek için güncellemeden önceki yedek geri yüklenir.
+- İmaj adındaki sahip adı küçük harfle yazılır (Docker büyük harf kabul etmez).
 
 **Yayın kontrolü**
 - [ ] `TRUST_CF_HEADERS=true` (aksi hâlde hız sınırında herkes tek IP sayılır)
