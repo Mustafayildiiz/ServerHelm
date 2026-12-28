@@ -19,6 +19,8 @@ const (
 	labelEnable = "serverhelm.enable"
 	labelName   = "serverhelm.name"
 	labelKind   = "serverhelm.kind"
+	// Set by Docker Compose on every container it creates.
+	labelProject = "com.docker.compose.project"
 )
 
 // requestTimeout bounds the work for one list.
@@ -85,6 +87,7 @@ func toService(c container.InspectResponse, names map[string]bool) (api.AgentSer
 		Name:        containerName,
 		Kind:        api.KindContainer,
 		Image:       c.Config.Image,
+		GroupName:   labels[labelProject],
 		Status:      status(c.State),
 	}
 	if name := strings.TrimSpace(labels[labelName]); name != "" {

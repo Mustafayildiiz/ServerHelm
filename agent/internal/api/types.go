@@ -89,12 +89,14 @@ const (
 	ServiceUnhealthy  ServiceStatus = "unhealthy"
 )
 
-// AgentService is one labeled container.
+// AgentService is one shared container.
 type AgentService struct {
 	ExternalRef string      `json:"external_ref"`
 	Name        string      `json:"name"`
 	Kind        ServiceKind `json:"kind"`
 	Image       string      `json:"image"`
+	// GroupName is the Compose project, empty outside Compose.
+	GroupName string `json:"group_name,omitempty"`
 	// MemLimitBytes is nil when the container has no memory limit.
 	MemLimitBytes *int64        `json:"mem_limit_bytes"`
 	Status        ServiceStatus `json:"status"`
