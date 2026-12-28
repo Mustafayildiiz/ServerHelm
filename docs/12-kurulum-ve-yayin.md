@@ -202,7 +202,17 @@ sudo systemctl status serverhelm-agent
 - Windows'ta çalışan yerel backend'e erişim: `%UserProfile%\.wslconfig` içine `[wsl2]` altında `networkingMode=mirrored`. Varsayılan ağ modunda Ubuntu içindeki `localhost` Windows'u göstermez.
 - İki ayar da `wsl --shutdown` sonrası geçerli olur. Yerel ajan `--url http://localhost:8080` ile kurulur.
 
-Yönetilecek konteynere etiket eklenir:
+Yönetilecek konteyner iki yoldan biriyle paylaşılır.
+
+**Çalışan bir konteyner için tek komut** (yeniden oluşturmaz, kesinti yoktur):
+```bash
+sudo serverhelm-agent list              # konteyner adları ve durumları
+sudo serverhelm-agent add jellyfin      # telefonda en geç 1 dakikada görünür
+sudo serverhelm-agent remove jellyfin
+```
+Liste `/etc/serverhelm/services` dosyasındadır (satır başına bir konteyner adı).
+
+**Compose etiketiyle** (görünen ad ve tür de verilebilir):
 ```yaml
 services:
   minecraft:

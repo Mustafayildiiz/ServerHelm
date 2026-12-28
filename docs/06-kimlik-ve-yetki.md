@@ -93,7 +93,7 @@ Aşımda 429 ve `Retry-After`. İstemci IP'si, yalnızca `TRUST_CF_HEADERS=true`
 ## Güvenlik kontrol listesi
 - [ ] Her `/api/v1` ucu bir yetki testiyle kapsanıyor
 - [ ] Başka sunucunun kimliğiyle erişim 404 (IDOR)
-- [ ] Ajan kodunda `os/exec` yok; izinsiz eylem ve etiketsiz konteyner reddediliyor
+- [ ] Ajan kodunda `os/exec` yok; izinsiz eylem ve paylaşılmayan konteyner reddediliyor
 - [ ] Repoda sır yok (`gitleaks` CI'da çalışıyor)
 - [ ] Loglarda parola, token, kod, FCM anahtarı yok; `/sifirla/{token}` ve `/davet/{kod}` yolları ham hâliyle loglanmıyor
 - [ ] Kodlar tek kullanımlık ve süreli

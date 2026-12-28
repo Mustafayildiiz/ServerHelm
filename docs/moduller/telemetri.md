@@ -20,17 +20,17 @@ Bağlantı yokken örnekler bellekte tutulur: en fazla 120 örnek (1 saat). Dolu
 - Grafik aralıkları ve kaynakları: [11 - Metrics](../11-api-sozlesmesi.md#sunucu-uçları). Grafik verisi her zaman backend'de seyreltilir.
 
 ## Servis senkronu
-- Ajan yalnızca şu etiketli konteynerleri bildirir:
+- Ajan yalnızca paylaşılan konteynerleri bildirir: aşağıdaki etiketi taşıyanlar ve adı `/etc/serverhelm/services` dosyasında olanlar (`add`). Dosya her listede yeniden okunur; dosya yoksa liste boştur, okunamıyorsa hiçbir liste gönderilmez. Etiketler:
 
 | Etiket | Zorunlu | Anlamı |
 |---|---|---|
-| `serverhelm.enable=true` | evet | ServerHelm'de görünür ve yönetilebilir |
+| `serverhelm.enable=true` | `add` kullanılmıyorsa | ServerHelm'de görünür ve yönetilebilir |
 | `serverhelm.name` | hayır | Görünen ad; yoksa konteyner adı |
 | `serverhelm.kind=game_server` | hayır | Tür; yoksa `container` |
 
 - `PUT /agent/v1/services` her zaman **tam listedir**: açılışta, her Docker olayında (Docker events akışı; 1 sn içinde gelen olaylar birleştirilir) ve 60 sn'de bir gönderilir. Tek istisna: `docker compose up` bir konteyneri yenilerken oluşturduğu, henüz başlamamış ve geçici adlı (`<12 hex>_<ad>`) konteyner asıl adını alana kadar listeye girmez; yoksa her yenileme kalıcı bir "Kaldırılmış" servis bırakırdı.
 - Backend listeyi karşılaştırır: yeni servis eklenir, değişen durum `service_events`'e yazılır, listede olmayan servis `missing` yapılır. `missing` servis silinmez; konteyner geri gelirse izinleriyle birlikte döner. Listede "Kaldırılmış" görünür, komut alamaz (409 `service_missing`).
-- **Docker'a ulaşılamazsa** ajan liste göndermez (boş liste de göndermez), artan beklemeyle yeniden dener; heartbeat ve metrik sürer. Servisler son bilinen durumda kalır. Bu sırada gelen komut yürütülmeden `rejected` olur ve mesajı "Docker'a ulaşılamıyor"dur. Boş liste yalnızca Docker yanıt verdiğinde ve etiketli konteyner olmadığında gönderilir.
+- **Docker'a ulaşılamazsa** ajan liste göndermez (boş liste de göndermez), artan beklemeyle yeniden dener; heartbeat ve metrik sürer. Servisler son bilinen durumda kalır. Bu sırada gelen komut yürütülmeden `rejected` olur ve mesajı "Docker'a ulaşılamıyor"dur. Boş liste yalnızca Docker yanıt verdiğinde ve paylaşılan konteyner olmadığında gönderilir.
 
 | Docker durumu | `services.status` |
 |---|---|

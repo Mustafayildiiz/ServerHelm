@@ -189,8 +189,26 @@ Bekleniyor... İptal için Ctrl+C
 | Yazma izni yok | `✗ Anahtar yazılamadı: {STATE_DIR}. Komutu sudo ile çalıştır.` | 1 |
 | Ctrl+C | `İptal edildi.` | 130 |
 
-`status` çıktısı: `Sürüm`, `Sunucu adresi`, `Eşleşme` (var / yok), `Docker` (erişilebilir / ulaşılamıyor), `Etiketli konteyner` sayısı. Anahtarı hiçbir biçimde yazmaz. Backend yalnızca `GET /healthz` ile denetlenir; heartbeat **gönderilmez** (duran ajanı çevrimiçi gösterirdi). Anahtar varsa ve `/healthz` 200 ise 0, değilse 1 ile çıkar. Anahtar dosyası okunamazsa `✗ Anahtar okunamadı: {STATE_DIR}. Komutu sudo ile çalıştır.` yazar ve 1 ile çıkar.
+`list`, `add`, `remove` (sudo ile çalışır):
+
+| Durum | Metin | Çıkış kodu |
+|---|---|---|
+| `list` | `AD`, `DURUM`, `TELEFONDA` sütunları. `TELEFONDA`: `evet (etiket)` · `evet (add)` · `hayır` | 0 |
+| `list`, konteyner yok | `Konteyner yok.` | 0 |
+| `add` başarılı | `✓ {ad} eklendi. Telefonda en geç 1 dakika içinde görünür.` | 0 |
+| `add`, zaten ekli | `{ad} zaten ekli.` | 0 |
+| `add`, etiketli | `{ad} etiketli olduğu için zaten görünüyor.` | 0 |
+| Konteyner yok | `✗ Konteyner bulunamadı: {ad}. Adları görmek için: sudo serverhelm-agent list` | 1 |
+| `remove` başarılı | `✓ {ad} listeden çıkarıldı.` | 0 |
+| `remove`, çıkarıldı ama etiketli | `✓ {ad} listeden çıkarıldı. Etiketi olduğu için görünmeye devam eder.` | 0 |
+| `remove`, etiketli ve listede değil | `✗ {ad} etiketle paylaşılmış. Kaldırmak için serverhelm.enable etiketini sil.` | 1 |
+| `remove`, listede yok | `✗ {ad} listede yok.` | 1 |
+| Docker'a ulaşılamadı | `✗ Docker'a ulaşılamıyor. Komutu sudo ile çalıştır.` | 1 |
+| Liste okunamadı | `✗ Liste okunamadı: {yol}` | 1 |
+| Liste yazılamadı | `✗ Liste yazılamadı: {yol}. Komutu sudo ile çalıştır.` | 1 |
+
+`status` çıktısı: `Sürüm`, `Sunucu adresi`, `Eşleşme` (var / yok), `Docker` (erişilebilir / ulaşılamıyor), `Görünen konteyner` sayısı. Anahtarı hiçbir biçimde yazmaz. Backend yalnızca `GET /healthz` ile denetlenir; heartbeat **gönderilmez** (duran ajanı çevrimiçi gösterirdi). Anahtar varsa ve `/healthz` 200 ise 0, değilse 1 ile çıkar. Anahtar dosyası okunamazsa `✗ Anahtar okunamadı: {STATE_DIR}. Komutu sudo ile çalıştır.` yazar ve 1 ile çıkar.
 
 `run`, eşleştirme durumu **değiştiğinde** tek bir uyarı satırı yazar (her denemede değil): `Ajan eşleştirilmemiş. Bekleniyor: sudo serverhelm-agent pair`.
 
-Komut sonucu mesajları (`message`): `Docker'a ulaşılamıyor` · `Konteyner bulunamadı` · `Konteyner artık ServerHelm etiketi taşımıyor` · `Komutun süresi geçmiş` · `İzin verilmeyen eylem` · Docker hatasında Docker'ın iletisi (en çok 200 karakter).
+Komut sonucu mesajları (`message`): `Docker'a ulaşılamıyor` · `Konteyner bulunamadı` · `Konteyner artık ServerHelm'de paylaşılmıyor` · `Komutun süresi geçmiş` · `İzin verilmeyen eylem` · Docker hatasında Docker'ın iletisi (en çok 200 karakter).

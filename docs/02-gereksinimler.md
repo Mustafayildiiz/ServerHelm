@@ -36,7 +36,7 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 ## Servisler ve komutlar
 | ID | Gereksinim | Ö |
 |---|---|---|
-| FR-30 | Ajan yalnızca `serverhelm.enable=true` etiketli konteynerleri bildirir; servis listesi buna göre güncellenir | M |
+| FR-30 | Ajan yalnızca sunucu sahibinin paylaştığı konteynerleri (`serverhelm.enable=true` etiketli veya `add` ile eklenmiş) bildirir; servis listesi buna göre güncellenir | M |
 | FR-31 | Yetkili kullanıcı servise başlat/durdur/yeniden başlat komutu verir | M |
 | FR-32 | Komut kuyruğa girer, ajan alır, sonucu bildirir; durumu mobilde izlenir | M |
 | FR-33 | Aynı istek ikinci kez komut üretmez; aynı komut iki kez yürütülmez | M |
