@@ -24,20 +24,27 @@ const (
 // requestTimeout bounds the work for one list.
 const requestTimeout = 15 * time.Second
 
-// Services returns every labeled container. If one of them cannot be read the
+// Services returns every shared container: labeled or in the list. If one of them cannot be read the
 // whole call fails, because the backend marks services that are left out as
 // missing.
 func Services(ctx context.Context, engine Engine) ([]api.AgentService, error) {
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
 
-	list, err := engine.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: labelFilter()})
+	// Without the list nothing may be sent: the backend would mark the added
+	// services as missing.
+	names, err := sharedNames(engine)
+	if err != nil {
+		return nil, err
+	}
+	// Docker cannot filter by "label or name", so the choice is made here.
+	list, err := engine.ContainerList(ctx, client.ContainerListOptions{All: true})
 	if err != nil {
 		return nil, fmt.Errorf("list containers: %w", err)
 	}
 	services := []api.AgentService{}
 	for _, summary := range list.Items {
-		if !enabled(summary.Labels) {
+		if !enabled(summary.Labels) && !names[summaryName(summary.Names)] {
 			continue
 		}
 		result, err := engine.ContainerInspect(ctx, summary.ID, client.ContainerInspectOptions{})
@@ -47,15 +54,11 @@ func Services(ctx context.Context, engine Engine) ([]api.AgentService, error) {
 		if err != nil {
 			return nil, fmt.Errorf("inspect container: %w", err)
 		}
-		if service, ok := toService(result.Container); ok {
+		if service, ok := toService(result.Container, names); ok {
 			services = append(services, service)
 		}
 	}
 	return services, nil
-}
-
-func labelFilter() client.Filters {
-	return make(client.Filters).Add("label", labelEnable+"=true")
 }
 
 func enabled(labels map[string]string) bool {
@@ -63,12 +66,15 @@ func enabled(labels map[string]string) bool {
 }
 
 // toService returns false for a container that must not be reported.
-func toService(c container.InspectResponse) (api.AgentService, bool) {
-	if c.Config == nil || c.State == nil || !enabled(c.Config.Labels) {
+func toService(c container.InspectResponse, names map[string]bool) (api.AgentService, bool) {
+	if c.Config == nil || c.State == nil {
 		return api.AgentService{}, false
 	}
 	labels := c.Config.Labels
 	containerName := strings.TrimPrefix(c.Name, "/")
+	if !enabled(labels) && !names[containerName] {
+		return api.AgentService{}, false
+	}
 	if c.State.Status == container.StateCreated && isComposeReplacement(containerName, labels) {
 		return api.AgentService{}, false
 	}

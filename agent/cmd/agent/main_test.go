@@ -157,10 +157,10 @@ func TestStatus(t *testing.T) {
 				dockertest.Container{Name: "db", Labels: dockertest.Labels, State: container.StateExited},
 				dockertest.Container{Name: "private", State: container.StateRunning},
 			)
-			dockerLines := "Docker:              erişilebilir\nEtiketli konteyner:  2\n"
+			dockerLines := "Docker:              erişilebilir\nGörünen konteyner:   2\n"
 			if !tt.docker {
 				engine.Stop()
-				dockerLines = "Docker:              ulaşılamıyor\nEtiketli konteyner:  -\n"
+				dockerLines = "Docker:              ulaşılamıyor\nGörünen konteyner:   -\n"
 			}
 			a.docker = func(host string) docker.Engine {
 				if host != "tcp://docker.test:2375" {
@@ -611,7 +611,7 @@ func TestCommandsThroughRun(t *testing.T) {
 	expired.ExpiresAt = serverNow()
 	ag.backend.Queue(command("2", "logs_tail", "web"), command("3", "stop", "private"), expired)
 	wantResult("2", "output", "output-secret\n")
-	wantResult("3", "message", "Konteyner artık ServerHelm etiketi taşımıyor")
+	wantResult("3", "message", "Konteyner artık ServerHelm'de paylaşılmıyor")
 	wantResult("4", "message", "Komutun süresi geçmiş")
 
 	// The process remembers its commands when it is paired again.

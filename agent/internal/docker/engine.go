@@ -1,7 +1,8 @@
-// Package docker reports the labeled containers of a Docker Engine to the
+// Package docker reports the shared containers of a Docker Engine to the
 // backend and performs the few operations that a command may ask for. A
-// container without the label serverhelm.enable=true is never reported, changed
-// or read. It is inspected only when a command names it, to look for the label.
+// container is shared by the label serverhelm.enable=true or by the list of the
+// owner (List). Any other is never reported, changed or read; it is inspected
+// only when a command or the owner names it.
 package docker
 
 import (

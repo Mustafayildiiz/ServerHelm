@@ -81,7 +81,8 @@ func Find(ctx context.Context, engine Engine, name string) (*Container, error) {
 	if c.ID == "" || c.Config == nil || c.Name != "/"+name {
 		return nil, ErrNotFound
 	}
-	if !enabled(c.Config.Labels) {
+	// A list that cannot be read shares nothing.
+	if names, _ := sharedNames(engine); !enabled(c.Config.Labels) && !names[name] {
 		return nil, ErrNotLabeled
 	}
 	// The ID, unlike the name, never refers to another container later on.

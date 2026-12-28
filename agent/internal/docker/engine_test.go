@@ -33,7 +33,9 @@ func (d *daemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("all") != "1" {
 			d.t.Error("stopped containers were not requested")
 		}
-		d.wantFilters(r, map[string][]string{"label": {"serverhelm.enable=true"}})
+		if f := r.URL.Query().Get("filters"); f != "" {
+			d.t.Errorf("filters of %s = %s, want none", r.URL.Path, f)
+		}
 		fmt.Fprint(w, `[{"Id":"0123abc","Names":["/minecraft"],"Labels":{"serverhelm.enable":"true"}}]`)
 	case path == "/containers/0123abc/json":
 		fmt.Fprint(w, `{
@@ -44,7 +46,6 @@ func (d *daemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}`)
 	case path == "/events":
 		d.wantFilters(r, map[string][]string{
-			"label": {"serverhelm.enable=true"},
 			"type":  {"container"},
 			"event": {"create", "destroy", "die", "health_status", "pause", "rename", "restart", "start", "stop", "unpause", "update"},
 		})

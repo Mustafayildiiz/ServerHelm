@@ -110,16 +110,36 @@ func (e *Engine) Emit(action events.Action) {
 	e.emit(action)
 }
 
+// EmitFor sends an event that names its container, as Docker does.
+func (e *Engine) EmitFor(action events.Action, name string) {
+	e.t.Helper()
+	if e.Streams() == 0 {
+		e.t.Errorf("nobody listens to the event %q", action)
+	}
+	e.mu.Lock()
+	attributes := maps.Clone(e.containers[name].Labels)
+	e.mu.Unlock()
+	if attributes == nil {
+		attributes = map[string]string{}
+	}
+	attributes["name"] = name
+	e.send(events.Message{Type: events.ContainerEventType, Action: action, Actor: events.Actor{Attributes: attributes}})
+}
+
 func (e *Engine) emit(action events.Action) {
+	e.send(events.Message{Type: events.ContainerEventType, Action: action})
+}
+
+func (e *Engine) send(message events.Message) {
 	e.mu.Lock()
 	streams := slices.Collect(maps.Keys(e.streams))
 	e.mu.Unlock()
 	for _, s := range streams {
 		select {
-		case s.messages <- events.Message{Type: events.ContainerEventType, Action: action}:
+		case s.messages <- message:
 		case <-s.done:
 		case <-time.After(eventTimeout):
-			e.t.Errorf("timed out sending the event %q", action)
+			e.t.Errorf("timed out sending the event %q", message.Action)
 		}
 	}
 }
@@ -218,7 +238,7 @@ func (e *Engine) ContainerList(ctx context.Context, options client.ContainerList
 	for _, name := range slices.Sorted(maps.Keys(e.containers)) {
 		c := e.containers[name]
 		if options.All || c.State == container.StateRunning {
-			result.Items = append(result.Items, container.Summary{ID: c.id(), Names: []string{"/" + name}, Labels: c.Labels})
+			result.Items = append(result.Items, container.Summary{ID: c.id(), Names: []string{"/" + name}, Labels: c.Labels, State: c.State})
 		}
 	}
 	return result, nil
