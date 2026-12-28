@@ -237,7 +237,7 @@ Veri: `GET …/permissions`. Dikeyde alt menü yoktur. Yatayda sol sütun üye, 
 - **Üye:** avatar · ad · e-posta
 - **Ön ayar:** `Segment` Yönetici · Operatör · İzleyici. Seçince bütün satırlar o ön ayarın içeriğine döner. Altındaki satır:
   - Ön ayarla aynıysa açıklama: Yönetici "Her şeyi yönetir; sunucuyu düzenleyemez ve silemez." · Operatör "Servisleri yönetir, uyarıları onaylar." · İzleyici "Yalnızca görür, işlem yapamaz."
-  - Farklıysa "{Ön ayar}, özelleştirilmiş" ve **Ön ayara dön** (`Chip/Action`)
+  - Farklıysa "{Ön ayar}, özelleştirilmiş" ve **Ön ayara dön** (`Chip/Action`). Kullanıcı bu ön ayarı seçemiyorsa düğme çıkmaz
 - **Servisler:** Başlat · Durdur · Yeniden başlat · Log oku. Değer "Tümü" / "{n} servis" / "Kapalı". Dokununca **servis seçimi** alt sayfası:
   - Başlık yetkinin adı · soru "{ad} hangi servisleri başlatabilsin? / durdurabilsin? / yeniden başlatabilsin?" · log: "{ad} hangi servislerin logunu okuyabilsin?" ({ad}: görünen adın ilk kelimesi)
   - `Segment` Kapalı · Seçtiklerim · Tümü. "Seçtiklerim"de servis listesi ve anahtarları; "Tümü"nde yalnızca "Sonradan eklenen servisler de buna dahildir."
