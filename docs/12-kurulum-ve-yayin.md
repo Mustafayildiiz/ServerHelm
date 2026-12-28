@@ -122,8 +122,30 @@ docker compose --env-file .env.production -f deploy/docker-compose.yml up -d --b
 - Backend açılışta bekleyen migration'ları uygular.
 - Backend portu ana makinede yalnızca `127.0.0.1:8081`'e açılır (yerel sağlık denetimi için; 8080 geliştirmede kullanılır). PostgreSQL hiç açılmaz. Geliştirme compose'unun portları da yalnızca `127.0.0.1`'dedir.
 - `seed` yayında çalıştırılmaz; komut `APP_ENV=production` iken hata verir.
-- Bilgisayarın uyku modu kapatılır; Docker Desktop oturum açılışında başlar.
+- Bilgisayarın uyku modu kapatılır; Docker açılışta başlar.
+- Ağ QUIC (UDP) bağlantısını engelliyorsa `.env.production` içine `TUNNEL_TRANSPORT_PROTOCOL=http2` yazılır.
+- Sunucu internetini telefonun erişim noktasından alıyorsa bant **2,4 GHz** seçilir. 5 GHz'te telefon Türkiye'de sunucuya kapalı bir kanal (ör. 149) seçebilir; Linux 60 sn sonra bağlantıyı keser, 5 sn sonra yeniden bağlanır (günlükte `reason=3 locally_generated=1`, sitede `502` / `1033`).
+- İmzalı APK: `mobile/android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`; repoya girmez) varsa sürüm derlemesi bu anahtarla, yoksa hata ayıklama anahtarıyla imzalanır.
 - **Yedek:** `docker compose --env-file .env.production -f deploy/docker-compose.yml exec -T postgres pg_dump -U serverhelm -Fc serverhelm > yedek.dump`. PowerShell 5.1 yönlendirmesi ikili dosyayı bozduğu için bu komut Git Bash'te çalıştırılır.
+- **Geri yükleme** (boş veritabanına): önce `... exec -T postgres createdb -U serverhelm geri`, sonra `... exec -T postgres pg_restore -U serverhelm -d geri < yedek.dump`.
+
+### Linux sunucuda yayın
+Sunucuda Docker Engine ve Compose kurulu olmalıdır. İmaj geliştirme bilgisayarında derlenip taşınır; sunucu kaynak kodu derlemez.
+
+```bash
+# Geliştirme bilgisayarı (Git Bash, deponun kökü)
+docker build -t serverhelm-backend backend
+docker save serverhelm-backend | gzip > imaj.tar.gz
+```
+
+Sunucuya `imaj.tar.gz`, `.env.production`, `deploy/docker-compose.yml` ve `deploy/secrets/fcm.json` aynı klasör düzeniyle (`.env.production` kökte) kopyalanır:
+
+```bash
+gunzip -c imaj.tar.gz | sudo docker load
+sudo docker compose --env-file .env.production -f deploy/docker-compose.yml up -d --no-build --wait
+```
+
+`.env.production` yalnızca `root` tarafından okunur (`0600`). Aynı makinedeki ajan `--url http://localhost:8081` ile kurulabilir.
 
 **Yayın kontrolü**
 - [ ] `TRUST_CF_HEADERS=true` (aksi hâlde hız sınırında herkes tek IP sayılır)

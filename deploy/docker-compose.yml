@@ -1,0 +1,59 @@
+# Release (docs/12, Yayın). Run from the repository root:
+#   docker compose --env-file .env.production -f deploy/docker-compose.yml up -d
+name: serverhelm
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: serverhelm
+      POSTGRES_DB: serverhelm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U serverhelm -d serverhelm"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    image: serverhelm-backend
+    build: ../backend
+    restart: unless-stopped
+    env_file: ../.env.production
+    environment:
+      APP_ENV: production
+      HTTP_ADDR: ":8080"
+      # The password must be free of characters with a meaning in a URL.
+      DATABASE_URL: postgres://serverhelm:${POSTGRES_PASSWORD:?}@postgres:5432/serverhelm?sslmode=disable
+      FCM_CREDENTIALS_FILE: /run/secrets/fcm.json
+    volumes:
+      # A directory, so the stack also starts without fcm.json (PUSH_MODE=log).
+      - ./secrets:/run/secrets:ro
+    ports:
+      - "127.0.0.1:8081:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?}
+      # http2 (TCP) for networks that block QUIC (UDP).
+      TUNNEL_TRANSPORT_PROTOCOL: ${TUNNEL_TRANSPORT_PROTOCOL:-auto}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:

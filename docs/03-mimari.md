@@ -112,9 +112,9 @@ Parantez içindeki ortam değişkeniyle değiştirilir; değişkeni olmayanlar s
 | Davet | 7 gün (seçenek: 1, 7, 30 gün) |
 
 ## Barındırma
-Backend, PostgreSQL ve `cloudflared` geliştiricinin bilgisayarında Docker Compose ile çalışır; dışarıya **Cloudflare Tunnel** ile HTTPS olarak açılır. Yönlendiricide port açılmaz, PostgreSQL dışarı açılmaz. Adımlar: [12](12-kurulum-ve-yayin.md).
+Backend, PostgreSQL ve `cloudflared` sürekli açık duran bir Linux laptopta Docker Compose ile çalışır (K-75); dışarıya **Cloudflare Tunnel** ile HTTPS olarak açılır. Yönlendiricide port açılmaz, PostgreSQL dışarı açılmaz. Adımlar: [12](12-kurulum-ve-yayin.md).
 
-**Bilinen sınır:** Bilgisayar kapalıyken veya uykudayken sistem çalışmaz. Ajan ile backend aynı makinedeyse o makinenin çökmesi bildirilemez. Compose dosyası değişmeden bir VPS'e taşınabilir.
+**Bilinen sınır:** Laptop kapalıyken veya interneti yokken sistem çalışmaz. Ajan ile backend aynı makinedeyse o makinenin çökmesi bildirilemez. Compose dosyası değişmeden bir VPS'e taşınabilir.
 
 ## Ajan dağıtımı
 Tek Go binary + **systemd** servisi (Linux; geliştirmede WSL2). Konteyner olarak dağıtılmaz. Kurulum betiği binary'yi kopyalar, `serverhelm` sistem kullanıcısını oluşturup `docker` grubuna ekler ve unit dosyasını yazar. Anahtar `/var/lib/serverhelm/agent.token` içinde `0600` izniyle durur.
