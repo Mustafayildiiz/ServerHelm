@@ -151,13 +151,13 @@ func newMemberPermissionsResponse(p service.MemberPermissions) memberPermissions
 type servicePermissionResponse struct {
 	ServiceID   uuid.UUID `json:"service_id"`
 	ServiceName string    `json:"service_name"`
-	service.ServiceFlags
+	service.PermissionFlags
 }
 
 func newServicePermissionsResponse(permissions []service.MemberServiceFlags) listResponse[servicePermissionResponse] {
 	items := make([]servicePermissionResponse, 0, len(permissions))
 	for _, p := range permissions {
-		items = append(items, servicePermissionResponse{ServiceID: p.ServiceID, ServiceName: p.ServiceName, ServiceFlags: p.Flags})
+		items = append(items, servicePermissionResponse{ServiceID: p.ServiceID, ServiceName: p.ServiceName, PermissionFlags: p.Flags})
 	}
 	return listResponse[servicePermissionResponse]{Items: items}
 }
@@ -300,16 +300,16 @@ func (a *API) setServicePermissions(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Items []struct {
 			ServiceID uuid.UUID `json:"service_id"`
-			service.ServiceFlags
+			service.PermissionFlags
 		} `json:"items"`
 	}
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	flags := make(map[uuid.UUID]service.ServiceFlags, len(req.Items))
+	flags := make(map[uuid.UUID]service.PermissionFlags, len(req.Items))
 	for _, item := range req.Items {
-		flags[item.ServiceID] = item.ServiceFlags
+		flags[item.ServiceID] = item.PermissionFlags
 	}
 	v := httpx.NewValidator()
 	// A missing list must not pass for an empty one, which removes every permission.

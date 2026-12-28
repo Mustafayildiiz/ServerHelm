@@ -77,9 +77,9 @@ type MemberPermissions struct {
 	Services   []repository.ListServiceNamesRow
 }
 
-// ServiceFlags is what a member may do with one service, for app versions from before
+// PermissionFlags is what a member may do with one service, for app versions from before
 // permissions were set per member. The keys are those of requests and responses.
-type ServiceFlags struct {
+type PermissionFlags struct {
 	CanStart   bool `json:"can_start"`
 	CanStop    bool `json:"can_stop"`
 	CanRestart bool `json:"can_restart"`
@@ -90,7 +90,7 @@ type ServiceFlags struct {
 type MemberServiceFlags struct {
 	ServiceID   uuid.UUID
 	ServiceName string
-	Flags       ServiceFlags
+	Flags       PermissionFlags
 }
 
 // target is a member that someone looks at or changes.
@@ -102,8 +102,8 @@ type target struct {
 func (t target) role() authz.Role { return authz.Role(t.Role) }
 
 // flags returns what g allows on one service.
-func flags(g authz.Grants, serviceID uuid.UUID) ServiceFlags {
-	return ServiceFlags{
+func flags(g authz.Grants, serviceID uuid.UUID) PermissionFlags {
+	return PermissionFlags{
 		CanStart:   g[authz.ServiceStart].Covers(serviceID),
 		CanStop:    g[authz.ServiceStop].Covers(serviceID),
 		CanRestart: g[authz.ServiceRestart].Covers(serviceID),
@@ -114,7 +114,7 @@ func flags(g authz.Grants, serviceID uuid.UUID) ServiceFlags {
 func newMember(t target, viewer authz.Manager, services []repository.ListServiceNamesRow) Member {
 	permitted := 0
 	for _, s := range services {
-		if flags(t.grants, s.ID) != (ServiceFlags{}) {
+		if flags(t.grants, s.ID) != (PermissionFlags{}) {
 			permitted++
 		}
 	}
@@ -315,7 +315,7 @@ func replaceGrants(ctx context.Context, q *repository.Queries, memberID uuid.UUI
 	}
 	for _, s := range services {
 		f := flags(selected, s.ID)
-		if f == (ServiceFlags{}) {
+		if f == (PermissionFlags{}) {
 			continue
 		}
 		if err := q.CreateServicePermission(ctx, repository.CreateServicePermissionParams{
@@ -416,7 +416,7 @@ func (m *Members) ServiceFlags(ctx context.Context, actorID, serverID, userID uu
 // SetServiceFlags replaces the service permissions of an operator with permissions for
 // selected services, and keeps the others. A service missing from the list has none; one
 // that is not on the server is apperr.ErrNotFound.
-func (m *Members) SetServiceFlags(ctx context.Context, actor Actor, serverID, userID uuid.UUID, list map[uuid.UUID]ServiceFlags) ([]MemberServiceFlags, error) {
+func (m *Members) SetServiceFlags(ctx context.Context, actor Actor, serverID, userID uuid.UUID, list map[uuid.UUID]PermissionFlags) ([]MemberServiceFlags, error) {
 	var updated []MemberServiceFlags
 	err := m.manage(ctx, actor, serverID, func(q *repository.Queries, manager authz.Manager) error {
 		t, err := loadTarget(ctx, q, serverID, userID)
@@ -507,18 +507,6 @@ func (m *Members) recordMember(ctx context.Context, q *repository.Queries, actor
 		Actor: &actor, ServerID: &serverID, Action: action,
 		TargetType: auditTargetMember, TargetID: &userID, Metadata: metadata,
 	})
-}
-
-// getMember loads one member; a user who is not on the server is apperr.ErrNotFound.
-func getMember(ctx context.Context, q *repository.Queries, serverID, userID uuid.UUID) (repository.ListServerMembersRow, error) {
-	rows, err := q.ListServerMembers(ctx, repository.ListServerMembersParams{ServerID: serverID, UserID: &userID})
-	if err != nil {
-		return repository.ListServerMembersRow{}, fmt.Errorf("load member: %w", err)
-	}
-	if len(rows) == 0 {
-		return repository.ListServerMembersRow{}, apperr.ErrNotFound
-	}
-	return rows[0], nil
 }
 
 // loadTargets loads the members of the server with what they hold, highest role first.
