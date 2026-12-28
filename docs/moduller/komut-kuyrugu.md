@@ -8,7 +8,7 @@ Durum makinesi: [03](../03-mimari.md#komut-durum-makinesi).
 1. Mobil `POST /services/{id}/commands` gönderir (`action`, `idempotency_key`).
 2. Backend yetkiyi denetler, komutu `queued` yazar, `command.created` denetim kaydı ekler ve bekleyen ajan isteğini uyandırır.
 3. Ajan `commands/poll` ile en eskiden başlayarak en çok 10 komut alır → `sent`.
-4. Ajan süreyi, eylemi ve konteyner etiketini **yürütmeden hemen önce** denetler. Uygunsa `ack` → `acked`; değilse `result` ile `rejected`.
+4. Ajan süreyi, eylemi ve konteynerin hâlâ paylaşıldığını **yürütmeden hemen önce** denetler. Uygunsa `ack` → `acked`; değilse `result` ile `rejected`.
 5. Ajan **yalnızca `ack` 204 dönerse** işlemi yapar ve sonucu bildirir → `succeeded` / `failed`. Backend `command.finished` denetim kaydı yazar.
    - `ack` 409/404 alırsa komut bırakılır. Ağ hatasında komutun süresi dolana kadar yeniden denenir.
    - Sonuç gönderimi ağ hatasında 120 sn boyunca yeniden denenir; 409 alırsa bırakılır.

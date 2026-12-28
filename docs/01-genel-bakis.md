@@ -9,7 +9,7 @@ Ev sunucusu (oyun sunucuları, kendi uygulamaları, medya) arkadaş ve aile ile 
 ## Çözüm
 - Sunucuda çalışan **Go ajanı yalnızca dışarı doğru bağlanır**; port açmak gerekmez.
 - Kullanıcıya shell verilmez. Yalnızca **izin verilmiş eylemler** yapılır: belirli bir servisi başlat, durdur, yeniden başlat, logunu oku.
-- Ajan yalnızca sunucu sahibinin **etiketlediği** (`serverhelm.enable=true`) Docker konteynerlerini görür.
+- Ajan yalnızca sunucu sahibinin **paylaştığı** Docker konteynerlerini bildirir: `serverhelm.enable=true` etiketli ya da sunucuda `serverhelm-agent add` ile eklenmiş olanlar.
 - Yetki **sunucu bazlı rol + servis bazlı izin** ile belirlenir ve backend'de uygulanır.
 - Yapılan ve **reddedilen** her eylem denetim kaydına düşer.
 - Ajan eşleştirme **QR veya kodla**, üye ekleme **süreli davet linki veya kodla** yapılır.

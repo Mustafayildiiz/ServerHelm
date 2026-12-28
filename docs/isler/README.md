@@ -1,6 +1,6 @@
 # İş Paketleri
 
-Projenin tamamı bu 32 pakete bölünmüştür. **Ana kaynak bu klasördür**; GitHub issue'ları aynı metnin kopyasıdır, okunmaları gerekmez. Aşamalar ve gerekçe: [10 - Yol Haritası](../10-yol-haritasi.md).
+Projenin tamamı bu 33 pakete bölünmüştür. **Ana kaynak bu klasördür**; GitHub issue'ları aynı metnin kopyasıdır, okunmaları gerekmez. Aşamalar ve gerekçe: [10 - Yol Haritası](../10-yol-haritasi.md).
 
 ## Nasıl ilerlenir
 1. [AGENTS.md](../../AGENTS.md)'yi, sonra paketin dosyasını ve "Önce oku" listesini oku.
@@ -47,6 +47,7 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [A-4](A-4-agent-commands.md) | Komut yürütme | A-3 |
 | [A-5](A-5-agent-sim.md) | Ajan simülatörü | A-1 |
 | [A-6](A-6-agent-install.md) | Kurulum betiği ve systemd | A-2, A-4 |
+| [A-7](A-7-agent-add.md) | Tek komutla servis paylaşma | A-6 |
 
 ## Mobil
 | Paket | İş | Bağımlı |
