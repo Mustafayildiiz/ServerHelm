@@ -12,9 +12,10 @@ import (
 	"github.com/google/uuid"
 )
 
-const createServerMember = `-- name: CreateServerMember :exec
+const createServerMember = `-- name: CreateServerMember :one
 INSERT INTO server_members (server_id, user_id, role_id, invited_by, created_at)
 VALUES ($1, $2, (SELECT r.id FROM roles r WHERE r.name = $3), $4, $5)
+RETURNING id
 `
 
 type CreateServerMemberParams struct {
@@ -25,15 +26,18 @@ type CreateServerMemberParams struct {
 	CreatedAt time.Time
 }
 
-func (q *Queries) CreateServerMember(ctx context.Context, arg CreateServerMemberParams) error {
-	_, err := q.db.Exec(ctx, createServerMember,
+// The caller also stores what the member may do.
+func (q *Queries) CreateServerMember(ctx context.Context, arg CreateServerMemberParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createServerMember,
 		arg.ServerID,
 		arg.UserID,
 		arg.Role,
 		arg.InvitedBy,
 		arg.CreatedAt,
 	)
-	return err
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const deleteServerMember = `-- name: DeleteServerMember :exec
@@ -41,16 +45,14 @@ DELETE FROM server_members
 WHERE id = $1
 `
 
-// Takes the member's service permissions along.
+// Takes the member's permissions along.
 func (q *Queries) DeleteServerMember(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteServerMember, id)
 	return err
 }
 
 const listServerMembers = `-- name: ListServerMembers :many
-SELECT sm.id, sm.user_id, u.display_name, u.email, r.name AS role, sm.created_at AS joined_at,
-       (SELECT count(*) FROM service_permissions sp
-        WHERE sp.server_member_id = sm.id AND (sp.can_start OR sp.can_stop OR sp.can_restart OR sp.can_logs)) AS permitted_service_count
+SELECT sm.id, sm.user_id, u.display_name, u.email, r.name AS role, sm.created_at AS joined_at
 FROM server_members sm
 JOIN users u ON u.id = sm.user_id
 JOIN roles r ON r.id = sm.role_id
@@ -65,13 +67,12 @@ type ListServerMembersParams struct {
 }
 
 type ListServerMembersRow struct {
-	ID                    uuid.UUID
-	UserID                uuid.UUID
-	DisplayName           string
-	Email                 string
-	Role                  string
-	JoinedAt              time.Time
-	PermittedServiceCount int64
+	ID          uuid.UUID
+	UserID      uuid.UUID
+	DisplayName string
+	Email       string
+	Role        string
+	JoinedAt    time.Time
 }
 
 // Highest role first, then in the order they joined. Without user_id it returns every member.
@@ -91,7 +92,6 @@ func (q *Queries) ListServerMembers(ctx context.Context, arg ListServerMembersPa
 			&i.Email,
 			&i.Role,
 			&i.JoinedAt,
-			&i.PermittedServiceCount,
 		); err != nil {
 			return nil, err
 		}

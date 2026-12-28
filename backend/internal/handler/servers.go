@@ -71,7 +71,7 @@ func newServerResponse(s service.ServerDetails) serverResponse {
 		AgentPaired:     s.AgentPaired,
 		MyRole:          s.Membership.Role,
 		Capabilities:    s.Membership.Capabilities(),
-		AssignableRoles: s.Membership.AssignableRoles(),
+		AssignableRoles: s.AssignableRoles,
 		OpenAlertCount:  s.OpenAlertCount,
 		ServiceCount:    s.ServiceCount,
 		MemberCount:     s.MemberCount,

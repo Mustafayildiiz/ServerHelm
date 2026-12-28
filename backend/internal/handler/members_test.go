@@ -10,8 +10,9 @@ import (
 	"github.com/google/uuid"
 )
 
-// roleCeiling is copied by hand from docs/06-kimlik-ve-yetki.md: the roles that the
-// key may give, which are also the roles of the members they may edit.
+// roleCeiling is copied by hand from docs/06-kimlik-ve-yetki.md: the presets that the
+// key may give, whose members they may also edit. It holds for members with exactly the
+// permissions of their preset; see TestPermissionCeiling for all others.
 var roleCeiling = map[string][]string{
 	"owner": {"admin", "operator", "viewer"},
 	"admin": {"operator", "viewer"},
@@ -120,18 +121,18 @@ func TestListMembers(t *testing.T) {
 	e.setGrants(owner, id, second).want(200)
 
 	for role, s := range map[string]session{"owner": owner, "admin": admin} {
-		member := func(userID, name, email, memberRole, joinedAt string, permitted float64) obj {
+		member := func(userID, name, email, memberRole, joinedAt string, permitted float64, customized bool) obj {
 			return obj{
 				"user_id": userID, "display_name": name, "email": email, "role": memberRole,
-				"permitted_service_count": permitted, "can_edit": slices.Contains(roleCeiling[role], memberRole), "joined_at": joinedAt,
+				"customized": customized, "permitted_service_count": permitted, "can_edit": slices.Contains(roleCeiling[role], memberRole), "joined_at": joinedAt,
 			}
 		}
 		want := obj{"items": list(
-			member(owner.userID, "Ahmet", "a@serverhelm.test", "owner", "2026-01-31T12:00:00Z", 0),
-			member(admin.userID, "Ahmet", "b@serverhelm.test", "admin", "2026-01-31T16:00:00Z", 0),
-			member(first, "Zeynep", first+"@serverhelm.test", "operator", "2026-01-31T14:00:00Z", 2),
-			member(second, "Zeynep", second+"@serverhelm.test", "operator", "2026-01-31T15:00:00Z", 0),
-			member(viewer, "Zeynep", viewer+"@serverhelm.test", "viewer", "2026-01-31T13:00:00Z", 0),
+			member(owner.userID, "Ahmet", "a@serverhelm.test", "owner", "2026-01-31T12:00:00Z", 3, false),
+			member(admin.userID, "Ahmet", "b@serverhelm.test", "admin", "2026-01-31T16:00:00Z", 3, false),
+			member(first, "Zeynep", first+"@serverhelm.test", "operator", "2026-01-31T14:00:00Z", 2, true),
+			member(second, "Zeynep", second+"@serverhelm.test", "operator", "2026-01-31T15:00:00Z", 0, true),
+			member(viewer, "Zeynep", viewer+"@serverhelm.test", "viewer", "2026-01-31T13:00:00Z", 0, false),
 		)}
 		if got := e.do("GET", "/api/v1/servers/"+id+"/members", s.access, nil).want(200).json(); !reflect.DeepEqual(got, want) {
 			t.Errorf("members as %s =\n%v, want\n%v", role, got, want)
@@ -218,7 +219,7 @@ func TestChangeRole(t *testing.T) {
 
 	// The same role again keeps everything and is not recorded.
 	v := e.do("PATCH", path, owner.access, obj{"role": "operator"}).want(200).json()
-	if v["role"] != "operator" || v["permitted_service_count"] != 1.0 || len(e.auditRows("created_at = $1", e.clk.Now())) != 0 {
+	if v["role"] != "operator" || v["customized"] != true || v["permitted_service_count"] != 1.0 || len(e.auditRows("created_at = $1", e.clk.Now())) != 0 {
 		t.Errorf("unchanged role = %v", v)
 	}
 
@@ -235,8 +236,8 @@ func TestChangeRole(t *testing.T) {
 		t.Errorf("audit = %+v", rows)
 	}
 
-	// The old permissions do not come back with the role.
-	if v = e.do("PATCH", path, owner.access, obj{"role": "operator"}).want(200).json(); v["permitted_service_count"] != 0.0 {
+	// The customized permissions do not come back with the role; it brings its preset.
+	if v = e.do("PATCH", path, owner.access, obj{"role": "operator"}).want(200).json(); v["permitted_service_count"] != 1.0 || v["customized"] != false {
 		t.Errorf("operator again = %v", v)
 	}
 	if n := e.count(`SELECT count(*) FROM service_permissions sp JOIN server_members m ON m.id = sp.server_member_id WHERE m.user_id = $1`, bystander); n != 1 {
@@ -362,7 +363,7 @@ func TestRemoveMember(t *testing.T) {
 	e.do("GET", "/api/v1/servers/"+other, operator.access, nil).want(200)
 	e.do("DELETE", memberPath(id, operator.userID), owner.access, nil).wantError(404, "not_found")
 
-	// Coming back starts without the old permissions.
+	// Coming back starts from the preset, without the selected services.
 	e.accept(operator, e.createInvite(owner, id, "operator", 1).code).want(200)
 	if n := e.count(`SELECT count(*) FROM service_permissions`); n != 0 {
 		t.Error("service permissions came back")
@@ -375,6 +376,7 @@ func TestServicePermissions(t *testing.T) {
 	owner := e.registerVerified("a@serverhelm.test")
 	id := e.createServer(owner, "Ev")
 	operator := e.newMember(id, "operator")
+	e.noServices(id, operator)
 	path := memberPath(id, operator) + "/service-permissions"
 	if r := e.do("GET", path, owner.access, nil).want(200); string(r.body) != "{\"items\":[]}\n" {
 		t.Errorf("without services = %s", r.body)
@@ -402,33 +404,41 @@ func TestServicePermissions(t *testing.T) {
 		t.Errorf("at first = %v", got)
 	}
 
-	type change struct{ old, new obj }
 	for _, tt := range []struct {
 		name    string
 		body    []any
 		want    obj
-		audited map[string]change
+		changes obj // by permission, nil if nothing is recorded
 	}{
 		{
 			"first grants", list(grant(minecraft, "can_start", "can_stop", "can_logs"), grant(jellyfin, "can_stop"), grant(old)),
 			permissions(grant(minecraft, "can_start", "can_stop", "can_logs"), grant(jellyfin, "can_stop")),
-			map[string]change{jellyfin: {flagsOf(), flagsOf("can_stop")}, minecraft: {flagsOf(), flagsOf("can_start", "can_stop", "can_logs")}},
+			obj{
+				"service.start": obj{"old": "none", "new": list("minecraft")}, "service.stop": obj{"old": "none", "new": list("jellyfin", "minecraft")},
+				"logs.read": obj{"old": "none", "new": list("minecraft")},
+			},
 		},
 		{
 			"one of two changes", list(grant(jellyfin, "can_stop"), grant(minecraft, "can_restart")),
 			permissions(grant(jellyfin, "can_stop"), grant(minecraft, "can_restart")),
-			map[string]change{minecraft: {flagsOf("can_start", "can_stop", "can_logs"), flagsOf("can_restart")}},
+			obj{
+				"service.start": obj{"old": list("minecraft"), "new": "none"}, "service.stop": obj{"old": list("jellyfin", "minecraft"), "new": list("jellyfin")},
+				"service.restart": obj{"old": "none", "new": list("minecraft")}, "logs.read": obj{"old": list("minecraft"), "new": "none"},
+			},
 		},
 		{
 			"nothing changes, and a missing flag means no",
 			list(obj{"service_id": minecraft, "can_restart": true}, obj{"service_id": jellyfin, "can_stop": true, "service_name": "ignored"}),
-			permissions(grant(jellyfin, "can_stop"), grant(minecraft, "can_restart")), map[string]change{},
+			permissions(grant(jellyfin, "can_stop"), grant(minecraft, "can_restart")), nil,
 		},
 		{
 			"what the list leaves out is taken away", list(grant(old, "can_logs")), permissions(grant(old, "can_logs")),
-			map[string]change{old: {flagsOf(), flagsOf("can_logs")}, jellyfin: {flagsOf("can_stop"), flagsOf()}, minecraft: {flagsOf("can_restart"), flagsOf()}},
+			obj{
+				"service.stop": obj{"old": list("jellyfin"), "new": "none"}, "service.restart": obj{"old": list("minecraft"), "new": "none"},
+				"logs.read": obj{"old": "none", "new": list("eski")},
+			},
 		},
-		{"empty list", list(), permissions(), map[string]change{old: {flagsOf("can_logs"), flagsOf()}}},
+		{"empty list", list(), permissions(), obj{"logs.read": obj{"old": list("eski"), "new": "none"}}},
 	} {
 		e.clk.Advance(time.Second)
 		if got := e.doFrom("192.0.2.10", "PUT", path, owner.access, obj{"items": tt.body}).want(200).json(); !reflect.DeepEqual(got, tt.want) {
@@ -438,19 +448,19 @@ func TestServicePermissions(t *testing.T) {
 			t.Errorf("%s: GET =\n%v, want\n%v", tt.name, got, tt.want)
 		}
 		rows := e.auditRows("created_at = $1", e.clk.Now())
-		if len(rows) != len(tt.audited) {
-			t.Errorf("%s: %d audit records, want %d", tt.name, len(rows), len(tt.audited))
+		var want []auditRow
+		if tt.changes != nil {
+			want = []auditRow{{
+				Actor: &owner.userID, Server: &id, Target: &operator, Action: "member.permissions_changed", Result: "success", Type: "member",
+				IP: "192.0.2.10", CreatedAt: e.clk.Now(), Metadata: obj{"member_name": "Zeynep", "role": "operator", "changes": tt.changes},
+			}}
 		}
-		for _, row := range rows {
-			c := tt.audited[*row.Target]
-			want := auditRow{
-				Actor: &owner.userID, Server: &id, Target: row.Target, Action: "service_permission.updated", Result: "success", Type: "service",
-				IP: "192.0.2.10", CreatedAt: e.clk.Now(),
-				Metadata: obj{"member_name": "Zeynep", "service_name": names[*row.Target], "old": c.old, "new": c.new},
-			}
-			if !reflect.DeepEqual(row, want) {
-				t.Errorf("%s: audit = %+v, want %+v", tt.name, row, want)
-			}
+		if len(rows) != len(want) || len(want) == 1 && !reflect.DeepEqual(rows, want) {
+			t.Errorf("%s: audit = %+v, want %+v", tt.name, rows, want)
+		}
+		if n := e.count(`SELECT count(*) FROM member_permissions mp JOIN permissions p ON p.id = mp.permission_id
+			JOIN server_members m ON m.id = mp.server_member_id WHERE m.user_id = $1 AND p.code = 'alert.ack'`, operator); n != 1 {
+			t.Errorf("%s: a permission that is not about services was lost", tt.name)
 		}
 	}
 
@@ -471,12 +481,37 @@ func TestServicePermissions(t *testing.T) {
 		t.Errorf("a rejected list changed something: %v", got)
 	}
 
-	// Only operators have permissions of their own.
-	for role, userID := range map[string]string{"owner": owner.userID, "admin": e.newMember(id, "admin"), "viewer": e.newMember(id, "viewer")} {
-		e.setGrants(owner, id, userID, grant(minecraft, "can_start")).wantError(409, "not_operator")
-		if got := e.do("GET", memberPath(id, userID)+"/service-permissions", owner.access, nil).want(200).json(); !reflect.DeepEqual(got, permissions()) {
+	// Permissions for all services count for each one. Saving the old list narrows them.
+	all := grant("", "can_start", "can_stop", "can_restart", "can_logs")
+	every := func() obj {
+		grants := []obj{}
+		for _, service := range []string{old, jellyfin, minecraft} {
+			g := obj{}
+			for key, value := range all {
+				g[key] = value
+			}
+			g["service_id"] = service
+			grants = append(grants, g)
+		}
+		return permissions(grants...)
+	}
+	fresh := e.newMember(id, "operator")
+	for role, userID := range map[string]string{"owner": owner.userID, "admin": e.newMember(id, "admin"), "operator": fresh} {
+		if got := e.do("GET", memberPath(id, userID)+"/service-permissions", owner.access, nil).want(200).json(); !reflect.DeepEqual(got, every()) {
 			t.Errorf("permissions of the %s = %v", role, got)
 		}
+		if role != "operator" {
+			e.setGrants(owner, id, userID, grant(minecraft, "can_start")).wantError(409, "not_operator")
+		}
+	}
+	e.setGrants(owner, id, fresh, grant(minecraft, "can_start")).want(200)
+	if got := e.do("GET", memberPath(id, fresh)+"/service-permissions", owner.access, nil).want(200).json(); !reflect.DeepEqual(got, permissions(grant(minecraft, "can_start"))) {
+		t.Errorf("after narrowing = %v", got)
+	}
+	viewer := e.newMember(id, "viewer")
+	e.setGrants(owner, id, viewer, grant(minecraft, "can_start")).wantError(409, "not_operator")
+	if got := e.do("GET", memberPath(id, viewer)+"/service-permissions", owner.access, nil).want(200).json(); !reflect.DeepEqual(got, permissions()) {
+		t.Errorf("permissions of the viewer = %v", got)
 	}
 	e.setGrants(owner, id, uuid.NewString()).wantError(404, "not_found")
 	for _, bad := range []string{memberPath("nope", operator), memberPath(id, "nope")} {
@@ -495,6 +530,7 @@ func TestChangesApplyToTheNextRequest(t *testing.T) {
 	id := e.createServer(owner, "Ev")
 	minecraft := e.service(id, "minecraft", "running")
 	e.addMember(id, member, "operator")
+	e.noServices(id, member.userID)
 
 	// The access token stays the same all the time.
 	readLogs := func() response { return e.command(member, minecraft, "logs_tail") }

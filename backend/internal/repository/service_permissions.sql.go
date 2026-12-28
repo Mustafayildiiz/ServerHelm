@@ -11,6 +11,32 @@ import (
 	"github.com/google/uuid"
 )
 
+const createServicePermission = `-- name: CreateServicePermission :exec
+INSERT INTO service_permissions (server_member_id, service_id, can_start, can_stop, can_restart, can_logs)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type CreateServicePermissionParams struct {
+	ServerMemberID uuid.UUID
+	ServiceID      uuid.UUID
+	CanStart       bool
+	CanStop        bool
+	CanRestart     bool
+	CanLogs        bool
+}
+
+func (q *Queries) CreateServicePermission(ctx context.Context, arg CreateServicePermissionParams) error {
+	_, err := q.db.Exec(ctx, createServicePermission,
+		arg.ServerMemberID,
+		arg.ServiceID,
+		arg.CanStart,
+		arg.CanStop,
+		arg.CanRestart,
+		arg.CanLogs,
+	)
+	return err
+}
+
 const deleteServicePermissions = `-- name: DeleteServicePermissions :exec
 DELETE FROM service_permissions
 WHERE server_member_id = $1
@@ -21,50 +47,30 @@ func (q *Queries) DeleteServicePermissions(ctx context.Context, serverMemberID u
 	return err
 }
 
-const listServicePermissions = `-- name: ListServicePermissions :many
-SELECT s.id AS service_id, s.name AS service_name,
-       coalesce(sp.can_start, false) AS can_start,
-       coalesce(sp.can_stop, false) AS can_stop,
-       coalesce(sp.can_restart, false) AS can_restart,
-       coalesce(sp.can_logs, false) AS can_logs
-FROM services s
-LEFT JOIN service_permissions sp ON sp.service_id = s.id AND sp.server_member_id = $1
-WHERE s.server_id = $2
-ORDER BY s.name, s.id
+const listServiceNames = `-- name: ListServiceNames :many
+
+SELECT id, name
+FROM services
+WHERE server_id = $1
+ORDER BY name, id
 `
 
-type ListServicePermissionsParams struct {
-	ServerMemberID uuid.UUID
-	ServerID       uuid.UUID
+type ListServiceNamesRow struct {
+	ID   uuid.UUID
+	Name string
 }
 
-type ListServicePermissionsRow struct {
-	ServiceID   uuid.UUID
-	ServiceName string
-	CanStart    bool
-	CanStop     bool
-	CanRestart  bool
-	CanLogs     bool
-}
-
-// Every service of the server. One without a row grants nothing.
-func (q *Queries) ListServicePermissions(ctx context.Context, arg ListServicePermissionsParams) ([]ListServicePermissionsRow, error) {
-	rows, err := q.db.Query(ctx, listServicePermissions, arg.ServerMemberID, arg.ServerID)
+// What a member may do on selected services. See member_permissions for all services.
+func (q *Queries) ListServiceNames(ctx context.Context, serverID uuid.UUID) ([]ListServiceNamesRow, error) {
+	rows, err := q.db.Query(ctx, listServiceNames, serverID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListServicePermissionsRow{}
+	items := []ListServiceNamesRow{}
 	for rows.Next() {
-		var i ListServicePermissionsRow
-		if err := rows.Scan(
-			&i.ServiceID,
-			&i.ServiceName,
-			&i.CanStart,
-			&i.CanStop,
-			&i.CanRestart,
-			&i.CanLogs,
-		); err != nil {
+		var i ListServiceNamesRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -73,32 +79,4 @@ func (q *Queries) ListServicePermissions(ctx context.Context, arg ListServicePer
 		return nil, err
 	}
 	return items, nil
-}
-
-const setServicePermission = `-- name: SetServicePermission :exec
-INSERT INTO service_permissions (server_member_id, service_id, can_start, can_stop, can_restart, can_logs)
-VALUES ($1, $2, $3, $4, $5, $6)
-ON CONFLICT (server_member_id, service_id) DO UPDATE
-SET can_start = excluded.can_start, can_stop = excluded.can_stop, can_restart = excluded.can_restart, can_logs = excluded.can_logs
-`
-
-type SetServicePermissionParams struct {
-	ServerMemberID uuid.UUID
-	ServiceID      uuid.UUID
-	CanStart       bool
-	CanStop        bool
-	CanRestart     bool
-	CanLogs        bool
-}
-
-func (q *Queries) SetServicePermission(ctx context.Context, arg SetServicePermissionParams) error {
-	_, err := q.db.Exec(ctx, setServicePermission,
-		arg.ServerMemberID,
-		arg.ServiceID,
-		arg.CanStart,
-		arg.CanStop,
-		arg.CanRestart,
-		arg.CanLogs,
-	)
-	return err
 }

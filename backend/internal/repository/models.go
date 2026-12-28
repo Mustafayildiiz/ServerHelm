@@ -154,6 +154,11 @@ type InviteLink struct {
 	CreatedAt time.Time
 }
 
+type MemberPermission struct {
+	ServerMemberID uuid.UUID
+	PermissionID   uuid.UUID
+}
+
 type MetricRollup struct {
 	ServerID    uuid.UUID
 	BucketStart time.Time

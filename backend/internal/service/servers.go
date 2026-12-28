@@ -83,6 +83,8 @@ type ServerDetails struct {
 	repository.ListServerDetailsRow
 	Health     Health
 	Membership authz.Membership
+	// AssignableRoles are the presets that the user may give to others.
+	AssignableRoles []authz.Role
 }
 
 // ServerFilter narrows a server list. Zero values do not filter.
@@ -150,7 +152,7 @@ func (s *Servers) Create(ctx context.Context, actor Actor, name, description str
 		if err != nil {
 			return fmt.Errorf("create server: %w", err)
 		}
-		if err := q.CreateServerMember(ctx, repository.CreateServerMemberParams{
+		if _, err := q.CreateServerMember(ctx, repository.CreateServerMemberParams{
 			ServerID: server.ID, UserID: actor.UserID, Role: string(authz.RoleOwner), CreatedAt: now,
 		}); err != nil {
 			return fmt.Errorf("create owner membership: %w", err)
@@ -311,6 +313,10 @@ func serverDetails(ctx context.Context, q *repository.Queries, userID, serverID 
 
 // loadServerDetails loads the servers of the given memberships, newest first.
 func loadServerDetails(ctx context.Context, q *repository.Queries, members []authz.Membership, name string) ([]ServerDetails, error) {
+	presets, err := authz.New(q).Presets(ctx)
+	if err != nil {
+		return nil, err
+	}
 	ids := make([]uuid.UUID, 0, len(members))
 	byServer := make(map[uuid.UUID]authz.Membership, len(members))
 	for _, m := range members {
@@ -327,6 +333,7 @@ func loadServerDetails(ctx context.Context, q *repository.Queries, members []aut
 			ListServerDetailsRow: row,
 			Health:               serverHealth(row.Status, row.OpenAlertCount),
 			Membership:           byServer[row.ID],
+			AssignableRoles:      presets.Assignable(byServer[row.ID]),
 		})
 	}
 	return out, nil

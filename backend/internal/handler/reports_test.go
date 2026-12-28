@@ -275,6 +275,7 @@ func TestReportCommands(t *testing.T) {
 	operator := e.registerVerified("b@serverhelm.test")
 	id, other := e.createServer(owner, "Ev"), e.createServer(owner, "Diğer")
 	e.addMember(id, operator, "operator")
+	e.noServices(id, operator.userID)
 	now := e.clk.Now()
 	from := now.AddDate(0, 0, -7)
 

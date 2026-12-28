@@ -18,13 +18,12 @@ import (
 const (
 	yes = iota
 	no
-	service // only with the matching grant on that service
 )
 
 var roles = []authz.Role{authz.RoleOwner, authz.RoleAdmin, authz.RoleOperator, authz.RoleViewer}
 
-// matrix is copied by hand from docs/06-kimlik-ve-yetki.md, columns in the order of
-// roles. It must not be derived from the code or the database.
+// matrix holds the presets, copied by hand from docs/06-kimlik-ve-yetki.md, columns in the
+// order of roles. It must not be derived from the code or the database.
 var matrix = []struct {
 	permission authz.Permission
 	cells      [4]int
@@ -32,18 +31,24 @@ var matrix = []struct {
 	{"server.view", [4]int{yes, yes, yes, yes}},
 	{"server.manage", [4]int{yes, no, no, no}},
 	{"service.view", [4]int{yes, yes, yes, yes}},
-	{"service.start", [4]int{yes, yes, service, no}},
-	{"service.stop", [4]int{yes, yes, service, no}},
-	{"service.restart", [4]int{yes, yes, service, no}},
-	{"logs.read", [4]int{yes, yes, service, no}},
+	{"service.start", [4]int{yes, yes, yes, no}},
+	{"service.stop", [4]int{yes, yes, yes, no}},
+	{"service.restart", [4]int{yes, yes, yes, no}},
+	{"logs.read", [4]int{yes, yes, yes, no}},
 	{"command.history", [4]int{yes, yes, no, no}},
 	{"member.manage", [4]int{yes, yes, no, no}},
 	{"alert.manage", [4]int{yes, yes, no, no}},
 	{"alert.ack", [4]int{yes, yes, yes, no}},
 	{"report.view", [4]int{yes, yes, no, no}},
 	{"audit.read", [4]int{yes, yes, no, no}},
-	{"backup.run", [4]int{yes, yes, no, no}},
-	{"ai.summary", [4]int{yes, yes, no, no}},
+	{"backup.run", [4]int{yes, no, no, no}},
+	{"ai.summary", [4]int{yes, no, no, no}},
+}
+
+// configurable lists the permissions that can be given to a member, in the order of docs/11.
+var configurable = []authz.Permission{
+	"service.start", "service.stop", "service.restart", "logs.read",
+	"alert.ack", "alert.manage", "command.history", "report.view", "audit.read", "member.manage",
 }
 
 // perService lists the permissions that service_permissions can grant.
@@ -56,8 +61,8 @@ type fixture struct {
 
 	server  uuid.UUID
 	members map[authz.Role]uuid.UUID
-	// granted carries grants for every member, plain has none, and foreign belongs
-	// to another server.
+	// granted carries a row of selected permissions for every member except the owner,
+	// plain has none, and foreign belongs to another server.
 	granted, plain, foreign uuid.UUID
 }
 
@@ -74,7 +79,7 @@ func newFixture(t *testing.T) *fixture {
 	}
 	f.granted, f.plain = f.service(f.server), f.service(f.server)
 	f.foreign = f.service(f.newServer(f.user()))
-	f.exec(`INSERT INTO service_permissions (server_member_id, service_id) SELECT id, $1 FROM server_members WHERE server_id = $2`, f.granted, f.server)
+	f.exec(`INSERT INTO service_permissions (server_member_id, service_id) SELECT id, $1 FROM server_members WHERE server_id = $2 AND user_id <> $3`, f.granted, f.server, f.members[authz.RoleOwner])
 	return f
 }
 
@@ -103,6 +108,28 @@ func (f *fixture) newServer(owner uuid.UUID) uuid.UUID {
 func (f *fixture) join(server, user uuid.UUID, role authz.Role) {
 	f.t.Helper()
 	f.exec(`INSERT INTO server_members (server_id, user_id, role_id) SELECT $1, $2, id FROM roles WHERE name = $3`, server, user, string(role))
+	if role == authz.RoleOwner {
+		return
+	}
+	f.exec(`INSERT INTO member_permissions (server_member_id, permission_id)
+		SELECT m.id, rp.permission_id FROM server_members m JOIN role_permissions rp ON rp.role_id = m.role_id JOIN permissions p ON p.id = rp.permission_id
+		WHERE m.server_id = $1 AND m.user_id = $2 AND p.code = ANY($3)`, server, user, codes(configurable))
+}
+
+func codes(permissions []authz.Permission) []string {
+	out := []string{}
+	for _, p := range permissions {
+		out = append(out, string(p))
+	}
+	return out
+}
+
+// hold gives a member exactly the given permissions on the whole server.
+func (f *fixture) hold(user uuid.UUID, permissions ...authz.Permission) {
+	f.t.Helper()
+	f.exec(`DELETE FROM member_permissions WHERE server_member_id IN (SELECT id FROM server_members WHERE user_id = $1)`, user)
+	f.exec(`INSERT INTO member_permissions (server_member_id, permission_id)
+		SELECT m.id, p.id FROM server_members m, permissions p WHERE m.user_id = $1 AND p.code = ANY($2)`, user, codes(permissions))
 }
 
 func (f *fixture) service(server uuid.UUID) uuid.UUID {
@@ -140,27 +167,77 @@ func TestMatrix(t *testing.T) {
 			t.Run(string(row.permission)+"/"+string(role), func(t *testing.T) {
 				f.t = t
 				user := f.members[role]
-				f.grantOnly(perService...) // a grant must change nothing except the "service" cells
 				switch row.cells[i] {
 				case yes:
-					f.grantOnly()
 					f.want(user, row.permission, nil, nil)
 					f.want(user, row.permission, &f.plain, nil)
 				case no:
 					f.want(user, row.permission, nil, apperr.ErrForbidden)
 					f.want(user, row.permission, &f.granted, apperr.ErrForbidden)
-				case service:
-					f.want(user, row.permission, nil, apperr.ErrForbidden)
-					f.want(user, row.permission, &f.plain, apperr.ErrForbidden)
-					f.grantOnly(row.permission)
-					f.want(user, row.permission, &f.granted, nil)
-					others := slices.DeleteFunc(slices.Clone(perService), func(p authz.Permission) bool { return p == row.permission })
-					f.grantOnly(others...)
-					f.want(user, row.permission, &f.granted, apperr.ErrForbidden)
 				}
 			})
 		}
 	}
+}
+
+// Each permission works alone and decides nothing else, whatever the role is called.
+func TestEachPermissionAlone(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	everyone := []authz.Permission{"server.view", "service.view"}
+	for _, role := range roles[1:] {
+		user := f.members[role]
+		for _, given := range configurable {
+			f.hold(user, given)
+			for _, row := range matrix {
+				want := error(apperr.ErrForbidden)
+				if row.permission == given || slices.Contains(everyone, row.permission) {
+					want = nil
+				}
+				f.want(user, row.permission, nil, want)
+				f.want(user, row.permission, &f.plain, want)
+			}
+		}
+		f.hold(user)
+		for _, given := range perService {
+			f.grantOnly(given)
+			for _, row := range matrix {
+				want := error(apperr.ErrForbidden)
+				if slices.Contains(everyone, row.permission) {
+					want = nil
+				}
+				f.want(user, row.permission, nil, want)
+				f.want(user, row.permission, &f.plain, want)
+				if row.permission == given {
+					want = nil
+				}
+				f.want(user, row.permission, &f.granted, want)
+			}
+		}
+		f.grantOnly()
+	}
+
+	// Rows that nobody can create through the API give nothing.
+	f.hold(f.members[authz.RoleAdmin], "server.manage", "backup.run", "ai.summary")
+	for _, p := range []authz.Permission{"server.manage", "backup.run", "ai.summary"} {
+		f.want(f.members[authz.RoleAdmin], p, nil, apperr.ErrForbidden)
+	}
+	// The owner does not depend on any row.
+	f.exec(`DELETE FROM role_permissions`)
+	for _, row := range matrix {
+		f.want(f.members[authz.RoleOwner], row.permission, &f.plain, nil)
+	}
+}
+
+func TestAllServicesIncludesLaterOnes(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	all, selected := f.members[authz.RoleOperator], f.members[authz.RoleViewer]
+	f.grantOnly(authz.ServiceStop)
+	later := f.service(f.server)
+	f.want(all, authz.ServiceStop, &later, nil)
+	f.want(selected, authz.ServiceStop, &f.granted, nil)
+	f.want(selected, authz.ServiceStop, &later, apperr.ErrForbidden)
 }
 
 func TestMatrixCoversDatabase(t *testing.T) {
@@ -209,12 +286,16 @@ func TestNotFoundHidesExistence(t *testing.T) {
 func TestChangesApplyImmediately(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
-	operator := f.members[authz.RoleOperator]
-	f.want(operator, authz.ServiceStart, &f.granted, apperr.ErrForbidden)
+	viewer := f.members[authz.RoleViewer]
+	f.want(viewer, authz.ServiceStart, &f.granted, apperr.ErrForbidden)
 	f.grantOnly(authz.ServiceStart)
-	f.want(operator, authz.ServiceStart, &f.granted, nil)
-	f.exec(`UPDATE server_members SET role_id = (SELECT id FROM roles WHERE name = 'viewer') WHERE user_id = $1`, operator)
-	f.want(operator, authz.ServiceStart, &f.granted, apperr.ErrForbidden) // the leftover grant is ignored
+	f.want(viewer, authz.ServiceStart, &f.granted, nil)
+	f.grantOnly()
+	f.want(viewer, authz.ServiceStart, &f.granted, apperr.ErrForbidden)
+	f.hold(viewer, authz.ServiceStart)
+	f.want(viewer, authz.ServiceStart, &f.granted, nil)
+	f.hold(viewer)
+	f.want(viewer, authz.ServiceStart, &f.granted, apperr.ErrForbidden)
 }
 
 // Capabilities must say exactly what Can decides.
@@ -223,6 +304,7 @@ func TestCapabilitiesMatchCan(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
 	f.grantOnly(authz.ServiceStop, authz.LogsRead)
+	f.hold(f.members[authz.RoleOperator], authz.ServiceStart, authz.AlertAck)
 
 	for _, role := range roles {
 		user := f.members[role]
@@ -269,35 +351,78 @@ func TestCapabilitiesMatchCan(t *testing.T) {
 	}
 }
 
+// manager loads what a user may do to other members.
+func (f *fixture) manager(user uuid.UUID) authz.Manager {
+	f.t.Helper()
+	m, err := f.auth.Manager(context.Background(), user, f.server)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return m
+}
+
 func TestAssignableRoles(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
-	want := map[authz.Role][]authz.Role{
-		authz.RoleOwner:    {authz.RoleAdmin, authz.RoleOperator, authz.RoleViewer},
-		authz.RoleAdmin:    {authz.RoleOperator, authz.RoleViewer},
-		authz.RoleOperator: {},
-		authz.RoleViewer:   {},
+	admin := f.members[authz.RoleAdmin]
+	without := func(missing ...authz.Permission) []authz.Permission {
+		return slices.DeleteFunc(slices.Clone(configurable), func(p authz.Permission) bool { return slices.Contains(missing, p) })
 	}
-	assignable := func(role authz.Role) []authz.Role {
-		m, err := f.auth.Membership(context.Background(), f.members[role], f.server)
-		if err != nil {
-			t.Fatal(err)
+	check := func(name string, user uuid.UUID, want ...authz.Role) {
+		t.Helper()
+		m := f.manager(user)
+		if m.Assignable == nil || !slices.Equal(m.Assignable, want) {
+			t.Errorf("%s may assign %v, want %v", name, m.Assignable, want)
 		}
-		for _, other := range append(slices.Clone(roles), "", "root") {
-			if m.MayAssign(other) != slices.Contains(m.AssignableRoles(), other) {
-				t.Errorf("MayAssign and AssignableRoles disagree for %s giving %q", role, other)
+		for _, role := range append(slices.Clone(roles), "", "root") {
+			if m.MayAssign(role) != slices.Contains(want, role) {
+				t.Errorf("%s: MayAssign(%q) = %v", name, role, m.MayAssign(role))
 			}
 		}
-		return m.AssignableRoles()
 	}
-	for _, role := range roles {
-		if got := assignable(role); got == nil || !slices.Equal(got, want[role]) {
-			t.Errorf("%s may assign %v, want %v", role, got, want[role])
-		}
-	}
+	check("the owner", f.members[authz.RoleOwner], authz.RoleAdmin, authz.RoleOperator, authz.RoleViewer)
+	check("an admin", admin, authz.RoleOperator, authz.RoleViewer)
+	check("an operator", f.members[authz.RoleOperator])
+	check("a viewer", f.members[authz.RoleViewer])
 
-	f.exec(`DELETE FROM role_permissions WHERE permission_id = (SELECT id FROM permissions WHERE code = 'member.manage')`)
-	if got := assignable(authz.RoleOwner); len(got) != 0 {
-		t.Errorf("without member.manage = %v, want none", got)
+	f.hold(admin, without(authz.AuditRead)...)
+	check("without something no operator has", admin, authz.RoleOperator, authz.RoleViewer)
+	for _, needed := range []authz.Permission{"service.start", "service.stop", "service.restart", "logs.read", "alert.ack"} {
+		f.hold(admin, without(needed)...)
+		f.grantOnly(perService...) // selected services do not make up for all of them
+		check("without "+string(needed), admin, authz.RoleViewer)
+	}
+	f.hold(admin, without(authz.MemberManage)...)
+	check("without member.manage", admin)
+	f.hold(f.members[authz.RoleViewer], authz.MemberManage)
+	check("a viewer who manages members", f.members[authz.RoleViewer], authz.RoleViewer)
+}
+
+// TestWithin covers the comparison that every limit is made of.
+func TestWithin(t *testing.T) {
+	t.Parallel()
+	a, b, c := uuid.New(), uuid.New(), uuid.New()
+	stop := func(s authz.Scope) authz.Grants { return authz.Grants{authz.ServiceStop: s} }
+	some := func(ids ...uuid.UUID) authz.Grants { return stop(authz.SelectedServices(ids)) }
+	for _, tt := range []struct {
+		name         string
+		small, large authz.Grants
+		within, back bool
+	}{
+		{"nothing in nothing", authz.Grants{}, authz.Grants{}, true, true},
+		{"an empty scope is nothing", some(), authz.Grants{}, true, true},
+		{"nothing in all", authz.Grants{}, stop(authz.AllServices()), true, false},
+		{"some in all", some(a, b), stop(authz.AllServices()), true, false},
+		{"some in more", some(b, a), some(a, b, c), true, false},
+		{"same in another order", some(b, a, a), some(a, b), true, true},
+		{"overlap", some(a, b), some(b, c), false, false},
+		{"another permission", authz.Grants{authz.ServiceStart: authz.AllServices()}, stop(authz.AllServices()), false, false},
+	} {
+		if got, back := tt.small.Within(tt.large), tt.large.Within(tt.small); got != tt.within || back != tt.back {
+			t.Errorf("%s: within = %v and back = %v, want %v and %v", tt.name, got, back, tt.within, tt.back)
+		}
+		if got := tt.small.Equal(tt.large); got != (tt.within && tt.back) {
+			t.Errorf("%s: equal = %v", tt.name, got)
+		}
 	}
 }

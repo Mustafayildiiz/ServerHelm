@@ -39,11 +39,13 @@ SET used_count = used_count + 1
 WHERE id = $1;
 
 -- name: RevokeInvites :many
--- Revokes usable invites of a server: the one with id, or those made by created_by.
+-- Revokes usable invites of a server: the one with id, or those made by created_by,
+-- of these only the ones for roles if it is given.
 UPDATE invite_links il
 SET revoked_at = @now::timestamptz
 FROM roles r
 WHERE r.id = il.role_id AND il.server_id = @server_id
   AND (il.id = sqlc.narg(id)::uuid OR il.created_by = sqlc.narg(created_by)::uuid)
+  AND (sqlc.narg(roles)::text[] IS NULL OR r.name = ANY(sqlc.narg(roles)::text[]))
   AND il.revoked_at IS NULL AND il.expires_at > @now::timestamptz AND il.used_count < il.max_uses
 RETURNING il.id, r.name AS role, il.used_count, il.max_uses;

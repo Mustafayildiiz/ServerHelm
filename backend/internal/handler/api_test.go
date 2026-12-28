@@ -400,9 +400,12 @@ var expectedAccess = map[string]routeRule{
 		prepare: func(e *env) any { return obj{"code": e.startPairing().code} }},
 	"POST /api/v1/servers/{id}/agent/revoke": {access: handler.AccessVerified, permission: authz.ServerManage},
 
-	"GET /api/v1/servers/{id}/members":                               {access: handler.AccessVerified, permission: authz.MemberManage},
-	"PATCH /api/v1/servers/{id}/members/{user_id}":                   {access: handler.AccessVerified, permission: authz.MemberManage, body: obj{"role": "viewer"}},
-	"DELETE /api/v1/servers/{id}/members/{user_id}":                  {access: handler.AccessVerified, permission: authz.MemberManage},
+	"GET /api/v1/servers/{id}/members":                       {access: handler.AccessVerified, permission: authz.MemberManage},
+	"PATCH /api/v1/servers/{id}/members/{user_id}":           {access: handler.AccessVerified, permission: authz.MemberManage, body: obj{"role": "viewer"}},
+	"DELETE /api/v1/servers/{id}/members/{user_id}":          {access: handler.AccessVerified, permission: authz.MemberManage},
+	"GET /api/v1/servers/{id}/members/{user_id}/permissions": {access: handler.AccessVerified, permission: authz.MemberManage},
+	"PUT /api/v1/servers/{id}/members/{user_id}/permissions": {access: handler.AccessVerified, permission: authz.MemberManage,
+		body: obj{"role": "viewer", "grants": list()}},
 	"GET /api/v1/servers/{id}/members/{user_id}/service-permissions": {access: handler.AccessVerified, permission: authz.MemberManage},
 	"PUT /api/v1/servers/{id}/members/{user_id}/service-permissions": {access: handler.AccessVerified, permission: authz.MemberManage,
 		body: obj{"items": list()}},
@@ -646,6 +649,18 @@ func (e *env) createServer(owner session, name string) string {
 func (e *env) addMember(serverID string, user session, role string) {
 	e.t.Helper()
 	e.exec(`INSERT INTO server_members (server_id, user_id, role_id) SELECT $1, $2, id FROM roles WHERE name = $3`, serverID, user.userID, role)
+	e.exec(`INSERT INTO member_permissions (server_member_id, permission_id)
+		SELECT m.id, rp.permission_id FROM server_members m JOIN roles r ON r.id = m.role_id
+		JOIN role_permissions rp ON rp.role_id = m.role_id JOIN permissions p ON p.id = rp.permission_id
+		WHERE m.server_id = $1 AND m.user_id = $2 AND r.name <> 'owner' AND p.code NOT IN ('server.view', 'service.view')`, serverID, user.userID)
+}
+
+// noServices takes the permissions for all services from a member and keeps the others.
+func (e *env) noServices(serverID, userID string) {
+	e.t.Helper()
+	e.exec(`DELETE FROM member_permissions mp USING server_members m, permissions p
+		WHERE m.id = mp.server_member_id AND p.id = mp.permission_id AND m.server_id = $1 AND m.user_id = $2
+		AND p.code IN ('service.start', 'service.stop', 'service.restart', 'logs.read')`, serverID, userID)
 }
 
 // newMember adds a member whose user never signs in, and returns the user's id.
