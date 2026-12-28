@@ -29,6 +29,7 @@ Gereksinim → modül → uç → tablo → ekran → iş paketi. [İş paketler
 | FR-34 | komut-kuyrugu | `services/{id}/logs` | commands, command_results | 9 | B-7, A-4, M-5 |
 | FR-36 | komut-kuyrugu | `servers/{id}/commands` | commands | 9 | B-7, M-5 |
 | FR-37 | komut-kuyrugu | `services/{id}/commands`, `services/{id}/logs`, `GET commands/{id}` | commands, command_results | 26 | M-10 |
+| FR-38 | telemetri | `PUT agent/v1/services`, `servers/{id}/services`, `services/{id}/commands` | services.group_name | 8 | B-11, A-8, M-11 |
 | FR-40 | rol-yonetimi | `members` | server_members | 12 | B-6, M-6 |
 | FR-41 | rol-yonetimi | `service-permissions` | service_permissions | 13 | B-6, M-6 |
 | FR-42 | rol-yonetimi | `POST invites` | invite_links | 14 | B-6, M-6 |

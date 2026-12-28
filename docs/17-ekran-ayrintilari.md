@@ -40,7 +40,7 @@ Her ekranın içeriği, metinleri ve davranışı. Rota, izin ve uç listesi: [0
 | 3 ve 4, sunucu yok | Henüz sunucu yok | İlk sunucunu eklemek veya davet koduyla katılmak için + düğmesine dokun. (3'te: Secondary düğme "Sunucu ekle") |
 | 4, filtre sonucu | Sonuç yok | Aramayı veya filtreyi değiştir. |
 | 7 | Henüz metrik yok | Ajan veri gönderince grafikler burada görünür. |
-| 8 | Servis bulunamadı | Ajan bu sunucuda `serverhelm.enable=true` etiketli konteyner bildirmedi. |
+| 8 | Servis bulunamadı | Ajan bu sunucuda paylaşılan konteyner bildirmedi. Sunucuda `sudo serverhelm-agent add` ile ekleyebilirsin. |
 | 9, komut geçmişi | Henüz komut yok | - |
 | 10 | Henüz kural yok | Kural eklemek için + düğmesine dokun. |
 | 11 Uyarılar | Açık uyarı yok / Onaylanan uyarı yok / Çözülen uyarı yok | Her şey yolunda. (yalnızca Açık) |
@@ -156,6 +156,9 @@ Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikle
 - Yatayda araç: arama ve huni
 - Arama "Servis ara" · huni → filtre sayfası (çizilmedi): Durum (Çalışıyor, Durdu, Yeniden başlıyor, Sağlıksız, Kaldırılmış; tek seçim) · Tür (Tümü, Konteyner, Oyun sunucusu) · **Uygula** / Temizle
 - Çipler: Tümü · Çalışıyor · Durdu
+- **Gruplar:** servisler `group_name`'e göre gruplanır (ada göre sıralı), grubu olmayanlar en altta "Diğer" başlığı altındadır. Hiçbir serviste grup yoksa başlık yoktur, liste düzdür.
+  - Başlık: grup adı · "{çalışan}/{toplam} çalışıyor" (listelenen servisler; `missing` sayılmaz).
+  - **Tümünü başlat:** grupta şu an başlatılabilecek (durmuş, `service.start` izinli, etkin komutu olmayan) servis varsa ve sunucu çevrimiçiyse görünür. Onay sormaz. Komutlar listedeki sırayla tek tek gönderilir; biri son duruma ulaşmadan sonrakine geçilmez, başarısız olan atlanır. Sürerken "Başlatılıyor {i}/{n}", bitince snackbar "{grup}: {başarılı}/{n} servis başlatıldı". Ekrandan çıkılırsa kalanlar gönderilmez. Compose `depends_on` sırası izlenmez. "Diğer" grubunda düğme yoktur.
 - `Row/Service` → 9. Satırdaki düğmeler ekran 9 ile **aynı** kuralları ve onayları kullanır; log düğmesi 9'u açar ve logu hemen ister.
 - Etkin komut varken düğmeler kapalı, rozetin yerinde komut durumu yazar.
 
