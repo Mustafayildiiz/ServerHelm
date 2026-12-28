@@ -35,9 +35,12 @@ Komutlar:
   pair      Ajanı bir sunucu kaydıyla eşleştirir
   run       Ajanı çalıştırır (systemd bunu kullanır)
   status    Ajanın durumunu yazar
+  list      Konteynerleri ve telefonda görünüp görünmediklerini yazar
+  add AD    Çalışan bir konteyneri telefonda gösterir
+  remove AD add ile eklenen konteyneri listeden çıkarır
   version   Sürümü yazar
 
-Seçenekler (pair, run, status):
+Seçenekler (pair, run, status, list, add, remove):
   --url ADRES           SERVERHELM_URL
   --state-dir KLASÖR    STATE_DIR
   --disk-path YOL       DISK_PATH
@@ -95,6 +98,12 @@ func (a *app) run(ctx context.Context, args []string) int {
 		return a.withEnvironment(name, rest, func(env *environment) int { return a.runAgent(ctx, env) })
 	case "status":
 		return a.withEnvironment(name, rest, func(env *environment) int { return a.status(ctx, env) })
+	case "list":
+		return a.withEnvironment(name, rest, func(env *environment) int { return a.list(ctx, env) })
+	case "add":
+		return a.withEnvironment(name, rest, func(env *environment) int { return a.add(ctx, env) })
+	case "remove":
+		return a.withEnvironment(name, rest, func(env *environment) int { return a.remove(ctx, env) })
 	case "version":
 		if len(rest) > 0 {
 			return a.usage()
@@ -120,6 +129,7 @@ type environment struct {
 	client *api.Client
 	store  *tokenstore.Store
 	force  bool
+	name   string // the container of add and remove
 }
 
 // withEnvironment parses the options of a command, loads the settings and calls
@@ -141,9 +151,15 @@ func (a *app) withEnvironment(name string, args []string, command func(*environm
 		a.stdout.Println(usageText)
 		return exitOK
 	}
-	if err != nil || flags.NArg() > 0 {
+	wanted := 0
+	if name == "add" || name == "remove" {
+		wanted = 1
+	}
+	if err != nil || flags.NArg() != wanted {
 		return a.usage()
 	}
+
+	env.name = flags.Arg(0)
 
 	env.config, err = config.Load(map[string]string{
 		config.KeyServerURL:  serverURL,

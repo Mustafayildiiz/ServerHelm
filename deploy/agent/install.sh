@@ -307,7 +307,7 @@ uninstall_agent() {
     systemctl reset-failed "$SERVICE" 2>/dev/null || true
   fi
   # Single files only; a directory is never removed with its content.
-  rm -f -- "$BIN" "$CONFIG_FILE" "${state_dir:?}/${TOKEN_NAME:?}" "${state_dir:?}/.${TOKEN_NAME:?}-"*
+  rm -f -- "$BIN" "$CONFIG_FILE" "$CONFIG_DIR/services" "${state_dir:?}/${TOKEN_NAME:?}" "${state_dir:?}/.${TOKEN_NAME:?}-"*
 
   local entry
   if entry=$(getent passwd "$SERVICE_USER") && is_service_account "$entry"; then

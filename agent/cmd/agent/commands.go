@@ -36,7 +36,7 @@ func (a *app) runAgent(ctx context.Context, env *environment) int {
 	logger := slog.New(slog.NewJSONHandler(a.stdout, nil))
 	logger.Info("agent started", "version", version, "server_url", env.config.ServerURL)
 
-	engine := a.docker(env.config.DockerHost)
+	engine := a.engine(env)
 	serverClock := clock.NewServer(a.clock)
 	runner := session.Runner{
 		Client: env.client,
@@ -76,12 +76,12 @@ func (a *app) status(ctx context.Context, env *environment) int {
 	} else {
 		a.statusLine("Eşleşme", "yok")
 	}
-	if services, err := docker.Services(ctx, a.docker(env.config.DockerHost)); err == nil {
+	if services, err := docker.Services(ctx, a.engine(env)); err == nil {
 		a.statusLine("Docker", "erişilebilir")
-		a.statusLine("Etiketli konteyner", strconv.Itoa(len(services)))
+		a.statusLine("Görünen konteyner", strconv.Itoa(len(services)))
 	} else {
 		a.statusLine("Docker", "ulaşılamıyor")
-		a.statusLine("Etiketli konteyner", "-") // not 0, the number is unknown
+		a.statusLine("Görünen konteyner", "-") // not 0, the number is unknown
 	}
 
 	if err := env.client.Health(ctx); err != nil {
@@ -95,6 +95,6 @@ func (a *app) status(ctx context.Context, env *environment) int {
 }
 
 func (a *app) statusLine(label, value string) {
-	// Wide enough for the longest label, "Etiketli konteyner:".
+	// Wide enough for the longest label, "Görünen konteyner:".
 	fmt.Fprintf(a.stdout, "%-20s %s\n", label+":", value)
 }

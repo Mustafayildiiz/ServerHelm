@@ -270,7 +270,7 @@ func message(err error) string {
 	case errors.Is(err, docker.ErrNotFound):
 		return "Konteyner bulunamadı"
 	case errors.Is(err, docker.ErrNotLabeled):
-		return "Konteyner artık ServerHelm etiketi taşımıyor"
+		return "Konteyner artık ServerHelm'de paylaşılmıyor"
 	case errors.As(err, &daemonErr):
 		return shorten(daemonErr.Message)
 	default:

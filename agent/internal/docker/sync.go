@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/moby/moby/api/types/events"
@@ -104,6 +105,7 @@ func (s *syncer) follow(ctx context.Context) (problem string, err error) {
 func (s *syncer) wait(ctx context.Context, stream client.EventsResult) error {
 	interval := s.clock.NewTimer(syncInterval)
 	defer interval.Stop()
+next:
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
@@ -111,7 +113,10 @@ func (s *syncer) wait(ctx context.Context, stream client.EventsResult) error {
 		return fmt.Errorf("event stream ended: %w", err)
 	case <-interval.C:
 		return nil
-	case <-stream.Messages:
+	case m := <-stream.Messages:
+		if !s.relevant(m) {
+			goto next
+		}
 	}
 
 	window := s.clock.NewTimer(eventWindow)
@@ -129,12 +134,25 @@ func (s *syncer) wait(ctx context.Context, stream client.EventsResult) error {
 	}
 }
 
-// eventFilter selects the events of labeled containers that can change the
+// relevant leaves out events of containers that are not shared, so that they do
+// not cause a list every time they restart.
+func (s *syncer) relevant(m events.Message) bool {
+	attributes := m.Actor.Attributes
+	name := attributes["name"]
+	if name == "" || enabled(attributes) {
+		return true
+	}
+	names, err := sharedNames(s.engine)
+	// A list that cannot be read is reported by the next Services call.
+	return err != nil || names[name] || names[strings.TrimPrefix(attributes["oldName"], "/")]
+}
+
+// eventFilter selects the events of containers that can change the
 // list. The rest has to stay out, because every run of a health check emits
 // exec events. Docker compares names by prefix as soon as health_status is
 // among them, which makes it match "health_status: unhealthy".
 func eventFilter() client.Filters {
-	return labelFilter().Add("type", string(events.ContainerEventType)).Add("event",
+	return make(client.Filters).Add("type", string(events.ContainerEventType)).Add("event",
 		string(events.ActionCreate),
 		string(events.ActionStart),
 		string(events.ActionRestart),

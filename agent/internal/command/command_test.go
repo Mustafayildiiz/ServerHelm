@@ -257,7 +257,7 @@ func TestLogsTail(t *testing.T) {
 func TestRejectedCommands(t *testing.T) {
 	const (
 		notFound    = "Konteyner bulunamadı"
-		notLabeled  = "Konteyner artık ServerHelm etiketi taşımıyor"
+		notLabeled  = "Konteyner artık ServerHelm'de paylaşılmıyor"
 		forbidden   = "İzin verilmeyen eylem"
 		expired     = "Komutun süresi geçmiş"
 		unreachable = "Docker'a ulaşılamıyor"
@@ -392,7 +392,7 @@ func TestCheckedAgainAfterAcknowledgement(t *testing.T) {
 	}{
 		{"label removed", func(f *fixture) {
 			f.docker.Set(dockertest.Container{Name: "web", State: container.StateRunning})
-		}, "Konteyner artık ServerHelm etiketi taşımıyor", []string{"inspect web", "inspect web"}},
+		}, "Konteyner artık ServerHelm'de paylaşılmıyor", []string{"inspect web", "inspect web"}},
 		{"container removed", func(f *fixture) { f.docker.Remove("web") }, "Konteyner bulunamadı", []string{"inspect web", "inspect web"}},
 		{"Docker stopped", func(f *fixture) { f.docker.Stop() }, "Docker'a ulaşılamıyor", []string{"inspect web", "inspect web"}},
 		{"expired", func(f *fixture) { f.clock.Advance(ttl) }, "Komutun süresi geçmiş", []string{"inspect web"}},
