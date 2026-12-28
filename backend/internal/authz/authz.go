@@ -35,7 +35,7 @@ func (r Role) Valid() bool {
 	}
 }
 
-// Permission is a permission code from the role matrix.
+// Permission is a permission code from the documented table.
 type Permission string
 
 // Permission codes.
