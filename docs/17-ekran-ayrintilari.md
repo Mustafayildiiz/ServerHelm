@@ -155,7 +155,7 @@ Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikle
 - Yatayda araç: arama ve huni
 - Arama "Servis ara" · huni → filtre sayfası (çizilmedi): Durum (Çalışıyor, Durdu, Yeniden başlıyor, Sağlıksız, Kaldırılmış; tek seçim) · Tür (Tümü, Konteyner, Oyun sunucusu) · **Uygula** / Temizle
 - Çipler: Tümü · Çalışıyor · Durdu
-- **Gruplar:** servisler `group_name`'e göre gruplanır (ada göre sıralı), grubu olmayanlar en altta "Diğer" başlığı altındadır. Hiçbir serviste grup yoksa başlık yoktur, liste düzdür.
+- **Gruplar:** servisler `group_name`'e göre gruplanır (ada göre sıralı), grubu olmayanlar en altta "Diğer" başlığı altındadır. Hiçbir serviste grup yoksa başlık yoktur, liste düzdür. Gruplu liste yatayda da tek sütundur.
   - Başlık: grup adı · "{çalışan}/{toplam} çalışıyor" (listelenen servisler; `missing` sayılmaz).
   - **Tümünü başlat:** grupta şu an başlatılabilecek (durmuş, `service.start` izinli, etkin komutu olmayan) servis varsa ve sunucu çevrimiçiyse görünür. Onay sormaz. Komutlar listedeki sırayla tek tek gönderilir; biri son duruma ulaşmadan sonrakine geçilmez, başarısız olan atlanır. Sürerken "Başlatılıyor {i}/{n}", bitince snackbar "{grup}: {başarılı}/{n} servis başlatıldı". Ekrandan çıkılırsa kalanlar gönderilmez. Compose `depends_on` sırası izlenmez. "Diğer" grubunda düğme yoktur.
 - `Row/Service` → 9. Satırdaki düğmeler ekran 9 ile **aynı** kuralları ve onayları kullanır; log düğmesi 9'u açar ve logu hemen ister.

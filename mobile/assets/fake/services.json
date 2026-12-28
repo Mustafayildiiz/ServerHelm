@@ -7,6 +7,7 @@
       "kind": "game_server",
       "image": "itzg/minecraft-server",
       "mem_limit_bytes": 2147483648,
+      "group_name": null,
       "status": "running",
       "last_seen_at": "2026-01-31T14:31:30Z",
       "capabilities": [
@@ -24,6 +25,7 @@
       "kind": "container",
       "image": "jellyfin/jellyfin",
       "mem_limit_bytes": null,
+      "group_name": null,
       "status": "running",
       "last_seen_at": "2026-01-31T14:31:30Z",
       "capabilities": [
@@ -41,6 +43,7 @@
       "kind": "container",
       "image": "nextcloud",
       "mem_limit_bytes": 1073741824,
+      "group_name": null,
       "status": "stopped",
       "last_seen_at": "2026-01-31T14:31:30Z",
       "capabilities": [
@@ -58,6 +61,7 @@
       "kind": "container",
       "image": "homeassistant/home-assistant",
       "mem_limit_bytes": 1610612736,
+      "group_name": null,
       "status": "unhealthy",
       "last_seen_at": "2026-01-31T14:31:19Z",
       "capabilities": [
@@ -75,6 +79,7 @@
       "kind": "container",
       "image": "eclipse-mosquitto",
       "mem_limit_bytes": null,
+      "group_name": null,
       "status": "restarting",
       "last_seen_at": "2026-01-31T14:31:19Z",
       "capabilities": [
@@ -92,6 +97,7 @@
       "kind": "container",
       "image": "grafana/grafana",
       "mem_limit_bytes": 536870912,
+      "group_name": null,
       "status": "missing",
       "last_seen_at": "2026-01-29T14:32:00Z",
       "capabilities": [
@@ -109,6 +115,7 @@
       "kind": "container",
       "image": "dperson/samba",
       "mem_limit_bytes": null,
+      "group_name": null,
       "status": "running",
       "last_seen_at": "2026-01-31T11:32:00Z",
       "capabilities": [
