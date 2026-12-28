@@ -75,8 +75,8 @@ void main() {
       );
       expect(
         find.byType(GlassTabBar),
-        // The console has its command line there.
-        _identity.contains(number) || number == 26
+        // The console has its command line there, the permissions their save bar.
+        _identity.contains(number) || number == 13 || number == 26
             ? findsNothing
             : findsOneWidget,
       );

@@ -56,12 +56,12 @@ final sharingScenes = <String, Scene>{
   },
   '13-yetkiler-servis': (tester, size) async {
     final app = await _permissions(tester, size);
-    await app.tap(Strings.actionStop);
+    await app.openScope(Strings.actionStop);
     return app;
   },
   '13-yetkiler-servis-tumu': (tester, size) async {
     final app = await _permissions(tester, size);
-    await app.tap(Strings.actionStop);
+    await app.openScope(Strings.actionStop);
     await app.pick(Strings.scopeAll);
     return app;
   },
@@ -72,7 +72,7 @@ final sharingScenes = <String, Scene>{
       ServerHttp(permissions: permissionsJson(memberJson('m1'), services: [])),
       AppRoutes.memberPermissions('s1', 'm1'),
     );
-    await app.tap(Strings.actionStop);
+    await app.openScope(Strings.actionStop);
     await app.pick(Strings.scopeSome);
     return app;
   },
@@ -84,7 +84,7 @@ final sharingScenes = <String, Scene>{
   },
   '13-yetkiler-sinirli-servis': (tester, size) async {
     final app = await _restricted(tester, size);
-    await app.tap(Strings.actionStop);
+    await app.openScope(Strings.actionStop);
     return app;
   },
   '13-yetkiler-429': (tester, size) async {
@@ -281,6 +281,10 @@ extension SharingSteps on TestApp {
       tester.widget<ToggleRow>(_toggle(label)).onChanged != null;
 
   Future<void> flip(String label) => _tap(_toggle(label));
+
+  /// Opens the sheet with the services of a permission.
+  Future<void> openScope(String label) =>
+      _tap(find.widgetWithText(SettingRow, label));
 
   /// What the row says about the services, for example "2 servis".
   String? scopeOf(String label) =>

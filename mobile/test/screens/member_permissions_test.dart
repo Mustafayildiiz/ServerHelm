@@ -617,6 +617,34 @@ void main() {
       }
     }
 
+    testWidgets('without a connection the changes stay', (tester) async {
+      final api = http()..on[_put] = noConnection;
+      final app = await openWith(tester, api);
+      await app.flip(Strings.manageRules);
+      await app.tap(Strings.save);
+      expect(find.text(Strings.permissionsSaved), findsNothing);
+      expect(find.byType(GlassSnackbar), findsOneWidget);
+      expect(app.isOn(Strings.manageRules), isTrue);
+      expect(showsSaveBar(tester), isTrue);
+    });
+
+    testWidgets('two taps save once', (tester) async {
+      final api = http();
+      final answer = Completer<ResponseBody>();
+      api.on[_put] = (_) => answer.future;
+      final app = await openWith(tester, api);
+      await app.flip(Strings.manageRules);
+      await tester.tap(find.text(Strings.save));
+      await tester.tap(find.text(Strings.save));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(api.count(_put), 1);
+      // Nothing can be changed while it is sent.
+      expect(app.canFlip(Strings.manageRules), isFalse);
+      answer.complete(jsonAnswer(200, api.permissions));
+      await app.settle();
+      expect(api.count(_put), 1);
+    });
+
     testWidgets('a member who may not be changed any more has no changes', (
       tester,
     ) async {

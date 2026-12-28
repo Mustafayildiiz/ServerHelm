@@ -67,12 +67,15 @@ class SaveBar extends StatelessWidget {
             // The countdown takes the place of the number.
             if (wait == null)
               Expanded(
-                child: Text(
-                  Strings.changes(changes),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.footnote.copyWith(
-                    color: context.colors.textSecondary,
+                // Smaller before it breaks: the bar has room for one line.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    Strings.changes(changes),
+                    style: AppText.footnote.copyWith(
+                      color: context.colors.textSecondary,
+                    ),
                   ),
                 ),
               ),
