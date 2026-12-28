@@ -23,6 +23,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        useHighestRefreshRate()
         // Firebase shows a push in this channel while the app is not open. Creating it again
         // keeps what the user has changed in the settings of the phone.
         notificationManager.createNotificationChannel(
@@ -69,6 +70,30 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /**
+     * Some phones keep an app at 60 Hz unless it asks for more. Only the modes with the current
+     * resolution count, so the picture stays as sharp as the user has set it. The battery saver
+     * and the display settings of the phone still win.
+     */
+    private fun useHighestRefreshRate() {
+        val screen =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay
+            } ?: return
+        val current = screen.mode
+        val fastest =
+            screen.supportedModes
+                .filter {
+                    it.physicalWidth == current.physicalWidth &&
+                        it.physicalHeight == current.physicalHeight
+                }
+                .maxByOrNull { it.refreshRate } ?: return
+        window.attributes = window.attributes.apply { preferredDisplayModeId = fastest.modeId }
     }
 
     /** The text may hold an invite code, so it must not be logged. */
