@@ -491,6 +491,100 @@ void main() {
       lessThanOrEqualTo(56),
     );
   });
+
+  group('groups', () {
+    Map<String, Object?> grouped(
+      String id,
+      String name,
+      String status, {
+      String? group = 'media',
+      List<String> capabilities = allServiceCapabilities,
+    }) => serviceJson(
+      id,
+      name: name,
+      status: status,
+      capabilities: capabilities,
+      values: {'group_name': group},
+    );
+
+    ServerHttp media({String health = 'ok'}) => ServerHttp(
+      servers: [
+        serverJson('s1', values: {'health': health}),
+      ],
+      services: [
+        grouped('v1', 'alpha', 'stopped', group: null),
+        grouped('v2', 'beta', 'running'),
+        grouped('v3', 'gamma', 'stopped'),
+        grouped('v4', 'delta', 'stopped'),
+        grouped('v5', 'epsilon', 'stopped', capabilities: ['logs.read']),
+        grouped('v6', 'zeta', 'missing'),
+      ],
+    );
+
+    testWidgets('are headed by name and state, the rest comes last', (
+      tester,
+    ) async {
+      await startWith(tester, media());
+      expect(find.text('media · 1/4 çalışıyor'), findsOneWidget);
+      expect(find.text('Diğer · 0/1 çalışıyor'), findsOneWidget);
+      expect(names(tester), [
+        'beta',
+        'gamma',
+        'delta',
+        'epsilon',
+        'zeta',
+        'alpha',
+      ]);
+      expect(find.text(Strings.startAll), findsOneWidget);
+    });
+
+    testWidgets('a list without groups stays flat', (tester) async {
+      await startWith(tester, everyState());
+      expect(find.textContaining('çalışıyor'), findsNothing);
+      expect(find.text(Strings.startAll), findsNothing);
+    });
+
+    testWidgets('an offline server has no start button', (tester) async {
+      await startWith(tester, media(health: 'offline'));
+      expect(find.text(Strings.startAll), findsNothing);
+    });
+
+    testWidgets('starts the allowed stopped services one by one', (
+      tester,
+    ) async {
+      final http = media();
+      final sent = <String>[];
+      http.on['POST /services/v3/commands'] = (_) {
+        sent.add('v3');
+        return jsonAnswer(202, commandJson('c3', action: 'start'));
+      };
+      http.on['POST /services/v4/commands'] = (_) {
+        sent.add('v4');
+        return jsonAnswer(
+          202,
+          commandJson('c4', action: 'start', status: 'succeeded'),
+        );
+      };
+      var status = 'acked';
+      http.on['GET /commands/c3'] = (_) =>
+          jsonAnswer(200, commandJson('c3', action: 'start', status: status));
+      final app = await startWith(tester, http);
+
+      await app.tester.tap(find.text(Strings.startAll));
+      await app.tester.pump(const Duration(seconds: 2));
+      await app.tester.pump(const Duration(milliseconds: 100));
+      expect(sent, ['v3']);
+      expect(find.text('Başlatılıyor 1/2'), findsOneWidget);
+
+      status = 'failed';
+      await app.tester.pump(const Duration(seconds: 2));
+      await app.settle();
+      expect(sent, ['v3', 'v4']);
+      expect(find.text('media: 1/2 servis başlatıldı'), findsOneWidget);
+      await app.tester.pump(const Duration(seconds: 3));
+      await app.settle();
+    });
+  });
 }
 
 extension on AppIconButton {

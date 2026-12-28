@@ -316,7 +316,15 @@ abstract final class Strings {
   static const servicesFailed = 'Servisler yüklenemedi';
   static const noServices = 'Servis bulunamadı';
   static const noServicesText =
-      'Ajan bu sunucuda serverhelm.enable=true etiketli konteyner bildirmedi.';
+      'Ajan bu sunucuda paylaşılan konteyner bildirmedi. Sunucuda sudo serverhelm-agent add ile ekleyebilirsin.';
+  static const otherGroup = 'Diğer';
+  static const startAll = 'Tümünü başlat';
+  static String groupRunning(int running, int total) =>
+      '$running/$total çalışıyor';
+  static String groupStarting(int index, int total) =>
+      'Başlatılıyor $index/$total';
+  static String groupStarted(String group, int done, int total) =>
+      '$group: $done/$total servis başlatıldı';
   static const filterStatus = 'Durum';
   static const filterKind = 'Tür';
   static const apply = 'Uygula';

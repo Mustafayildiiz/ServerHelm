@@ -187,3 +187,68 @@ class CommandSender extends FormNotifier<CommandAction> {
   @override
   FormStatus get statusAfterSuccess => const FormStatus();
 }
+
+/// Which start of the current group is running: the [index]th of [total].
+typedef GroupStartProgress = ({int index, int total});
+
+/// Starts the services of a group one after the other (docs/17, 8). Leaving the screen
+/// disposes it, and the rest is not sent.
+final groupStartProvider = NotifierProvider.autoDispose
+    .family<
+      GroupStarter,
+      GroupStartProgress?,
+      ({String serverId, String group})
+    >((_) => GroupStarter());
+
+class GroupStarter extends Notifier<GroupStartProgress?> {
+  /// docs/moduller/komut-kuyrugu.md
+  static const _interval = Duration(seconds: 2);
+
+  /// Longer than the backend lets a command live, so only a lost connection ends here.
+  static const _maxPolls = 200;
+
+  @override
+  GroupStartProgress? build() => null;
+
+  /// How many of [services] have started. `null` when a start is running already or the
+  /// screen was left.
+  Future<int?> start(List<Service> services) async {
+    if (state != null) return null;
+    var started = 0;
+    for (final (index, service) in services.indexed) {
+      state = (index: index + 1, total: services.length);
+      if (await _startOne(service.id)) started++;
+      if (!ref.mounted) return null;
+    }
+    state = null;
+    return started;
+  }
+
+  Future<bool> _startOne(String serviceId) async {
+    final repository = ref.read(repositoriesProvider).services;
+    final key = newIdempotencyKey();
+    Future<Command> request() =>
+        repository.run(serviceId, CommandAction.start, idempotencyKey: key);
+    try {
+      Command command;
+      try {
+        command = await request();
+      } on ApiException catch (error) {
+        if (error.code != ApiErrorCode.network) rethrow;
+        command = await request();
+      }
+      for (var poll = 0; !command.status.isFinal && poll < _maxPolls; poll++) {
+        await Future<void>.delayed(_interval);
+        if (!ref.mounted) return false;
+        try {
+          command = await repository.command(command.id);
+        } on ApiException catch (error) {
+          if (error.code != ApiErrorCode.network) rethrow;
+        }
+      }
+      return command.status == CommandStatus.succeeded;
+    } on ApiException {
+      return false;
+    }
+  }
+}

@@ -155,7 +155,7 @@ Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikle
 - Yatayda araç: arama ve huni
 - Arama "Servis ara" · huni → filtre sayfası (çizilmedi): Durum (Çalışıyor, Durdu, Yeniden başlıyor, Sağlıksız, Kaldırılmış; tek seçim) · Tür (Tümü, Konteyner, Oyun sunucusu) · **Uygula** / Temizle
 - Çipler: Tümü · Çalışıyor · Durdu
-- **Gruplar:** servisler `group_name`'e göre gruplanır (ada göre sıralı), grubu olmayanlar en altta "Diğer" başlığı altındadır. Hiçbir serviste grup yoksa başlık yoktur, liste düzdür.
+- **Gruplar:** servisler `group_name`'e göre gruplanır (ada göre sıralı), grubu olmayanlar en altta "Diğer" başlığı altındadır. Hiçbir serviste grup yoksa başlık yoktur, liste düzdür. Gruplu liste yatayda da tek sütundur.
   - Başlık: grup adı · "{çalışan}/{toplam} çalışıyor" (listelenen servisler; `missing` sayılmaz).
   - **Tümünü başlat:** grupta şu an başlatılabilecek (durmuş, `service.start` izinli, etkin komutu olmayan) servis varsa ve sunucu çevrimiçiyse görünür. Onay sormaz. Komutlar listedeki sırayla tek tek gönderilir; biri son duruma ulaşmadan sonrakine geçilmez, başarısız olan atlanır. Sürerken "Başlatılıyor {i}/{n}", bitince snackbar "{grup}: {başarılı}/{n} servis başlatıldı". Ekrandan çıkılırsa kalanlar gönderilmez. Compose `depends_on` sırası izlenmez. "Diğer" grubunda düğme yoktur.
 - `Row/Service` → 9. Satırdaki düğmeler ekran 9 ile **aynı** kuralları ve onayları kullanır; log düğmesi 9'u açar ve logu hemen ister.
@@ -237,7 +237,7 @@ Veri: `GET …/permissions`. Dikeyde alt menü yoktur. Yatayda sol sütun üye, 
 - **Üye:** avatar · ad · e-posta
 - **Ön ayar:** `Segment` Yönetici · Operatör · İzleyici. Seçince bütün satırlar o ön ayarın içeriğine döner. Altındaki satır:
   - Ön ayarla aynıysa açıklama: Yönetici "Her şeyi yönetir; sunucuyu düzenleyemez ve silemez." · Operatör "Servisleri yönetir, uyarıları onaylar." · İzleyici "Yalnızca görür, işlem yapamaz."
-  - Farklıysa "{Ön ayar}, özelleştirilmiş" ve **Ön ayara dön** (`Chip/Action`)
+  - Farklıysa "{Ön ayar}, özelleştirilmiş" ve **Ön ayara dön** (`Chip/Action`). Kullanıcı bu ön ayarı seçemiyorsa düğme çıkmaz
 - **Servisler:** Başlat · Durdur · Yeniden başlat · Log oku. Değer "Tümü" / "{n} servis" / "Kapalı". Dokununca **servis seçimi** alt sayfası:
   - Başlık yetkinin adı · soru "{ad} hangi servisleri başlatabilsin? / durdurabilsin? / yeniden başlatabilsin?" · log: "{ad} hangi servislerin logunu okuyabilsin?" ({ad}: görünen adın ilk kelimesi)
   - `Segment` Kapalı · Seçtiklerim · Tümü. "Seçtiklerim"de servis listesi ve anahtarları; "Tümü"nde yalnızca "Sonradan eklenen servisler de buna dahildir."
