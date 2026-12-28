@@ -3,18 +3,17 @@ import '../services/api_client.dart';
 
 abstract interface class MemberRepository {
   Future<List<Member>> members(String serverId);
-  Future<Member> changeRole(String serverId, String userId, Role role);
   Future<void> remove(String serverId, String userId);
+  Future<MemberPermissions> permissions(String serverId, String userId);
 
-  /// One entry for every service of the server.
-  Future<List<ServicePermission>> permissions(String serverId, String userId);
-
-  /// Replaces all permissions: a service that is not in the list loses them.
-  Future<List<ServicePermission>> updatePermissions(
+  /// Replaces the preset and all permissions: a code that is not in [grants] is switched
+  /// off.
+  Future<MemberPermissions> updatePermissions(
     String serverId,
-    String userId,
-    List<ServicePermission> permissions,
-  );
+    String userId, {
+    required Role role,
+    required List<PermissionGrant> grants,
+  });
 }
 
 class ApiMemberRepository implements MemberRepository {
@@ -30,37 +29,30 @@ class ApiMemberRepository implements MemberRepository {
   );
 
   @override
-  Future<Member> changeRole(String serverId, String userId, Role role) =>
-      _client.request(
-        'PATCH',
-        '/servers/$serverId/members/$userId',
-        Member.fromJson,
-        body: {'role': role.code},
-      );
-
-  @override
   Future<void> remove(String serverId, String userId) =>
       _client.send('DELETE', '/servers/$serverId/members/$userId');
 
   @override
-  Future<List<ServicePermission>> permissions(String serverId, String userId) =>
+  Future<MemberPermissions> permissions(String serverId, String userId) =>
       _client.request(
         'GET',
-        '/servers/$serverId/members/$userId/service-permissions',
-        (json) => json.list('items', ServicePermission.fromJson),
+        '/servers/$serverId/members/$userId/permissions',
+        MemberPermissions.fromJson,
       );
 
   @override
-  Future<List<ServicePermission>> updatePermissions(
+  Future<MemberPermissions> updatePermissions(
     String serverId,
-    String userId,
-    List<ServicePermission> permissions,
-  ) => _client.request(
+    String userId, {
+    required Role role,
+    required List<PermissionGrant> grants,
+  }) => _client.request(
     'PUT',
-    '/servers/$serverId/members/$userId/service-permissions',
-    (json) => json.list('items', ServicePermission.fromJson),
+    '/servers/$serverId/members/$userId/permissions',
+    MemberPermissions.fromJson,
     body: {
-      'items': [for (final permission in permissions) permission.toJson()],
+      'role': role.code,
+      'grants': [for (final grant in grants) grant.toJson()],
     },
   );
 }

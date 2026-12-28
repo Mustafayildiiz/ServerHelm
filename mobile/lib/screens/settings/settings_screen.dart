@@ -66,7 +66,7 @@ class _Profile extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     return ListGroup(
       children: [
-        MemberRow(name: user?.displayName ?? '', email: user?.email ?? ''),
+        MemberRow(name: user?.displayName ?? '', detail: user?.email ?? ''),
       ],
     );
   }

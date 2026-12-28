@@ -10,6 +10,8 @@ import 'app_shell.dart';
 import 'glass/glass_fab.dart';
 import 'glass/glass_top_bar.dart';
 import 'keyboard_space.dart';
+import 'save_bar.dart';
+import 'slide_away.dart';
 import 'submit_button.dart';
 
 /// The main button of a page: floating in portrait, in the header row in landscape.
@@ -29,7 +31,8 @@ class AppPage extends StatelessWidget {
     this.topBar,
     this.tool,
     this.action,
-    this.footer,
+    this.saveBar,
+    this.showsSaveBar = false,
     this.startsWithFilters = false,
     this.showsTabBar = true,
     required this.builder,
@@ -38,13 +41,14 @@ class AppPage extends StatelessWidget {
   final GlassTopBar? topBar;
 
   /// Search field, segment or [HeaderButton] for the header row. Shown only in
-  /// landscape: in portrait it belongs to the content or to the [footer].
+  /// landscape: in portrait it belongs to the content or to the [saveBar].
   final Widget? tool;
   final PageAction? action;
 
-  /// An `AppButton` with one line of text that stays above the menu while the content
-  /// scrolls. Shown only in portrait, and not together with [action].
-  final Widget? footer;
+  /// Slides in at the lower edge while [showsSaveBar] is true, only in portrait. For a
+  /// page without the menu and without an [action].
+  final SaveBar? saveBar;
+  final bool showsSaveBar;
 
   /// The content starts with a row of chips. In landscape it moves up a little.
   final bool startsWithFilters;
@@ -79,15 +83,9 @@ class AppPage extends StatelessWidget {
         title != null &&
         MediaQuery.orientationOf(context) == Orientation.landscape;
     final isRoot = topBar?.isRoot ?? false;
-    final floating = (action != null || footer != null) && !headerRow;
-    final floatingHeight = footer == null
-        ? AppSizes.fab
-        : math.max(
-            AppSizes.button,
-            MediaQuery.textScalerOf(context).scale(AppText.button.fontSize!) *
-                    AppText.button.height! +
-                2 * AppSpacing.s12,
-          );
+    final floating = action != null && !headerRow;
+    final saving = showsSaveBar && !headerRow;
+    final saveBarHeight = saving ? SaveBar.heightOf(context) : 0.0;
 
     final left =
         system.left +
@@ -100,9 +98,7 @@ class AppPage extends StatelessWidget {
     final tabBar = navigation == ShellNavigation.bottom
         ? AppSpacing.s16 + AppSizes.tabBar
         : 0.0;
-    final fabBottom = tabBar == 0
-        ? AppSpacing.s16
-        : tabBar + (footer == null ? AppSizes.fabGap : AppSpacing.s12);
+    final fabBottom = tabBar == 0 ? AppSpacing.s16 : tabBar + AppSizes.fabGap;
 
     final padding = EdgeInsets.fromLTRB(
       left,
@@ -119,8 +115,10 @@ class AppPage extends StatelessWidget {
           },
       right,
       system.bottom +
-          (floating
-              ? fabBottom + floatingHeight + AppSpacing.s16
+          (saving
+              ? saveBarHeight - system.bottom + AppSpacing.s16
+              : floating
+              ? fabBottom + AppSizes.fab + AppSpacing.s16
               : headerRow
               ? AppSpacing.s16
               : navigation == null
@@ -129,7 +127,9 @@ class AppPage extends StatelessWidget {
     );
 
     // The scaffold puts a snackbar above the floating button by itself.
-    final snackbarGap = floating
+    final snackbarGap = saving
+        ? saveBarHeight - system.bottom + AppSpacing.s12
+        : floating
         ? AppSpacing.s12
         : tabBar == 0
         ? AppSpacing.s16
@@ -140,7 +140,7 @@ class AppPage extends StatelessWidget {
       title: isRoot && !headerRow ? title : null,
       headerRow: headerRow,
       coveredTop: title == null || (isRoot && !headerRow) ? 0 : padding.top,
-      snackbarBottom: snackbarGap + (floating ? fabBottom + floatingHeight : 0),
+      snackbarBottom: snackbarGap + (floating ? fabBottom + AppSizes.fab : 0),
       child: Theme(
         data: theme.copyWith(
           snackBarTheme: theme.snackBarTheme.copyWith(
@@ -160,6 +160,13 @@ class AppPage extends StatelessWidget {
                   ),
                 ),
               ),
+              if (saveBar case final saveBar? when !headerRow)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: SlideAway(isOpen: saving, child: saveBar),
+                ),
               if (topBar case final topBar?) ...[
                 // Content scrolls under the floating controls, but it must not run into
                 // the clock or into a title, which has no background of its own.
@@ -212,17 +219,8 @@ class AppPage extends StatelessWidget {
               padding: EdgeInsets.only(bottom: fabBottom - AppSpacing.s16),
               child: GlassFab(label: action.label, onPressed: action.onPressed),
             ),
-            null => Padding(
-              padding: EdgeInsets.only(bottom: fabBottom - AppSpacing.s16),
-              child: SizedBox(
-                width: MediaQuery.sizeOf(context).width - left - right,
-                child: footer,
-              ),
-            ),
+            null => null,
           },
-          floatingActionButtonLocation: footer == null
-              ? FloatingActionButtonLocation.endFloat
-              : FloatingActionButtonLocation.centerFloat,
         ),
       ),
     );

@@ -1,0 +1,171 @@
+{
+  "member": {
+    "user_id": "10000000-0000-0000-0000-000000000003",
+    "display_name": "Emre Tiryaki",
+    "email": "operator@serverhelm.test",
+    "role": "operator",
+    "customized": true,
+    "permitted_service_count": 2,
+    "can_edit": true,
+    "joined_at": "2026-01-07T14:32:00Z"
+  },
+  "grants": [
+    {
+      "code": "service.start",
+      "scope": "services",
+      "service_ids": [
+        "40000000-0000-0000-0000-000000000001"
+      ]
+    },
+    {
+      "code": "service.stop",
+      "scope": "services",
+      "service_ids": [
+        "40000000-0000-0000-0000-000000000001",
+        "40000000-0000-0000-0000-000000000002"
+      ]
+    },
+    {
+      "code": "service.restart",
+      "scope": "none",
+      "service_ids": []
+    },
+    {
+      "code": "logs.read",
+      "scope": "services",
+      "service_ids": [
+        "40000000-0000-0000-0000-000000000001"
+      ]
+    },
+    {
+      "code": "alert.ack",
+      "scope": "all",
+      "service_ids": []
+    },
+    {
+      "code": "alert.manage",
+      "scope": "none",
+      "service_ids": []
+    },
+    {
+      "code": "command.history",
+      "scope": "none",
+      "service_ids": []
+    },
+    {
+      "code": "report.view",
+      "scope": "none",
+      "service_ids": []
+    },
+    {
+      "code": "audit.read",
+      "scope": "none",
+      "service_ids": []
+    },
+    {
+      "code": "member.manage",
+      "scope": "none",
+      "service_ids": []
+    }
+  ],
+  "grantable": [
+    {
+      "code": "service.start",
+      "scope": "all",
+      "service_ids": []
+    },
+    {
+      "code": "service.stop",
+      "scope": "all",
+      "service_ids": []
+    },
+    {
+      "code": "service.restart",
+      "scope": "all",
+      "service_ids": []
+    },
+    {
+      "code": "logs.read",
+      "scope": "all",
+      "service_ids": []
+    },
+    {
+      "code": "alert.ack",
+      "scope": "all",
+      "service_ids": []
+    },
+    {
+      "code": "alert.manage",
+      "scope": "all",
+      "service_ids": []
+    },
+    {
+      "code": "command.history",
+      "scope": "all",
+      "service_ids": []
+    },
+    {
+      "code": "report.view",
+      "scope": "all",
+      "service_ids": []
+    },
+    {
+      "code": "audit.read",
+      "scope": "all",
+      "service_ids": []
+    },
+    {
+      "code": "member.manage",
+      "scope": "all",
+      "service_ids": []
+    }
+  ],
+  "presets": [
+    {
+      "role": "admin",
+      "assignable": true,
+      "permissions": [
+        "service.start",
+        "service.stop",
+        "service.restart",
+        "logs.read",
+        "alert.ack",
+        "alert.manage",
+        "command.history",
+        "report.view",
+        "audit.read",
+        "member.manage"
+      ]
+    },
+    {
+      "role": "operator",
+      "assignable": true,
+      "permissions": [
+        "service.start",
+        "service.stop",
+        "service.restart",
+        "logs.read",
+        "alert.ack"
+      ]
+    },
+    {
+      "role": "viewer",
+      "assignable": true,
+      "permissions": []
+    }
+  ],
+  "services": [
+    {
+      "id": "40000000-0000-0000-0000-000000000002",
+      "name": "jellyfin"
+    },
+    {
+      "id": "40000000-0000-0000-0000-000000000001",
+      "name": "minecraft"
+    },
+    {
+      "id": "40000000-0000-0000-0000-000000000003",
+      "name": "nextcloud"
+    }
+  ]
+}

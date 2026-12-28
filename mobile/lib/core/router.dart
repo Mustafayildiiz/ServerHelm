@@ -26,7 +26,7 @@ import '../screens/settings/settings_screen.dart';
 import '../screens/sharing/accept_invite_screen.dart';
 import '../screens/sharing/create_invite_screen.dart';
 import '../screens/sharing/members_screen.dart';
-import '../screens/sharing/service_permissions_screen.dart';
+import '../screens/sharing/member_permissions_screen.dart';
 import '../services/app_links.dart';
 import '../services/session.dart';
 import '../widgets/widgets.dart';
@@ -171,7 +171,7 @@ GoRouter createRouter({
                       routes: [
                         _page(
                           ':uid/permissions',
-                          (state) => ServicePermissionsScreen(
+                          (state) => MemberPermissionsScreen(
                             serverId: state.pathParameters['id']!,
                             userId: state.pathParameters['uid']!,
                           ),

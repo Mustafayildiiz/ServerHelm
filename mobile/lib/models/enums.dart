@@ -121,6 +121,20 @@ enum Role implements ApiEnum {
 
 /// Permission codes that change what the app shows. Codes it has no use for, such as
 /// those of V2 features, are left out while parsing.
+/// How far a permission of a member reaches.
+enum GrantScope implements ApiEnum {
+  none('none'),
+  services('services'),
+  all('all'),
+  unknown(_unknown);
+
+  const GrantScope(this.code);
+  factory GrantScope.parse(String code) => enumFromCode(values, code, unknown);
+
+  @override
+  final String code;
+}
+
 enum Capability implements ApiEnum {
   serverView('server.view'),
   serverManage('server.manage'),

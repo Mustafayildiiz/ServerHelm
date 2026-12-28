@@ -15,6 +15,7 @@ enum ApiErrorCode {
   forbidden('forbidden'),
   emailNotVerified('email_not_verified'),
   roleCeiling('role_ceiling'),
+  permissionCeiling('permission_ceiling'),
 
   notFound('not_found'),
   pairingCodeInvalid('pairing_code_invalid'),

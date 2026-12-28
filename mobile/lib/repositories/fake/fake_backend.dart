@@ -29,6 +29,9 @@ class FakeBackend {
   }) : errors = files['errors']!,
        metrics = files['metrics']!,
        report = files['report']!,
+       memberPermissions = MemberPermissions.fromJson(
+         Json(files['member_permissions']),
+       ),
        defaultPreference =
            files['notification_preferences']!['general']! as Row,
        users = _items(files, 'users'),
@@ -44,16 +47,12 @@ class FakeBackend {
       notifications[id] = _items(files, 'notifications');
       preferences[id] = _copy(files['notification_preferences']!);
     }
+    // The operator with permissions of their own.
+    final customized = memberPermissions.member.userId;
     for (final server in servers) {
-      members[server['id']! as String] = _items(files, 'members');
-    }
-    final operator = files['members']!['items']! as List<Object?>;
-    for (final member in operator.cast<Row>()) {
-      if (member['role'] != Role.operator.code) continue;
-      permissions[(firstServer, member['user_id']! as String)] = _items(
-        files,
-        'service_permissions',
-      );
+      final id = server['id']! as String;
+      members[id] = _items(files, 'members');
+      grants[(id, customized)] = memberPermissions.grants;
     }
     final [several, single, ...] = _items(files, 'invites');
     invites.addAll([
@@ -97,13 +96,13 @@ class FakeBackend {
     'commands',
     'errors',
     'invites',
+    'member_permissions',
     'members',
     'metrics',
     'notification_preferences',
     'notifications',
     'report',
     'servers',
-    'service_permissions',
     'services',
     'users',
   ];
@@ -132,6 +131,9 @@ class FakeBackend {
   final Row errors;
   final Row metrics;
   final Row report;
+
+  /// Permissions of the sample operator on the first server, and the presets.
+  final MemberPermissions memberPermissions;
   final Row defaultPreference;
   final List<Row> users;
   final List<Row> servers;
@@ -148,8 +150,10 @@ class FakeBackend {
   /// Per server.
   final Map<String, List<Row>> members = {};
 
-  /// Operator permissions per server and user.
-  final Map<(String serverId, String userId), List<Row>> permissions = {};
+  /// Permissions of the members who do not simply have those of their role. A code that is
+  /// missing is switched off.
+  final Map<(String serverId, String userId), List<PermissionGrant>> grants =
+      {};
 
   /// Per user.
   final Map<String, List<Row>> notifications = {};
@@ -275,27 +279,16 @@ class FakeBackend {
   // Permissions (docs/06). They stand in for the backend's decision; the app itself
   // reads only `capabilities`.
 
-  static const _viewer = ['server.view', 'service.view'];
-  static const _operator = [..._viewer, 'alert.ack'];
-  static const _servicePermissions = {
-    'service.start': 'can_start',
-    'service.stop': 'can_stop',
-    'service.restart': 'can_restart',
-    'logs.read': 'can_logs',
-  };
-  static final _admin = [
-    ..._operator,
-    ..._servicePermissions.keys,
-    'command.history',
-    'member.manage',
-    'alert.manage',
-    'report.view',
-    'audit.read',
-    // V2, which the backend already sends.
-    'backup.run',
-    'ai.summary',
+  static const _everyMember = ['server.view', 'service.view'];
+
+  /// V2, which the backend already sends.
+  static const _onlyOwner = ['server.manage', 'backup.run', 'ai.summary'];
+  static const _ofService = [
+    'service.start',
+    'service.stop',
+    'service.restart',
+    'logs.read',
   ];
-  static final _owner = [..._admin, 'server.manage'];
 
   Row? memberOf(String serverId, String userId) => members[serverId]
       ?.where((member) => member['user_id'] == userId)
@@ -307,64 +300,100 @@ class FakeBackend {
 
   bool isMember(String serverId) => memberOf(serverId, userId) != null;
 
-  List<String> capabilitiesOf(String role) => switch (role) {
-    'owner' => _owner,
-    'admin' => _admin,
-    'operator' => _operator,
-    _ => _viewer,
-  };
-
-  List<String> assignableRoles(String role) => switch (role) {
-    'owner' => const ['admin', 'operator', 'viewer'],
-    'admin' => const ['operator', 'viewer'],
-    _ => const [],
-  };
-
-  bool canEdit(String serverId, Row member) => switch (roleIn(serverId)) {
-    'owner' => member['user_id'] != userId,
-    'admin' => const ['operator', 'viewer'].contains(member['role']),
-    _ => false,
-  };
-
-  List<String> serviceCapabilities(Row service) {
-    final serverId = service['server_id']! as String;
-    final role = roleIn(serverId);
-    if (role != Role.operator.code) {
-      final all = capabilitiesOf(role);
-      return [..._servicePermissions.keys.where(all.contains)];
-    }
-    final granted = permissionsOf(
-      serverId,
-      userId,
-    ).firstWhere((entry) => entry['service_id'] == service['id']);
+  /// What [member] may do, one entry per code that can be given.
+  List<PermissionGrant> grantsOf(String serverId, Row member) {
+    final role = member['role'];
+    final stored = grants[(serverId, member['user_id']! as String)];
     return [
-      for (final MapEntry(key: code, value: flag)
-          in _servicePermissions.entries)
-        if (granted[flag] == true) code,
+      for (final code in memberPermissions.grants.map((grant) => grant.code))
+        if (role == Role.owner.code)
+          PermissionGrant.all(code)
+        else if (stored != null)
+          stored.firstWhere(
+            (grant) => grant.code == code,
+            orElse: () => PermissionGrant.none(code),
+          )
+        else
+          presetOf(role! as String).grantOf(code),
     ];
   }
 
-  /// One entry per service of the server, with everything off where nothing is stored.
-  List<Row> permissionsOf(String serverId, String userId) {
-    final stored = permissions[(serverId, userId)] ?? const [];
+  PermissionPreset presetOf(String role) => memberPermissions.presets
+      .firstWhere((preset) => preset.role.code == role);
+
+  bool isCustomized(String serverId, Row member) =>
+      member['role'] != Role.owner.code &&
+      grantsOf(serverId, member).any(
+        (grant) =>
+            grant != presetOf(member['role']! as String).grantOf(grant.code),
+      );
+
+  List<String> capabilitiesIn(String serverId) {
+    final role = roleIn(serverId);
     return [
-      for (final service in services)
-        if (service['server_id'] == serverId)
-          {
-            'service_id': service['id'],
-            'service_name': service['name'],
-            for (final flag in _servicePermissions.values)
-              flag: stored.any(
-                (entry) =>
-                    entry['service_id'] == service['id'] && entry[flag] == true,
-              ),
-          },
+      ..._everyMember,
+      for (final grant in grantsOf(serverId, memberOf(serverId, userId)!))
+        if (grant.isAll) grant.code,
+      if (role == Role.owner.code) ..._onlyOwner,
+    ];
+  }
+
+  /// The most that the signed-in user may give to somebody.
+  List<PermissionGrant> grantableIn(String serverId) {
+    final isOwner = roleIn(serverId) == Role.owner.code;
+    final own = grantsOf(serverId, memberOf(serverId, userId)!);
+    final manages = own.any(
+      (grant) => grant.code == Capability.memberManage.code && grant.isAll,
+    );
+    return [
+      for (final grant in own)
+        if (isOwner || manages && grant.code != Capability.memberManage.code)
+          grant
+        else
+          PermissionGrant.none(grant.code),
+    ];
+  }
+
+  static bool isWithin(
+    List<PermissionGrant> grants,
+    List<PermissionGrant> grantable,
+  ) => grants.every(
+    (grant) =>
+        grant.isOff ||
+        grantable.any((most) => most.code == grant.code && most.covers(grant)),
+  );
+
+  bool mayAssign(String serverId, PermissionPreset preset) =>
+      capabilitiesIn(serverId).contains(Capability.memberManage.code) &&
+      isWithin([
+        for (final code in preset.permissions) PermissionGrant.all(code),
+      ], grantableIn(serverId));
+
+  List<String> assignableRoles(String serverId) => [
+    for (final preset in memberPermissions.presets)
+      if (mayAssign(serverId, preset)) preset.role.code,
+  ];
+
+  bool canEdit(String serverId, Row member) =>
+      member['user_id'] != userId &&
+      member['role'] != Role.owner.code &&
+      capabilitiesIn(serverId).contains(Capability.memberManage.code) &&
+      isWithin(grantsOf(serverId, member), grantableIn(serverId));
+
+  List<String> serviceCapabilities(Row service) {
+    final serverId = service['server_id']! as String;
+    roleIn(serverId);
+    return [
+      for (final grant in grantsOf(serverId, memberOf(serverId, userId)!))
+        if (_ofService.contains(grant.code) &&
+            grant.allows(service['id']! as String))
+          grant.code,
     ];
   }
 
   /// Throws `not_found` for strangers and `forbidden` for members without [code].
   void require(String serverId, String code) {
-    if (!capabilitiesOf(roleIn(serverId)).contains(code)) {
+    if (!capabilitiesIn(serverId).contains(code)) {
       throw error(ApiErrorCode.forbidden);
     }
   }
@@ -379,7 +408,6 @@ class FakeBackend {
 
   Row serverView(Row server) {
     final id = server['id']! as String;
-    final role = roleIn(id);
     final openAlerts = alerts
         .where(
           (alert) =>
@@ -399,9 +427,9 @@ class FakeBackend {
       if (online) 'last_seen_at': iso(now()),
       if (online && sample != null)
         'latest_metrics': {...sample, 'ts': iso(now())},
-      'my_role': role,
-      'capabilities': capabilitiesOf(role),
-      'assignable_roles': assignableRoles(role),
+      'my_role': roleIn(id),
+      'capabilities': capabilitiesIn(id),
+      'assignable_roles': assignableRoles(id),
       'open_alert_count': openAlerts,
       'service_count': services
           .where(
@@ -427,19 +455,11 @@ class FakeBackend {
     };
   }
 
-  Row memberView(String serverId, Row member) {
-    final userId = member['user_id']! as String;
-    return {
-      ...member,
-      'permitted_service_count': member['role'] != Role.operator.code
-          ? 0
-          : permissionsOf(
-              serverId,
-              userId,
-            ).where((entry) => entry.values.contains(true)).length,
-      'can_edit': canEdit(serverId, member),
-    };
-  }
+  Row memberView(String serverId, Row member) => {
+    ...member,
+    'customized': isCustomized(serverId, member),
+    'can_edit': canEdit(serverId, member),
+  };
 
   Row commandView(Row command) {
     final result = command['result'] as Row?;
@@ -456,7 +476,7 @@ class FakeBackend {
 
   Row alertView(Row alert) => {
     ...alert,
-    'can_ack': capabilitiesOf(roleIn(alert['server_id']! as String))
+    'can_ack': capabilitiesIn(alert['server_id']! as String)
         .contains(Capability.alertAck.code),
   };
 

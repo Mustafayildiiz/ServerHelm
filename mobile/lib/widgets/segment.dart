@@ -15,12 +15,16 @@ class Segment<T> extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onChanged,
+    this.disabled = const {},
   });
 
   /// Value and label of every part, in display order.
   final Map<T, String> options;
   final T selected;
   final ValueChanged<T>? onChanged;
+
+  /// Options that cannot be chosen.
+  final Set<T> disabled;
 
   static const double _gap = AppSpacing.s4;
 
@@ -30,6 +34,12 @@ class Segment<T> extends StatelessWidget {
     final values = options.keys.toList();
     final count = values.length;
     final onChanged = this.onChanged;
+    // The selected part does nothing: choosing it again must not undo what was changed
+    // below it.
+    void choose(T value) {
+      if (value != selected && !disabled.contains(value)) onChanged!(value);
+    }
+
     return Material(
       color: colors.raised,
       borderRadius: AppRadii.full,
@@ -40,7 +50,7 @@ class Segment<T> extends StatelessWidget {
             : MarkDrag(
                 count: count,
                 stride: (width) => (width - 2 * _gap + _gap) / count,
-                onSelected: (index) => onChanged(values[index]),
+                onSelected: (index) => choose(values[index]),
               ),
         painter: (mark) => MarkPainter(
           mark: mark,
@@ -64,11 +74,17 @@ class Segment<T> extends StatelessWidget {
                       label: options[value]!,
                       selected: value == selected,
                       color: Color.lerp(
-                        colors.textSecondary,
+                        disabled.contains(value)
+                            ? colors.textTertiary
+                            : colors.textSecondary,
                         colors.textPrimary,
                         markCoverage(mark, index),
                       )!,
-                      onTap: onChanged == null ? null : () => onChanged(value),
+                      onTap:
+                          onChanged == null ||
+                              value != selected && disabled.contains(value)
+                          ? null
+                          : () => choose(value),
                     ),
                   ),
               ],

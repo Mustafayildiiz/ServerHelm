@@ -9,19 +9,23 @@ import 'tappable.dart';
 class SettingRow extends StatelessWidget {
   const SettingRow({
     super.key,
-    required this.icon,
+    this.icon,
     required this.label,
     this.value,
     this.danger = false,
+    this.isLocked = false,
     this.onTap,
   });
 
-  final IconData icon;
+  final IconData? icon;
   final String label;
   final String? value;
 
   /// Draws icon and label in `status/error`, for example "Sunucuyu sil".
   final bool danger;
+
+  /// Shows a lock: the user may not change it. [value] says why.
+  final bool isLocked;
   final VoidCallback? onTap;
 
   @override
@@ -40,7 +44,8 @@ class SettingRow extends StatelessWidget {
           child: Row(
             spacing: AppSpacing.s12,
             children: [
-              Icon(icon, color: danger ? colors.error : colors.textSecondary),
+              if (icon case final icon?)
+                Icon(icon, color: danger ? colors.error : colors.textSecondary),
               // The value moves below a label that leaves no room for it.
               Expanded(
                 child: Wrap(
@@ -64,7 +69,10 @@ class SettingRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onTap != null) const RowCaret(),
+              if (isLocked)
+                const RowLock()
+              else if (onTap != null)
+                const RowCaret(),
             ],
           ),
         ),

@@ -44,24 +44,12 @@ class Members extends AsyncNotifier<List<Member>> {
   }
 }
 
-/// The members, and the server for the roles that the user may give.
-final memberPageProvider = FutureProvider.autoDispose
-    .family<({Server server, List<Member> members}), String>((ref, id) async {
-      final server = ref.watch(serverProvider(id).future);
-      final members = ref.watch(membersProvider(id).future);
-      await Future.wait([server, members]);
-      return (server: await server, members: await members);
-    });
+/// Removes one member of the server with this id at a time.
+final removeMemberProvider = NotifierProvider.autoDispose
+    .family<MemberRemover, FormStatus, String>(MemberRemover.new);
 
-/// Another role for a member, or the end of the membership when [role] is `null`.
-typedef MemberChange = ({String userId, Role? role});
-
-/// Changes one member of the server with this id at a time.
-final memberChangeProvider = NotifierProvider.autoDispose
-    .family<MemberChanger, FormStatus, String>(MemberChanger.new);
-
-class MemberChanger extends FormNotifier<MemberChange> {
-  MemberChanger(this._serverId);
+class MemberRemover extends FormNotifier<String> {
+  MemberRemover(this._serverId);
 
   final String _serverId;
 
@@ -69,20 +57,12 @@ class MemberChanger extends FormNotifier<MemberChange> {
   Set<String> get fields => const {};
 
   @override
-  Future<void> send(MemberChange change) async {
-    final repository = ref.read(repositoriesProvider).members;
-    final (:userId, :role) = change;
-    if (role != null) {
-      final member = await repository.changeRole(_serverId, userId, role);
-      if (!ref.mounted) return;
-      ref.read(membersProvider(_serverId).notifier).put(member);
-    } else {
-      await repository.remove(_serverId, userId);
-      if (!ref.mounted) return;
-      ref.read(membersProvider(_serverId).notifier).drop(userId);
-      // For `member_count` on screen 6.
-      ref.invalidate(serverProvider(_serverId));
-    }
+  Future<void> send(String userId) async {
+    await ref.read(repositoriesProvider).members.remove(_serverId, userId);
+    if (!ref.mounted) return;
+    ref.read(membersProvider(_serverId).notifier).drop(userId);
+    // For `member_count` on screen 6.
+    ref.invalidate(serverProvider(_serverId));
   }
 
   /// No button shows a countdown here, so the next try asks the backend again.
@@ -93,146 +73,147 @@ class MemberChanger extends FormNotifier<MemberChange> {
   FormStatus get statusAfterSuccess => const FormStatus();
 }
 
-// 13. Service permissions.
+// 13. Permissions of a member.
 
 typedef MemberKey = ({String serverId, String userId});
 
-/// What an operator may be allowed to do with a service.
-enum ServiceRight { start, stop, restart, logs }
-
-extension ServiceRights on ServicePermission {
-  bool has(ServiceRight right) => switch (right) {
-    ServiceRight.start => canStart,
-    ServiceRight.stop => canStop,
-    ServiceRight.restart => canRestart,
-    ServiceRight.logs => canLogs,
-  };
-
-  ServicePermission withRight(ServiceRight right, bool value) =>
-      switch (right) {
-        ServiceRight.start => copyWith(canStart: value),
-        ServiceRight.stop => copyWith(canStop: value),
-        ServiceRight.restart => copyWith(canRestart: value),
-        ServiceRight.logs => copyWith(canLogs: value),
-      };
-}
-
 /// The permissions as they are stored.
-final servicePermissionsProvider = AsyncNotifierProvider.autoDispose
-    .family<ServicePermissions, List<ServicePermission>, MemberKey>(
-      ServicePermissions.new,
+final memberPermissionsProvider = AsyncNotifierProvider.autoDispose
+    .family<StoredPermissions, MemberPermissions, MemberKey>(
+      StoredPermissions.new,
     );
 
-class ServicePermissions extends AsyncNotifier<List<ServicePermission>> {
-  ServicePermissions(this._key);
+class StoredPermissions extends AsyncNotifier<MemberPermissions> {
+  StoredPermissions(this._key);
 
   final MemberKey _key;
 
   @override
-  Future<List<ServicePermission>> build() => ref
+  Future<MemberPermissions> build() => ref
       .watch(repositoriesProvider)
       .members
       .permissions(_key.serverId, _key.userId);
 
-  void put(List<ServicePermission> permissions) =>
-      state = AsyncData(permissions);
+  void put(MemberPermissions permissions) => state = AsyncData(permissions);
 }
 
-/// The permissions together with the member they belong to.
-final permissionPageProvider = FutureProvider.autoDispose
-    .family<({Member member, List<ServicePermission> permissions}), MemberKey>((
-      ref,
-      key,
-    ) async {
-      final members = ref.watch(membersProvider(key.serverId).future);
-      final permissions = ref.watch(servicePermissionsProvider(key).future);
-      await Future.wait([members, permissions]);
-      for (final member in await members) {
-        if (member.userId == key.userId) {
-          return (member: member, permissions: await permissions);
-        }
-      }
-      // Removed between the two answers.
-      throw const ApiException(ApiErrorCode.notFound, Strings.errorNoAccess);
-    });
+/// What was changed but not saved. It is kept apart from the stored values, so that
+/// loading those again does not undo it.
+@immutable
+class PermissionChanges {
+  const PermissionChanges({this.role, this.grants = const {}});
 
-/// Switches that were moved but not saved. They are kept apart from the stored values,
-/// so that loading those again does not undo them.
+  final Role? role;
+
+  /// By code.
+  final Map<String, PermissionGrant> grants;
+}
+
 final permissionDraftProvider = NotifierProvider.autoDispose
-    .family<
-      PermissionDraft,
-      Map<(String serviceId, ServiceRight right), bool>,
-      MemberKey
-    >((_) => PermissionDraft());
+    .family<PermissionDraft, PermissionChanges, MemberKey>(
+      (_) => PermissionDraft(),
+    );
 
-class PermissionDraft
-    extends Notifier<Map<(String serviceId, ServiceRight right), bool>> {
+class PermissionDraft extends Notifier<PermissionChanges> {
   @override
-  Map<(String, ServiceRight), bool> build() => const {};
+  PermissionChanges build() => const PermissionChanges();
 
-  void set(String serviceId, ServiceRight right, bool value) =>
-      state = {...state, (serviceId, right): value};
+  void set(PermissionGrant grant) => state = PermissionChanges(
+    role: state.role,
+    grants: {...state.grants, grant.code: grant},
+  );
 
-  void clear() => state = const {};
+  /// Gives the member exactly what [preset] holds.
+  void choose(PermissionPreset preset, Iterable<String> codes) =>
+      state = PermissionChanges(
+        role: preset.role,
+        grants: {for (final code in codes) code: preset.grantOf(code)},
+      );
+
+  void clear() => state = const PermissionChanges();
 }
 
-/// What screen 13 shows and "Kaydet" sends.
+/// What screen 13 shows and "Kaydet" sends: the stored permissions with the draft on top.
 @immutable
 class EditedPermissions {
-  const EditedPermissions({
-    this.permissions = const [],
-    this.hasChanges = false,
-    this.isEditable = false,
-  });
+  const EditedPermissions._(this.stored, this.role, this.grants);
 
-  /// Every service of the server, because one that is not sent loses its permissions.
-  final List<ServicePermission> permissions;
-  final bool hasChanges;
+  /// A change that the user may not make any more, after the stored values were loaded
+  /// again, is left out. Nothing on the screen could take it back.
+  factory EditedPermissions(MemberPermissions stored, PermissionChanges draft) {
+    if (!stored.member.canEdit) draft = const PermissionChanges();
+    final role = draft.role;
+    return EditedPermissions._(
+      stored,
+      role != null && _presetOf(stored, role)?.assignable == true
+          ? role
+          : stored.member.role,
+      [
+        for (final grant in stored.grants)
+          switch (draft.grants[grant.code]) {
+            final changed?
+                when _find(stored.grantable, grant.code).covers(changed) =>
+              changed,
+            _ => grant,
+          },
+      ],
+    );
+  }
 
-  /// Only operators have service permissions (docs/06).
-  final bool isEditable;
+  final MemberPermissions stored;
+  final Role role;
+  final List<PermissionGrant> grants;
 
-  ServicePermission? operator [](String serviceId) => permissions
-      .where((permission) => permission.serviceId == serviceId)
-      .firstOrNull;
+  static PermissionGrant _find(List<PermissionGrant> grants, String code) =>
+      grants.firstWhere(
+        (grant) => grant.code == code,
+        orElse: () => PermissionGrant.none(code),
+      );
+
+  static PermissionPreset? _presetOf(MemberPermissions stored, Role role) =>
+      stored.presets.where((preset) => preset.role == role).firstOrNull;
+
+  PermissionGrant grant(Capability permission) =>
+      _find(grants, permission.code);
+
+  /// The most that the user may give.
+  PermissionGrant most(Capability permission) =>
+      _find(stored.grantable, permission.code);
+
+  PermissionPreset? get preset => _presetOf(stored, role);
+
+  /// Whether the permissions differ from those of the preset.
+  bool get isCustomized => switch (preset) {
+    final preset? => grants.any((grant) => grant != preset.grantOf(grant.code)),
+    null => false,
+  };
+
+  /// The number of changed permissions. A new preset alone counts as one.
+  int get changes {
+    var count = 0;
+    for (final (index, grant) in grants.indexed) {
+      if (grant != stored.grants[index]) count++;
+    }
+    return count == 0 && role != stored.member.role ? 1 : count;
+  }
 }
 
+/// `null` until the permissions are loaded.
 final editedPermissionsProvider = Provider.autoDispose
-    .family<EditedPermissions, MemberKey>((ref, key) {
-      final draft = ref.watch(permissionDraftProvider(key));
-      // Not from [permissionPageProvider]: that one keeps its old value until both
-      // answers are there, and "Kaydet" would send permissions from before the last save.
-      final stored = ref.watch(servicePermissionsProvider(key)).value;
-      final member = ref
-          .watch(membersProvider(key.serverId))
-          .value
-          ?.where((member) => member.userId == key.userId)
-          .firstOrNull;
-      if (stored == null || member == null) return const EditedPermissions();
-      final editable = member.canEdit && member.role == Role.operator;
-      var changed = false;
-      ServicePermission edited(ServicePermission permission) {
-        for (final right in ServiceRight.values) {
-          final value = draft[(permission.serviceId, right)];
-          if (value == null || value == permission.has(right)) continue;
-          permission = permission.withRight(right, value);
-          changed = true;
-        }
-        return permission;
-      }
-
-      final permissions = [...stored.map(edited)];
-      return EditedPermissions(
-        permissions: permissions,
-        hasChanges: changed && editable,
-        isEditable: editable,
-      );
-    });
+    .family<EditedPermissions?, MemberKey>(
+      (ref, key) => switch (ref.watch(memberPermissionsProvider(key)).value) {
+        final stored? => EditedPermissions(
+          stored,
+          ref.watch(permissionDraftProvider(key)),
+        ),
+        null => null,
+      },
+    );
 
 final savePermissionsProvider = NotifierProvider.autoDispose
     .family<PermissionSaver, FormStatus, MemberKey>(PermissionSaver.new);
 
-class PermissionSaver extends FormNotifier<List<ServicePermission>> {
+class PermissionSaver extends FormNotifier<EditedPermissions> {
   PermissionSaver(this._key);
 
   final MemberKey _key;
@@ -241,16 +222,20 @@ class PermissionSaver extends FormNotifier<List<ServicePermission>> {
   Set<String> get fields => const {};
 
   @override
-  Future<void> send(List<ServicePermission> values) async {
+  Future<void> send(EditedPermissions values) async {
     final saved = await ref
         .read(repositoriesProvider)
         .members
-        .updatePermissions(_key.serverId, _key.userId, values);
+        .updatePermissions(
+          _key.serverId,
+          _key.userId,
+          role: values.role,
+          grants: values.grants,
+        );
     if (!ref.mounted) return;
-    ref.read(servicePermissionsProvider(_key).notifier).put(saved);
+    ref.read(memberPermissionsProvider(_key).notifier).put(saved);
     ref.read(permissionDraftProvider(_key).notifier).clear();
-    // For `permitted_service_count` on screen 12.
-    ref.invalidate(membersProvider(_key.serverId));
+    ref.read(membersProvider(_key.serverId).notifier).put(saved.member);
   }
 
   @override

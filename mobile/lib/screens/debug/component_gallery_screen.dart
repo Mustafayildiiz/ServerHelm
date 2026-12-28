@@ -783,6 +783,12 @@ class _RowsSection extends StatelessWidget {
           ),
           button: CompactButton(label: 'Uyarı kuralları', onTap: () {}),
         ),
+        AppActionChip(
+          icon: AppIcons.clock,
+          label: 'Ön ayara dön',
+          onTap: () {},
+        ),
+        SaveBar(changes: 2, onDiscard: () {}, onSave: () {}),
         HeaderLink(label: 'Tümünü okundu yap', onPressed: () {}),
         NotificationRow(
           title: 'CPU %92',
@@ -802,17 +808,19 @@ class _RowsSection extends StatelessWidget {
           children: [
             const MemberRow(
               name: 'İpek Yılmaz',
-              email: 'ipek@example.com',
+              detail: 'Tüm yetkiler',
               role: 'Sahip',
               isOwner: true,
+              isSelf: true,
             ),
             MemberRow(
               name: 'Deniz Korkmaz',
-              email: 'deniz.korkmaz.uzun@example.com',
+              detail: 'Özelleştirilmiş',
               role: 'Operatör',
+              opens: true,
               onTap: () {},
             ),
-            const MemberRow(name: 'Umut', email: 'umut@example.com'),
+            const MemberRow(name: 'Umut', detail: 'umut@example.com'),
           ],
         ),
         ListGroup(
@@ -827,6 +835,16 @@ class _RowsSection extends StatelessWidget {
               description: '23:00-07:00',
               value: false,
               onChanged: (_) {},
+            ),
+            const ToggleRow.locked(
+              label: 'Denetim kaydı',
+              description: 'Bu yetki sende yok',
+            ),
+            SettingRow(label: 'Durdur', value: '2 servis', onTap: () {}),
+            const SettingRow(
+              label: 'Başlat',
+              value: 'Bu yetki sende yok',
+              isLocked: true,
             ),
           ],
         ),
