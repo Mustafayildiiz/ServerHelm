@@ -29,12 +29,17 @@ class _SlideAwayState extends State<SlideAway> {
   /// Stays as it was while it slides out: a bar must not count down to zero then.
   late Widget _child = widget.child;
 
+  Duration get _duration => AppMotion.of(context, AppMotion.sheetExit);
+
   @override
   void didUpdateWidget(SlideAway oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.isOpen) return;
-    _isGone = false;
-    _child = widget.child;
+    if (widget.isOpen) {
+      _isGone = false;
+      _child = widget.child;
+    } else if (_duration == Duration.zero) {
+      _isGone = true;
+    }
   }
 
   @override
@@ -46,10 +51,11 @@ class _SlideAwayState extends State<SlideAway> {
         ignoring: !widget.isOpen,
         child: AnimatedSlide(
           offset: widget.isOpen ? Offset.zero : Offset(0, widget.distance),
-          duration: AppMotion.of(context, AppMotion.sheetExit),
+          duration: _duration,
           curve: AppMotion.curve,
+          // Without a movement this would be called while the page is being built.
           onEnd: () {
-            if (!widget.isOpen) setState(() => _isGone = true);
+            if (!widget.isOpen && !_isGone) setState(() => _isGone = true);
           },
           // Out of sight nothing of it may go on, such as a spinner.
           child: _isGone ? widget.child : _child,

@@ -395,6 +395,25 @@ void main() {
       expect(showsSaveBar(tester), isFalse);
     });
 
+    testWidgets('the bar comes and goes without animations', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final app = await openWith(tester, http());
+      for (var i = 0; i < 2; i++) {
+        await app.flip(Strings.manageRules);
+        expect(showsSaveBar(tester), isTrue);
+        await app.flip(Strings.manageRules);
+        expect(showsSaveBar(tester), isFalse);
+      }
+      // The menu slides in the same way.
+      await app.back();
+      expect(menuTab(AppDestination.home).hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a refresh keeps the changes', (tester) async {
       final api = http();
       final app = await openWith(tester, api);
