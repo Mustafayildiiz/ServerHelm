@@ -77,7 +77,7 @@ func (q *Queries) ListServiceStates(ctx context.Context, serverID uuid.UUID) ([]
 }
 
 const listServices = `-- name: ListServices :many
-SELECT s.id, s.server_id, s.name, s.kind, s.image, s.mem_limit_bytes, s.status, s.last_seen_at,
+SELECT s.id, s.server_id, s.name, s.kind, s.image, s.mem_limit_bytes, s.group_name, s.status, s.last_seen_at,
        c.id AS command_id, c.action AS command_action, c.status AS command_status
 FROM services s
 LEFT JOIN commands c ON c.service_id = s.id AND c.action <> 'logs_tail' AND c.status IN ('queued', 'sent', 'acked')
@@ -105,6 +105,7 @@ type ListServicesRow struct {
 	Kind          string
 	Image         string
 	MemLimitBytes pgtype.Int8
+	GroupName     pgtype.Text
 	Status        string
 	LastSeenAt    time.Time
 	CommandID     *uuid.UUID
@@ -137,6 +138,7 @@ func (q *Queries) ListServices(ctx context.Context, arg ListServicesParams) ([]L
 			&i.Kind,
 			&i.Image,
 			&i.MemLimitBytes,
+			&i.GroupName,
 			&i.Status,
 			&i.LastSeenAt,
 			&i.CommandID,
@@ -166,11 +168,11 @@ func (q *Queries) MarkServiceMissing(ctx context.Context, id uuid.UUID) error {
 }
 
 const saveReportedService = `-- name: SaveReportedService :one
-INSERT INTO services (server_id, external_ref, name, kind, image, mem_limit_bytes, status, last_seen_at, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8::timestamptz, $8)
+INSERT INTO services (server_id, external_ref, name, kind, image, mem_limit_bytes, group_name, status, last_seen_at, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz, $9)
 ON CONFLICT (server_id, external_ref) DO UPDATE
 SET name = excluded.name, kind = excluded.kind, image = excluded.image, mem_limit_bytes = excluded.mem_limit_bytes,
-    status = excluded.status, last_seen_at = excluded.last_seen_at
+    group_name = excluded.group_name, status = excluded.status, last_seen_at = excluded.last_seen_at
 RETURNING id
 `
 
@@ -181,6 +183,7 @@ type SaveReportedServiceParams struct {
 	Kind          string
 	Image         string
 	MemLimitBytes pgtype.Int8
+	GroupName     pgtype.Text
 	Status        string
 	Now           time.Time
 }
@@ -193,6 +196,7 @@ func (q *Queries) SaveReportedService(ctx context.Context, arg SaveReportedServi
 		arg.Kind,
 		arg.Image,
 		arg.MemLimitBytes,
+		arg.GroupName,
 		arg.Status,
 		arg.Now,
 	)

@@ -76,6 +76,7 @@ type ReportedService struct {
 	Kind          Kind
 	Image         string
 	MemLimitBytes *int64
+	GroupName     *string // Compose project, nil outside Compose
 	Status        RunState
 }
 
@@ -156,6 +157,9 @@ func reportedServiceParams(serverID uuid.UUID, service ReportedService, now time
 	}
 	if service.MemLimitBytes != nil {
 		params.MemLimitBytes = pgtype.Int8{Int64: *service.MemLimitBytes, Valid: true}
+	}
+	if service.GroupName != nil {
+		params.GroupName = cleanText(*service.GroupName, maxAgentText)
 	}
 	return params
 }

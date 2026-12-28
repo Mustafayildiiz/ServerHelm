@@ -7,7 +7,7 @@ WHERE id = $1;
 -- Every filter but the server is optional. The name search works like the one in
 -- ListServerDetails. The join finds at most one command per service, because a unique
 -- index allows no second one.
-SELECT s.id, s.server_id, s.name, s.kind, s.image, s.mem_limit_bytes, s.status, s.last_seen_at,
+SELECT s.id, s.server_id, s.name, s.kind, s.image, s.mem_limit_bytes, s.group_name, s.status, s.last_seen_at,
        c.id AS command_id, c.action AS command_action, c.status AS command_status
 FROM services s
 LEFT JOIN commands c ON c.service_id = s.id AND c.action <> 'logs_tail' AND c.status IN ('queued', 'sent', 'acked')
@@ -25,11 +25,11 @@ FROM services
 WHERE server_id = $1;
 
 -- name: SaveReportedService :one
-INSERT INTO services (server_id, external_ref, name, kind, image, mem_limit_bytes, status, last_seen_at, created_at)
-VALUES (@server_id, @external_ref, @name, @kind, @image, @mem_limit_bytes, @status, @now::timestamptz, @now)
+INSERT INTO services (server_id, external_ref, name, kind, image, mem_limit_bytes, group_name, status, last_seen_at, created_at)
+VALUES (@server_id, @external_ref, @name, @kind, @image, @mem_limit_bytes, @group_name, @status, @now::timestamptz, @now)
 ON CONFLICT (server_id, external_ref) DO UPDATE
 SET name = excluded.name, kind = excluded.kind, image = excluded.image, mem_limit_bytes = excluded.mem_limit_bytes,
-    status = excluded.status, last_seen_at = excluded.last_seen_at
+    group_name = excluded.group_name, status = excluded.status, last_seen_at = excluded.last_seen_at
 RETURNING id;
 
 -- name: MarkServiceMissing :exec
