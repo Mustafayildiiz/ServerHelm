@@ -147,6 +147,16 @@ sudo docker compose --env-file .env.production -f deploy/docker-compose.yml up -
 
 `.env.production` yalnızca `root` tarafından okunur (`0600`). Aynı makinedeki ajan `--url http://localhost:8081` ile kurulabilir.
 
+### Otomatik güncelleme
+`main`'e birleşen her backend değişikliği testlerden geçince `ghcr.io/<sahip>/serverhelm-backend` imajı olarak yayımlanır. Sunucu 5 dakikada bir bakar; yeni imaj varsa veritabanını `/opt/serverhelm/backups` altına yedekler ve backend'i yeniler. Yeni imaj sağlıklı açılmazsa öncekine döner ve o imajı bir daha denemez.
+
+- GitHub'da paket bir kez **Public** yapılır (depo → Packages → paket → Package settings → Change visibility).
+- Kurulum: deponun `deploy/` klasörü sunucuya kopyalanır, sonra `sudo bash deploy/install-updater.sh ghcr.io/<sahip>/serverhelm-backend:latest`.
+- Günlük: `journalctl -u serverhelm-update`. Kapatma: `sudo systemctl disable --now serverhelm-update.timer`.
+- Güncellenen yalnızca backend'dir; compose dosyası, ajan ve mobil uygulama ayrıca kurulur.
+- Yeni migration içeren bir sürümden sonra eski imaj açılamaz; geri dönmek için güncellemeden önceki yedek geri yüklenir.
+- İmaj adındaki sahip adı küçük harfle yazılır (Docker büyük harf kabul etmez).
+
 **Yayın kontrolü**
 - [ ] `TRUST_CF_HEADERS=true` (aksi hâlde hız sınırında herkes tek IP sayılır)
 - [ ] Yayın veritabanında örnek kullanıcı yok
