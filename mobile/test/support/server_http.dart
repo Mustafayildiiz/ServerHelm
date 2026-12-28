@@ -47,6 +47,7 @@ Map<String, Object?> serviceJson(
   Map<String, Object?> values = const {},
 }) => {
   ...documentedExample('Service'),
+  'group_name': null,
   'id': id,
   'server_id': 's1',
   'name': name,
