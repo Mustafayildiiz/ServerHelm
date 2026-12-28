@@ -95,7 +95,7 @@ Kural: **kimse kendinde olmayan yetkiyi veremez.** "Verebildikleri", kişinin ke
 | İşlem | Koşul (sahip dışındaki kişi için) |
 |---|---|
 | Üyenin yetkisini değiştirmek veya üyeyi çıkarmak | Kendisinde `member.manage` var; hedef kendisi veya sahip değil; hedefte `member.manage` yok; hedefin **bütün** yetkileri verebildiklerinin içinde |
-| Ön ayar seçmek, o ön ayarla davet etmek | Ön ayarın bütün içeriği verebildiklerinin içinde. `member.manage` içerdiği için Yönetici'yi yalnızca sahip seçebilir |
+| Başka bir ön ayar seçmek, o ön ayarla davet etmek | Ön ayarın bütün içeriği verebildiklerinin içinde. `member.manage` içerdiği için Yönetici'yi yalnızca sahip seçebilir |
 | Tek tek yetki vermek | Kaydedilen kümenin tamamı verebildiklerinin içinde |
 
 - Sahip, kendisi dışında herkes üzerinde işlem yapabilir. `owner` rolü davetle veya değişiklikle verilemez. **Kimse kendi yetkisini değiştiremez.**

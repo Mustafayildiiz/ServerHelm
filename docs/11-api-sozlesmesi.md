@@ -283,7 +283,7 @@ Hesap: [Raporlar](moduller/raporlar.md).
 - `grants`'ta olmayan kod `none` sayılır. `scope = services` ve boş `service_ids` de `none`'dır.
 - 422 `validation_failed` (`fields.grants`): bilinmeyen veya ayarlanamayan kod, yinelenen kod, servis yetkisi olmayan kodda `services`, bu sunucuda olmayan servis. `role` yalnızca `admin`, `operator`, `viewer` olabilir.
 - `role_ceiling`: bu üye üzerinde işlem yapılamaz veya bu ön ayar seçilemez. `permission_ceiling`: `grants` isteği yapanın `grantable`'ını aşıyor.
-- `role` değişmeden de yetki kaydedilebilir. Hiçbir şey değişmiyorsa 200 döner, denetim kaydı yazılmaz.
+- `role` değişmeden de yetki kaydedilebilir; bu, ön ayar seçmek sayılmaz ve `assignable` aranmaz. Hiçbir şey değişmiyorsa 200 döner, denetim kaydı yazılmaz.
 
 **Eski uçlar**, kurulu eski uygulama sürümü çalışmaya devam etsin diye durur. M-12'yi içeren sürüm yayına çıktıktan sonra `service-permissions` uçları, `ServicePermission`, `permitted_service_count` ve `not_operator` ayrı bir PR ile kaldırılır.
 
