@@ -25,6 +25,7 @@ Görseller: [1](../../docs/ekranlar/bilesenler-1.png) rozet, düğme, çip, anah
 | `Button/Icon` | 48×48, r full | zemin `bg/raised`, ikon 24; Neutral `text/primary`, Danger `status/error` |
 | `Chip/Filter` | y 40 (dokunma alanı 48), p 8/16, g 8, r full | Footnote Strong. Seçili değil: `bg/raised` + `text/secondary` · Seçili: `text/primary` zemin, `bg/canvas` yazı, solda `check` 16. Sığmazsa alt satıra geçer |
 | `Chip/Command` | y 40 (dokunma alanı 48), p 0/16, r full | Konsol önerisi. Mono `text/primary`, zemin `bg/raised`; seçili hâli yoktur |
+| `Chip/Action` | y 40 (dokunma alanı 48), p 0/16/0/12, g 8, r full | Satır içi ikincil eylem ("Ön ayara dön"). İkon 16 + Footnote Strong `text/primary`, zemin `bg/raised` |
 | `Switch` | 52×32, p 2, r full | Açık: zemin `accent/default`, 24'lük başlık `accent/on` · Kapalı: zemin `bg/raised`, 2 px `text/tertiary` kenar, başlık `text/tertiary` |
 | `Meter` | **y 4**, r full, dolgu genişliği değerle orantılı | yol `bg/raised`; dolgu Normal `accent/default`, Warning `status/warning`, Error `status/error`, çevrimdışı sunucuda düzeyden bağımsız `status/neutral` |
 | `Gauge` | 76×86, dikey | `Meter`'ın halka hâli. Kadran 76×66: 6 kalınlığında, 270° yay (dış çap 76, altta 90° açıklık, uçları yuvarlak; yer darsa halka küçülür); yol `bg/raised`, yayın rengi `Meter` dolgusuyla aynı kurallarla. Ortada değer (Gauge, sığmazsa küçülür), altında ad (Footnote, `text/secondary`). Davranış: [17](../../docs/17-ekran-ayrintilari.md#3-genel) |
@@ -33,6 +34,7 @@ Görseller: [1](../../docs/ekranlar/bilesenler-1.png) rozet, düğme, çip, anah
 | `Field/Text` | etiket + girdi, g 8; girdi y 48, p 12/16, r12 | etiket Footnote Strong `text/secondary`; girdi zemini `bg/raised`, değer Body `text/primary`, ipucu `text/tertiary`; Focus 2 px `accent/default`; Error 2 px `status/error` + altta `warning` 16 ikon ve Footnote `status/error` metin |
 | `Field/Code` | hane 48×56, r12, g 8 (sığmazsa hane daralır) | rakam Title; Focus ve Error kenarları `Field/Text` ile aynı |
 | `Bar/Search` | y 48, g 8 | girdi **r12**, `bg/raised`, p 12/16, `magnifying-glass` 24; sağda (varsa) 48'lik `funnel` düğmesi |
+| `Bar/Save` | tam genişlik, p 12/16/16, g 12, üst köşeler r24, `bg/surface` | Dikeyde ekranın altına yaslı; yalnızca kaydedilmemiş değişiklik varken, aşağıdan kayarak gelir. "{n} değişiklik" (Footnote, `text/secondary`) · Vazgeç (Secondary) · Kaydet (Primary) |
 
 ## Kart ve satır
 | Bileşen | Ölçü | İçerik ve renk |
@@ -46,9 +48,8 @@ Görseller: [1](../../docs/ekranlar/bilesenler-1.png) rozet, düğme, çip, anah
 | `Chart/Line` | çizim y 80 (Compact 48) + eksen y 16, g 8 (Compact 4) | 3 yatay çizgi `chart/grid`; veri 2 px `accent/default` (uyarı düzeyinde `status/warning`), dolgu ve nokta yok; eksende 4 etiket, Caption `text/tertiary` |
 | `Row/Service` | p 16, g 12, r14, `bg/surface` | ad (Headline) + rozet · imaj ve bellek (Mono, `text/secondary`) · sağa yaslı `Button/Icon`'lar, sıra: log `scroll`, başlat `play`, yeniden başlat `arrow-clockwise`, durdur `stop` (`status/error`), g 8. Düğme yoksa satır kaybolur |
 | `Row/Alert` | y 76, p 16, g 12, r14, `bg/surface` | ikon 24 (28×40 alanda, zemin yok): Warning `warning` / Error `x-circle` / Resolved `check-circle`, kendi durum rengi · başlık Body Strong · alt metin Footnote `text/secondary` · `caret-right` 20. Yatayda ekran 11'de "Onayla" ve "Çöz" aynı satırda, sağda (düğme 96, g 8, sağ boşluk 12) |
-| `Row/Member` | y 68, p 12/16, g 12 | 40'lık avatar (Body Strong) · ad (Body Strong) + e-posta (Footnote) · rol hapı (y 28, `bg/raised`; Sahip'te `shield-check` 16) |
-| `Row/Permission` | y ≥ 56, p 8/16, g 12 | etiket Body · durum Footnote `text/secondary` · `Switch` |
-| `Row/Toggle` | y ≥ 56, p 12/16, g 12 | etiket Body + (varsa) açıklama Footnote `text/secondary` · `Switch`. Satırın tamamı anahtarı değiştirir |
+| `Row/Member` | y 68, p 12/16, g 12 | 40'lık avatar (Body Strong) · ad (Body Strong) + özet (Footnote) · ön ayar hapı (y 28, `bg/raised`; Sahip'te `shield-check` 16) · (düzenlenebiliyorsa) `caret-right` 20. Ekran 13'te zeminsiz, hapsız ve özet yerine e-postalı |
+| `Row/Toggle` | y ≥ 56, p 12/16, g 12 | etiket Body + (varsa) açıklama Footnote `text/secondary` · `Switch`. Satırın tamamı anahtarı değiştirir. **Locked:** anahtar yerine `lock` 20 (`text/tertiary`), satır dokunulmaz |
 | `Row/Theme` | p 12/16, g 8 | etiket Body · altında `Segment` |
 | `Row/Accent` | y 104, p 12/16, g 8 | etiket Body · sağda seçili rengin adı (Footnote `text/secondary`) · altında dört `Swatch` (g 12, dar sütunda daha az) |
 | `Row/Audit` | p 12/16, g 12 | avatar 40 · cümle Body · alt satır: saat (Footnote) + sonuç rozeti |

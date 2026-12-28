@@ -1,11 +1,11 @@
 # 04 - Veritabanı Tasarımı
 
-**28 tablo.** Aksi yazılmadıkça: kimlik `id uuid PK DEFAULT gen_random_uuid()`, zamanlar `timestamptz` (UTC), `created_at NOT NULL DEFAULT now()`, sütunlar `NOT NULL`. `?` = NULL olabilir. Enum'lar `text` + `CHECK` ile tutulur.
+**29 tablo.** Aksi yazılmadıkça: kimlik `id uuid PK DEFAULT gen_random_uuid()`, zamanlar `timestamptz` (UTC), `created_at NOT NULL DEFAULT now()`, sütunlar `NOT NULL`. `?` = NULL olabilir. Enum'lar `text` + `CHECK` ile tutulur.
 
 | Grup | Tablolar |
 |---|---|
 | Kimlik | `users`, `refresh_tokens`, `user_tokens` |
-| Yetki | `roles`, `permissions`, `role_permissions`, `server_members`, `service_permissions`, `invite_links` |
+| Yetki | `roles`, `permissions`, `role_permissions`, `server_members`, `member_permissions`, `service_permissions`, `invite_links` |
 | Altyapı | `servers`, `server_status_events`, `agents`, `services`, `service_events` |
 | Telemetri | `metric_samples`, `metric_rollups` |
 | Uyarı | `alert_rules`, `alerts`, `notifications`, `notification_preferences`, `device_tokens` |
@@ -28,13 +28,19 @@
 **roles**: id (sabit UUID, aşağıda) · name UNIQUE (`owner|admin|operator|viewer`) · description
 **permissions**: id · code UNIQUE · description
 **role_permissions**: role_id FK · permission_id FK · PK(role_id, permission_id)
+- Yalnızca **ön ayarın içeriğidir**; sahip dışındaki üyenin yetkisi buradan okunmaz.
 
 Rol kimlikleri seed'de sabittir: `owner` = `00000000-0000-0000-0000-000000000001`, `admin` = `…0002`, `operator` = `…0003`, `viewer` = `…0004`. İzin kodları ve matris: [06](06-kimlik-ve-yetki.md#rol--izin-matrisi).
 
 **server_members**: id · server_id FK→servers · user_id FK→users · role_id FK→roles · invited_by? FK→users · created_at · UNIQUE(server_id, user_id)
 - Tek sahip: `UNIQUE (server_id) WHERE role_id = '00000000-0000-0000-0000-000000000001'`
 
+**member_permissions**: server_member_id FK→server_members · permission_id FK→permissions · PK(server_member_id, permission_id)
+- Üyenin sunucu genelindeki yetkileri. `service.start`, `service.stop`, `service.restart` ve `logs.read` için satır "**tüm servisler**" demektir; sonradan eklenen servisler de dahildir.
+- Yalnızca [ayarlanabilir kodlar](06-kimlik-ve-yetki.md#yetki-kodları) yazılır. Sahibin satırı yoktur.
+
 **service_permissions**: id · server_member_id FK→server_members · service_id FK→services · can_start · can_stop · can_restart · can_logs (hepsi boolean DEFAULT false) · UNIQUE(server_member_id, service_id)
+- "Seçilen servisler" kapsamıdır ve her üyede geçerlidir. Bir yetki `member_permissions`'ta varsa bütün servislerdeki bayrağı `false`'tur; dört bayrağı da `false` olan satır tutulmaz.
 
 **invite_links**: id · server_id FK→servers · role_id FK→roles · code_hash UNIQUE · expires_at · max_uses int (1-50) · used_count int DEFAULT 0 · created_by FK→users · revoked_at? · created_at · `CHECK (used_count <= max_uses)`
 
@@ -104,14 +110,14 @@ Rol kimlikleri seed'de sabittir: `owner` = `00000000-0000-0000-0000-000000000001
 | `servers` | CASCADE: `agents`, `services`, `server_members`, `invite_links`, `server_status_events`, `metric_*`, `alert_rules`, `alerts`, `commands`, `notification_preferences` (o sunucuya ait), V2 tabloları. **SET NULL:** `audit_logs.server_id` (ad `metadata`'da kalır) |
 | `services` | CASCADE: `service_events`, `service_permissions`, `commands`, `alert_rules`, `alerts`. Uygulama servis silmez; yalnızca sunucuyla birlikte silinir |
 | `commands` | CASCADE: `command_results` |
-| `server_members` | CASCADE: `service_permissions` |
+| `server_members` | CASCADE: `member_permissions`, `service_permissions` |
 | `alert_rules` | SET NULL: `alerts.rule_id` (geçmiş uyarı kalır) |
 | `alerts` | SET NULL: `notifications.alert_id` |
 | `users` | Silinmez (RESTRICT); `status = disabled` yapılır ve tüm `refresh_tokens` iptal edilir |
 
 ## Bütünlük kuralları
 1. Sahipliğin tek kaynağı `server_members`'tır. Sunucu, `owner` üyeliği ve varsayılan uyarı kuralları **aynı transaction**'da oluşturulur.
-2. Rolü operatörden başka bir role değişen üyenin `service_permissions` satırları silinir.
+2. Üye eklenirken ön ayarının içeriği `member_permissions`'a **kopyalanır**. Yetki kaydı `role_id`, `member_permissions` ve `service_permissions`'ı aynı transaction'da değiştirir.
 3. Davet kabulünde satır kilitlenir (`SELECT … FOR UPDATE`); `used_count` artışı ve üyelik aynı transaction'dadır.
 4. Hash yöntemi: 32 bayt rastgele token'lar **SHA-256**; kısa kodlar (doğrulama, eşleştirme, davet) `TOKEN_PEPPER` ile **HMAC-SHA256**; parola **argon2id**.
 
@@ -129,5 +135,10 @@ Rol kimlikleri seed'de sabittir: `owner` = `00000000-0000-0000-0000-000000000001
 ## Migration kuralları
 - golang-migrate; her sürümün `up` ve `down` dosyası vardır. Ad: `YYYYMMDDHHMMSS_aciklama` (paralel çalışmada numara çakışmasın diye).
 - Birleşmiş migration değiştirilmez; yeni migration eklenir.
+- **Yetki geçişi (B-12), sıra önemlidir:**
+  1. Operatör olmayan üyelerin `service_permissions` satırları silinir; bugüne kadar etkisizdiler, yeni kuralla etkin olurlardı.
+  2. Her üyenin **eski** rol içeriğindeki ayarlanabilir kodlar `member_permissions`'a kopyalanır.
+  3. Ancak bundan sonra operatör ön ayarına `service.start`, `service.stop`, `service.restart` ve `logs.read` eklenir. Ters sırada bütün operatörler her servise yetki kazanırdı.
+  4. Etkin operatör davetleri iptal edilir; "servis izni olmadan başlar" sözüyle oluşturulmuşlardı.
 - Roller, izinler ve matris migration ile yüklenir. Örnek kullanıcılar yalnızca `go run ./cmd/server seed` ile eklenir ve bu komut `APP_ENV=production` iken çalışmaz.
 - `NULLS NOT DISTINCT` PostgreSQL 15+ ister; imaj sürümü buna göre seçilir.

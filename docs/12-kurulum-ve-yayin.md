@@ -90,7 +90,7 @@ Gerçek sunucu ve Docker olmadan ajan gibi davranır; Windows'ta da çalışır.
 
 - **Sunucu:** "Ev Sunucusu" ("Salondaki mini PC"), `pending`; simülatör veya gerçek ajanla eşleştirilir. Varsayılan 6 uyarı kuralı vardır.
 - **Servisler** (`external_ref` = ad): `minecraft` (`game_server`, `itzg/minecraft-server`, 2 GB), `jellyfin` (`container`, `jellyfin/jellyfin`, limitsiz), `nextcloud` (`container`, `nextcloud`, 1 GB). `seed` hepsini `stopped` yazar; simülatör `minecraft` ve `jellyfin`'i çalışır bildirir.
-- **Operatör izinleri:** `minecraft` başlat + durdur + log · `jellyfin` durdur · `nextcloud` yok.
+- **Operatörün yetkileri** (özelleştirilmiş): `minecraft` başlat + durdur + log · `jellyfin` durdur · `nextcloud` yok · uyarı onayla ve çöz. Diğer üyeler ön ayarlarının içeriğiyle gelir.
 - `assets/fake/` ek olarak uyarı sunucusu "Atölye Mini PC" (`warning`) ve çevrimdışı "Atölye NAS" (`offline`) içerir; böylece her durum görülebilir.
 
 ### Backend beklemeden mobil geliştirme

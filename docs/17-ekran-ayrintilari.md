@@ -24,9 +24,8 @@ Her ekranın içeriği, metinleri ve davranışı. Rota, izin ve uç listesi: [0
 |---|---|---|---|
 | Durdur | {servis} durdurulsun mu? | Bu servisi kullananların bağlantısı kesilir. | Durdur |
 | Yeniden başlat | {servis} yeniden başlatılsın mı? | Servis kısa süre kullanılamaz. | Yeniden başlat |
-| Üye çıkar | {ad} çıkarılsın mı? | Üye bu sunucuya ve servis izinlerine erişemez. Oluşturduğu davetler iptal edilir. | Çıkar |
-| Rol düşür (operatörden başka role) | Rol değiştirilsin mi? | {ad} için ayarlanmış servis izinleri silinir. | Değiştir |
-| Rol düşür (yöneticiden) | Rol değiştirilsin mi? | {ad} tarafından oluşturulan etkin davetler iptal edilir. | Değiştir |
+| Üye çıkar | {ad} çıkarılsın mı? | Üye bu sunucuya artık erişemez. Oluşturduğu davetler iptal edilir. | Çıkar |
+| Üye yönetebilen kişinin yetkisini azalt | Yetkiler azaltılsın mı? | {ad} tarafından oluşturulan davetlerden artık verme yetkisi olmayanlar iptal edilir. | Kaydet |
 | Ajan iptal | Ajan anahtarı iptal edilsin mi? | Sunucu izlenemez. Yeniden bağlamak için eşleştirme gerekir. | İptal et |
 | Sunucu sil | {sunucu} silinsin mi? | Metrikler, servisler, üyeler ve uyarılar kalıcı olarak silinir. Onaylamak için sunucu adını yaz. | Sil (ad birebir yazılınca açılır) |
 | Davet iptal | Davet iptal edilsin mi? | Bağlantı ve kod artık çalışmaz. | İptal et |
@@ -45,10 +44,10 @@ Her ekranın içeriği, metinleri ve davranışı. Rota, izin ve uç listesi: [0
 | 10 | Henüz kural yok | Kural eklemek için + düğmesine dokun. |
 | 11 Uyarılar | Açık uyarı yok / Onaylanan uyarı yok / Çözülen uyarı yok | Her şey yolunda. (yalnızca Açık) |
 | 11 Bildirimler | Bildirim yok | Yeni uyarılar burada listelenir. |
-| 13 | Servis bulunamadı | Ajan bağlanıp servisleri bildirince izin verebilirsin. |
+| 13, servis seçimi | Servis bulunamadı | Ajan bağlanıp servisleri bildirince seçebilirsin. |
 | 16 | Kayıt yok | Filtreyi veya tarih aralığını değiştir. |
 
-Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikler / Uyarılar / Bildirimler / Kurallar / Üyeler / İzinler / Rapor / Denetim kaydı} yüklenemedi" + bağlantı metni + "Yeniden dene".
+Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikler / Uyarılar / Bildirimler / Kurallar / Üyeler / Yetkiler / Rapor / Denetim kaydı} yüklenemedi" + bağlantı metni + "Yeniden dene".
 
 Örnekler: <img src="ekranlar/durum-sunucular-bos.png" width="170" alt="Sunucu listesi boş"> <img src="ekranlar/durum-sunucular-yukleniyor.png" width="170" alt="Sunucu listesi yükleniyor"> <img src="ekranlar/durum-sunucular-hata.png" width="170" alt="Sunucu listesi hata"> <img src="ekranlar/durum-servisler-bos.png" width="170" alt="Servis listesi boş"> <img src="ekranlar/durum-servisler-yukleniyor.png" width="170" alt="Servis listesi yükleniyor"> <img src="ekranlar/durum-servisler-hata.png" width="170" alt="Servis listesi hata">
 
@@ -220,26 +219,47 @@ Snackbar: kaydedince "Kural kaydedildi", silince "Kural silindi". Listedeki açm
 - İkisi de sonsuz kaydırma.
 - **Yatay:** araç segment; altında çipler ve sağda "Uyarı kuralları" düğmesi (Secondary, y 40); satırlar tam genişlikte, Onayla ve Çöz satırın içinde sağda.
 
-## 12. Üyeler ve roller
-<img src="ekranlar/12-dikey.png" width="220" alt="Üyeler dikey"> <img src="ekranlar/12-yatay.png" width="420" alt="Üyeler yatay"> <img src="ekranlar/durum-onay-uye-cikar.png" width="190" alt="Üye çıkarma onayı">
+## 12. Üyeler
+<img src="ekranlar/12-dikey.png" width="220" alt="Üyeler dikey"> <img src="ekranlar/12-yatay.png" width="420" alt="Üyeler yatay">
 
-- Üye listesi (`Row/Member`) · **Üye davet et** → 14
-- `can_edit = true` üyeye dokununca **Seçili üye: {ad}** bölümü açılır (yatayda sağ sütun): rol çipleri (`Server.assignable_roles`) · "Servis izinlerini düzenle" (`key`), değer "{permitted_service_count} servis" → 13, yalnızca operatörde · **Üyeyi çıkar** (Danger quiet). Yatayda "Üye davet et" başlık satırında
-- Rol çipine dokununca hemen `PATCH`; operatörden veya yöneticiden başka role geçişte önce onay. Snackbar "Rol güncellendi". Üye çıkınca "Üye çıkarıldı".
+- Üye listesi (`Row/Member`): ad (kendi satırında "{ad} (sen)") · özet · ön ayar hapı · `can_edit` ise `caret-right`
+- **Özet:** sahip "Tüm yetkiler" · `customized` ise "Özelleştirilmiş" · yönetici "Servisler ve üyeler" · operatör "Tüm servisler" · izleyici "Yalnızca görür"
+- Üyeye dokununca → 13. `can_edit = false` ise yerine snackbar (Info): kendisi "Kendi yetkilerini değiştiremezsin." · sahip "Sahibin yetkileri değiştirilemez." · diğerleri "Bu üyenin yetkilerini değiştiremezsin."
+- **Üye davet et** → 14 (yatayda başlık satırında) · not (yalnızca dikeyde): "Yetkilerini görmek veya değiştirmek için bir üyeye dokun."
 
-## 13. Servis izinleri
-<img src="ekranlar/13-dikey.png" width="220" alt="Servis izinleri dikey"> <img src="ekranlar/13-yatay.png" width="420" alt="Servis izinleri yatay">
+## 13. Üye yetkileri
+<img src="ekranlar/13-dikey.png" width="220" alt="Üye yetkileri dikey"> <img src="ekranlar/13-dikey-acik.png" width="220" alt="Üye yetkileri dikey açık tema"> <img src="ekranlar/13-yatay.png" width="420" alt="Üye yetkileri yatay"> <img src="ekranlar/13-yatay-acik.png" width="420" alt="Üye yetkileri yatay açık tema">
 
-- Üye satırı · "Görme hakkı rolden gelir. Bu izinler yalnızca operatörün yetkisini genişletir."
-- Her servis bir bölüm: Başlat · Durdur · Yeniden başlat · Log okuma; durum metni İzinli / İzin yok
-- **Kaydet** dikeyde altta sabit, yatayda başlık satırında; yalnızca değişiklik varken açık. Snackbar "İzinler kaydedildi". Kaydedilmemiş değişiklikle çıkışta uyarı.
+Durumlar: <img src="ekranlar/durum-yetki-degisiklik.png" width="190" alt="Kaydedilmemiş değişiklik"> <img src="ekranlar/durum-yetki-servis.png" width="190" alt="Servis seçimi"> <img src="ekranlar/durum-yetki-sinirli.png" width="190" alt="Sınırlı yönetici: kilitli satırlar"> <img src="ekranlar/durum-yetki-servis-sinirli.png" width="190" alt="Sınırlı yönetici: servis seçimi"> <img src="ekranlar/durum-onay-uye-cikar.png" width="190" alt="Üye çıkarma onayı">
+
+Veri: `GET …/permissions`. Dikeyde alt menü yoktur. Yatayda sol sütun üye, ön ayar ve servisler; sağ sütun diğer yetkilerdir.
+
+- **Üye:** avatar · ad · e-posta
+- **Ön ayar:** `Segment` Yönetici · Operatör · İzleyici. Seçince bütün satırlar o ön ayarın içeriğine döner. Altındaki satır:
+  - Ön ayarla aynıysa açıklama: Yönetici "Her şeyi yönetir; sunucuyu düzenleyemez ve silemez." · Operatör "Servisleri yönetir, uyarıları onaylar." · İzleyici "Yalnızca görür, işlem yapamaz."
+  - Farklıysa "{Ön ayar}, özelleştirilmiş" ve **Ön ayara dön** (`Chip/Action`)
+- **Servisler:** Başlat · Durdur · Yeniden başlat · Log oku. Değer "Tümü" / "{n} servis" / "Kapalı". Dokununca **servis seçimi** alt sayfası:
+  - Başlık yetkinin adı · soru "{ad} hangi servisleri başlatabilsin? / durdurabilsin? / yeniden başlatabilsin?" · log: "{ad} hangi servislerin logunu okuyabilsin?" ({ad}: görünen adın ilk kelimesi)
+  - `Segment` Kapalı · Seçtiklerim · Tümü. "Seçtiklerim"de servis listesi ve anahtarları; "Tümü"nde yalnızca "Sonradan eklenen servisler de buna dahildir."
+  - **Tamam** sayfayı kapatır, kaydetmez. Hiç servis seçilmediyse değer "Kapalı" olur. Alt sayfa kapatılırsa seçim korunur; "Değişiklikler silinsin mi?" burada sorulmaz.
+- **Uyarılar:** Onayla ve çöz ("Açık uyarıları kapatabilir") · Kuralları düzenle ("Hangi durumda uyarı çıkacağını seçer")
+- **Kayıtlar:** Tüm komut geçmişi ("Kapalıyken yalnızca kendi komutlarını görür") · Raporlar ("Çalışma süresi ve kullanım özetleri") · Denetim kaydı ("Kimin ne yaptığını görür")
+- **Üyeler:** Üyeleri yönet ("Davet eder, çıkarır ve yetki verir")
+- Not: "Her üye sunucuyu, servisleri ve uyarıları görür. Sunucuyu düzenleme, silme ve ajan eşleştirme yalnızca sahiptedir."
+- **Üyeyi çıkar** (Danger quiet) → onay → 12, snackbar "Üye çıkarıldı"
+
+**Kilitli satırlar** (`grantable` ve `presets`'ten): anahtar yerine `lock`. Açıklama `member.manage` için "Yalnızca sahip verebilir", diğerlerinde "Bu yetki sende yok". Servis satırı tümüyle kapalıysa `caret-right` yerine `lock` ve değer "Bu yetki sende yok". Alt sayfada verilemeyen servis aynı biçimde kilitlidir; "Tümü" seçilemiyorsa soluktur ve altında "“Tümü”nü yalnızca bütün servislerde yetkisi olan verebilir." yazar. Seçilemeyen ön ayar soluktur ve dokununca bir şey yapmaz; Yönetici seçilemiyorsa altında "Yönetici ön ayarını yalnızca sahip verebilir." yazar.
+
+**Kaydetme:** Değişiklikler yerelde tutulur. Dikeyde değişiklik varken altta `Bar/Save` çıkar: "{n} değişiklik" · Vazgeç · Kaydet; içeriğin alt boşluğu bar kadar artar. Yatayda **Kaydet** başlık satırındadır, değişiklik yokken kapalıdır. {n}: değeri kayıttakinden farklı yetki sayısı; yalnızca ön ayar değiştiyse 1. Başarıda snackbar "Yetkiler kaydedildi". 403'te hata mesajı gösterilir ve veri yeniden yüklenir.
+
+**Kaydetmeden çıkış:** "Kaydetmeden çıkılsın mı?" · "{ad} için yaptığın {n} değişiklik silinir." · Kal / Kaydetmeden çık (Danger).
 
 ## 14. Davet oluştur
 <img src="ekranlar/14-dikey.png" width="220" alt="Davet oluştur dikey"> <img src="ekranlar/14-yatay.png" width="420" alt="Davet oluştur yatay">
 
 - **Rol:** çipler `Server.assignable_roles`; varsayılan İzleyici · not: "Sahip rolü davetle verilemez." (yönetici için ek: "Yönetici rolünü yalnızca sahip verebilir.")
 - **Geçerlilik süresi:** 1 gün · **7 gün** · 30 gün · Kullanım sayısı (varsayılan 1) · **Davet bağlantısı oluştur** (yatayda başlık satırında; sağ sütunda kullanım sayısı ve sonuç kartı)
-- **Sonuç kartı** (yalnızca bu ekranda ve bir kez): "Davet bağlantısı" · link (Mono) · "Kod: XXXX-XXXX-XXXX" · "{n} gün geçerli · en fazla {n} kullanım · rol: {Rol}" · Kopyala (Secondary) ve Paylaş (Primary) · "Bu bağlantı bir daha gösterilmez." Rol operatörse: "Operatör katıldığında hiçbir servis izni olmaz. İzinleri Üyeler ekranından ver."
+- **Sonuç kartı** (yalnızca bu ekranda ve bir kez): "Davet bağlantısı" · link (Mono) · "Kod: XXXX-XXXX-XXXX" · "{n} gün geçerli · en fazla {n} kullanım · rol: {Rol}" · Kopyala (Secondary) ve Paylaş (Primary) · "Bu bağlantı bir daha gösterilmez." Rol operatörse: "Operatör katılınca bütün servisleri yönetebilir. Yetkilerini Üyeler ekranından değiştirebilirsin."
 - **Etkin davetler (çizilmedi):** satır "{Rol} · {used}/{max} kullanım", alt metin "{oluşturan} · {geçerlilik bitişi}", sağda `trash` → onay. Boşsa bölüm görünmez.
 
 ## 15. Raporlar
@@ -337,7 +357,7 @@ Başlık "Davete katıl". Yerleşim ekran 5'in elle giriş bölümü gibidir; ya
 2. **Önizleme:** liste grubu: Sunucu · Rolün · Davet eden · Geçerlilik ("{tarih} tarihine kadar") · rol açıklaması (aşağıda) · **Katıl** → `invites/accept` → 6, snackbar "{sunucu} sunucusuna katıldın" · Vazgeç → 3
 3. **Hatalar:** 404 ve 410 kod alanının altında [18](18-metinler.md#api-hata-mesajları)'deki metinle. `already_member`: bilgi kutusu "Bu sunucunun zaten üyesisin." + "Sunuculara git" → 4.
 
-Rol açıklamaları: Yönetici "Servisleri yönetir, üye ve uyarı kuralı ekler." · Operatör "Yalnızca izin verilen servisleri yönetir." · İzleyici "Yalnızca durumu ve metrikleri görür."
+Rol açıklamaları: Yönetici "Servisleri yönetir, üye ve uyarı kuralı ekler." · Operatör "Servisleri yönetir, uyarıları onaylar." · İzleyici "Yalnızca durumu ve metrikleri görür."
 
 ## 26. Konsol
 <img src="ekranlar/26-dikey.png" width="220" alt="Konsol dikey"> <img src="ekranlar/26-dikey-acik.png" width="220" alt="Konsol dikey açık tema"> <img src="ekranlar/26-yatay.png" width="420" alt="Konsol yatay"> <img src="ekranlar/26-yatay-acik.png" width="420" alt="Konsol yatay açık tema">

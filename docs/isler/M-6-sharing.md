@@ -24,8 +24,8 @@ Ekran 12, 13, 14 ve 25'i yapmak.
 - [09 Test Stratejisi](../09-test-stratejisi.md)
 
 ## Yapılacaklar
-- [ ] Üyeler: [ekran 12](../17-ekran-ayrintilari.md#12-üyeler-ve-roller) · çıkarma onayı: [görünüm](../ekranlar/durum-onay-uye-cikar.png). `can_edit = false` üye açılmaz.
-- [ ] Servis izinleri: [ekran 13](../17-ekran-ayrintilari.md#13-servis-izinleri). Tek Kaydet; kaydedilmemiş değişiklikle çıkışta uyarı.
+- [ ] Üyeler: [ekran 12](../17-ekran-ayrintilari.md#12-üyeler) · çıkarma onayı: [görünüm](../ekranlar/durum-onay-uye-cikar.png). `can_edit = false` üye açılmaz.
+- [ ] Servis izinleri: [ekran 13](../17-ekran-ayrintilari.md#13-üye-yetkileri). Tek Kaydet; kaydedilmemiş değişiklikle çıkışta uyarı.
 - [ ] Davet oluştur: [ekran 14](../17-ekran-ayrintilari.md#14-davet-oluştur). Kod ve link bir kez gösterilir; kopyala/paylaş; altta etkin davetler ve iptal.
 - [ ] Daveti kabul et ([ekran 25](../17-ekran-ayrintilari.md#25-daveti-kabul-et-çizilmedi), çizimi yok, 17'deki tarifle): kod → önizleme → Katıl. Derin bağlantıyla kod dolu gelir. Tüm 404/409/410 durumları.
 - [ ] Oturumsuz gelen davet, giriş/kayıt/doğrulama sonrası sürer.

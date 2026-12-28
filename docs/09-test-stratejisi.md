@@ -17,7 +17,7 @@ Modüle özgü senaryolar her [modül belgesinin](README.md#modüller) "Testler"
 - Hata düzeltmesi, hatayı yakalayan testle birlikte gelir.
 
 ## Zorunlu genel testler
-1. **Yetki matrisi:** [06](06-kimlik-ve-yetki.md#rol--izin-matrisi)'daki her rol × izin hücresi tablo testidir.
+1. **Yetki matrisi:** [06](06-kimlik-ve-yetki.md#rol--izin-matrisi)'daki her rol × izin hücresi tablo testidir. Ayrıca her ayarlanabilir kod, ön ayardan bağımsız olarak tek başına açık ve kapalı denenir; servis yetkilerinde üç kapsam da denenir.
 2. **Rota taraması:** Kayıtlı her `/api/v1` rotası bir beklenen izin listesinde bulunmak zorundadır; listede olmayan yeni rota testi düşürür. Her rota tokensız çağrılınca 401 döner (kimlik uçları hariç).
 3. **IDOR:** Üye olunmayan sunucunun her alt kaynağı 404 döner.
 4. **Kimlik ayrımı:** Ajan anahtarı `/api/v1`'de, kullanıcı token'ı `/agent/v1`'de 401 alır.

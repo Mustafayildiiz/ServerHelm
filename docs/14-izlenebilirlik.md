@@ -30,11 +30,11 @@ Gereksinim → modül → uç → tablo → ekran → iş paketi. [İş paketler
 | FR-36 | komut-kuyrugu | `servers/{id}/commands` | commands | 9 | B-7, M-5 |
 | FR-37 | komut-kuyrugu | `services/{id}/commands`, `services/{id}/logs`, `GET commands/{id}` | commands, command_results | 26 | M-10 |
 | FR-38 | telemetri | `PUT agent/v1/services`, `servers/{id}/services`, `services/{id}/commands` | services.group_name | 8 | B-11, A-8, M-11 |
-| FR-40 | rol-yonetimi | `members` | server_members | 12 | B-6, M-6 |
-| FR-41 | rol-yonetimi | `service-permissions` | service_permissions | 13 | B-6, M-6 |
+| FR-40 | rol-yonetimi | `members`, `members/{user_id}/permissions` | server_members, member_permissions | 12, 13 | B-6, M-6, B-12, M-12 |
+| FR-41 | rol-yonetimi | `members/{user_id}/permissions` | member_permissions, service_permissions | 13 | B-6, M-6, B-12, M-12 |
 | FR-42 | rol-yonetimi | `POST invites` | invite_links | 14 | B-6, M-6 |
-| FR-43 | 06 | tüm uçlar | role_permissions, service_permissions | - | B-4 |
-| FR-44 | rol-yonetimi | `PUT service-permissions` | service_permissions, audit_logs | 13 | B-6, M-6 |
+| FR-43 | 06 | tüm uçlar | member_permissions, service_permissions | - | B-4, B-12 |
+| FR-44 | rol-yonetimi | `PUT members/{user_id}/permissions` | member_permissions, service_permissions, audit_logs | 13 | B-6, M-6, B-12, M-12 |
 | FR-45 | rol-yonetimi | `GET/DELETE invites` | invite_links | 14 | B-6, M-6 |
 | FR-46 | rol-yonetimi | `invites/preview`, `invites/accept`, `/davet/{kod}` | invite_links, server_members | 25 | B-6, M-6 |
 | FR-47 | rol-yonetimi | `DELETE members` | server_members, invite_links | 12 | B-6, M-6 |
