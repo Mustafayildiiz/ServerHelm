@@ -49,7 +49,8 @@ Rol kimlikleri seed'de sabittir: `owner` = `00000000-0000-0000-0000-000000000001
 - `UNIQUE (server_id) WHERE revoked_at IS NULL`
 - `UNIQUE (pairing_code_hash) WHERE pairing_code_hash IS NOT NULL`; kod kullanılınca NULL yapılır.
 
-**services**: id · server_id FK→servers · external_ref (**konteyner adı**) · name · kind (`container|game_server`) · image · mem_limit_bytes? bigint · status (`running|stopped|restarting|unhealthy|missing`) · stop_expected boolean DEFAULT false · last_seen_at · created_at · UNIQUE(server_id, external_ref)
+**services**: id · server_id FK→servers · external_ref (**konteyner adı**) · name · kind (`container|game_server`) · image · mem_limit_bytes? bigint · group_name? · status (`running|stopped|restarting|unhealthy|missing`) · stop_expected boolean DEFAULT false · last_seen_at · created_at · UNIQUE(server_id, external_ref)
+- `group_name` konteynerin Compose proje adıdır (yoksa NULL); yalnızca mobilde gruplamak içindir, yetkiye etkisi yoktur.
 - `external_ref` konteyner kimliği değil adıdır; konteyner yeniden oluşturulunca izinler korunur.
 - `stop_expected`: servis uygulamadan bilerek durduruldu ([Uyarılar](moduller/uyarilar-ve-bildirimler.md)).
 

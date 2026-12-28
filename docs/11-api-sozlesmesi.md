@@ -74,13 +74,14 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 ```json
 {
   "id": "uuid", "server_id": "uuid", "name": "minecraft", "kind": "game_server",
-  "image": "itzg/minecraft-server", "mem_limit_bytes": 2147483648,
+  "image": "itzg/minecraft-server", "mem_limit_bytes": 2147483648, "group_name": "oyun",
   "status": "running", "last_seen_at": "…",
   "capabilities": ["service.start", "service.stop", "logs.read"],
   "active_command": { "id": "uuid", "action": "restart", "status": "acked" }
 }
 ```
 - `status`: `running | stopped | restarting | unhealthy | missing`
+- `group_name`: Compose proje adı veya `null`. Toplu işlem için ayrı uç yoktur; mobil her servise ayrı komut gönderir.
 - `capabilities`: `service.start`, `service.stop`, `service.restart`, `logs.read` alt kümesi. Yalnızca **yetkiyi** gösterir; mobil bunu durumla birleştirir (durmuş serviste yalnızca Başlat, çalışanda Durdur ve Yeniden başlat; tam tablo: [17](17-ekran-ayrintilari.md#9-servis-detayı)).
 - `active_command`: bitmemiş başlat/durdur/yeniden başlat komutu veya `null`.
 
@@ -306,7 +307,7 @@ Davet hataları: 404 `invite_not_found`; 410 `invite_expired`, `invite_revoked`,
 
 **Sample**: `{ts, cpu_pct, mem_pct, disk_pct, temp_c|null, net_rx_bps, net_tx_bps}`
 
-**AgentService**: `{external_ref, name, kind, image, mem_limit_bytes|null, status: running|stopped|restarting|unhealthy}`
+**AgentService**: `{external_ref, name, kind, image, mem_limit_bytes|null, group_name?|null, status: running|stopped|restarting|unhealthy}`
 
 **AgentCommand**: `{id, action: start|stop|restart|logs_tail, external_ref, args: {"lines": 200}, expires_at}`
 
