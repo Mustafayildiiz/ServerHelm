@@ -27,7 +27,7 @@ Ekran 12'yi sadeleştirmek ve ekran 13'ü ön ayar ile tek tek yetkilerin birlik
 - [09 Test Stratejisi](../09-test-stratejisi.md)
 
 ## Yapılacaklar
-- [ ] Modeller, repository ve sahte API; `assets/fake/` 11 ile aynı biçimde. Eski servis izni kodu ve `Row/Permission` silinir.
+- [ ] Modeller, repository ve sahte API; `assets/fake/` 11 ile aynı biçimde. Eski servis izni kodu silinir; `Row/Permission` uyarı kuralları ekranında kalır.
 - [ ] Ekran 12: özet, ön ayar hapı, ekran 13'e geçiş, düzenlenemeyen üyede neden.
 - [ ] Ekran 13: ön ayar, on yetki, servis seçimi alt sayfası, kilitli satırlar, `Bar/Save`, kaydetmeden çıkış, üyeyi çıkarma. Dikey ve yatay.
 - [ ] Kilitler yalnızca `grantable` ve `presets`'ten; mobilde yetki kuralı yazılmaz.

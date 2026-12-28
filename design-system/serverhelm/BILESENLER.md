@@ -49,6 +49,7 @@ Görseller: [1](../../docs/ekranlar/bilesenler-1.png) rozet, düğme, çip, anah
 | `Row/Service` | p 16, g 12, r14, `bg/surface` | ad (Headline) + rozet · imaj ve bellek (Mono, `text/secondary`) · sağa yaslı `Button/Icon`'lar, sıra: log `scroll`, başlat `play`, yeniden başlat `arrow-clockwise`, durdur `stop` (`status/error`), g 8. Düğme yoksa satır kaybolur |
 | `Row/Alert` | y 76, p 16, g 12, r14, `bg/surface` | ikon 24 (28×40 alanda, zemin yok): Warning `warning` / Error `x-circle` / Resolved `check-circle`, kendi durum rengi · başlık Body Strong · alt metin Footnote `text/secondary` · `caret-right` 20. Yatayda ekran 11'de "Onayla" ve "Çöz" aynı satırda, sağda (düğme 96, g 8, sağ boşluk 12) |
 | `Row/Member` | y 68, p 12/16, g 12 | 40'lık avatar (Body Strong) · ad (Body Strong) + özet (Footnote) · ön ayar hapı (y 28, `bg/raised`; Sahip'te `shield-check` 16) · (düzenlenebiliyorsa) `caret-right` 20. Ekran 13'te zeminsiz, hapsız ve özet yerine e-postalı |
+| `Row/Permission` | y ≥ 56, p 8/16, g 12 | etiket Body · durum Footnote `text/secondary` · `Switch` |
 | `Row/Toggle` | y ≥ 56, p 12/16, g 12 | etiket Body + (varsa) açıklama Footnote `text/secondary` · `Switch`. Satırın tamamı anahtarı değiştirir. **Locked:** anahtar yerine `lock` 20 (`text/tertiary`), satır dokunulmaz |
 | `Row/Theme` | p 12/16, g 8 | etiket Body · altında `Segment` |
 | `Row/Accent` | y 104, p 12/16, g 8 | etiket Body · sağda seçili rengin adı (Footnote `text/secondary`) · altında dört `Swatch` (g 12, dar sütunda daha az) |
