@@ -157,6 +157,13 @@ sudo docker compose --env-file .env.production -f deploy/docker-compose.yml up -
 - Yeni migration içeren bir sürümden sonra eski imaj açılamaz; geri dönmek için güncellemeden önceki yedek geri yüklenir.
 - İmaj adındaki sahip adı küçük harfle yazılır (Docker büyük harf kabul etmez).
 
+### APK yayını
+`main`'e birleşen her mobil değişiklik `release-apk` iş akışıyla imzalı APK olarak GitHub release'e eklenir. Telefonda release sayfasından indirilir ya da depo adresi Obtainium'a eklenip güncellemeler oradan kurulur. APK herkese açıktır ve alan adını içerir (K-77).
+
+Gizli değerler bir kez girilir (depo → Settings → Secrets and variables → Actions): `API_BASE_URL`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `GOOGLE_SERVICES_BASE64` (iki dosya base64 metni olarak). Biri eksikse iş akışı APK yayınlamadan geçer. Elle çalıştırma: `gh workflow run release-apk`.
+
+- Sürüm numarası iş akışının sıra numarasından üretilir. Elle derlenen APK'nın numarası daha küçüktür; yayınlanmış sürümün üstüne kurulmaz.
+
 **Yayın kontrolü**
 - [ ] `TRUST_CF_HEADERS=true` (aksi hâlde hız sınırında herkes tek IP sayılır)
 - [ ] Yayın veritabanında örnek kullanıcı yok
