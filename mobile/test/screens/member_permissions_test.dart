@@ -383,6 +383,18 @@ void main() {
       expect(find.byType(GlassDialog), findsNothing);
     });
 
+    testWidgets('the bar keeps its number while it slides out', (tester) async {
+      final app = await openWith(tester, http());
+      await app.flip(Strings.manageRules);
+      await tester.tap(find.text(Strings.cancel));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('1 değişiklik'), findsOneWidget);
+      expect(find.text('0 değişiklik'), findsNothing);
+      await tester.pumpAndSettle();
+      expect(showsSaveBar(tester), isFalse);
+    });
+
     testWidgets('a refresh keeps the changes', (tester) async {
       final api = http();
       final app = await openWith(tester, api);
