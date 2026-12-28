@@ -13,6 +13,7 @@ import '../../providers/service_providers.dart';
 import '../../widgets/widgets.dart';
 import '../labels.dart';
 import 'service_card.dart';
+import 'service_commands.dart';
 import 'service_detail_screen.dart';
 
 /// `null` stands for all.
@@ -148,11 +149,23 @@ class _ServiceListScreenState extends ConsumerState<ServiceListScreen> {
                         : _noResults,
                   );
                 }
+                final entries = _entries(shown);
                 return AppPageList(
                   padding: padding,
                   header: header,
-                  itemCount: shown.length,
-                  itemBuilder: (context, index) => _card(shown[index]),
+                  itemCount: entries.length,
+                  // A header must not share a line with a card.
+                  fullWidth: entries.length != shown.length,
+                  itemBuilder: (context, index) => switch (entries[index]) {
+                    final _Group group => _GroupHeader(
+                      key: ValueKey('group:${group.name}'),
+                      serverId: widget.serverId,
+                      group: group,
+                      onDone: _refresh,
+                    ),
+                    final Service service => _card(service),
+                    _ => const SizedBox.shrink(),
+                  },
                 );
               },
             );
@@ -160,6 +173,23 @@ class _ServiceListScreenState extends ConsumerState<ServiceListScreen> {
         ),
       ),
     );
+  }
+
+  /// The cards, under a [_Group] header per Compose project. A list without any group
+  /// stays flat.
+  static List<Object> _entries(List<Service> services) {
+    if (services.every((service) => service.groupName == null)) return services;
+    final groups = <String?, List<Service>>{};
+    for (final service in services) {
+      (groups[service.groupName] ??= []).add(service);
+    }
+    final names = groups.keys.nonNulls.toList()..sort();
+    return [
+      for (final name in [...names, if (groups.containsKey(null)) null]) ...[
+        _Group(name, groups[name]!),
+        ...groups[name]!,
+      ],
+    ];
   }
 
   Widget _chips() => FilterChipWrap(
@@ -200,6 +230,93 @@ class _ServiceListScreenState extends ConsumerState<ServiceListScreen> {
     title: Strings.noResults,
     message: Strings.noResultsText,
   );
+}
+
+class _Group {
+  const _Group(this.name, this.services);
+
+  /// `null` for the services without a group.
+  final String? name;
+  final List<Service> services;
+}
+
+/// Name and state of a group, with the button that starts its stopped services.
+class _GroupHeader extends ConsumerWidget {
+  const _GroupHeader({
+    super.key,
+    required this.serverId,
+    required this.group,
+    required this.onDone,
+  });
+
+  final String serverId;
+  final _Group group;
+  final Future<void> Function() onDone;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = group.name;
+    final present = [
+      for (final service in group.services)
+        if (service.status != ServiceStatus.missing) service,
+    ];
+    final running = present
+        .where(
+          (service) =>
+              service.status == ServiceStatus.running ||
+              service.status == ServiceStatus.unhealthy,
+        )
+        .length;
+    final title = SectionHeader(
+      '${name ?? Strings.otherGroup} · '
+      '${Strings.groupRunning(running, present.length)}',
+    );
+    if (name == null) return title;
+
+    final provider = groupStartProvider((serverId: serverId, group: name));
+    final progress = ref.watch(provider);
+    final online =
+        ref.watch(serverProvider(serverId)).value?.health !=
+        ServerHealth.offline;
+    final startable = [
+      for (final service in present)
+        if (service.activeCommand == null &&
+            service.possibleActions.contains(CommandAction.start))
+          service,
+    ];
+    if (progress == null && (!online || startable.isEmpty)) return title;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s8,
+      children: [
+        title,
+        AppButton.secondary(
+          label: progress == null
+              ? Strings.startAll
+              : Strings.groupStarting(progress.index, progress.total),
+          onPressed: progress != null
+              ? null
+              : () async {
+                  final total = startable.length;
+                  final started = await ref
+                      .read(provider.notifier)
+                      .start(startable);
+                  if (started == null || !context.mounted) return;
+                  showGlassSnackbar(
+                    context,
+                    Strings.groupStarted(name, started, total),
+                    kind: started == total
+                        ? SnackbarKind.success
+                        : SnackbarKind.error,
+                  );
+                  // The agent reports the new state a moment after the result.
+                  await Future<void>.delayed(serviceStatusDelay);
+                  if (context.mounted) await onDone();
+                },
+        ),
+      ],
+    );
+  }
 }
 
 /// Content of the filter sheet. The choice counts only with "Uygula".
