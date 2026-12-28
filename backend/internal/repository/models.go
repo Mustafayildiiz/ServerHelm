@@ -281,6 +281,7 @@ type Service struct {
 	StopExpected  bool
 	LastSeenAt    time.Time
 	CreatedAt     time.Time
+	GroupName     pgtype.Text
 }
 
 type ServiceEvent struct {

@@ -84,7 +84,7 @@ func TestServiceSync(t *testing.T) {
 	first := e.clk.Now()
 	minecraft := obj{
 		"external_ref": "mc-1", "name": "Minecraft", "kind": "game_server", "image": "itzg/minecraft-server",
-		"mem_limit_bytes": 2147483648, "status": "running",
+		"mem_limit_bytes": 2147483648, "group_name": "oyun", "status": "running",
 	}
 	if r := e.sync(key, minecraft, reported("jellyfin", "stopped")).want(204); len(r.body) != 0 {
 		t.Errorf("sync = %s", r.body)
@@ -93,7 +93,7 @@ func TestServiceSync(t *testing.T) {
 	allActions := list("service.start", "service.stop", "service.restart", "logs.read")
 	want := obj{
 		"id": mc, "server_id": id, "name": "Minecraft", "kind": "game_server", "image": "itzg/minecraft-server",
-		"mem_limit_bytes": 2147483648.0, "status": "running", "last_seen_at": "2026-01-31T12:00:00Z",
+		"mem_limit_bytes": 2147483648.0, "group_name": "oyun", "status": "running", "last_seen_at": "2026-01-31T12:00:00Z",
 		"capabilities": allActions, "active_command": nil,
 	}
 	if got := e.serviceJSON(owner, mc); !reflect.DeepEqual(got, want) {
@@ -107,6 +107,8 @@ func TestServiceSync(t *testing.T) {
 	e.clk.Advance(time.Minute)
 	second := e.clk.Now()
 	minecraft["name"], minecraft["image"], minecraft["mem_limit_bytes"] = "MC", "itzg/minecraft-server:2", nil
+	// A container that left its Compose project loses the group.
+	minecraft["group_name"], want["group_name"] = nil, nil
 	e.sync(key, minecraft, reported("jellyfin", "running")).want(204)
 	want["name"], want["image"], want["mem_limit_bytes"], want["last_seen_at"] = "MC", "itzg/minecraft-server:2", nil, "2026-01-31T12:01:00Z"
 	if got := e.serviceJSON(owner, mc); !reflect.DeepEqual(got, want) {

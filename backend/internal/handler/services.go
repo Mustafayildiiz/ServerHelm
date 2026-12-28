@@ -27,6 +27,7 @@ type serviceResponse struct {
 	Kind          string                 `json:"kind"`
 	Image         string                 `json:"image"`
 	MemLimitBytes *int64                 `json:"mem_limit_bytes"`
+	GroupName     *string                `json:"group_name"`
 	Status        string                 `json:"status"`
 	LastSeenAt    time.Time              `json:"last_seen_at"`
 	Capabilities  []authz.Permission     `json:"capabilities"`
@@ -52,6 +53,9 @@ func newServiceResponse(s service.ManagedService) serviceResponse {
 	}
 	if s.MemLimitBytes.Valid {
 		res.MemLimitBytes = &s.MemLimitBytes.Int64
+	}
+	if s.GroupName.Valid {
+		res.GroupName = &s.GroupName.String
 	}
 	if s.CommandID != nil {
 		res.ActiveCommand = &activeCommandResponse{ID: *s.CommandID, Action: s.CommandAction.String, Status: s.CommandStatus.String}
@@ -107,6 +111,7 @@ func (a *API) syncServices(w http.ResponseWriter, r *http.Request) {
 			Kind          service.Kind     `json:"kind"`
 			Image         string           `json:"image"`
 			MemLimitBytes *int64           `json:"mem_limit_bytes"`
+			GroupName     *string          `json:"group_name"`
 			Status        service.RunState `json:"status"`
 		} `json:"services"`
 	}
