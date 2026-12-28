@@ -48,6 +48,7 @@ type ListRolePermissionMatrixRow struct {
 	PermissionCode string
 }
 
+// What each preset switches on, and for the owner everything.
 func (q *Queries) ListRolePermissionMatrix(ctx context.Context) ([]ListRolePermissionMatrixRow, error) {
 	rows, err := q.db.Query(ctx, listRolePermissionMatrix)
 	if err != nil {

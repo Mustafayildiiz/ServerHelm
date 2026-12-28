@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -19,7 +20,7 @@ const (
 	auditMemberJoined             = "member.joined"
 	auditMemberRemoved            = "member.removed"
 	auditMemberRoleChanged        = "member.role_changed"
-	auditServicePermissionUpdated = "service_permission.updated"
+	auditMemberPermissionsChanged = "member.permissions_changed"
 	auditTargetMember             = "member"
 )
 
@@ -31,8 +32,7 @@ type MembersConfig struct {
 	PublicBaseURL string
 }
 
-// Members implements sharing a server: its members, the operators' service
-// permissions and the invites.
+// Members implements sharing a server: its members, their permissions and the invites.
 type Members struct {
 	store   *repository.Store
 	clk     clock.Clock
@@ -60,82 +60,175 @@ func NewMembers(cfg MembersConfig) (*Members, error) {
 // Member is a member as another member sees them.
 type Member struct {
 	repository.ListServerMembersRow
-	CanEdit bool
+	Customized            bool // holds something else than the preset of the role
+	PermittedServiceCount int  // services with at least one permission
+	CanEdit               bool
 }
 
-func newMember(row repository.ListServerMembersRow, viewer authz.Membership) Member {
-	return Member{ListServerMembersRow: row, CanEdit: viewer.MayAssign(authz.Role(row.Role))}
+// MemberPermissions is what a member may do, together with everything someone needs
+// to change it.
+type MemberPermissions struct {
+	Member    Member
+	Grants    authz.Grants
+	Grantable authz.Grants // what the viewer may give this member
+	Presets   authz.Presets
+	// Assignable are the presets that the viewer may choose.
+	Assignable []authz.Role
+	Services   []repository.ListServiceNamesRow
 }
 
-// Grant is what a member may do with one service on top of their role. The
-// same keys describe it in requests, responses and audit metadata.
-type Grant struct {
+// PermissionFlags is what a member may do with one service, for app versions from before
+// permissions were set per member. The keys are those of requests and responses.
+type PermissionFlags struct {
 	CanStart   bool `json:"can_start"`
 	CanStop    bool `json:"can_stop"`
 	CanRestart bool `json:"can_restart"`
 	CanLogs    bool `json:"can_logs"`
 }
 
-// MemberGrant is a member's grant on a named service.
-type MemberGrant struct {
+// MemberServiceFlags are a member's flags for a named service.
+type MemberServiceFlags struct {
 	ServiceID   uuid.UUID
 	ServiceName string
-	Grant       Grant
+	Flags       PermissionFlags
+}
+
+// target is a member that someone looks at or changes.
+type target struct {
+	repository.ListServerMembersRow
+	grants authz.Grants
+}
+
+func (t target) role() authz.Role { return authz.Role(t.Role) }
+
+// flags returns what g allows on one service.
+func flags(g authz.Grants, serviceID uuid.UUID) PermissionFlags {
+	return PermissionFlags{
+		CanStart:   g[authz.ServiceStart].Covers(serviceID),
+		CanStop:    g[authz.ServiceStop].Covers(serviceID),
+		CanRestart: g[authz.ServiceRestart].Covers(serviceID),
+		CanLogs:    g[authz.LogsRead].Covers(serviceID),
+	}
+}
+
+func newMember(t target, viewer authz.Manager, services []repository.ListServiceNamesRow) Member {
+	permitted := 0
+	for _, s := range services {
+		if flags(t.grants, s.ID) != (PermissionFlags{}) {
+			permitted++
+		}
+	}
+	return Member{
+		ListServerMembersRow:  t.ListServerMembersRow,
+		Customized:            viewer.Presets.Customized(t.role(), t.grants),
+		PermittedServiceCount: permitted,
+		CanEdit:               viewer.MayEdit(t.role(), t.grants),
+	}
+}
+
+func newMemberPermissions(t target, viewer authz.Manager, services []repository.ListServiceNamesRow) MemberPermissions {
+	p := MemberPermissions{
+		Member: newMember(t, viewer, services), Grants: t.grants, Grantable: viewer.Grantable,
+		Presets: viewer.Presets, Assignable: viewer.Assignable, Services: services,
+	}
+	if !p.Member.CanEdit {
+		p.Grantable, p.Assignable = authz.Grants{}, nil
+	}
+	return p
 }
 
 // List returns the members of the server, highest role first.
 func (m *Members) List(ctx context.Context, userID, serverID uuid.UUID) ([]Member, error) {
-	if err := m.auth.Can(ctx, userID, serverID, authz.MemberManage, nil); err != nil {
-		return nil, err
-	}
-	viewer, err := m.auth.Membership(ctx, userID, serverID)
+	viewer, err := m.viewer(ctx, userID, serverID)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := m.store.ListServerMembers(ctx, repository.ListServerMembersParams{ServerID: serverID})
+	targets, err := loadTargets(ctx, m.store.Queries, serverID, nil)
 	if err != nil {
-		return nil, fmt.Errorf("load members: %w", err)
+		return nil, err
 	}
-	out := make([]Member, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, newMember(row, viewer))
+	services, err := listServiceNames(ctx, m.store.Queries, serverID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Member, 0, len(targets))
+	for _, t := range targets {
+		out = append(out, newMember(t, viewer, services))
 	}
 	return out, nil
 }
 
-// ChangeRole gives a member another role. Their service permissions and usable
-// invites belonged to the old role and end with it. Setting the role a member
-// already has changes nothing and leaves no audit record.
-func (m *Members) ChangeRole(ctx context.Context, actor Actor, serverID, userID uuid.UUID, role authz.Role) (Member, error) {
-	var changed Member
-	err := m.manage(ctx, actor, serverID, func(q *repository.Queries, manager authz.Membership) error {
-		target, err := editableMember(ctx, q, manager, userID)
+// Permissions returns what a member may do. The owner's permissions are fixed.
+func (m *Members) Permissions(ctx context.Context, actorID, serverID, userID uuid.UUID) (MemberPermissions, error) {
+	viewer, err := m.viewer(ctx, actorID, serverID)
+	if err != nil {
+		return MemberPermissions{}, err
+	}
+	t, err := loadTarget(ctx, m.store.Queries, serverID, userID)
+	if err != nil {
+		return MemberPermissions{}, err
+	}
+	if t.role() == authz.RoleOwner {
+		return MemberPermissions{}, apperr.New(apperr.CodeOwnerProtected)
+	}
+	services, err := listServiceNames(ctx, m.store.Queries, serverID)
+	if err != nil {
+		return MemberPermissions{}, err
+	}
+	return newMemberPermissions(t, viewer, services), nil
+}
+
+// SetPermissions replaces the preset and all permissions of a member. A service that is
+// not on the server is a validation error.
+func (m *Members) SetPermissions(ctx context.Context, actor Actor, serverID, userID uuid.UUID, role authz.Role, grants authz.Grants) (MemberPermissions, error) {
+	var changed MemberPermissions
+	err := m.manage(ctx, actor, serverID, func(q *repository.Queries, manager authz.Manager) error {
+		t, err := editableMember(ctx, q, manager, userID)
 		if err != nil {
 			return err
 		}
-		if !manager.MayAssign(role) {
-			return apperr.New(apperr.CodeRoleCeiling)
+		services, err := listServiceNames(ctx, q, serverID)
+		if err != nil {
+			return err
 		}
-		if target.Role != string(role) {
-			if err := q.SetServerMemberRole(ctx, repository.SetServerMemberRoleParams{ID: target.ID, Role: string(role)}); err != nil {
-				return fmt.Errorf("change role: %w", err)
-			}
-			if err := q.DeleteServicePermissions(ctx, target.ID); err != nil {
-				return fmt.Errorf("delete service permissions: %w", err)
-			}
-			if err := m.recordMember(ctx, q, actor, serverID, userID, auditMemberRoleChanged, map[string]any{
-				"member_name": target.DisplayName, "old_role": target.Role, "new_role": role,
-			}); err != nil {
-				return err
-			}
-			if err := m.revokeInvitesOf(ctx, q, actor, serverID, userID); err != nil {
-				return err
-			}
-			if target, err = getMember(ctx, q, serverID, userID); err != nil {
-				return err
+		for _, scope := range grants {
+			for _, id := range scope.Services {
+				if !slices.ContainsFunc(services, func(s repository.ListServiceNamesRow) bool { return s.ID == id }) {
+					return apperr.Validation(map[string]string{"grants": "Yetki listesi geçersiz."})
+				}
 			}
 		}
-		changed = newMember(target, manager)
+		if t, err = m.apply(ctx, q, actor, manager, t, role, grants, services); err != nil {
+			return err
+		}
+		changed = newMemberPermissions(t, manager, services)
+		return nil
+	})
+	if err != nil {
+		return MemberPermissions{}, err
+	}
+	return changed, nil
+}
+
+// ChangeRole gives a member another preset with exactly its permissions. The role that
+// a member already has changes nothing, not even customized permissions.
+func (m *Members) ChangeRole(ctx context.Context, actor Actor, serverID, userID uuid.UUID, role authz.Role) (Member, error) {
+	var changed Member
+	err := m.manage(ctx, actor, serverID, func(q *repository.Queries, manager authz.Manager) error {
+		t, err := editableMember(ctx, q, manager, userID)
+		if err != nil {
+			return err
+		}
+		services, err := listServiceNames(ctx, q, serverID)
+		if err != nil {
+			return err
+		}
+		if t.role() != role {
+			if t, err = m.apply(ctx, q, actor, manager, t, role, manager.Presets[role], services); err != nil {
+				return err
+			}
+		}
+		changed = newMember(t, manager, services)
 		return nil
 	})
 	if err != nil {
@@ -144,21 +237,151 @@ func (m *Members) ChangeRole(ctx context.Context, actor Actor, serverID, userID 
 	return changed, nil
 }
 
-// Remove ends a membership together with the member's service permissions, usable
-// invites, notifications and notification preference for the server. Commands they
-// already gave still run.
+// apply is the only place that changes what a member may do. The caller has checked that
+// the manager may edit them.
+func (m *Members) apply(ctx context.Context, q *repository.Queries, actor Actor, manager authz.Manager, t target, role authz.Role, grants authz.Grants, services []repository.ListServiceNamesRow) (target, error) {
+	roleChanged := t.role() != role
+	if roleChanged && !manager.MayAssign(role) {
+		return target{}, apperr.New(apperr.CodeRoleCeiling)
+	}
+	if !grants.Within(manager.Grantable) {
+		return target{}, apperr.New(apperr.CodePermissionCeiling)
+	}
+	grantsChanged := !grants.Equal(t.grants)
+	if !roleChanged && !grantsChanged {
+		return t, nil
+	}
+
+	old := t
+	if roleChanged {
+		if err := q.SetServerMemberRole(ctx, repository.SetServerMemberRoleParams{ID: t.ID, Role: string(role)}); err != nil {
+			return target{}, fmt.Errorf("change role: %w", err)
+		}
+		if err := m.recordMember(ctx, q, actor, manager.ServerID, t.UserID, auditMemberRoleChanged, map[string]any{
+			"member_name": t.DisplayName, "old_role": t.Role, "new_role": role,
+		}); err != nil {
+			return target{}, err
+		}
+		t.Role = string(role)
+	}
+	if grantsChanged {
+		if err := replaceGrants(ctx, q, t.ID, grants, services); err != nil {
+			return target{}, err
+		}
+		t.grants = grants
+	}
+	if !roleChanged || manager.Presets.Customized(role, grants) {
+		if err := m.recordMember(ctx, q, actor, manager.ServerID, t.UserID, auditMemberPermissionsChanged, map[string]any{
+			"member_name": t.DisplayName, "role": role, "changes": grantChanges(old.grants, grants, services),
+		}); err != nil {
+			return target{}, err
+		}
+	}
+	return t, m.revokeUnassignableInvites(ctx, q, actor, manager, t.UserID)
+}
+
+// revokeUnassignableInvites ends the invites of a member for presets that they may no
+// longer give. What they gave to members stays.
+func (m *Members) revokeUnassignableInvites(ctx context.Context, q *repository.Queries, actor Actor, manager authz.Manager, userID uuid.UUID) error {
+	after, err := authz.New(q).Membership(ctx, userID, manager.ServerID)
+	if err != nil {
+		return err
+	}
+	assignable := manager.Presets.Assignable(after)
+	roles := []string{}
+	for role := range manager.Presets {
+		if !slices.Contains(assignable, role) {
+			roles = append(roles, string(role))
+		}
+	}
+	return m.revokeInvites(ctx, q, actor, repository.RevokeInvitesParams{ServerID: manager.ServerID, CreatedBy: &userID, Roles: roles})
+}
+
+func replaceGrants(ctx context.Context, q *repository.Queries, memberID uuid.UUID, grants authz.Grants, services []repository.ListServiceNamesRow) error {
+	if err := q.DeleteMemberPermissions(ctx, memberID); err != nil {
+		return fmt.Errorf("delete member permissions: %w", err)
+	}
+	if err := q.DeleteServicePermissions(ctx, memberID); err != nil {
+		return fmt.Errorf("delete service permissions: %w", err)
+	}
+	if err := createServerWideGrants(ctx, q, memberID, grants); err != nil {
+		return err
+	}
+	selected := authz.Grants{}
+	for permission, scope := range grants {
+		if !scope.All {
+			selected[permission] = scope
+		}
+	}
+	for _, s := range services {
+		f := flags(selected, s.ID)
+		if f == (PermissionFlags{}) {
+			continue
+		}
+		if err := q.CreateServicePermission(ctx, repository.CreateServicePermissionParams{
+			ServerMemberID: memberID, ServiceID: s.ID,
+			CanStart: f.CanStart, CanStop: f.CanStop, CanRestart: f.CanRestart, CanLogs: f.CanLogs,
+		}); err != nil {
+			return fmt.Errorf("create service permission: %w", err)
+		}
+	}
+	return nil
+}
+
+func createServerWideGrants(ctx context.Context, q *repository.Queries, memberID uuid.UUID, grants authz.Grants) error {
+	codes := []string{}
+	for permission, scope := range grants {
+		if scope.All {
+			codes = append(codes, string(permission))
+		}
+	}
+	if err := q.CreateMemberPermissions(ctx, repository.CreateMemberPermissionsParams{ServerMemberID: memberID, Codes: codes}); err != nil {
+		return fmt.Errorf("create member permissions: %w", err)
+	}
+	return nil
+}
+
+// grantChanges describes the permissions that differ, for the audit log.
+func grantChanges(before, after authz.Grants, services []repository.ListServiceNamesRow) map[string]any {
+	describe := func(scope authz.Scope) any {
+		switch {
+		case scope.All:
+			return "all"
+		case scope.None():
+			return "none"
+		}
+		names := []string{}
+		for _, s := range services {
+			if scope.Covers(s.ID) {
+				names = append(names, s.Name)
+			}
+		}
+		return names
+	}
+	changes := map[string]any{}
+	for _, permission := range authz.Configurable() {
+		if o, n := before[permission], after[permission]; !o.Equal(n) {
+			changes[string(permission)] = map[string]any{"old": describe(o), "new": describe(n)}
+		}
+	}
+	return changes
+}
+
+// Remove ends a membership together with the member's permissions, usable invites,
+// notifications and notification preference for the server. Commands they already gave
+// still run.
 func (m *Members) Remove(ctx context.Context, actor Actor, serverID, userID uuid.UUID) error {
-	return m.manage(ctx, actor, serverID, func(q *repository.Queries, manager authz.Membership) error {
-		target, err := editableMember(ctx, q, manager, userID)
+	return m.manage(ctx, actor, serverID, func(q *repository.Queries, manager authz.Manager) error {
+		t, err := editableMember(ctx, q, manager, userID)
 		if err != nil {
 			return err
 		}
 		if err := m.recordMember(ctx, q, actor, serverID, userID, auditMemberRemoved, map[string]any{
-			"member_name": target.DisplayName, "role": target.Role,
+			"member_name": t.DisplayName, "role": t.Role,
 		}); err != nil {
 			return err
 		}
-		if err := q.DeleteServerMember(ctx, target.ID); err != nil {
+		if err := q.DeleteServerMember(ctx, t.ID); err != nil {
 			return fmt.Errorf("delete member: %w", err)
 		}
 		if err := q.DeleteServerNotificationPreference(ctx, repository.DeleteServerNotificationPreferenceParams{
@@ -174,56 +397,75 @@ func (m *Members) Remove(ctx context.Context, actor Actor, serverID, userID uuid
 	})
 }
 
-// ServicePermissions returns the member's grants on every service of the server.
-func (m *Members) ServicePermissions(ctx context.Context, actorID, serverID, userID uuid.UUID) ([]MemberGrant, error) {
+// ServiceFlags returns the member's flags for every service of the server.
+func (m *Members) ServiceFlags(ctx context.Context, actorID, serverID, userID uuid.UUID) ([]MemberServiceFlags, error) {
 	if err := m.auth.Can(ctx, actorID, serverID, authz.MemberManage, nil); err != nil {
 		return nil, err
 	}
-	target, err := getMember(ctx, m.store.Queries, serverID, userID)
+	t, err := loadTarget(ctx, m.store.Queries, serverID, userID)
 	if err != nil {
 		return nil, err
 	}
-	return listServicePermissions(ctx, m.store.Queries, serverID, target.ID)
+	services, err := listServiceNames(ctx, m.store.Queries, serverID)
+	if err != nil {
+		return nil, err
+	}
+	return newServiceFlags(t.grants, services), nil
 }
 
-// SetServicePermissions replaces all grants of an operator. A service missing from
-// grants loses its grant; one that is not on the server is apperr.ErrNotFound. Only
-// services whose grant changed are recorded.
-func (m *Members) SetServicePermissions(ctx context.Context, actor Actor, serverID, userID uuid.UUID, grants map[uuid.UUID]Grant) ([]MemberGrant, error) {
-	var updated []MemberGrant
-	err := m.manage(ctx, actor, serverID, func(q *repository.Queries, manager authz.Membership) error {
-		target, err := getMember(ctx, q, serverID, userID)
+// SetServiceFlags replaces the service permissions of an operator with permissions for
+// selected services, and keeps the others. A service missing from the list has none; one
+// that is not on the server is apperr.ErrNotFound.
+func (m *Members) SetServiceFlags(ctx context.Context, actor Actor, serverID, userID uuid.UUID, list map[uuid.UUID]PermissionFlags) ([]MemberServiceFlags, error) {
+	var updated []MemberServiceFlags
+	err := m.manage(ctx, actor, serverID, func(q *repository.Queries, manager authz.Manager) error {
+		t, err := loadTarget(ctx, q, serverID, userID)
 		if err != nil {
 			return err
 		}
-		if authz.Role(target.Role) != authz.RoleOperator {
+		if t.role() != authz.RoleOperator {
 			return apperr.New(apperr.CodeNotOperator)
 		}
-		if err := checkEditable(manager, target); err != nil {
+		if err := checkEditable(manager, t); err != nil {
 			return err
 		}
-		updated, err = listServicePermissions(ctx, q, serverID, target.ID)
+		services, err := listServiceNames(ctx, q, serverID)
 		if err != nil {
 			return err
 		}
 		known := 0
-		for i := range updated {
-			service := &updated[i]
-			grant, listed := grants[service.ServiceID]
-			if listed {
-				known++
-			}
-			if grant == service.Grant {
+		selected := map[authz.Permission][]uuid.UUID{}
+		for _, s := range services {
+			f, listed := list[s.ID]
+			if !listed {
 				continue
 			}
-			if err := m.setServiceGrant(ctx, q, actor, serverID, target, *service, grant); err != nil {
-				return err
+			known++
+			for permission, on := range map[authz.Permission]bool{
+				authz.ServiceStart: f.CanStart, authz.ServiceStop: f.CanStop,
+				authz.ServiceRestart: f.CanRestart, authz.LogsRead: f.CanLogs,
+			} {
+				if on {
+					selected[permission] = append(selected[permission], s.ID)
+				}
 			}
-			service.Grant = grant
 		}
-		if known != len(grants) {
+		if known != len(list) {
 			return apperr.ErrNotFound
 		}
+		grants := authz.Grants{}
+		for permission, scope := range t.grants {
+			if !permission.PerService() {
+				grants[permission] = scope
+			}
+		}
+		for permission, ids := range selected {
+			grants[permission] = authz.SelectedServices(ids)
+		}
+		if t, err = m.apply(ctx, q, actor, manager, t, t.role(), grants, services); err != nil {
+			return err
+		}
+		updated = newServiceFlags(t.grants, services)
 		return nil
 	})
 	if err != nil {
@@ -232,25 +474,27 @@ func (m *Members) SetServicePermissions(ctx context.Context, actor Actor, server
 	return updated, nil
 }
 
-func (m *Members) setServiceGrant(ctx context.Context, q *repository.Queries, actor Actor, serverID uuid.UUID, target repository.ListServerMembersRow, old MemberGrant, grant Grant) error {
-	if err := q.SetServicePermission(ctx, repository.SetServicePermissionParams{
-		ServerMemberID: target.ID, ServiceID: old.ServiceID,
-		CanStart: grant.CanStart, CanStop: grant.CanStop, CanRestart: grant.CanRestart, CanLogs: grant.CanLogs,
-	}); err != nil {
-		return fmt.Errorf("set service permission: %w", err)
+func newServiceFlags(g authz.Grants, services []repository.ListServiceNamesRow) []MemberServiceFlags {
+	out := make([]MemberServiceFlags, 0, len(services))
+	for _, s := range services {
+		out = append(out, MemberServiceFlags{ServiceID: s.ID, ServiceName: s.Name, Flags: flags(g, s.ID)})
 	}
-	return m.audit.Record(ctx, q, AuditSuccess, AuditEntry{
-		Actor: &actor, ServerID: &serverID, Action: auditServicePermissionUpdated,
-		TargetType: auditTargetService, TargetID: &old.ServiceID,
-		Metadata: map[string]any{"member_name": target.DisplayName, "service_name": old.ServiceName, "old": old.Grant, "new": grant},
-	})
+	return out
+}
+
+// viewer returns someone who may look at the members of the server.
+func (m *Members) viewer(ctx context.Context, userID, serverID uuid.UUID) (authz.Manager, error) {
+	if err := m.auth.Can(ctx, userID, serverID, authz.MemberManage, nil); err != nil {
+		return authz.Manager{}, err
+	}
+	return m.auth.Manager(ctx, userID, serverID)
 }
 
 // manage runs fn under the lock on the server, for an actor who may manage its members.
 // Every change to members, their permissions and invites takes this lock first.
-func (m *Members) manage(ctx context.Context, actor Actor, serverID uuid.UUID, fn func(q *repository.Queries, manager authz.Membership) error) error {
+func (m *Members) manage(ctx context.Context, actor Actor, serverID uuid.UUID, fn func(q *repository.Queries, manager authz.Manager) error) error {
 	return changeServer(ctx, m.store, actor, serverID, authz.MemberManage, func(q *repository.Queries) error {
-		manager, err := authz.New(q).Membership(ctx, actor.UserID, serverID)
+		manager, err := authz.New(q).Manager(ctx, actor.UserID, serverID)
 		if err != nil {
 			return err
 		}
@@ -265,50 +509,60 @@ func (m *Members) recordMember(ctx context.Context, q *repository.Queries, actor
 	})
 }
 
-// getMember loads one member; a user who is not on the server is apperr.ErrNotFound.
-func getMember(ctx context.Context, q *repository.Queries, serverID, userID uuid.UUID) (repository.ListServerMembersRow, error) {
-	rows, err := q.ListServerMembers(ctx, repository.ListServerMembersParams{ServerID: serverID, UserID: &userID})
+// loadTargets loads the members of the server with what they hold, highest role first.
+func loadTargets(ctx context.Context, q *repository.Queries, serverID uuid.UUID, userID *uuid.UUID) ([]target, error) {
+	rows, err := q.ListServerMembers(ctx, repository.ListServerMembersParams{ServerID: serverID, UserID: userID})
 	if err != nil {
-		return repository.ListServerMembersRow{}, fmt.Errorf("load member: %w", err)
+		return nil, fmt.Errorf("load members: %w", err)
 	}
-	if len(rows) == 0 {
-		return repository.ListServerMembersRow{}, apperr.ErrNotFound
+	grants, err := authz.New(q).MemberGrants(ctx, serverID, userID)
+	if err != nil {
+		return nil, err
 	}
-	return rows[0], nil
+	out := make([]target, 0, len(rows))
+	for _, row := range rows {
+		if g, ok := grants[row.UserID]; ok { // or they were removed in between
+			out = append(out, target{ListServerMembersRow: row, grants: g})
+		}
+	}
+	return out, nil
 }
 
-func editableMember(ctx context.Context, q *repository.Queries, manager authz.Membership, userID uuid.UUID) (repository.ListServerMembersRow, error) {
-	target, err := getMember(ctx, q, manager.ServerID, userID)
+// loadTarget loads one member; a user who is not on the server is apperr.ErrNotFound.
+func loadTarget(ctx context.Context, q *repository.Queries, serverID, userID uuid.UUID) (target, error) {
+	found, err := loadTargets(ctx, q, serverID, &userID)
 	if err != nil {
-		return repository.ListServerMembersRow{}, err
+		return target{}, err
 	}
-	return target, checkEditable(manager, target)
+	if len(found) == 0 {
+		return target{}, apperr.ErrNotFound
+	}
+	return found[0], nil
 }
 
-// checkEditable applies the owner protection and the role ceiling. The ceiling also
-// keeps members from editing themselves, because nobody may give their own role.
-func checkEditable(manager authz.Membership, target repository.ListServerMembersRow) error {
-	switch role := authz.Role(target.Role); {
-	case role == authz.RoleOwner:
+func editableMember(ctx context.Context, q *repository.Queries, manager authz.Manager, userID uuid.UUID) (target, error) {
+	t, err := loadTarget(ctx, q, manager.ServerID, userID)
+	if err != nil {
+		return target{}, err
+	}
+	return t, checkEditable(manager, t)
+}
+
+func checkEditable(manager authz.Manager, t target) error {
+	switch {
+	case t.role() == authz.RoleOwner:
 		return apperr.New(apperr.CodeOwnerProtected)
-	case !manager.MayAssign(role):
+	case !manager.MayEdit(t.role(), t.grants):
 		return apperr.New(apperr.CodeRoleCeiling)
 	default:
 		return nil
 	}
 }
 
-func listServicePermissions(ctx context.Context, q *repository.Queries, serverID, memberID uuid.UUID) ([]MemberGrant, error) {
-	rows, err := q.ListServicePermissions(ctx, repository.ListServicePermissionsParams{ServerID: serverID, ServerMemberID: memberID})
+func listServiceNames(ctx context.Context, q *repository.Queries, serverID uuid.UUID) ([]repository.ListServiceNamesRow, error) {
+	services, err := q.ListServiceNames(ctx, serverID)
 	if err != nil {
-		return nil, fmt.Errorf("load service permissions: %w", err)
+		return nil, fmt.Errorf("load services: %w", err)
 	}
-	out := make([]MemberGrant, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, MemberGrant{
-			ServiceID: row.ServiceID, ServiceName: row.ServiceName,
-			Grant: Grant{CanStart: row.CanStart, CanStop: row.CanStop, CanRestart: row.CanRestart, CanLogs: row.CanLogs},
-		})
-	}
-	return out, nil
+	return services, nil
 }

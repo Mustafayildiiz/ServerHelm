@@ -189,6 +189,7 @@ SET revoked_at = $1::timestamptz
 FROM roles r
 WHERE r.id = il.role_id AND il.server_id = $2
   AND (il.id = $3::uuid OR il.created_by = $4::uuid)
+  AND ($5::text[] IS NULL OR r.name = ANY($5::text[]))
   AND il.revoked_at IS NULL AND il.expires_at > $1::timestamptz AND il.used_count < il.max_uses
 RETURNING il.id, r.name AS role, il.used_count, il.max_uses
 `
@@ -198,6 +199,7 @@ type RevokeInvitesParams struct {
 	ServerID  uuid.UUID
 	ID        *uuid.UUID
 	CreatedBy *uuid.UUID
+	Roles     []string
 }
 
 type RevokeInvitesRow struct {
@@ -207,13 +209,15 @@ type RevokeInvitesRow struct {
 	MaxUses   int32
 }
 
-// Revokes usable invites of a server: the one with id, or those made by created_by.
+// Revokes usable invites of a server: the one with id, or those made by created_by,
+// of these only the ones for roles if it is given.
 func (q *Queries) RevokeInvites(ctx context.Context, arg RevokeInvitesParams) ([]RevokeInvitesRow, error) {
 	rows, err := q.db.Query(ctx, revokeInvites,
 		arg.Now,
 		arg.ServerID,
 		arg.ID,
 		arg.CreatedBy,
+		arg.Roles,
 	)
 	if err != nil {
 		return nil, err

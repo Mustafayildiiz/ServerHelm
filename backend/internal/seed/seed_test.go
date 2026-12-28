@@ -39,6 +39,7 @@ func TestSeedIdempotentAndExactData(t *testing.T) {
 		{`SELECT count(*) FROM services WHERE status = 'stopped'`, 3},
 		{`SELECT count(*) FROM alert_rules`, 6},
 		{`SELECT count(*) FROM service_permissions`, 2},
+		{`SELECT count(*) FROM member_permissions`, 11}, // ten of the admin, and the operator acknowledges alerts
 	}
 	for _, c := range checks {
 		var got int

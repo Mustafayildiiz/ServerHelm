@@ -76,6 +76,7 @@ func TestServiceSync(t *testing.T) {
 	operator := e.registerVerified("b@serverhelm.test")
 	id, other := e.createServer(owner, "Ev"), e.createServer(owner, "Diğer")
 	e.addMember(id, operator, "operator")
+	e.noServices(id, operator.userID)
 	key, otherKey := e.pairedAgent(owner, id), e.pairedAgent(owner, other)
 	e.sync(otherKey, reported("minecraft", "running")).want(204)
 	otherService := e.serviceID(other, "minecraft")

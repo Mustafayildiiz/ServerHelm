@@ -10,8 +10,8 @@ import (
 
 func TestAllCodesRegistered(t *testing.T) {
 	codes := AllCodes()
-	if len(codes) != 33 {
-		t.Fatalf("registered %d codes, want 33", len(codes))
+	if len(codes) != 34 {
+		t.Fatalf("registered %d codes, want 34", len(codes))
 	}
 	for _, code := range codes {
 		e := New(code)

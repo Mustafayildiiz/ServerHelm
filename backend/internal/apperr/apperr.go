@@ -24,9 +24,10 @@ const (
 	CodeAccountDisabled    Code = "account_disabled"
 	CodeAgentRevoked       Code = "agent_revoked"
 
-	CodeForbidden        Code = "forbidden"
-	CodeEmailNotVerified Code = "email_not_verified"
-	CodeRoleCeiling      Code = "role_ceiling"
+	CodeForbidden         Code = "forbidden"
+	CodeEmailNotVerified  Code = "email_not_verified"
+	CodeRoleCeiling       Code = "role_ceiling"
+	CodePermissionCeiling Code = "permission_ceiling"
 
 	CodeNotFound           Code = "not_found"
 	CodePairingCodeInvalid Code = "pairing_code_invalid"
@@ -73,9 +74,10 @@ var registry = map[Code]spec{
 	CodeAccountDisabled:    {http.StatusUnauthorized, "Bu hesap devre dışı bırakılmış."},
 	CodeAgentRevoked:       {http.StatusUnauthorized, "Ajan anahtarı geçersiz. Sunucuyu yeniden eşleştir."},
 
-	CodeForbidden:        {http.StatusForbidden, "Bu eylem için yetkin yok."},
-	CodeEmailNotVerified: {http.StatusForbidden, "Devam etmek için e-postanı doğrula."},
-	CodeRoleCeiling:      {http.StatusForbidden, "Bu rol için işlem yapma yetkin yok."},
+	CodeForbidden:         {http.StatusForbidden, "Bu eylem için yetkin yok."},
+	CodeEmailNotVerified:  {http.StatusForbidden, "Devam etmek için e-postanı doğrula."},
+	CodeRoleCeiling:       {http.StatusForbidden, "Bu üye veya rol için işlem yapma yetkin yok."},
+	CodePermissionCeiling: {http.StatusForbidden, "Kendinde olmayan bir yetkiyi veremezsin."},
 
 	CodeNotFound:           {http.StatusNotFound, "Kayıt bulunamadı."},
 	CodePairingCodeInvalid: {http.StatusNotFound, "Kod geçersiz veya süresi dolmuş. Terminalde yeni kod al."},
@@ -85,7 +87,7 @@ var registry = map[Code]spec{
 	CodeEmailAlreadyVerified: {http.StatusConflict, "E-posta adresin zaten doğrulanmış."},
 	CodeServerAlreadyPaired:  {http.StatusConflict, "Bu sunucunun etkin bir ajanı var. Önce ajan anahtarını iptal et."},
 	CodeAlreadyMember:        {http.StatusConflict, "Bu sunucunun zaten üyesisin."},
-	CodeOwnerProtected:       {http.StatusConflict, "Sunucu sahibi çıkarılamaz ve rolü değiştirilemez."},
+	CodeOwnerProtected:       {http.StatusConflict, "Sunucu sahibi çıkarılamaz ve yetkileri değiştirilemez."},
 	CodeNotOperator:          {http.StatusConflict, "Servis izinleri yalnızca operatörler için ayarlanır."},
 	CodeCommandInProgress:    {http.StatusConflict, "Bu serviste süren bir komut var. Bitmesini bekle."},
 	CodeServiceMissing:       {http.StatusConflict, "Bu servis sunucudan kaldırılmış."},

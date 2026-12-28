@@ -140,8 +140,20 @@ func Run(ctx context.Context, pool *pgxpool.Pool, appEnv string) error {
 		}
 	}
 
-	// Operator permissions from docs/12-kurulum-ve-yayin.md:
+	// Permissions from docs/12-kurulum-ve-yayin.md: the admin and the viewer have those of
+	// their preset; the operator has alert.ack and, on selected services,
 	// minecraft: start + stop + logs | jellyfin: stop | nextcloud: none.
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO member_permissions (server_member_id, permission_id)
+		SELECT sm.id, p.id
+		FROM server_members sm
+		JOIN role_permissions rp ON rp.role_id = sm.role_id
+		JOIN permissions p ON p.id = rp.permission_id
+		WHERE (sm.id = $1 AND p.code NOT IN ('server.view', 'service.view')) OR (sm.id = $2 AND p.code = 'alert.ack')
+		ON CONFLICT DO NOTHING
+	`, memberAdminID, memberOperatorID); err != nil {
+		return fmt.Errorf("seed member permissions: %w", err)
+	}
 	perms := []struct {
 		id         string
 		serviceID  string

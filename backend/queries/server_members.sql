@@ -1,12 +1,12 @@
--- name: CreateServerMember :exec
+-- name: CreateServerMember :one
+-- The caller also stores what the member may do.
 INSERT INTO server_members (server_id, user_id, role_id, invited_by, created_at)
-VALUES (@server_id, @user_id, (SELECT r.id FROM roles r WHERE r.name = @role), @invited_by, @created_at);
+VALUES (@server_id, @user_id, (SELECT r.id FROM roles r WHERE r.name = @role), @invited_by, @created_at)
+RETURNING id;
 
 -- name: ListServerMembers :many
 -- Highest role first, then in the order they joined. Without user_id it returns every member.
-SELECT sm.id, sm.user_id, u.display_name, u.email, r.name AS role, sm.created_at AS joined_at,
-       (SELECT count(*) FROM service_permissions sp
-        WHERE sp.server_member_id = sm.id AND (sp.can_start OR sp.can_stop OR sp.can_restart OR sp.can_logs)) AS permitted_service_count
+SELECT sm.id, sm.user_id, u.display_name, u.email, r.name AS role, sm.created_at AS joined_at
 FROM server_members sm
 JOIN users u ON u.id = sm.user_id
 JOIN roles r ON r.id = sm.role_id
@@ -21,6 +21,6 @@ FROM roles r
 WHERE sm.id = @id AND r.name = @role;
 
 -- name: DeleteServerMember :exec
--- Takes the member's service permissions along.
+-- Takes the member's permissions along.
 DELETE FROM server_members
 WHERE id = $1;

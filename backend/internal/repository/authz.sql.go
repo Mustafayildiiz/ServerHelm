@@ -11,13 +11,76 @@ import (
 	"github.com/google/uuid"
 )
 
+const listMemberGrants = `-- name: ListMemberGrants :many
+SELECT sm.user_id, r.name AS role,
+       ARRAY(
+           SELECT p.code
+           FROM member_permissions mp
+           JOIN permissions p ON p.id = mp.permission_id
+           WHERE mp.server_member_id = sm.id
+       )::text[] AS permissions,
+       ARRAY(SELECT sp.service_id FROM service_permissions sp WHERE sp.server_member_id = sm.id AND sp.can_start)::uuid[] AS start_services,
+       ARRAY(SELECT sp.service_id FROM service_permissions sp WHERE sp.server_member_id = sm.id AND sp.can_stop)::uuid[] AS stop_services,
+       ARRAY(SELECT sp.service_id FROM service_permissions sp WHERE sp.server_member_id = sm.id AND sp.can_restart)::uuid[] AS restart_services,
+       ARRAY(SELECT sp.service_id FROM service_permissions sp WHERE sp.server_member_id = sm.id AND sp.can_logs)::uuid[] AS logs_services
+FROM server_members sm
+JOIN roles r ON r.id = sm.role_id
+WHERE sm.server_id = $1
+  AND ($2::uuid IS NULL OR sm.user_id = $2)
+`
+
+type ListMemberGrantsParams struct {
+	ServerID uuid.UUID
+	UserID   *uuid.UUID
+}
+
+type ListMemberGrantsRow struct {
+	UserID          uuid.UUID
+	Role            string
+	Permissions     []string
+	StartServices   []uuid.UUID
+	StopServices    []uuid.UUID
+	RestartServices []uuid.UUID
+	LogsServices    []uuid.UUID
+}
+
+// Only the Authorizer reads this: everything the members of a server were given.
+// Without user_id it returns every member.
+func (q *Queries) ListMemberGrants(ctx context.Context, arg ListMemberGrantsParams) ([]ListMemberGrantsRow, error) {
+	rows, err := q.db.Query(ctx, listMemberGrants, arg.ServerID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListMemberGrantsRow{}
+	for rows.Next() {
+		var i ListMemberGrantsRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Role,
+			&i.Permissions,
+			&i.StartServices,
+			&i.StopServices,
+			&i.RestartServices,
+			&i.LogsServices,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMemberships = `-- name: ListMemberships :many
 SELECT sm.id, sm.server_id, r.name AS role,
        ARRAY(
            SELECT p.code
-           FROM role_permissions rp
-           JOIN permissions p ON p.id = rp.permission_id
-           WHERE rp.role_id = sm.role_id
+           FROM member_permissions mp
+           JOIN permissions p ON p.id = mp.permission_id
+           WHERE mp.server_member_id = sm.id
        )::text[] AS permissions
 FROM server_members sm
 JOIN roles r ON r.id = sm.role_id
@@ -38,6 +101,7 @@ type ListMembershipsRow struct {
 }
 
 // Only the Authorizer reads this. Without server_id it returns every server of the user.
+// The owner has no permission rows; the Authorizer knows that they may do everything.
 func (q *Queries) ListMemberships(ctx context.Context, arg ListMembershipsParams) ([]ListMembershipsRow, error) {
 	rows, err := q.db.Query(ctx, listMemberships, arg.UserID, arg.ServerID)
 	if err != nil {

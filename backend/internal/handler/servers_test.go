@@ -176,6 +176,7 @@ func TestServerFields(t *testing.T) {
 	operator := e.registerVerified("b@serverhelm.test")
 	id := e.createServer(owner, "Ev Sunucusu")
 	e.addMember(id, operator, "operator")
+	e.noServices(id, operator.userID)
 	now := e.clk.Now()
 	e.exec(`UPDATE servers SET status = 'online', last_seen_at = $2, booted_at = $3, os_info = 'Ubuntu 24.04' WHERE id = $1`,
 		id, now, now.Add(-12*24*time.Hour))
@@ -340,6 +341,7 @@ func TestDeleteServer(t *testing.T) {
 	e.clk.Advance(time.Second)
 	id := e.createServer(owner, "Silinecek")
 	e.addMember(id, operator, "operator")
+	e.noServices(id, operator.userID)
 
 	// Fill every table that hangs off a server.
 	svc := e.service(id, "minecraft", "running")

@@ -55,14 +55,14 @@ func (m *Members) ListInvites(ctx context.Context, userID, serverID uuid.UUID) (
 	return invites, nil
 }
 
-// CreateInvite returns a new invite within the actor's role ceiling.
+// CreateInvite returns a new invite for a preset that the actor may give.
 func (m *Members) CreateInvite(ctx context.Context, actor Actor, serverID uuid.UUID, opts InviteOptions) (NewInvite, error) {
 	code, err := token.NewCode(inviteCodeLength)
 	if err != nil {
 		return NewInvite{}, err
 	}
 	var created repository.ListUsableInvitesRow
-	err = m.manage(ctx, actor, serverID, func(q *repository.Queries, manager authz.Membership) error {
+	err = m.manage(ctx, actor, serverID, func(q *repository.Queries, manager authz.Manager) error {
 		if !manager.MayAssign(opts.Role) {
 			return apperr.New(apperr.CodeRoleCeiling)
 		}
@@ -97,7 +97,7 @@ func (m *Members) CreateInvite(ctx context.Context, actor Actor, serverID uuid.U
 // RevokeInvite makes an invite useless. One that can no longer be used anyway stays
 // as it is and leaves no audit record.
 func (m *Members) RevokeInvite(ctx context.Context, actor Actor, serverID, inviteID uuid.UUID) error {
-	return m.manage(ctx, actor, serverID, func(q *repository.Queries, _ authz.Membership) error {
+	return m.manage(ctx, actor, serverID, func(q *repository.Queries, _ authz.Manager) error {
 		_, err := q.LockInvite(ctx, repository.LockInviteParams{ID: inviteID, ServerID: serverID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperr.ErrNotFound
@@ -146,8 +146,8 @@ func (m *Members) PreviewInvite(ctx context.Context, userID uuid.UUID, code stri
 	return InvitePreview{GetInviteByCodeRow: invite, AlreadyMember: already}, nil
 }
 
-// AcceptInvite makes the actor a member of the invite's server. An operator starts
-// without any service permission.
+// AcceptInvite makes the actor a member of the invite's server, with the permissions
+// that the preset has now.
 func (m *Members) AcceptInvite(ctx context.Context, actor Actor, code string) (ServerDetails, error) {
 	found, err := m.inviteByCode(ctx, code)
 	if err != nil {
@@ -156,7 +156,7 @@ func (m *Members) AcceptInvite(ctx context.Context, actor Actor, code string) (S
 	var joined ServerDetails
 	err = m.store.InTx(ctx, func(q *repository.Queries) error {
 		// The server first, as everywhere else. Its lock also keeps the inviter's
-		// role still, and the invite is read again under its own lock.
+		// permissions still, and the invite is read again under its own lock.
 		if _, err := lockServer(ctx, q, found.ServerID); errors.Is(err, apperr.ErrNotFound) {
 			return apperr.New(apperr.CodeInviteNotFound)
 		} else if err != nil {
@@ -177,15 +177,23 @@ func (m *Members) AcceptInvite(ctx context.Context, actor Actor, code string) (S
 		if already {
 			return apperr.New(apperr.CodeAlreadyMember)
 		}
-		if err := q.CreateServerMember(ctx, repository.CreateServerMemberParams{
+		presets, err := authz.New(q).Presets(ctx)
+		if err != nil {
+			return err
+		}
+		memberID, err := q.CreateServerMember(ctx, repository.CreateServerMemberParams{
 			ServerID: found.ServerID, UserID: actor.UserID, Role: invite.Role, InvitedBy: &invite.CreatedBy, CreatedAt: now,
-		}); err != nil {
+		})
+		if err != nil {
 			return fmt.Errorf("create membership: %w", err)
+		}
+		if err := createServerWideGrants(ctx, q, memberID, presets[authz.Role(invite.Role)]); err != nil {
+			return err
 		}
 		if err := q.UseInvite(ctx, invite.ID); err != nil {
 			return fmt.Errorf("count invite use: %w", err)
 		}
-		member, err := getMember(ctx, q, found.ServerID, actor.UserID)
+		member, err := loadTarget(ctx, q, found.ServerID, actor.UserID)
 		if err != nil {
 			return err
 		}

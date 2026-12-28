@@ -47,6 +47,7 @@ func TestAuditLogFields(t *testing.T) {
 	operator := e.registerVerified("b@serverhelm.test")
 	id := e.createServer(owner, "Ev")
 	e.addMember(id, operator, "operator")
+	e.noServices(id, operator.userID)
 	jellyfin := e.service(id, "jellyfin", "running")
 	e.exec(`DELETE FROM audit_logs`)
 

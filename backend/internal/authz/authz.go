@@ -1,5 +1,5 @@
 // Package authz holds the single authorization decision point of the backend.
-// The role matrix and the role ceiling are defined in docs/06-kimlik-ve-yetki.md.
+// Its rules are defined in docs/06-kimlik-ve-yetki.md.
 package authz
 
 import (
@@ -13,7 +13,8 @@ import (
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/repository"
 )
 
-// Role is a member's role on one server.
+// Role is a member's role on one server. Except for the owner it is only the preset
+// that the member's permissions started from, and decides nothing.
 type Role string
 
 // Roles seeded by the migrations.
@@ -34,10 +35,10 @@ func (r Role) Valid() bool {
 	}
 }
 
-// Permission is a permission code from the role matrix.
+// Permission is a permission code from the documented table.
 type Permission string
 
-// Permission codes. Which role holds which one is stored in role_permissions.
+// Permission codes.
 const (
 	ServerView     Permission = "server.view"
 	ServerManage   Permission = "server.manage"
@@ -70,10 +71,12 @@ var (
 type Querier interface {
 	ListMemberships(ctx context.Context, arg repository.ListMembershipsParams) ([]repository.ListMembershipsRow, error)
 	ListServiceGrants(ctx context.Context, arg repository.ListServiceGrantsParams) ([]repository.ListServiceGrantsRow, error)
+	ListMemberGrants(ctx context.Context, arg repository.ListMemberGrantsParams) ([]repository.ListMemberGrantsRow, error)
+	ListRolePermissionMatrix(ctx context.Context) ([]repository.ListRolePermissionMatrixRow, error)
 }
 
-// Authorizer decides what a user may do. Nothing is cached: a changed role or
-// grant applies to the next request.
+// Authorizer decides what a user may do. Nothing is cached: a changed permission
+// applies to the next request.
 type Authorizer struct {
 	q Querier
 }
@@ -122,11 +125,14 @@ type Membership struct {
 // allowed is the only authorization rule. Can and every capabilities list go
 // through it. grant is nil when the question is not about one service.
 func (m Membership) allowed(permission Permission, grant *repository.ListServiceGrantsRow) bool {
-	if slices.Contains(m.permissions, string(permission)) {
+	switch {
+	case m.Role == RoleOwner:
+		return slices.Contains(allPermissions, permission)
+	case permission == ServerView, permission == ServiceView: // every member may look
 		return true
-	}
-	// Service grants extend operators only; a leftover row must not help anyone else.
-	if m.Role != RoleOperator || grant == nil {
+	case slices.Contains(configurable, permission) && slices.Contains(m.permissions, string(permission)):
+		return true
+	case grant == nil:
 		return false
 	}
 	switch permission {
@@ -157,26 +163,6 @@ func (m Membership) capabilities(candidates []Permission, grant *repository.List
 // Per-service grants are not included; see ServiceCapabilities.
 func (m Membership) Capabilities() []Permission {
 	return m.capabilities(allPermissions, nil)
-}
-
-// AssignableRoles applies the role ceiling: the roles this member may give, which
-// are also the roles of the members they may edit.
-func (m Membership) AssignableRoles() []Role {
-	if m.allowed(MemberManage, nil) {
-		switch m.Role {
-		case RoleOwner:
-			return []Role{RoleAdmin, RoleOperator, RoleViewer}
-		case RoleAdmin:
-			return []Role{RoleOperator, RoleViewer}
-		}
-	}
-	return []Role{}
-}
-
-// MayAssign reports whether the role ceiling lets this member give role, and so
-// also edit the members who have it. It is never true for the member's own role.
-func (m Membership) MayAssign(role Role) bool {
-	return slices.Contains(m.AssignableRoles(), role)
 }
 
 // Membership returns the user's membership of the server, or apperr.ErrNotFound.

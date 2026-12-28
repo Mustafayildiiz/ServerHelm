@@ -48,7 +48,8 @@ var expectedAudit = map[string]auditRule{
 
 	"PATCH /api/v1/servers/{id}/members/{user_id}":                   {action: "member.role_changed"},
 	"DELETE /api/v1/servers/{id}/members/{user_id}":                  {action: "member.removed"},
-	"PUT /api/v1/servers/{id}/members/{user_id}/service-permissions": {action: "service_permission.updated"},
+	"PUT /api/v1/servers/{id}/members/{user_id}/service-permissions": {action: "member.permissions_changed"},
+	"PUT /api/v1/servers/{id}/members/{user_id}/permissions":         {action: "member.permissions_changed"},
 	"POST /api/v1/servers/{id}/invites":                              {action: "invite.created"},
 	"DELETE /api/v1/servers/{id}/invites/{invite_id}":                {action: "invite.revoked"},
 	"POST /api/v1/invites/preview":                                   {nothing: "only shows the invite; the code is in the body to keep it out of logs", reads: true},
@@ -266,6 +267,9 @@ func TestEveryChangeIsAudited(t *testing.T) {
 		"PUT /api/v1/servers/{id}/members/{user_id}/service-permissions": func(server string) request {
 			return request{body: obj{"items": list(grant(e.service(server, "minecraft", "running"), "can_start"))}}
 		},
+		"PUT /api/v1/servers/{id}/members/{user_id}/permissions": func(string) request {
+			return request{body: obj{"role": "operator", "grants": list(obj{"code": "report.view", "scope": "all"})}}
+		},
 		"POST /api/v1/invites/preview": func(server string) request {
 			return request{bearer: guest.access, body: obj{"code": e.createInvite(owner, server, "viewer", 1).code}}
 		},
@@ -407,8 +411,9 @@ func TestEveryChangeIsAudited(t *testing.T) {
 			}
 		}
 	}
+	retired := []string{"service_permission.updated"} // only in records from before B-12
 	for action := range docs {
-		if !seen[action] {
+		if !seen[action] && !slices.Contains(retired, action) {
 			t.Errorf("no route has recorded %s", action)
 		}
 	}

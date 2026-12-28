@@ -440,7 +440,7 @@ func TestCommandPermissions(t *testing.T) {
 		allowed    []string
 	}
 	callers := []caller{
-		{role: "viewer"}, {role: "operator"}, {role: "admin", allowed: actions},
+		{role: "viewer"}, {role: "operator", allowed: actions}, {role: "admin", allowed: actions}, {role: "operator", flag: "none"},
 		{role: "operator", flag: "can_start", allowed: actions[:1]}, {role: "operator", flag: "can_stop", allowed: actions[1:2]},
 		{role: "operator", flag: "can_restart", allowed: actions[2:3]}, {role: "operator", flag: "can_logs", allowed: actions[3:]},
 	}
@@ -496,6 +496,7 @@ func TestCommandPermissionIsCheckedUnderTheLock(t *testing.T) {
 	id := e.createServer(owner, "Ev")
 	minecraft := e.service(id, "minecraft", "running")
 	e.addMember(id, operator, "operator")
+	e.noServices(id, operator.userID)
 	e.setGrants(owner, id, operator.userID, grant(minecraft, "can_start")).want(200)
 	start := func() response {
 		return e.doFrom("192.0.2.60", "POST", commandPath(minecraft, "start"), operator.access, commandBody("start", uuid.NewString()))
@@ -941,6 +942,7 @@ func TestLogOutputVisibility(t *testing.T) {
 	key := e.pairedAgent(owner, id)
 	minecraft, jellyfin := e.service(id, "minecraft", "running"), e.service(id, "jellyfin", "running")
 	e.addMember(id, operator, "operator")
+	e.noServices(id, operator.userID)
 
 	const secretLine = "test-secret-in-a-log"
 	requestKey := uuid.NewString()
@@ -990,6 +992,7 @@ func TestListCommands(t *testing.T) {
 	operator := e.registerVerified("b@serverhelm.test")
 	id, other := e.createServer(owner, "Ev"), e.createServer(owner, "Diğer")
 	e.addMember(id, operator, "operator")
+	e.noServices(id, operator.userID)
 	minecraft, jellyfin := e.service(id, "minecraft", "running"), e.service(id, "jellyfin", "running")
 	start := e.clk.Now()
 	names := map[string]string{} // by id
