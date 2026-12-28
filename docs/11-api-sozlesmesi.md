@@ -27,7 +27,7 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 |---|---|
 | 400 | `bad_request` (bozuk JSON, geçersiz UUID) |
 | 401 | `unauthorized`, `token_expired`, `invalid_credentials`, `refresh_invalid`, `account_disabled`, `agent_revoked` |
-| 403 | `forbidden`, `email_not_verified`, `role_ceiling` |
+| 403 | `forbidden`, `email_not_verified`, `role_ceiling`, `permission_ceiling` |
 | 404 | `not_found`, `pairing_code_invalid`, `invite_not_found` |
 | 409 | `email_taken`, `email_already_verified`, `server_already_paired`, `already_member`, `owner_protected`, `not_operator`, `command_in_progress`, `service_missing`, `idempotency_conflict`, `command_finished`, `alert_already_resolved` |
 | 410 | `code_expired`, `reset_link_invalid`, `invite_expired`, `invite_revoked`, `invite_exhausted` |
@@ -64,8 +64,9 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 - `status`: `pending | online | offline`
 - `health`: `pending` (eşleşmemiş veya eşleşen ajanın ilk heartbeat'i gelmemiş) · `offline` · `warning` (çevrimiçi ve çözülmemiş uyarı var) · `ok`
 - `agent_paired`: sunucunun anahtarını almış, iptal edilmemiş bir ajanı var. `health = pending` iken `true` ise eşleştirme tamamdır, ajanın ilk heartbeat'i beklenir; `POST /servers/{id}/pair` 409 `server_already_paired` verir. `false` ise sunucu eşleştirilebilir.
-- `capabilities`: kullanıcının bu sunucudaki rol izinleri. Servis bazlı izinler burada değil, `Service.capabilities` içindedir.
-- `assignable_roles`: isteği yapanın [rol tavanına](06-kimlik-ve-yetki.md#rol-tavanı) göre verebileceği roller; `member.manage` yoksa `[]`. Mobil rol çiplerini buradan çizer.
+- `my_role`: kullanıcının ön ayarı; yalnızca etiket içindir, yetki kararı `capabilities`'tedir.
+- `capabilities`: kullanıcının bu sunucunun **genelindeki** yetkileri. Yalnızca seçilen servislerde geçerli yetkiler burada değil, `Service.capabilities` içindedir.
+- `assignable_roles`: isteği yapanın [yetki verme sınırına](06-kimlik-ve-yetki.md#yetki-verme-sınırı) göre seçebileceği ön ayarlar; `member.manage` yoksa `[]`. Davet ekranı rol çiplerini buradan çizer.
 - `open_alert_count`: `open` + `acknowledged` uyarılar. `service_count`: `missing` olanlar hariç.
 - `latest_metrics`: son bilinen örnek; sunucu çevrimdışıyken de döner, hiç örnek yoksa `null`.
 - "12 gün çalışıyor" metni `booted_at`'ten hesaplanır.
@@ -99,14 +100,39 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 
 ### Member
 ```json
-{ "user_id": "uuid", "display_name": "Emre Tiryaki", "email": "…", "role": "operator", "permitted_service_count": 2, "can_edit": true, "joined_at": "…" }
+{ "user_id": "uuid", "display_name": "Emre Tiryaki", "email": "…", "role": "operator", "customized": true, "permitted_service_count": 2, "can_edit": true, "joined_at": "…" }
 ```
-`can_edit`: isteği yapan, rol tavanına göre bu üyeyi düzenleyebilir mi.
+- `role`: üyenin ön ayarı. `customized`: yetkileri ön ayarın içeriğinden farklı; sahipte `false`.
+- `can_edit`: isteği yapan, yetki verme sınırına göre bu üyeyi düzenleyebilir ve çıkarabilir mi.
+- `permitted_service_count`: üyenin en az bir servis yetkisi olan servis sayısı. Eski uygulama sürümü içindir.
+
+### PermissionGrant
+```json
+{ "code": "service.stop", "scope": "services", "service_ids": ["uuid"] }
+```
+- `scope`: `none` (kapalı) · `services` (yalnızca `service_ids`) · `all` (tüm servisler, sonradan eklenenler dahil). `services` yalnızca `service.start`, `service.stop`, `service.restart` ve `logs.read` için geçerlidir; diğer kodlarda `all` açık demektir.
+- `service_ids`: `scope = services` değilse `[]`.
+
+### MemberPermissions
+```json
+{
+  "member": { "user_id": "uuid", "display_name": "Emre Tiryaki", "email": "…", "role": "operator", "customized": true, "permitted_service_count": 2, "can_edit": true, "joined_at": "…" },
+  "grants": [ { "code": "service.start", "scope": "all", "service_ids": [] } ],
+  "grantable": [ { "code": "service.start", "scope": "services", "service_ids": ["uuid"] } ],
+  "presets": [ { "role": "operator", "assignable": true, "permissions": ["service.start", "alert.ack"] } ],
+  "services": [ { "id": "uuid", "name": "minecraft" } ]
+}
+```
+- `member`: [Member](#member). `grants`: üyenin yetkileri. `grantable`: **isteği yapanın** bu üyeye verebileceği en geniş yetkiler. İkisi de [ayarlanabilir on kodu](06-kimlik-ve-yetki.md#yetki-kodları) her zaman aynı sırayla içerir: `service.start`, `service.stop`, `service.restart`, `logs.read`, `alert.ack`, `alert.manage`, `command.history`, `report.view`, `audit.read`, `member.manage`. `can_edit = false` ise `grantable`'ın hepsi `none`'dır.
+- `presets`: `admin`, `operator`, `viewer`. `permissions`: ön ayarın açtığı kodlar (kapsamı `all`), listede olmayan kapalıdır. `assignable`: isteği yapan bu ön ayarı seçebilir mi.
+- `services`: sunucudaki tüm servisler, ada göre sıralı.
+- Mobil kilitli satırları yalnızca `grantable` ve `presets`'ten çizer, kendisi kural hesaplamaz.
 
 ### ServicePermission
 ```json
 { "service_id": "uuid", "service_name": "minecraft", "can_start": true, "can_stop": true, "can_restart": false, "can_logs": true }
 ```
+Eski uygulama sürümü içindir ([uçlar](#üye-ve-davet-uçları)).
 
 ### Invite
 ```json
@@ -241,15 +267,25 @@ Hesap: [Raporlar](moduller/raporlar.md).
 | Uç | İzin | Gövde | Yanıt |
 |---|---|---|---|
 | `GET /servers/{id}/members` | `member.manage` | - | 200 `{items: Member[]}` |
-| `PATCH /servers/{id}/members/{user_id}` | `member.manage` | `{role}` | 200 `Member` · 403 `role_ceiling` · 409 `owner_protected` |
+| `GET /servers/{id}/members/{user_id}/permissions` | `member.manage` | - | 200 `MemberPermissions` · 409 `owner_protected` |
+| `PUT /servers/{id}/members/{user_id}/permissions` | `member.manage` | `{role, grants: PermissionGrant[]}` | 200 `MemberPermissions`, tüm küme değişir · 403 `role_ceiling`, `permission_ceiling` · 409 `owner_protected` |
+| `PATCH /servers/{id}/members/{user_id}` | `member.manage` | `{role}` | 200 `Member`; yetkiler yeni ön ayarın içeriği olur, rol aynıysa hiçbir şey değişmez · 403 `role_ceiling` · 409 `owner_protected` |
 | `DELETE /servers/{id}/members/{user_id}` | `member.manage` | - | 204 · 403 `role_ceiling` · 409 `owner_protected` |
-| `GET /servers/{id}/members/{user_id}/service-permissions` | `member.manage` | - | 200 `{items: ServicePermission[]}`, sunucudaki **tüm** servisler |
-| `PUT /servers/{id}/members/{user_id}/service-permissions` | `member.manage` | `{items: [{service_id, can_start, can_stop, can_restart, can_logs}]}` | 200, tüm küme değişir; listede olmayan servis izinsiz kalır · 409 `not_operator` |
+| `GET /servers/{id}/members/{user_id}/service-permissions` (eski) | `member.manage` | - | 200 `{items: ServicePermission[]}`, sunucudaki **tüm** servisler; "tüm servisler" kapsamı her serviste `true` görünür |
+| `PUT /servers/{id}/members/{user_id}/service-permissions` (eski) | `member.manage` | `{items: [{service_id, can_start, can_stop, can_restart, can_logs}]}` | 200; dört servis yetkisinin kapsamı `services` olur ve tüm küme değişir, listede olmayan servis izinsiz kalır; diğer yetkiler aynı kalır · 403 `role_ceiling`, `permission_ceiling` · 409 `not_operator` |
 | `GET /servers/{id}/invites` | `member.manage` | - | 200 `{items: Invite[]}`, yalnızca kullanılabilir davetler |
 | `POST /servers/{id}/invites` | `member.manage` | `{role, expires_in_days: 1\|7\|30, max_uses: 1-50}` | 201 `Invite` + `code`, `url` (yalnızca bu yanıtta) · 403 `role_ceiling` |
 | `DELETE /servers/{id}/invites/{invite_id}` | `member.manage` | - | 204 |
 | `POST /invites/preview` | doğrulanmış kullanıcı | `{code}` | 200 `{server_name, role, invited_by, expires_at, already_member}` |
 | `POST /invites/accept` | doğrulanmış kullanıcı | `{code}` | 200 `Server` · 409 `already_member` |
+
+**Yetki kaydı (`PUT …/permissions`):**
+- `grants`'ta olmayan kod `none` sayılır. `scope = services` ve boş `service_ids` de `none`'dır.
+- 422 `validation_failed` (`fields.grants`): bilinmeyen veya ayarlanamayan kod, yinelenen kod, servis yetkisi olmayan kodda `services`, bu sunucuda olmayan servis. `role` yalnızca `admin`, `operator`, `viewer` olabilir.
+- `role_ceiling`: bu üye üzerinde işlem yapılamaz veya bu ön ayar seçilemez. `permission_ceiling`: `grants` isteği yapanın `grantable`'ını aşıyor.
+- `role` değişmeden de yetki kaydedilebilir; bu, ön ayar seçmek sayılmaz ve `assignable` aranmaz. Hiçbir şey değişmiyorsa 200 döner, denetim kaydı yazılmaz.
+
+**Eski uçlar**, kurulu eski uygulama sürümü çalışmaya devam etsin diye durur. M-12'yi içeren sürüm yayına çıktıktan sonra `service-permissions` uçları, `ServicePermission`, `permitted_service_count` ve `not_operator` ayrı bir PR ile kaldırılır.
 
 Davet hataları: 404 `invite_not_found`; 410 `invite_expired`, `invite_revoked`, `invite_exhausted`. Kod gövdede taşınır, böylece erişim loguna düşmez. Kod biçimi `XXXX-XXXX-XXXX`; tire ve küçük harf kabul edilir.
 

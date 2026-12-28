@@ -23,8 +23,12 @@
 - İptal edilen veya silinen sunucuya ait anahtar 401 `agent_revoked` alır.
 
 ## Yetkilendirme modeli
-1. **Rol** (`server_members.role_id`) → rolün izin kümesi (`role_permissions`).
-2. **Servis izni** (`service_permissions`) → yalnızca **operatör** için; başlat/durdur/yeniden başlat/log hakkı **ekler**. Görme hakkı rolden gelir; operatör tüm servisleri görür.
+1. **Sahip** her yetkiye sahiptir; yetkileri değiştirilemez.
+2. **Her üye** sunucuyu, metrikleri, servisleri ve uyarıları görür (`server.view`, `service.view`). Bu ikisi üyelikten gelir, kapatılamaz.
+3. Diğer yetkiler **üyeye** yazılıdır: sunucu geneli `member_permissions`, yalnızca seçilen servisler `service_permissions`.
+4. **Rol bir ön ayardır:** üye katılırken veya ön ayar seçilirken hangi yetkilerin açılacağını belirler. Yetki kararında rol adına bakılmaz.
+
+Yetkileri ön ayarının içeriğinden farklı olan üye "özelleştirilmiş" sayılır (`customized`).
 
 Tek karar noktası:
 ```go
@@ -34,44 +38,69 @@ Authorizer.Can(ctx, userID, serverID, permission, serviceID *uuid.UUID) error
 | Durum | Sonuç |
 |---|---|
 | Kaynak yok veya kullanıcı üye değil | `ErrNotFound` → 404 (varlık sızdırılmaz) |
-| Rolün izni var | izin |
-| Operatör + `service.start/stop/restart` veya `logs.read` | O servisin `service_permissions` bayrağı aranır |
+| Sahip, ya da `server.view` / `service.view` | izin |
+| Yetki `member_permissions`'ta var | izin (servis yetkilerinde: tüm servisler) |
+| Servis yetkisi ve o servisin `service_permissions` bayrağı açık | izin |
 | Diğer | `ErrForbidden` → 403 |
 
-`capabilities` alanı aynı `Authorizer` ile üretilir; ayrı bir kural kümesi yazılmaz.
+`capabilities` alanları ve yetki verme sınırı aynı `Authorizer` ile üretilir; ayrı bir kural kümesi yazılmaz.
+
+## Yetki kodları
+"Ayarlanabilir" kodlar üye bazında açılıp kapatılır. "Servis" işaretlilerde üç kapsam vardır: kapalı, seçilen servisler, tüm servisler.
+
+| Kod | Kapsadığı | Ayarlanabilir |
+|---|---|---|
+| `server.view` | Sunucu, metrik, uyarı görme | hayır, her üyede açık |
+| `server.manage` | Düzenle, sil, eşleştir, ajan iptal | hayır, yalnızca sahip |
+| `service.view` | Servis listesi ve durumu | hayır, her üyede açık |
+| `service.start` | Başlat | servis |
+| `service.stop` | Durdur | servis |
+| `service.restart` | Yeniden başlat | servis |
+| `logs.read` | Log isteme | servis |
+| `command.history` | Tüm komut geçmişi | evet |
+| `member.manage` | Üye, yetki, davet | evet, yalnızca sahip verir |
+| `alert.manage` | Uyarı kuralları | evet |
+| `alert.ack` | Uyarı onayla / çöz | evet |
+| `report.view` | Raporlar | evet |
+| `audit.read` | Denetim kaydı | evet |
+| `backup.run`, `ai.summary` (V2) | Yedek çalıştırma, AI özeti | hayır; V2'ye kadar yalnızca sahip |
+
+`command.history` yetkisi olmayan kullanıcı yalnızca **kendi** verdiği komutları ve yalnızca üyeliği sürdükçe okuyabilir.
 
 ## Rol × izin matrisi
-"servis" = yalnızca ilgili servis izni verildiyse.
+Ön ayarların içeriği. Sahip dışındaki sütunlar başlangıç değeridir; üyenin gerçek yetkisi bundan farklı olabilir.
 
-| İzin kodu | Kapsadığı | Sahip | Yönetici | Operatör | İzleyici |
-|---|---|---|---|---|---|
-| `server.view` | Sunucu, metrik, uyarı görme | ✅ | ✅ | ✅ | ✅ |
-| `server.manage` | Düzenle, sil, eşleştir, ajan iptal | ✅ | ❌ | ❌ | ❌ |
-| `service.view` | Servis listesi ve durumu | ✅ | ✅ | ✅ | ✅ |
-| `service.start` | Başlat | ✅ | ✅ | servis | ❌ |
-| `service.stop` | Durdur | ✅ | ✅ | servis | ❌ |
-| `service.restart` | Yeniden başlat | ✅ | ✅ | servis | ❌ |
-| `logs.read` | Log isteme | ✅ | ✅ | servis | ❌ |
-| `command.history` | Tüm komut geçmişi | ✅ | ✅ | ❌ | ❌ |
-| `member.manage` | Üye, rol, servis izni, davet | ✅ | ✅ (sınırlı) | ❌ | ❌ |
-| `alert.manage` | Uyarı kuralları | ✅ | ✅ | ❌ | ❌ |
-| `alert.ack` | Uyarı onayla / çöz | ✅ | ✅ | ✅ | ❌ |
-| `report.view` | Raporlar | ✅ | ✅ | ❌ | ❌ |
-| `audit.read` | Denetim kaydı | ✅ | ✅ | ❌ | ❌ |
-| `backup.run` (V2) | Yedek çalıştırma | ✅ | ✅ | ❌ | ❌ |
-| `ai.summary` (V2) | AI özeti | ✅ | ✅ | ❌ | ❌ |
+| İzin kodu | Sahip | Yönetici | Operatör | İzleyici |
+|---|---|---|---|---|
+| `server.view` | ✅ | ✅ | ✅ | ✅ |
+| `server.manage` | ✅ | ❌ | ❌ | ❌ |
+| `service.view` | ✅ | ✅ | ✅ | ✅ |
+| `service.start` | ✅ | ✅ | ✅ | ❌ |
+| `service.stop` | ✅ | ✅ | ✅ | ❌ |
+| `service.restart` | ✅ | ✅ | ✅ | ❌ |
+| `logs.read` | ✅ | ✅ | ✅ | ❌ |
+| `command.history` | ✅ | ✅ | ❌ | ❌ |
+| `member.manage` | ✅ | ✅ (sınırlı) | ❌ | ❌ |
+| `alert.manage` | ✅ | ✅ | ❌ | ❌ |
+| `alert.ack` | ✅ | ✅ | ✅ | ❌ |
+| `report.view` | ✅ | ✅ | ❌ | ❌ |
+| `audit.read` | ✅ | ✅ | ❌ | ❌ |
+| `backup.run`, `ai.summary` (V2) | ✅ | ❌ | ❌ | ❌ |
 
-`command.history` izni olmayan kullanıcı yalnızca **kendi** verdiği komutları ve yalnızca üyeliği sürdükçe okuyabilir.
+Servis yetkilerinde ✅ "tüm servisler" demektir.
 
-## Rol tavanı
-| İşlemi yapan | Verebileceği rol | Üzerinde işlem yapabileceği üye |
-|---|---|---|
-| Sahip | yönetici, operatör, izleyici | kendisi dışında herkes |
-| Yönetici | operatör, izleyici | operatör ve izleyiciler |
+## Yetki verme sınırı
+Kural: **kimse kendinde olmayan yetkiyi veremez.** "Verebildikleri", kişinin kendi yetkileridir; `member.manage` bunun dışındadır, onu yalnızca sahip verir. Kapsam da sayılır: yalnızca `minecraft`'ı durdurabilen biri, başkasına yalnızca `minecraft` için durdurma verebilir, "tüm servisler"i veremez.
 
-- `owner` rolü davetle veya rol değişikliğiyle verilemez. Kimse kendi rolünü değiştiremez.
-- Tavan hem davet oluştururken hem rol değiştirirken uygulanır.
-- Bir yöneticinin rolü düşerse veya üye çıkarılırsa **oluşturduğu etkin davetler iptal edilir**.
+| İşlem | Koşul (sahip dışındaki kişi için) |
+|---|---|
+| Üyenin yetkisini değiştirmek veya üyeyi çıkarmak | Kendisinde `member.manage` var; hedef kendisi veya sahip değil; hedefte `member.manage` yok; hedefin **bütün** yetkileri verebildiklerinin içinde |
+| Başka bir ön ayar seçmek, o ön ayarla davet etmek | Ön ayarın bütün içeriği verebildiklerinin içinde. `member.manage` içerdiği için Yönetici'yi yalnızca sahip seçebilir |
+| Tek tek yetki vermek | Kaydedilen kümenin tamamı verebildiklerinin içinde |
+
+- Sahip, kendisi dışında herkes üzerinde işlem yapabilir. `owner` rolü davetle veya değişiklikle verilemez. **Kimse kendi yetkisini değiştiremez.**
+- Koşullar, değişikliği yazan transaction'ın içinde ve üyenin o anki yetkileriyle denetlenir.
+- Bir üyenin yetkisi azalınca, artık seçemeyeceği ön ayarı taşıyan **etkin davetleri iptal edilir**; `member.manage`'ı kapanınca veya üye çıkarılınca hepsi. Daha önce başkalarına verdiği yetkiler kalır.
 
 ## İstek sırası
 `TLS → rate limit → token doğrula → kullanıcı durumu / e-posta doğrulaması → Authorizer.Can → iş kuralı → veri + denetim kaydı (aynı transaction)`

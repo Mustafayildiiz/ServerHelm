@@ -49,11 +49,11 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 ## Rol ve yetki
 | ID | Gereksinim | Ö |
 |---|---|---|
-| FR-40 | Sunucu bazlı rol atanır ve değiştirilir (rol tavanına uygun) | M |
-| FR-41 | Operatöre servis bazlı izin verilir (başlat/durdur/yeniden başlat/log) | M |
-| FR-42 | Davet oluşturulur: süreli, kullanım sınırlı, rol tavanlı | M |
+| FR-40 | Üyeye sunucu bazlı rol (ön ayar) atanır ve değiştirilir ([yetki verme sınırına](06-kimlik-ve-yetki.md#yetki-verme-sınırı) uygun) | M |
+| FR-41 | Her yetki üye bazında açılıp kapatılır; başlat, durdur, yeniden başlat ve log yetkisi tüm servisler veya seçilen servisler için verilir | M |
+| FR-42 | Davet oluşturulur: süreli, kullanım sınırlı, bir ön ayar taşır | M |
 | FR-43 | Tüm yetki kontrolleri backend'de yapılır | M |
-| FR-44 | Servis izinleri ekrandan topluca kaydedilir; değişiklik denetim kaydına yazılır | M |
+| FR-44 | Üyenin yetkileri ekrandan topluca kaydedilir; değişiklik denetim kaydına yazılır | M |
 | FR-45 | Etkin davetler listelenir ve iptal edilir | S |
 | FR-46 | Davet, linkle veya elle girilen kodla açılır; kullanıcı sunucuyu ve rolü görüp onaylar | M |
 | FR-47 | Üye sunucudan çıkarılır; izinleri ve oluşturduğu etkin davetler geçersiz olur | M |
@@ -63,7 +63,7 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 |---|---|---|
 | FR-50 | Metrik eşiği, "ajan çevrimdışı" ve "servis düştü" için uyarı kuralı tanımlanır; yeni sunucuda varsayılan kurallar hazır gelir | M |
 | FR-51 | Uyarı açılınca sunucu üyelerine tercihlerine göre push gider | M |
-| FR-52 | Operatör ve üstü roller uyarıyı onaylar veya çözer; koşul düzelince uyarı kendiliğinden çözülür | S |
+| FR-52 | Yetkisi olan üye uyarıyı onaylar veya çözer; koşul düzelince uyarı kendiliğinden çözülür | S |
 | FR-53 | Kullanıcı bildirimlerini listeler ve okundu işaretler | S |
 | FR-54 | Uygulamadan bilerek durdurulan servis "servis düştü" uyarısı üretmez | M |
 | FR-55 | Push'a dokununca ilgili uyarının detayı açılır | M |

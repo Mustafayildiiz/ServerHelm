@@ -14,7 +14,8 @@
 | `command.denied` | denied | `service` | `service_name`, `action` |
 | `member.joined`, `member.removed` | success | `member` | `member_name`, `role` |
 | `member.role_changed` | success | `member` | `member_name`, `old_role`, `new_role` |
-| `service_permission.updated` | success | `service` | `member_name`, `service_name`, `old`, `new` (dört `can_*` bayrağı) |
+| `member.permissions_changed` | success | `member` | `member_name`, `role`, `changes` |
+| `service_permission.updated` (yeni kayıt yazılmaz) | success | `service` | `member_name`, `service_name`, `old`, `new` (dört `can_*` bayrağı) |
 | `invite.created` | success | `invite` | `role`, `expires_at`, `max_uses` |
 | `invite.revoked` | success | `invite` | `role`, `used_count`, `max_uses` |
 | `alert_rule.created`, `alert_rule.deleted` | success | `alert_rule` | `metric` |
@@ -22,7 +23,7 @@
 | `alert.acknowledged`, `alert.resolved` | success | `alert` | `title` (yalnızca kullanıcı eylemi) |
 | `account.password_changed`, `account.password_reset` | success | - | boş; `server_id = NULL`, arayüzde gösterilmez |
 
-- `changes`: `{"alan": {"old": …, "new": …}}`, yalnızca değişen alanlar. `action`: `start`, `stop`, `restart`, `logs_tail`. Roller İngilizce koduyla yazılır.
+- `changes`: `{"alan": {"old": …, "new": …}}`, yalnızca değişen alanlar. `member.permissions_changed`'da alan yetki kodudur, değer `"none"`, `"all"` veya servis adlarının listesidir. `action`: `start`, `stop`, `restart`, `logs_tail`. Roller İngilizce koduyla yazılır.
 - `member` hedefinde `target_id` kullanıcı kimliğidir. `target_id` silinmiş kaydı gösterebilir (yabancı anahtar değildir).
 - `q` araması: kullanıcının görünen adı ile `name`, `service_name`, `member_name`, `title` anahtarlarında, büyük/küçük harf duyarsız.
 - Ekran cümleleri: [18](../18-metinler.md#denetim-cümleleri).
@@ -37,4 +38,4 @@
 - Ekran, bir komutun `created` ve `finished` kayıtlarını **ayrı satır** gösterir.
 
 ## Testler
-Her değiştirici ucun kayıt ürettiği · reddedilen komutun kaydı · operatör ve izleyiciye 403 · filtre ve sayfalama · metadata'da sır bulunmaması.
+Her değiştirici ucun kayıt ürettiği · reddedilen komutun kaydı · `audit.read` yetkisi olmayana 403 · filtre ve sayfalama · metadata'da sır bulunmaması.

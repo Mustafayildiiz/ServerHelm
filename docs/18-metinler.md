@@ -42,7 +42,8 @@ Backend `error.message` alanında bunları döndürür. Mobil genellikle bunu g�
 | `agent_revoked` | Ajan anahtarı geçersiz. Sunucuyu yeniden eşleştir. |
 | `forbidden` | Bu eylem için yetkin yok. |
 | `email_not_verified` | Devam etmek için e-postanı doğrula. |
-| `role_ceiling` | Bu rol için işlem yapma yetkin yok. |
+| `role_ceiling` | Bu üye veya rol için işlem yapma yetkin yok. |
+| `permission_ceiling` | Kendinde olmayan bir yetkiyi veremezsin. |
 | `not_found` | Kayıt bulunamadı. |
 | `pairing_code_invalid` | Kod geçersiz veya süresi dolmuş. Terminalde yeni kod al. |
 | `invite_not_found` | Davet bulunamadı. Kodu kontrol et. |
@@ -50,7 +51,7 @@ Backend `error.message` alanında bunları döndürür. Mobil genellikle bunu g�
 | `email_already_verified` | E-posta adresin zaten doğrulanmış. |
 | `server_already_paired` | Bu sunucunun etkin bir ajanı var. Önce ajan anahtarını iptal et. |
 | `already_member` | Bu sunucunun zaten üyesisin. |
-| `owner_protected` | Sunucu sahibi çıkarılamaz ve rolü değiştirilemez. |
+| `owner_protected` | Sunucu sahibi çıkarılamaz ve yetkileri değiştirilemez. |
 | `not_operator` | Servis izinleri yalnızca operatörler için ayarlanır. |
 | `command_in_progress` | Bu serviste süren bir komut var. Bitmesini bekle. |
 | `service_missing` | Bu servis sunucudan kaldırılmış. |
@@ -82,6 +83,7 @@ Backend `error.message` alanında bunları döndürür. Mobil genellikle bunu g�
 | `threshold` | yüzde 1-100, sıcaklık 1-120 | Eşik {min}-{max} arasında olmalı. |
 | `duration_s` | [türe göre](moduller/uyarilar-ve-bildirimler.md#koşullar) | Süre {min}-{max} saniye arasında olmalı. Mobil formu sınırları alanın birimiyle yazar: Süre 1-60 dakika arasında olmalı. (Ajan çevrimdışı: 1,5-60 dakika; Servis durdu: 10-3600 saniye.) |
 | `lines` | 1-500 | Satır sayısı 1-500 arasında olmalı. |
+| `grants` | [yetki kaydı](11-api-sozlesmesi.md#üye-ve-davet-uçları) | Yetki listesi geçersiz. |
 | `quiet_start`, `quiet_end` | ikisi birlikte, farklı | Sessiz saatin başlangıcı ve bitişi birlikte girilmeli. (İkisi aynıysa: Başlangıç ve bitiş saati aynı olamaz.) |
 | diğer | - | Geçersiz değer. |
 
@@ -118,7 +120,8 @@ Mobil, `AuditLog`'u bu tabloya göre cümleye çevirir. `{aktör}`: `actor.displ
 | `member.joined` | {member_name} sunucuya katıldı ({Rol}) |
 | `member.removed` | {aktör}, üyeyi çıkardı: {member_name} |
 | `member.role_changed` | {aktör}, rol değiştirdi: {member_name}, {Eski rol} → {Yeni rol} |
-| `service_permission.updated` | {aktör}, servis iznini değiştirdi: {member_name}, {service_name} |
+| `member.permissions_changed` | {aktör}, yetkileri değiştirdi: {member_name} |
+| `service_permission.updated` (eski kayıtlar) | {aktör}, servis iznini değiştirdi: {member_name}, {service_name} |
 | `invite.created` | {aktör}, davet bağlantısı oluşturdu ({Rol}) |
 | `invite.revoked` | {aktör}, daveti iptal etti ({Rol}) |
 | `alert_rule.created` | {aktör}, uyarı kuralı ekledi: {Tür} |

@@ -1,6 +1,6 @@
 # İş Paketleri
 
-Projenin tamamı bu 36 pakete bölünmüştür. **Ana kaynak bu klasördür**; GitHub issue'ları aynı metnin kopyasıdır, okunmaları gerekmez. Aşamalar ve gerekçe: [10 - Yol Haritası](../10-yol-haritasi.md).
+Projenin tamamı bu 38 pakete bölünmüştür. **Ana kaynak bu klasördür**; GitHub issue'ları aynı metnin kopyasıdır, okunmaları gerekmez. Aşamalar ve gerekçe: [10 - Yol Haritası](../10-yol-haritasi.md).
 
 ## Nasıl ilerlenir
 1. [AGENTS.md](../../AGENTS.md)'yi, sonra paketin dosyasını ve "Önce oku" listesini oku.
@@ -38,6 +38,7 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [B-9](B-9-alerts.md) | Uyarı motoru, bildirimler ve push | B-7, B-8 |
 | [B-10](B-10-reports.md) | Denetim kaydı listeleme ve raporlar | B-6, B-7, B-9 |
 | [B-11](B-11-service-groups.md) | Servis grubu alanı | B-7 |
+| [B-12](B-12-member-permissions.md) | Üye bazlı yetkiler | B-11 |
 
 ## Ajan
 | Paket | İş | Bağımlı |
@@ -65,6 +66,7 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [M-8](M-8-reports-audit.md) | Raporlar ve denetim kaydı | M-9 |
 | [M-10](M-10-console.md) | Konsol (E-1'den sonra) | E-1 |
 | [M-11](M-11-service-groups.md) | Gruplu servis listesi ve toplu başlatma | B-11 |
+| [M-12](M-12-member-permissions.md) | Üyeler ve üye yetkileri ekranları | B-12, M-11 |
 
 ## Proje sahibi
 | Paket | İş | Bağımlı |

@@ -39,8 +39,8 @@ Yatayda sayfanın başlığı, ana aracı (arama, dönem veya ana düğme) ve ü
 | 9 | Servis detayı | `/services/:sid` | üye | 10:1790 / 10:1876 | `GET services/:sid`, `commands`, `logs`, `GET commands/:id` |
 | 10 | Uyarı kuralları | `/alert-rules` | `alert.manage` olan sunucu varsa | 11:896 / 11:965 | `alert-rules` |
 | 11 | Uyarılar / Bildirimler | `/alerts` | herkes | 11:1034 / 11:1118 | `GET alerts`, `ack`, `resolve`, `notifications` |
-| 12 | Üyeler ve roller | `/servers/:id/members` | `member.manage` | 11:1202 / 11:1293 | `members` |
-| 13 | Servis izinleri | `/servers/:id/members/:uid/permissions` | `member.manage` | 11:1390 / 11:1481 | `service-permissions` |
+| 12 | Üyeler | `/servers/:id/members` | `member.manage` | 11:1202 / 11:1293 | `members` |
+| 13 | Üye yetkileri | `/servers/:id/members/:uid/permissions` | `member.manage` | 11:1390 / 11:1481 | `GET/PUT members/:uid/permissions`, `DELETE members/:uid` |
 | 14 | Davet oluştur | `/servers/:id/invite` | `member.manage` | 12:1141 / 12:1201 | `invites` |
 | 15 | Raporlar | `/servers/:id/reports` | `report.view` | 12:1268 / 12:1350 | `reports` |
 | 16 | Denetim kaydı | `/servers/:id/audit` | `audit.read` | 12:1434 / 12:1543 | `audit-logs` |
@@ -66,7 +66,8 @@ Derin bağlantılar: `https://<alan-adı>/davet/{kod}` → 25, `https://<alan-ad
 - **9:** Eylem düğmeleri = `capabilities` ∩ servis durumu. `active_command` varken düğmeler kapalıdır ve durum gösterilir. Log elle istenir. Komut geçmişi yalnızca `command.history` ile görünür.
 - **10:** Kurallar, `alert.manage` izni olan sunuculara göre gruplanır. Ekle/düzenle alt sayfadadır.
 - **11:** Üstte iki bölüm: **Uyarılar** (Açık, Onaylanan, Çözülen) ve **Bildirimler** (okunmamış sayısı). Onayla/Çöz yalnızca `can_ack` ile görünür.
-- **12:** Üyeye dokununca rol, servis izinleri ve çıkarma seçenekleri açılır; `can_edit = false` ise açılmaz.
+- **12:** Üyeye dokununca yetkileri açılır (13); `can_edit = false` ise nedeni söylenir.
+- **13:** Ön ayar seçilir, her yetki ayrıca değiştirilir, hepsi tek seferde kaydedilir. Kişinin veremeyeceği yetkiler kilitli görünür.
 - **14:** Oluşan link ve kod yalnızca bir kez gösterilir (kopyala / paylaş). Altta etkin davetler ve iptal vardır.
 - **17:** Alt sayfalar: profili düzenle (ad), parolayı değiştir, bildirim tercihleri (genel + sunucu bazlı: tür seçimi, sessiz saat). Görünüm ayarları yalnızca cihazda saklanır.
 - **20:** Oturum açıkken link gelirse de çalışır; başarıda yerel oturum silinir.
@@ -87,6 +88,8 @@ Görüntüleri [17](17-ekran-ayrintilari.md) ve [18](18-metinler.md)'de; aşağ�
 | Ayarlar: ana renk Turkuaz / Mor (açık) · kaydırılmış | 53:4612 · 53:4645 · 49:2361 |
 | Sunucuyu düzenle, açık tema | 53:4738 |
 | Konsol: durdurma onayı / izinli operatör | 85:3485 · 85:3551 |
+| Üye yetkileri: değişiklik / servis seçimi / sınırlı yönetici / onun servis seçimi | 90:3564 · 90:3683 · 90:3770 · 90:3893 |
+| Üye yetkileri, açık tema: dikey / yatay | 88:3866 · 89:3987 |
 | Konsol, açık tema: dikey / yatay | 84:2009 · 85:1884 |
 | Açık tema, dikey: 1 / 3 / 9 / 17 | 9:407 · 9:451 · 10:1963 · 49:2310 |
 | Açık tema, yatay: 1 / 3 / 9 / 17 | 9:428 · 9:586 · 10:2048 · 53:3420 |
@@ -113,7 +116,7 @@ Arka planda sorgu yapılmaz. Zamanlı yenileme hata verirse eldeki veri korunur,
 ## Bileşen eşlemesi
 Figma bileşen adı Flutter widget adının temelidir (`Card/Server` → `ServerCard`).
 
-`Badge/Status` · `Button` · `Button/Icon` · `Chip/Filter` · `Chip/Command` · `Switch` · `Meter` · `Gauge` · `Segment` · `Swatch` · `Field/Text` · `Field/Code` · `Bar/Search` · `Chart/Line` · `Card/Metric` · `Card/Server` · `Card/Carousel` · `Card/Stat` · `Row/Service` · `Row/Alert` · `Row/Member` · `Row/Permission` · `Row/Audit` · `Row/Setting` · `Row/Toggle` · `Row/Theme` · `Row/Accent` · `State/Feedback` · `Console/Panel` · `Console/Entry` · `Glass/TabBar` · `Glass/NavRail` · `Glass/TopBar` · `Glass/FAB` · `Glass/Snackbar` · `Glass/Dialog` · `Glass/ContextMenu` · `Glass/Sheet`
+`Badge/Status` · `Button` · `Button/Icon` · `Chip/Filter` · `Chip/Command` · `Chip/Action` · `Switch` · `Meter` · `Gauge` · `Segment` · `Swatch` · `Field/Text` · `Field/Code` · `Bar/Search` · `Bar/Save` · `Chart/Line` · `Card/Metric` · `Card/Server` · `Card/Carousel` · `Card/Stat` · `Row/Service` · `Row/Alert` · `Row/Member` · `Row/Audit` · `Row/Setting` · `Row/Toggle` · `Row/Theme` · `Row/Accent` · `State/Feedback` · `Console/Panel` · `Console/Entry` · `Glass/TabBar` · `Glass/NavRail` · `Glass/TopBar` · `Glass/FAB` · `Glass/Snackbar` · `Glass/Dialog` · `Glass/ContextMenu` · `Glass/Sheet`
 
 ## Figma'dan bilinçli sapmalar
 | Figma | Uygulama | Neden |
@@ -126,7 +129,6 @@ Figma bileşen adı Flutter widget adının temelidir (`Card/Server` → `Server
 | Çalışan serviste Başlat düğmesi görünür | Yalnızca duruma uygun düğmeler | Anlamsız komut önlenir |
 | Durum ekranlarında "Rol: …" hapı | Yok | Yalnızca anlatım içindi |
 | Sunucu listesinde filtre düğmesi (dikey ve yatay) | Yok | Çipler yeterli |
-| Dikeyde Servis izinleri'nin "Kaydet"i listenin sonunda | Altta sabit | Uzun listede kaybolmasın |
 | Bileşen görsellerinde "siz" | Hep "sen" | Dil kuralı |
 | Ekran 25 ve ekran 24'ün yatay hâli yok | Mevcut bileşenlerle kurulur | Figma'da çizilmedi |
 
@@ -134,7 +136,7 @@ Figma bileşen adı Flutter widget adının temelidir (`Card/Server` → `Server
 Hazırlık: sahip gerçek telefonda, operatör Google Play'li emülatörde. Operatörün `minecraft` için başlat/durdur izni var, `jellyfin` için durdur izni var.
 
 1. Operatör `minecraft` servisini başlatır → başarılı.
-2. Operatörün `jellyfin` ekranı açıkken sahip durdurma iznini kaldırır. Operatör **Durdur**'a basar → backend **403** döner, net hata görünür, düğme kaybolur.
+2. Operatörün `jellyfin` ekranı açıkken sahip, Üye yetkileri ekranında Durdur için `jellyfin`'i kapatıp kaydeder. Operatör **Durdur**'a basar → backend **403** döner, net hata görünür, düğme kaybolur.
 3. Sunucuda `docker stop minecraft` çalıştırılır → sahibe push gelir, dokununca uyarı detayı açılır.
 4. Sahip uyarıyı onaylar, servisi uygulamadan başlatır → uyarı kendiliğinden çözülür.
 5. Denetim kaydında başarılı ve **reddedilen** eylemler görünür.

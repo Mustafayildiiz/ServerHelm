@@ -9,7 +9,7 @@ Bu klasör projenin **ana kaynağıdır**. Obsidian notları buradan eşitlenir.
 | 03 | [Teknik Mimari](03-mimari.md) | Depo yapısı, durum makinesi, varsayılan değerler |
 | 04 | [Veritabanı](04-veritabani.md) | Şema, silme ve saklama kuralları |
 | 05 | [UI/UX](05-ui-ux.md) | Ekran listesi, rotalar, demo |
-| 06 | [Kimlik ve Yetki](06-kimlik-ve-yetki.md) | İzin matrisi, rol tavanı, hız sınırları |
+| 06 | [Kimlik ve Yetki](06-kimlik-ve-yetki.md) | Yetki modeli, ön ayarlar, yetki verme sınırı, hız sınırları |
 | 07 | [Riskler](07-riskler.md) | |
 | 08 | [Kodlama Standartları](08-kodlama-standartlari.md) | Her kod işinde |
 | 09 | [Test Stratejisi](09-test-stratejisi.md) | Her kod işinde |
