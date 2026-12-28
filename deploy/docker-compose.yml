@@ -19,7 +19,8 @@ services:
       retries: 10
 
   backend:
-    image: serverhelm-backend
+    # A server that pulls the published image sets BACKEND_IMAGE (docs/12).
+    image: ${BACKEND_IMAGE:-serverhelm-backend}
     build: ../backend
     restart: unless-stopped
     env_file: ../.env.production
