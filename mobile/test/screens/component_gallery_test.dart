@@ -48,7 +48,7 @@ void main() {
           }
 
           // The search hint is a hint, it may end with an ellipsis.
-          expectNoCutText(tester, except: [AppSearchBar, MemberEmail]);
+          expectNoCutText(tester, except: [AppSearchBar, MemberDetail]);
         });
 
         testWidgets('touch targets are at least 48 dp and labelled', (
@@ -110,7 +110,7 @@ void main() {
             expect(screen.contains(rect.topLeft), isTrue, reason: '$rect');
             expect(rect.bottom, lessThanOrEqualTo(screen.bottom));
             expect(rect.right, lessThanOrEqualTo(screen.right));
-            expectNoCutText(tester, except: [AppSearchBar, MemberEmail]);
+            expectNoCutText(tester, except: [AppSearchBar, MemberDetail]);
             await expectAccessibleTargets(tester);
           });
         }

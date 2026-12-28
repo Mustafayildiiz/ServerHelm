@@ -127,6 +127,13 @@ const _expected =
           'Emre, rol değiştirdi: Akif, Operatör → Yönetici',
         ),
       ],
+      'member.permissions_changed': [
+        (
+          {'member_name': 'Akif', 'role': 'operator'},
+          'success',
+          'Emre, yetkileri değiştirdi: Akif',
+        ),
+      ],
       'service_permission.updated': [
         (
           {'member_name': 'Akif', 'service_name': 'jellyfin'},

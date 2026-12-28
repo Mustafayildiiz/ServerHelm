@@ -108,17 +108,69 @@ Map<String, Object?> memberJson(
   ...values,
 };
 
-/// A `ServicePermission` as in docs/11, with nothing allowed unless given.
-Map<String, Object?> permissionJson(
-  String serviceId, {
-  String name = 'minecraft',
-  Map<String, Object?> values = const {},
+/// The codes of docs/11, in their order.
+const permissionCodes = [
+  'service.start',
+  'service.stop',
+  'service.restart',
+  'logs.read',
+  'alert.ack',
+  'alert.manage',
+  'command.history',
+  'report.view',
+  'audit.read',
+  'member.manage',
+];
+
+/// One entry per code, from `true` for everything or a list of service ids. Every other
+/// code is off.
+List<Map<String, Object?>> grantsJson(Map<String, Object> grants) => [
+  for (final code in permissionCodes)
+    {
+      'code': code,
+      'scope': switch (grants[code]) {
+        null => 'none',
+        true => 'all',
+        _ => 'services',
+      },
+      'service_ids': switch (grants[code]) {
+        final List<String> ids => ids,
+        _ => const <String>[],
+      },
+    },
+];
+
+/// A `MemberPermissions` as in docs/11. Without [grantable] the user is the owner.
+Map<String, Object?> permissionsJson(
+  Map<String, Object?> member, {
+  Map<String, Object> grants = const {},
+  Map<String, Object>? grantable,
+  Set<String> assignable = const {'admin', 'operator', 'viewer'},
+  List<(String id, String name)> services = const [
+    ('v2', 'jellyfin'),
+    ('v1', 'minecraft'),
+  ],
 }) => {
-  ...documentedExample('ServicePermission'),
-  'service_id': serviceId,
-  'service_name': name,
-  for (final right in ['start', 'stop', 'restart', 'logs']) 'can_$right': false,
-  ...values,
+  'member': member,
+  'grants': grantsJson(grants),
+  'grantable': grantsJson(
+    grantable ?? {for (final code in permissionCodes) code: true},
+  ),
+  'presets': [
+    for (final (role, codes) in [
+      ('admin', permissionCodes),
+      ('operator', permissionCodes.sublist(0, 5)),
+      ('viewer', const <String>[]),
+    ])
+      {
+        'role': role,
+        'assignable': assignable.contains(role),
+        'permissions': codes,
+      },
+  ],
+  'services': [
+    for (final (id, name) in services) {'id': id, 'name': name},
+  ],
 };
 
 /// An `Invite` as in docs/11.
@@ -262,7 +314,7 @@ class ServerHttp extends FakeHttp {
     this.services = const [],
     this.commands = const [],
     this.members = const [],
-    this.permissions = const [],
+    this.permissions,
     this.invites = const [],
   }) : super((_) => throw StateError('replaced below')) {
     answer = _answer;
@@ -276,8 +328,8 @@ class ServerHttp extends FakeHttp {
   List<Map<String, Object?>> commands;
   List<Map<String, Object?>> members;
 
-  /// Service permissions of every member.
-  List<Map<String, Object?>> permissions;
+  /// Permissions of every member.
+  Map<String, Object?>? permissions;
   List<Map<String, Object?>> invites;
   Map<String, Object?> metrics = documentedExample('Metrics');
   int unread = 0;
@@ -355,9 +407,10 @@ class ServerHttp extends FakeHttp {
       ),
       _ when call.endsWith('/alert-rules') => jsonAnswer(200, {'items': rules}),
       _ when call.endsWith('/members') => jsonAnswer(200, {'items': members}),
-      _ when call.endsWith('/service-permissions') => jsonAnswer(200, {
-        'items': permissions,
-      }),
+      _ when call.endsWith('/permissions') =>
+        permissions == null
+            ? errorAnswer(404, 'not_found')
+            : jsonAnswer(200, permissions),
       _ when call.endsWith('/invites') => jsonAnswer(200, {'items': invites}),
       _ when call.endsWith('/services') => servicesAnswer(request),
       _ when call.endsWith('/commands') => jsonAnswer(200, {

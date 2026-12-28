@@ -28,7 +28,7 @@ abstract final class Strings {
   static const titleServices = 'Servisler';
   static const titleService = 'Servis detayı';
   static const titleMembers = 'Üyeler';
-  static const titleServicePermissions = 'Servis izinleri';
+  static const titleMemberPermissions = 'Üye yetkileri';
   static const titleCreateInvite = 'Davet oluştur';
   static const titleReports = 'Raporlar';
   static const titleAudit = 'Denetim kaydı';
@@ -391,35 +391,76 @@ abstract final class Strings {
   // 12. Members.
   static const membersFailed = 'Üyeler yüklenemedi';
   static const inviteMember = 'Üye davet et';
-  static String selectedMember(String name) => 'Seçili üye: $name';
-  static const editPermissions = 'Servis izinlerini düzenle';
-  static String permittedServices(int count) => '$count servis';
+  static const membersNote =
+      'Yetkilerini görmek veya değiştirmek için bir üyeye dokun.';
+  static String self(String name) => '$name (sen)';
+  static const summaryOwner = 'Tüm yetkiler';
+  static const summaryCustomized = 'Özelleştirilmiş';
+  static const summaryAdmin = 'Servisler ve üyeler';
+  static const summaryOperator = 'Tüm servisler';
+  static const summaryViewer = 'Yalnızca görür';
+  static const notYourself = 'Kendi yetkilerini değiştiremezsin.';
+  static const notTheOwner = 'Sahibin yetkileri değiştirilemez.';
+  static const notThisMember = 'Bu üyenin yetkilerini değiştiremezsin.';
+
+  // 13. Permissions of a member.
+  static const permissionsFailed = 'Yetkiler yüklenemedi';
+  static const preset = 'Ön ayar';
+  static const presetAdminText =
+      'Her şeyi yönetir; sunucuyu düzenleyemez ve silemez.';
+  static const presetOperatorText = 'Servisleri yönetir, uyarıları onaylar.';
+  static const presetViewerText = 'Yalnızca görür, işlem yapamaz.';
+  static String customizedPreset(String preset) => '$preset, özelleştirilmiş';
+  static const backToPreset = 'Ön ayara dön';
+  static const adminPresetNote =
+      'Yönetici ön ayarını yalnızca sahip verebilir.';
+  static const readLogs = 'Log oku';
+  static const scopeAll = 'Tümü';
+  static const scopeSome = 'Seçtiklerim';
+  static const scopeNone = 'Kapalı';
+  static String serviceCount(int count) => '$count servis';
+  static String mayStart(String name) =>
+      '$name hangi servisleri başlatabilsin?';
+  static String mayStop(String name) => '$name hangi servisleri durdurabilsin?';
+  static String mayRestart(String name) =>
+      '$name hangi servisleri yeniden başlatabilsin?';
+  static String mayReadLogs(String name) =>
+      '$name hangi servislerin logunu okuyabilsin?';
+  static const scopeAllNote = 'Sonradan eklenen servisler de buna dahildir.';
+  static const scopeAllLocked =
+      '“Tümü”nü yalnızca bütün servislerde yetkisi olan verebilir.';
+  static const noServicesToChoose =
+      'Ajan bağlanıp servisleri bildirince seçebilirsin.';
+  static const done = 'Tamam';
+  static const acknowledgeAlerts = 'Onayla ve çöz';
+  static const acknowledgeAlertsText = 'Açık uyarıları kapatabilir';
+  static const manageRules = 'Kuralları düzenle';
+  static const manageRulesText = 'Hangi durumda uyarı çıkacağını seçer';
+  static const records = 'Kayıtlar';
+  static const allCommands = 'Tüm komut geçmişi';
+  static const allCommandsText = 'Kapalıyken yalnızca kendi komutlarını görür';
+  static const reportsText = 'Çalışma süresi ve kullanım özetleri';
+  static const auditText = 'Kimin ne yaptığını görür';
+  static const manageMembers = 'Üyeleri yönet';
+  static const manageMembersText = 'Davet eder, çıkarır ve yetki verir';
+  static const notYours = 'Bu yetki sende yok';
+  static const onlyOwnerGives = 'Yalnızca sahip verebilir';
+  static const permissionsNote =
+      'Her üye sunucuyu, servisleri ve uyarıları görür. Sunucuyu düzenleme, '
+      'silme ve ajan eşleştirme yalnızca sahiptedir.';
+  static String changes(int count) => '$count değişiklik';
+  static const permissionsSaved = 'Yetkiler kaydedildi';
+  static const leaveTitle = 'Kaydetmeden çıkılsın mı?';
+  static String leaveText(String name, int count) =>
+      '$name için yaptığın $count değişiklik silinir.';
+  static const leaveWithoutSaving = 'Kaydetmeden çık';
+  static const stay = 'Kal';
   static const removeMember = 'Üyeyi çıkar';
   static String removeMemberTitle(String name) => '$name çıkarılsın mı?';
   static const removeMemberText =
-      'Üye bu sunucuya ve servis izinlerine erişemez. Oluşturduğu davetler '
-      'iptal edilir.';
+      'Üye bu sunucuya artık erişemez. Oluşturduğu davetler iptal edilir.';
   static const remove = 'Çıkar';
   static const memberRemoved = 'Üye çıkarıldı';
-  static const changeRoleTitle = 'Rol değiştirilsin mi?';
-  static String losesPermissions(String name) =>
-      '$name için ayarlanmış servis izinleri silinir.';
-  static String losesInvites(String name) =>
-      '$name tarafından oluşturulan etkin davetler iptal edilir.';
-  static const change = 'Değiştir';
-  static const roleUpdated = 'Rol güncellendi';
-
-  // 13. Service permissions.
-  static const permissionsFailed = 'İzinler yüklenemedi';
-  static const permissionsNote =
-      'Görme hakkı rolden gelir. Bu izinler yalnızca operatörün yetkisini '
-      'genişletir.';
-  static const noPermissionsText =
-      'Ajan bağlanıp servisleri bildirince izin verebilirsin.';
-  static const rightLogs = 'Log okuma';
-  static const allowed = 'İzinli';
-  static const notAllowed = 'İzin yok';
-  static const permissionsSaved = 'İzinler kaydedildi';
 
   // 14. Create an invite.
   static const invitesFailed = 'Davetler yüklenemedi';
@@ -437,8 +478,8 @@ abstract final class Strings {
       '$days gün geçerli · en fazla $maxUses kullanım · rol: $role';
   static const inviteOnce = 'Bu bağlantı bir daha gösterilmez.';
   static const inviteOperatorNote =
-      'Operatör katıldığında hiçbir servis izni olmaz. İzinleri Üyeler '
-      'ekranından ver.';
+      'Operatör katılınca bütün servisleri yönetebilir. Yetkilerini Üyeler '
+      'ekranından değiştirebilirsin.';
 
   /// What "Paylaş" sends (docs/18, Davet paylaşım metni).
   static String inviteMessage(String server, String url, String code) =>
@@ -464,7 +505,7 @@ abstract final class Strings {
   static const invitedBy = 'Davet eden';
   static const inviteValidity = 'Geçerlilik';
   static const roleAdminText = 'Servisleri yönetir, üye ve uyarı kuralı ekler.';
-  static const roleOperatorText = 'Yalnızca izin verilen servisleri yönetir.';
+  static const roleOperatorText = 'Servisleri yönetir, uyarıları onaylar.';
   static const roleViewerText = 'Yalnızca durumu ve metrikleri görür.';
   static const join = 'Katıl';
   static String joined(String server) => '$server sunucusuna katıldın';
@@ -589,6 +630,8 @@ abstract final class Strings {
   static String auditRemoved(String member) => 'üyeyi çıkardı: $member';
   static String auditRoleChanged(String member, String from, String to) =>
       'rol değiştirdi: $member, $from → $to';
+  static String auditPermissionsChanged(String member) =>
+      'yetkileri değiştirdi: $member';
   static String auditPermissionUpdated(String member, String service) =>
       'servis iznini değiştirdi: $member, $service';
   static String auditInviteCreated(String role) =>

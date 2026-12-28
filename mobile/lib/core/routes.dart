@@ -24,7 +24,7 @@ abstract final class AppRoutes {
   static String metrics(String id) => '/servers/$id/metrics';
   static String services(String id) => '/servers/$id/services';
   static String members(String id) => '/servers/$id/members';
-  static String servicePermissions(String id, String userId) =>
+  static String memberPermissions(String id, String userId) =>
       '/servers/$id/members/$userId/permissions';
   static String createInvite(String id) => '/servers/$id/invite';
   static String reports(String id) => '/servers/$id/reports';

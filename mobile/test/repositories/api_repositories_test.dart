@@ -11,7 +11,8 @@ import 'package:serverhelm/services/session.dart';
 import '../support/api_docs.dart';
 import '../support/fake_http.dart';
 
-/// Endpoints of the user API in docs/11, with `{}` for every id.
+/// Endpoints of the user API in docs/11, with `{}` for every id. Those marked "(eski)" are
+/// for older versions of the app.
 Set<String> _documentedEndpoints() {
   final text = File('../docs/11-api-sozlesmesi.md').readAsStringSync();
   final userApi = text.substring(
@@ -20,7 +21,7 @@ Set<String> _documentedEndpoints() {
   );
   return {
     for (final row in RegExp(
-      r'^\| `([A-Z]+ /[^`]*)`',
+      r'^\| `([A-Z]+ /[^`]*)`(?! \(eski\))',
       multiLine: true,
     ).allMatches(userApi))
       row[1]!.replaceAll(RegExp(r'\{\w+\}'), '{}'),
@@ -53,9 +54,6 @@ _Call _call(
 }) =>
     (endpoint: endpoint, call: call, answer: answer, body: body, query: query);
 
-final _permission = ServicePermission.fromJson(
-  Json(documentedExample('ServicePermission')),
-);
 final _preference = NotificationPreference.fromJson(
   Json(documentedExample('NotificationPreference')),
 );
@@ -281,26 +279,28 @@ final _calls = <_Call>[
     answer: _list('Member'),
   ),
   _call(
-    'PATCH /servers/{}/members/{}',
-    (api) => api.members.changeRole('ID', 'ID', Role.viewer),
-    answer: documentedExample('Member'),
-    body: {'role': 'viewer'},
-  ),
-  _call(
     'DELETE /servers/{}/members/{}',
     (api) => api.members.remove('ID', 'ID'),
   ),
   _call(
-    'GET /servers/{}/members/{}/service-permissions',
+    'GET /servers/{}/members/{}/permissions',
     (api) => api.members.permissions('ID', 'ID'),
-    answer: _list('ServicePermission'),
+    answer: documentedExample('MemberPermissions'),
   ),
   _call(
-    'PUT /servers/{}/members/{}/service-permissions',
-    (api) => api.members.updatePermissions('ID', 'ID', [_permission]),
-    answer: _list('ServicePermission'),
+    'PUT /servers/{}/members/{}/permissions',
+    (api) => api.members.updatePermissions(
+      'ID',
+      'ID',
+      role: Role.operator,
+      grants: [
+        PermissionGrant.fromJson(Json(documentedExample('PermissionGrant'))),
+      ],
+    ),
+    answer: documentedExample('MemberPermissions'),
     body: {
-      'items': [documentedExample('ServicePermission')..remove('service_name')],
+      'role': 'operator',
+      'grants': [documentedExample('PermissionGrant')],
     },
   ),
   _call(
@@ -489,6 +489,8 @@ void main() {
     expect({
       for (final entry in _calls) entry.endpoint,
       'POST /auth/refresh',
+      // The app saves the preset and the permissions together.
+      'PATCH /servers/{}/members/{}',
     }, _documentedEndpoints());
   });
 

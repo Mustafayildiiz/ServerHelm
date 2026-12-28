@@ -37,7 +37,11 @@
   },
   "role_ceiling": {
     "status": 403,
-    "message": "Bu rol için işlem yapma yetkin yok."
+    "message": "Bu üye veya rol için işlem yapma yetkin yok."
+  },
+  "permission_ceiling": {
+    "status": 403,
+    "message": "Kendinde olmayan bir yetkiyi veremezsin."
   },
   "not_found": {
     "status": 404,
@@ -69,7 +73,7 @@
   },
   "owner_protected": {
     "status": 409,
-    "message": "Sunucu sahibi çıkarılamaz ve rolü değiştirilemez."
+    "message": "Sunucu sahibi çıkarılamaz ve yetkileri değiştirilemez."
   },
   "not_operator": {
     "status": 409,

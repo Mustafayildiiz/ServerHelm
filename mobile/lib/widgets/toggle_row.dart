@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
+import 'alert_row.dart';
 import 'app_switch.dart';
 
 /// `Row/Toggle`, for use inside a `ListGroup`: label, optional description and a
@@ -12,7 +13,13 @@ class ToggleRow extends StatelessWidget {
     this.description,
     required this.value,
     required this.onChanged,
-  });
+  }) : _isLocked = false;
+
+  /// With a lock instead of the switch. [description] says why.
+  const ToggleRow.locked({super.key, required this.label, this.description})
+    : value = false,
+      onChanged = null,
+      _isLocked = true;
 
   final String label;
   final String? description;
@@ -20,6 +27,7 @@ class ToggleRow extends StatelessWidget {
 
   /// `null` disables the row.
   final ValueChanged<bool>? onChanged;
+  final bool _isLocked;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +62,10 @@ class ToggleRow extends StatelessWidget {
                     ),
                   ),
                 ),
-                AppSwitch(value: value, onChanged: onChanged),
+                if (_isLocked)
+                  const RowLock()
+                else
+                  AppSwitch(value: value, onChanged: onChanged),
               ],
             ),
           ),

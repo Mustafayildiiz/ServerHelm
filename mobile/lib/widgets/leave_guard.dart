@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../core/strings.dart';
 import 'glass/glass_dialog.dart';
 
-/// Asks before a page with unsaved changes closes ("Değişiklikler silinsin mi?"): when
+/// Asks before a page with unsaved changes closes (docs/17, 13): when
 /// the user goes back, or taps the current destination in the menu.
 ///
 /// Another destination keeps the page and its changes, so it does not ask. A page that
@@ -13,11 +13,15 @@ class LeaveGuard extends StatefulWidget {
   const LeaveGuard({
     super.key,
     required this.hasChanges,
+    required this.message,
     required this.onLeave,
     required this.child,
   });
 
   final bool hasChanges;
+
+  /// Says what would be lost.
+  final String message;
 
   /// Closes the page. The button of the page calls [LeaveGuardState.leave].
   final VoidCallback onLeave;
@@ -58,8 +62,10 @@ class LeaveGuardState extends State<LeaveGuard> {
       !widget.hasChanges ||
       await showGlassDialog(
         context,
-        title: Strings.discardTitle,
-        confirmLabel: Strings.delete,
+        title: Strings.leaveTitle,
+        message: widget.message,
+        confirmLabel: Strings.leaveWithoutSaving,
+        cancelLabel: Strings.stay,
       );
 
   /// Closes the page, after a question if there are changes.

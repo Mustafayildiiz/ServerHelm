@@ -398,7 +398,7 @@ void main() {
           children: [
             MemberRow(
               name: 'İpek Yılmaz',
-              email: 'ipek@example.com',
+              detail: 'ipek@example.com',
               role: 'Sahip',
               isOwner: true,
             ),

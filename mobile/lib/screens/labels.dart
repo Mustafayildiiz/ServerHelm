@@ -167,6 +167,24 @@ String? roleDescription(Role role) => switch (role) {
   Role.owner || Role.unknown => null,
 };
 
+/// What a member may do, in a few words (docs/17, 12).
+String memberSummary(Role role, {required bool customized}) => switch (role) {
+  Role.owner => Strings.summaryOwner,
+  _ when customized => Strings.summaryCustomized,
+  Role.admin => Strings.summaryAdmin,
+  Role.operator => Strings.summaryOperator,
+  Role.viewer => Strings.summaryViewer,
+  Role.unknown => noValue,
+};
+
+/// What a preset allows (docs/17, 13).
+String? presetDescription(Role role) => switch (role) {
+  Role.admin => Strings.presetAdminText,
+  Role.operator => Strings.presetOperatorText,
+  Role.viewer => Strings.presetViewerText,
+  Role.owner || Role.unknown => null,
+};
+
 StatusBadge auditBadge(AuditResult result) => switch (result) {
   AuditResult.success => const StatusBadge(
     kind: StatusKind.success,
@@ -243,6 +261,9 @@ String auditSentence(AuditLog log) {
         role('old_role'),
         role('new_role'),
       ),
+    ),
+    'member.permissions_changed' => by(
+      Strings.auditPermissionsChanged(text('member_name')),
     ),
     'service_permission.updated' => by(
       Strings.auditPermissionUpdated(text('member_name'), service),

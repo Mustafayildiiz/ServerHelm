@@ -5,6 +5,7 @@
       "display_name": "Mustafa Yıldız",
       "email": "sahip@serverhelm.test",
       "role": "owner",
+      "customized": false,
       "permitted_service_count": 0,
       "can_edit": false,
       "joined_at": "2026-01-01T14:32:00Z"
@@ -14,6 +15,7 @@
       "display_name": "Levent Yıldız",
       "email": "yonetici@serverhelm.test",
       "role": "admin",
+      "customized": false,
       "permitted_service_count": 0,
       "can_edit": true,
       "joined_at": "2026-01-04T14:32:00Z"
@@ -23,6 +25,7 @@
       "display_name": "Emre Tiryaki",
       "email": "operator@serverhelm.test",
       "role": "operator",
+      "customized": true,
       "permitted_service_count": 2,
       "can_edit": true,
       "joined_at": "2026-01-07T14:32:00Z"
@@ -32,6 +35,7 @@
       "display_name": "Akif Güneş",
       "email": "izleyici@serverhelm.test",
       "role": "viewer",
+      "customized": false,
       "permitted_service_count": 0,
       "can_edit": true,
       "joined_at": "2026-01-10T14:32:00Z"

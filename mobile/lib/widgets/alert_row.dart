@@ -127,3 +127,15 @@ class RowCaret extends StatelessWidget {
     color: context.colors.textTertiary,
   );
 }
+
+/// The same place in a row that the user may not change.
+class RowLock extends StatelessWidget {
+  const RowLock({super.key});
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    AppIcons.lock,
+    size: AppSizes.iconCaret,
+    color: context.colors.textTertiary,
+  );
+}

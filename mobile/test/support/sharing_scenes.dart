@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:serverhelm/core/routes.dart';
 import 'package:serverhelm/core/strings.dart';
+import 'package:serverhelm/models/models.dart';
 import 'package:serverhelm/repositories/fake/fake_backend.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
@@ -25,24 +26,11 @@ const viewerName = 'Akif Güneş';
 final sharingScenes = <String, Scene>{
   '12-uyeler': (tester, size) =>
       _open(tester, size, AppRoutes.members(homeServer)),
-  '12-uyeler-secili': (tester, size) => _selected(tester, size, operatorName),
-  '12-uyeler-secili-izleyici': (tester, size) =>
-      _selected(tester, size, viewerName),
   '12-uyeler-yonetici': (tester, size) =>
-      _selected(tester, size, operatorName, userId: adminId),
-  '12-uyeler-onay-cikar': (tester, size) async {
-    final app = await _selected(tester, size, operatorName);
-    await app.tap(Strings.removeMember);
-    return app;
-  },
-  '12-uyeler-onay-rol': (tester, size) async {
-    final app = await _selected(tester, size, operatorName);
-    await app.tapChip(Strings.roleViewer);
-    return app;
-  },
-  '12-uyeler-onay-rol-yonetici': (tester, size) async {
-    final app = await _selected(tester, size, adminName);
-    await app.tapChip(Strings.roleViewer);
+      _open(tester, size, AppRoutes.members(homeServer), userId: adminId),
+  '12-uyeler-kendisi': (tester, size) async {
+    final app = await _open(tester, size, AppRoutes.members(homeServer));
+    await app.tap(Strings.self(ownerName));
     return app;
   },
   '12-uyeler-yukleniyor': (tester, size) =>
@@ -50,35 +38,94 @@ final sharingScenes = <String, Scene>{
   '12-uyeler-hata': (tester, size) =>
       _openWith(tester, size, _offline(), AppRoutes.members('s1')),
 
-  '13-izinler': _permissions,
-  '13-izinler-degisti': (tester, size) async {
+  '13-yetkiler': _permissions,
+  '13-yetkiler-alt': (tester, size) async {
     final app = await _permissions(tester, size);
-    await app.toggle('minecraft', Strings.actionRestart);
+    await app.show(find.text(Strings.removeMember));
     return app;
   },
-  '13-izinler-onay-sil': (tester, size) async {
+  '13-yetkiler-on-ayar': (tester, size) async {
     final app = await _permissions(tester, size);
-    await app.toggle('minecraft', Strings.actionRestart);
+    await app.pick(Strings.roleAdmin);
+    return app;
+  },
+  '13-yetkiler-degisti': (tester, size) async {
+    final app = await _permissions(tester, size);
+    await app.flip(Strings.manageRules);
+    return app;
+  },
+  '13-yetkiler-servis': (tester, size) async {
+    final app = await _permissions(tester, size);
+    await app.openScope(Strings.actionStop);
+    return app;
+  },
+  '13-yetkiler-servis-tumu': (tester, size) async {
+    final app = await _permissions(tester, size);
+    await app.openScope(Strings.actionStop);
+    await app.pick(Strings.scopeAll);
+    return app;
+  },
+  '13-yetkiler-servis-yok': (tester, size) async {
+    final app = await _openWith(
+      tester,
+      size,
+      ServerHttp(permissions: permissionsJson(memberJson('m1'), services: [])),
+      AppRoutes.memberPermissions('s1', 'm1'),
+    );
+    await app.openScope(Strings.actionStop);
+    await app.pick(Strings.scopeSome);
+    return app;
+  },
+  '13-yetkiler-sinirli': (tester, size) => _restricted(tester, size),
+  '13-yetkiler-sinirli-alt': (tester, size) async {
+    final app = await _restricted(tester, size);
+    await app.show(find.text(Strings.removeMember));
+    return app;
+  },
+  '13-yetkiler-sinirli-servis': (tester, size) async {
+    final app = await _restricted(tester, size);
+    await app.openScope(Strings.actionStop);
+    return app;
+  },
+  '13-yetkiler-429': (tester, size) async {
+    final app = await _openWith(
+      tester,
+      size,
+      ServerHttp(permissions: permissionsJson(memberJson('m1')))
+        ..on['PUT /servers/s1/members/m1/permissions'] = (_) => errorAnswer(
+          429,
+          'rate_limited',
+          message: 'Çok fazla deneme yaptın. Biraz sonra yeniden dene.',
+          headers: {'retry-after': '125'},
+        ),
+      AppRoutes.memberPermissions('s1', 'm1'),
+    );
+    await app.flip(Strings.manageRules);
+    await app.tap(Strings.save);
+    return app;
+  },
+  '13-yetkiler-onay-cikis': (tester, size) async {
+    final app = await _permissions(tester, size);
+    await app.flip(Strings.manageRules);
     await app.back();
     return app;
   },
-  '13-izinler-bos': (tester, size) => _openWith(
-    tester,
-    size,
-    ServerHttp(servers: [serverJson('s1')], members: [memberJson('m1')]),
-    AppRoutes.servicePermissions('s1', 'm1'),
-  ),
-  '13-izinler-yukleniyor': (tester, size) => _openWith(
+  '13-yetkiler-onay-cikar': (tester, size) async {
+    final app = await _permissions(tester, size);
+    await app.press(Strings.removeMember);
+    return app;
+  },
+  '13-yetkiler-yukleniyor': (tester, size) => _openWith(
     tester,
     size,
     _loading(),
-    AppRoutes.servicePermissions('s1', 'm1'),
+    AppRoutes.memberPermissions('s1', 'm1'),
   ),
-  '13-izinler-hata': (tester, size) => _openWith(
+  '13-yetkiler-hata': (tester, size) => _openWith(
     tester,
     size,
     _offline(),
-    AppRoutes.servicePermissions('s1', 'm1'),
+    AppRoutes.memberPermissions('s1', 'm1'),
   ),
 
   '14-davet': (tester, size) =>
@@ -223,44 +270,49 @@ extension SharingSteps on TestApp {
         .at(index),
   );
 
-  Finder permission(String service, String label) => find.descendant(
-    of: find
-        .ancestor(
-          of: find.widgetWithText(SectionHeader, service),
-          matching: find.byType(Column),
-        )
-        .first,
-    matching: find.widgetWithText(PermissionRow, label),
+  // Screen 13.
+
+  Finder _toggle(String label) => find.widgetWithText(ToggleRow, label);
+
+  bool isOn(String label) => tester.widget<ToggleRow>(_toggle(label)).value;
+
+  /// Whether the switch of [label] can be moved.
+  bool canFlip(String label) =>
+      tester.widget<ToggleRow>(_toggle(label)).onChanged != null;
+
+  Future<void> flip(String label) => _tap(_toggle(label));
+
+  /// Opens the sheet with the services of a permission.
+  Future<void> openScope(String label) =>
+      _tap(find.widgetWithText(SettingRow, label));
+
+  /// What the row says about the services, for example "2 servis".
+  String? scopeOf(String label) =>
+      tester.widget<SettingRow>(find.widgetWithText(SettingRow, label)).value;
+
+  Finder option(String label) => find.descendant(
+    of: find.byWidgetPredicate((widget) => widget is Segment),
+    matching: find.text(label),
   );
 
-  bool isAllowed(String service, String label) =>
-      tester.widget<PermissionRow>(permission(service, label)).value;
+  /// Chooses a part of the topmost segment.
+  Future<void> pick(String label) => _tap(option(label).last);
 
-  Future<void> toggle(String service, String label) async {
-    // Sections further down are built when they come near.
-    await tester.scrollUntilVisible(
-      find.widgetWithText(SectionHeader, service),
-      100,
-      scrollable: find
-          .byWidgetPredicate(
-            (widget) =>
-                widget is Scrollable &&
-                axisDirectionToAxis(widget.axisDirection) == Axis.vertical,
-          )
-          .hitTestable()
-          .first,
-    );
-    await _tap(permission(service, label));
+  Future<void> press(String label) =>
+      _tap(find.widgetWithText(AppButton, label));
+
+  Future<void> show(Finder target) async {
+    await tester.pumpAndSettle();
+    await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
+    await tester.pumpAndSettle();
   }
 
   AppButton button(String label) =>
       tester.widget(find.widgetWithText(AppButton, label));
 
   Future<void> _tap(Finder target) async {
-    await tester.pumpAndSettle();
     // In the middle: the bars cover the edges.
-    await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
-    await tester.pumpAndSettle();
+    await show(target);
     await tester.tap(target);
     await settle();
   }
@@ -298,29 +350,36 @@ Future<TestApp> _openWith(
   return app;
 }
 
-Future<TestApp> _selected(
-  WidgetTester tester,
-  Size size,
-  String name, {
-  String userId = ownerId,
-}) async {
-  final app = await _open(
-    tester,
-    size,
-    AppRoutes.members(homeServer),
-    userId: userId,
-  );
-  await app.tap(name);
+Future<TestApp> _permissions(WidgetTester tester, Size size) =>
+    _open(tester, size, AppRoutes.memberPermissions(homeServer, operatorId));
+
+/// The admin may not read the audit log and may stop two services only.
+Future<TestApp> _restricted(WidgetTester tester, Size size) async {
+  final app = await _open(tester, size, AppRoutes.home, userId: adminId);
+  restrictAdmin(app.backend!);
+  await app.go(AppRoutes.memberPermissions(homeServer, operatorId));
   return app;
 }
 
-Future<TestApp> _permissions(WidgetTester tester, Size size) =>
-    _open(tester, size, AppRoutes.servicePermissions(homeServer, operatorId));
+void restrictAdmin(FakeBackend backend) {
+  final member = backend.memberOf(homeServer, adminId)!;
+  final stop = backend.memberPermissions.grants
+      .firstWhere((grant) => grant.code == 'service.stop')
+      .serviceIds;
+  backend.grants[(homeServer, adminId)] = [
+    for (final grant in backend.grantsOf(homeServer, member))
+      switch (grant.code) {
+        'service.stop' => PermissionGrant.services(grant.code, stop),
+        'audit.read' => PermissionGrant.none(grant.code),
+        _ => grant,
+      },
+  ];
+}
 
 const _calls = [
   'GET /servers/s1',
   'GET /servers/s1/members',
-  'GET /servers/s1/members/m1/service-permissions',
+  'GET /servers/s1/members/m1/permissions',
   'GET /servers/s1/invites',
 ];
 

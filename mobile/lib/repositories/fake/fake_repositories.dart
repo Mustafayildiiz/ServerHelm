@@ -398,9 +398,7 @@ class FakeServiceRepository implements ServiceRepository {
     final serverId = command['server_id']! as String;
     if (!_backend.isMember(serverId)) return false;
     return (command['requested_by']! as Row)['id'] == _backend.userId ||
-        _backend
-            .capabilitiesOf(_backend.roleIn(serverId))
-            .contains('command.history');
+        _backend.capabilitiesIn(serverId).contains('command.history');
   }
 
   /// Returns the command an earlier call with the same key has made, or a new one.
@@ -536,10 +534,33 @@ class FakeMemberRepository implements MemberRepository {
     return row;
   }
 
-  List<ServicePermission> _permissions(String serverId, String userId) => [
-    for (final entry in _backend.permissionsOf(serverId, userId))
-      ServicePermission.fromJson(Json(entry)),
-  ];
+  MemberPermissions _permissions(String serverId, Row row) {
+    final view = _view(serverId, row);
+    return MemberPermissions(
+      member: view,
+      grants: _backend.grantsOf(serverId, row),
+      grantable: [
+        for (final grant in _backend.grantableIn(serverId))
+          view.canEdit ? grant : PermissionGrant.none(grant.code),
+      ],
+      presets: [
+        for (final preset in _backend.memberPermissions.presets)
+          PermissionPreset(
+            role: preset.role,
+            assignable: _backend.mayAssign(serverId, preset),
+            permissions: preset.permissions,
+          ),
+      ],
+      services: [
+        for (final service in _backend.services)
+          if (service['server_id'] == serverId)
+            PermissionService(
+              id: service['id']! as String,
+              name: service['name']! as String,
+            ),
+      ]..sort((a, b) => a.name.compareTo(b.name)),
+    );
+  }
 
   /// Invites end with the right to create them (docs/06).
   void _revokeInvitesOf(String serverId, String userId) {
@@ -560,51 +581,45 @@ class FakeMemberRepository implements MemberRepository {
   });
 
   @override
-  Future<Member> changeRole(String serverId, String userId, Role role) =>
-      _backend.call(() {
-        final row = _findEditable(serverId, userId);
-        if (!_backend
-            .assignableRoles(_backend.roleIn(serverId))
-            .contains(role.code)) {
-          throw _backend.error(ApiErrorCode.roleCeiling);
-        }
-        if (row['role'] != role.code) {
-          row['role'] = role.code;
-          _backend.permissions.remove((serverId, userId));
-          if (role != Role.admin) _revokeInvitesOf(serverId, userId);
-        }
-        return _view(serverId, row);
-      });
-
-  @override
   Future<void> remove(String serverId, String userId) => _backend.call(() {
     _backend.members[serverId]!.remove(_findEditable(serverId, userId));
-    _backend.permissions.remove((serverId, userId));
+    _backend.grants.remove((serverId, userId));
     _revokeInvitesOf(serverId, userId);
   });
 
   @override
-  Future<List<ServicePermission>> permissions(String serverId, String userId) =>
+  Future<MemberPermissions> permissions(String serverId, String userId) =>
       _backend.call(() {
-        _find(serverId, userId);
-        return _permissions(serverId, userId);
+        final row = _find(serverId, userId);
+        if (row['role'] == Role.owner.code) {
+          throw _backend.error(ApiErrorCode.ownerProtected);
+        }
+        return _permissions(serverId, row);
       });
 
   @override
-  Future<List<ServicePermission>> updatePermissions(
+  Future<MemberPermissions> updatePermissions(
     String serverId,
-    String userId,
-    List<ServicePermission> permissions,
-  ) => _backend.call(() {
-    // Before the role ceiling, as in the backend.
-    if (_find(serverId, userId)['role'] != Role.operator.code) {
-      throw _backend.error(ApiErrorCode.notOperator);
+    String userId, {
+    required Role role,
+    required List<PermissionGrant> grants,
+  }) => _backend.call(() {
+    final row = _findEditable(serverId, userId);
+    if (row['role'] != role.code &&
+        !_backend.assignableRoles(serverId).contains(role.code)) {
+      throw _backend.error(ApiErrorCode.roleCeiling);
     }
-    _findEditable(serverId, userId);
-    _backend.permissions[(serverId, userId)] = [
-      for (final permission in permissions) permission.toJson(),
-    ];
-    return _permissions(serverId, userId);
+    if (!FakeBackend.isWithin(grants, _backend.grantableIn(serverId))) {
+      throw _backend.error(ApiErrorCode.permissionCeiling);
+    }
+    row['role'] = role.code;
+    _backend.grants[(serverId, userId)] = grants;
+    if (!grants.any(
+      (grant) => grant.code == Capability.memberManage.code && grant.isAll,
+    )) {
+      _revokeInvitesOf(serverId, userId);
+    }
+    return _permissions(serverId, row);
   });
 }
 
@@ -646,9 +661,7 @@ class FakeInviteRepository implements InviteRepository {
     required int maxUses,
   }) => _backend.call(() {
     _backend.require(serverId, 'member.manage');
-    if (!_backend
-        .assignableRoles(_backend.roleIn(serverId))
-        .contains(role.code)) {
+    if (!_backend.assignableRoles(serverId).contains(role.code)) {
       throw _backend.error(ApiErrorCode.roleCeiling);
     }
     final now = _backend.now();

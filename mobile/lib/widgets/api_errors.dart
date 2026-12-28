@@ -76,8 +76,8 @@ void showChangeError(
     ApiErrorCode.notFound,
     ApiErrorCode.forbidden,
     ApiErrorCode.roleCeiling,
+    ApiErrorCode.permissionCeiling,
     ApiErrorCode.ownerProtected,
-    ApiErrorCode.notOperator,
     ApiErrorCode.alertAlreadyResolved,
   }.contains(error.code)) {
     reload();

@@ -77,6 +77,56 @@ class AppFilterChip extends StatelessWidget {
   }
 }
 
+/// `Chip/Action`: a secondary action inside a page, with the size of a filter.
+class AppActionChip extends StatelessWidget {
+  const AppActionChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Tappable(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: AppSizes.chip),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s12,
+          AppSpacing.s8,
+          AppSpacing.s16,
+          AppSpacing.s8,
+        ),
+        decoration: BoxDecoration(
+          color: colors.raised,
+          borderRadius: AppRadii.full,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.s8,
+          children: [
+            Icon(icon, size: AppSizes.iconSmall, color: colors.textPrimary),
+            Flexible(
+              child: Text(
+                label,
+                style: AppText.footnoteStrong.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Lays chips out in lines. The rows touch each other because every chip
 /// already carries 4 dp of touch area above and below.
 class FilterChipWrap extends StatelessWidget {

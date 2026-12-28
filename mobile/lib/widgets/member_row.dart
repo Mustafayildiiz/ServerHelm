@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../core/strings.dart';
 import '../core/theme/theme.dart';
+import 'alert_row.dart';
 import 'leading_circle.dart';
 import 'tappable.dart';
 import 'title_with_badge.dart';
@@ -11,15 +13,18 @@ class MemberRow extends StatelessWidget {
   const MemberRow({
     super.key,
     required this.name,
-    required this.email,
+    required this.detail,
     this.role,
     this.isOwner = false,
-    this.isSelected = false,
+    this.isSelf = false,
+    this.opens = false,
     this.onTap,
   });
 
   final String name;
-  final String email;
+
+  /// Address or summary below the name.
+  final String detail;
 
   /// Role label, for example "Operatör".
   final String? role;
@@ -27,10 +32,11 @@ class MemberRow extends StatelessWidget {
   /// Adds the shield icon to the role.
   final bool isOwner;
 
-  /// Spoken only: the screen shows below or next to the list who is selected.
-  final bool isSelected;
+  /// Adds "(sen)" to the name.
+  final bool isSelf;
 
-  /// `null` when the member cannot be edited.
+  /// Whether [onTap] opens a page, which the caret shows.
+  final bool opens;
   final VoidCallback? onTap;
 
   @override
@@ -38,14 +44,13 @@ class MemberRow extends StatelessWidget {
     final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(name, style: AppText.bodyStrong),
-        MemberEmail(email),
+        Text(isSelf ? Strings.self(name) : name, style: AppText.bodyStrong),
+        MemberDetail(detail),
       ],
     );
     final avatar = LeadingCircle.avatar(name);
     return TappableSurface(
       onTap: onTap,
-      selected: isSelected ? true : null,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSizes.memberRow),
         child: Padding(
@@ -61,11 +66,19 @@ class MemberRow extends StatelessWidget {
                 Expanded(child: title),
               ],
             ),
-            final role => TitleWithBadge(
-              leading: avatar,
-              title: title,
-              badge: RolePill(role: role, isOwner: isOwner),
-              badgeLabel: role,
+            final role => Row(
+              spacing: AppSpacing.s12,
+              children: [
+                Expanded(
+                  child: TitleWithBadge(
+                    leading: avatar,
+                    title: title,
+                    badge: RolePill(role: role, isOwner: isOwner),
+                    badgeLabel: role,
+                  ),
+                ),
+                if (opens) const RowCaret(),
+              ],
             ),
           },
         ),
@@ -76,14 +89,14 @@ class MemberRow extends StatelessWidget {
 
 /// One line, because an address has no good place to break. A screen reader says all of
 /// it.
-class MemberEmail extends StatelessWidget {
-  const MemberEmail(this.email, {super.key});
+class MemberDetail extends StatelessWidget {
+  const MemberDetail(this.text, {super.key});
 
-  final String email;
+  final String text;
 
   @override
   Widget build(BuildContext context) => Text(
-    email,
+    text,
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
     style: AppText.footnote.copyWith(color: context.colors.textSecondary),

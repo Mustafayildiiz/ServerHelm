@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/strings.dart';
 import '../../core/theme/theme.dart';
 import '../confirm_buttons.dart';
 import '../keyboard_space.dart';
@@ -16,6 +17,7 @@ Future<bool> showGlassDialog(
   required String title,
   String? message,
   required String confirmLabel,
+  String cancelLabel = Strings.cancel,
   bool danger = true,
   Widget? content,
   ValueListenable<bool>? confirmEnabled,
@@ -31,6 +33,7 @@ Future<bool> showGlassDialog(
               title: title,
               message: message,
               confirmLabel: confirmLabel,
+              cancelLabel: cancelLabel,
               danger: danger,
               content: content,
               confirmEnabled: confirmEnabled,
@@ -52,6 +55,7 @@ class GlassDialog extends StatelessWidget {
     required this.title,
     this.message,
     required this.confirmLabel,
+    this.cancelLabel = Strings.cancel,
     required this.onCancel,
     required this.onConfirm,
     this.danger = true,
@@ -62,6 +66,7 @@ class GlassDialog extends StatelessWidget {
   final String title;
   final String? message;
   final String confirmLabel;
+  final String cancelLabel;
   final VoidCallback onCancel;
   final VoidCallback onConfirm;
   final bool danger;
@@ -102,6 +107,7 @@ class GlassDialog extends StatelessWidget {
                 ?content,
                 ConfirmButtons(
                   label: confirmLabel,
+                  cancelLabel: cancelLabel,
                   danger: danger,
                   enabled: confirmEnabled,
                   onCancel: onCancel,

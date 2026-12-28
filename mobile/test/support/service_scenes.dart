@@ -93,7 +93,7 @@ final serviceScenes = <String, Scene>{
   },
   '09-servis-403': (tester, size) async {
     final app = await _service(tester, size, userId: operatorId);
-    app.backend!.permissions[(homeServer, operatorId)] = [];
+    app.backend!.grants[(homeServer, operatorId)] = [];
     await _press(app, Strings.actionStop);
     await app.tap(Strings.actionStop);
     return app;

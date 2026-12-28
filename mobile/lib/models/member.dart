@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'account.dart';
 import 'enums.dart';
 import 'json.dart';
@@ -8,7 +10,7 @@ class Member {
     required this.displayName,
     required this.email,
     required this.role,
-    required this.permittedServiceCount,
+    required this.customized,
     required this.canEdit,
     required this.joinedAt,
   });
@@ -18,7 +20,7 @@ class Member {
     displayName: json.string('display_name'),
     email: json.string('email'),
     role: Role.parse(json.string('role')),
-    permittedServiceCount: json.integer('permitted_service_count'),
+    customized: json.boolean('customized'),
     canEdit: json.boolean('can_edit'),
     joinedAt: json.time('joined_at'),
   );
@@ -26,62 +28,145 @@ class Member {
   final String userId;
   final String displayName;
   final String email;
+
+  /// The preset the member started from. It is a name only: what the member may do is in
+  /// [MemberPermissions].
   final Role role;
-  final int permittedServiceCount;
+
+  /// Whether the permissions differ from those of the preset.
+  final bool customized;
 
   /// Whether the signed-in user may change or remove this member.
   final bool canEdit;
   final DateTime joinedAt;
 }
 
-class ServicePermission {
-  const ServicePermission({
-    required this.serviceId,
-    required this.serviceName,
-    required this.canStart,
-    required this.canStop,
-    required this.canRestart,
-    required this.canLogs,
+/// What a member may do with one permission code. The code stays a text, so that a code of
+/// a newer backend is sent back as it came.
+@immutable
+class PermissionGrant {
+  const PermissionGrant.none(this.code)
+    : scope = GrantScope.none,
+      serviceIds = const {};
+
+  /// For permissions of a service: every service, also those that come later.
+  const PermissionGrant.all(this.code)
+    : scope = GrantScope.all,
+      serviceIds = const {};
+
+  /// Without any service this is the same as [PermissionGrant.none].
+  PermissionGrant.services(this.code, Set<String> services)
+    : scope = services.isEmpty ? GrantScope.none : GrantScope.services,
+      serviceIds = Set.unmodifiable(services);
+
+  factory PermissionGrant.fromJson(Json json) {
+    final code = json.string('code');
+    return switch (GrantScope.parse(json.string('scope'))) {
+      GrantScope.all => PermissionGrant.all(code),
+      GrantScope.services => PermissionGrant.services(
+        code,
+        json.strings('service_ids').toSet(),
+      ),
+      GrantScope.none || GrantScope.unknown => PermissionGrant.none(code),
+    };
+  }
+
+  final String code;
+  final GrantScope scope;
+  final Set<String> serviceIds;
+
+  bool get isOff => scope == GrantScope.none;
+  bool get isAll => scope == GrantScope.all;
+
+  bool allows(String serviceId) => isAll || serviceIds.contains(serviceId);
+
+  /// Whether [other] reaches no further than this one.
+  bool covers(PermissionGrant other) =>
+      isAll || !other.isAll && serviceIds.containsAll(other.serviceIds);
+
+  Map<String, Object?> toJson() => {
+    'code': code,
+    'scope': scope.code,
+    'service_ids': [...serviceIds],
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is PermissionGrant &&
+      other.code == code &&
+      other.scope == scope &&
+      setEquals(other.serviceIds, serviceIds);
+
+  @override
+  int get hashCode =>
+      Object.hash(code, scope, Object.hashAllUnordered(serviceIds));
+}
+
+/// A role as a set of permissions to start from.
+class PermissionPreset {
+  const PermissionPreset({
+    required this.role,
+    required this.assignable,
+    required this.permissions,
   });
 
-  factory ServicePermission.fromJson(Json json) => ServicePermission(
-    serviceId: json.string('service_id'),
-    serviceName: json.string('service_name'),
-    canStart: json.boolean('can_start'),
-    canStop: json.boolean('can_stop'),
-    canRestart: json.boolean('can_restart'),
-    canLogs: json.boolean('can_logs'),
+  factory PermissionPreset.fromJson(Json json) => PermissionPreset(
+    role: Role.parse(json.string('role')),
+    assignable: json.boolean('assignable'),
+    permissions: json.strings('permissions').toSet(),
   );
 
-  final String serviceId;
-  final String serviceName;
-  final bool canStart;
-  final bool canStop;
-  final bool canRestart;
-  final bool canLogs;
+  final Role role;
 
-  ServicePermission copyWith({
-    bool? canStart,
-    bool? canStop,
-    bool? canRestart,
-    bool? canLogs,
-  }) => ServicePermission(
-    serviceId: serviceId,
-    serviceName: serviceName,
-    canStart: canStart ?? this.canStart,
-    canStop: canStop ?? this.canStop,
-    canRestart: canRestart ?? this.canRestart,
-    canLogs: canLogs ?? this.canLogs,
+  /// Whether the signed-in user may choose it.
+  final bool assignable;
+
+  /// The codes it switches on, for all services.
+  final Set<String> permissions;
+
+  PermissionGrant grantOf(String code) => permissions.contains(code)
+      ? PermissionGrant.all(code)
+      : PermissionGrant.none(code);
+}
+
+class PermissionService {
+  const PermissionService({required this.id, required this.name});
+
+  factory PermissionService.fromJson(Json json) =>
+      PermissionService(id: json.string('id'), name: json.string('name'));
+
+  final String id;
+  final String name;
+}
+
+class MemberPermissions {
+  const MemberPermissions({
+    required this.member,
+    required this.grants,
+    required this.grantable,
+    required this.presets,
+    required this.services,
+  });
+
+  factory MemberPermissions.fromJson(Json json) => MemberPermissions(
+    member: json.object('member', Member.fromJson),
+    grants: json.list('grants', PermissionGrant.fromJson),
+    grantable: json.list('grantable', PermissionGrant.fromJson),
+    presets: json.list('presets', PermissionPreset.fromJson),
+    services: json.list('services', PermissionService.fromJson),
   );
 
-  /// Item of the `PUT` body, which has no name.
-  Map<String, Object?> toJson() => {
-    'service_id': serviceId,
-    'can_start': canStart,
-    'can_stop': canStop,
-    'can_restart': canRestart,
-    'can_logs': canLogs,
-  };
+  final Member member;
+
+  /// What the member may do, one entry per code.
+  final List<PermissionGrant> grants;
+
+  /// The most that the signed-in user may give to this member.
+  final List<PermissionGrant> grantable;
+  final List<PermissionPreset> presets;
+
+  /// Every service of the server, by name.
+  final List<PermissionService> services;
 }
 
 class Invite {

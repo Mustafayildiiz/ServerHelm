@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/theme.dart';
 import 'glass/glass_menu.dart';
 import 'leave_guard.dart';
+import 'slide_away.dart';
 
 /// Where the main navigation floats.
 enum ShellNavigation { bottom, rail }
@@ -79,8 +80,12 @@ class _AppShellState extends State<AppShell> {
                 bottom: system.bottom + AppSpacing.s16,
                 child: ValueListenableBuilder(
                   valueListenable: _withoutTabBar,
-                  builder: (_, pages, child) =>
-                      _TabBarSlot(isOpen: pages == 0, child: child!),
+                  builder: (_, pages, child) => SlideAway(
+                    isOpen: pages == 0,
+                    // Its own height, the gap below it and the system bar.
+                    distance: 2.5,
+                    child: child!,
+                  ),
                   child: GlassTabBar(
                     selectedIndex: widget.selectedIndex,
                     onSelected: _select,
@@ -107,51 +112,6 @@ class _AppShellScope extends InheritedWidget {
   @override
   bool updateShouldNotify(_AppShellScope oldWidget) =>
       navigation != oldWidget.navigation;
-}
-
-/// Slides the bottom menu out of the screen while [isOpen] is false.
-class _TabBarSlot extends StatefulWidget {
-  const _TabBarSlot({required this.isOpen, required this.child});
-
-  final bool isOpen;
-  final Widget child;
-
-  @override
-  State<_TabBarSlot> createState() => _TabBarSlotState();
-}
-
-class _TabBarSlotState extends State<_TabBarSlot> {
-  /// Its own height, the gap below it and the system bar.
-  static const _outside = Offset(0, 2.5);
-
-  /// Out of sight. The menu is not drawn then, because its blur would still cost time.
-  late bool _isGone = !widget.isOpen;
-
-  @override
-  void didUpdateWidget(_TabBarSlot oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.isOpen) _isGone = false;
-  }
-
-  @override
-  Widget build(BuildContext context) => Offstage(
-    offstage: _isGone,
-    child: ExcludeSemantics(
-      excluding: !widget.isOpen,
-      child: IgnorePointer(
-        ignoring: !widget.isOpen,
-        child: AnimatedSlide(
-          offset: widget.isOpen ? Offset.zero : _outside,
-          duration: AppMotion.of(context, AppMotion.sheetExit),
-          curve: AppMotion.curve,
-          onEnd: () {
-            if (!widget.isOpen) setState(() => _isGone = true);
-          },
-          child: widget.child,
-        ),
-      ),
-    ),
-  );
 }
 
 /// Keeps the bottom menu away while the page around it is the visible one. In landscape

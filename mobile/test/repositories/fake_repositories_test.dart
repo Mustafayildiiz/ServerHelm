@@ -213,7 +213,8 @@ void main() {
       await repositories.members.updatePermissions(
         jellyfin.serverId,
         operator.id,
-        [],
+        role: Role.operator,
+        grants: const [],
       );
 
       await api.signIn(operatorEmail);
@@ -246,20 +247,30 @@ void main() {
       expect((await repositories.notifications.notifications()).items, isEmpty);
     });
 
-    test('roles have a ceiling', () async {
+    test('nobody gives more than they have', () async {
       await api.signIn(adminEmail);
       final server = await serverNamed('Ev Sunucusu');
       final members = await repositories.members.members(server.id);
       Member withRole(Role role) => members.firstWhere((m) => m.role == role);
+      final viewer = withRole(Role.viewer).userId;
+      Future<MemberPermissions> save(
+        String userId,
+        Role role,
+        List<PermissionGrant> grants,
+      ) => repositories.members.updatePermissions(
+        server.id,
+        userId,
+        role: role,
+        grants: grants,
+      );
 
-      expect(withRole(Role.operator).permittedServiceCount, 2);
       expect(
-        {for (final m in members) m.role: m.canEdit},
+        {for (final m in members) m.role: (m.canEdit, m.customized)},
         {
-          Role.owner: false,
-          Role.admin: false,
-          Role.operator: true,
-          Role.viewer: true,
+          Role.owner: (false, false),
+          Role.admin: (false, false),
+          Role.operator: (true, true),
+          Role.viewer: (true, false),
         },
       );
       await expectLater(
@@ -267,28 +278,29 @@ void main() {
         throwsCode(ApiErrorCode.ownerProtected),
       );
       await expectLater(
-        repositories.members.changeRole(
-          server.id,
-          withRole(Role.viewer).userId,
-          Role.admin,
-        ),
+        save(viewer, Role.admin, const []),
         throwsCode(ApiErrorCode.roleCeiling),
       );
       await expectLater(
-        repositories.members.updatePermissions(
-          server.id,
-          withRole(Role.viewer).userId,
-          [],
-        ),
-        throwsCode(ApiErrorCode.notOperator),
+        save(viewer, Role.viewer, const [PermissionGrant.all('member.manage')]),
+        throwsCode(ApiErrorCode.permissionCeiling),
       );
-      final changed = await repositories.members.changeRole(
-        server.id,
-        withRole(Role.viewer).userId,
-        Role.operator,
+
+      final changed = await save(viewer, Role.operator, const [
+        PermissionGrant.all('report.view'),
+      ]);
+      expect(changed.member.role, Role.operator);
+      expect(changed.member.customized, isTrue);
+      expect(changed.grants.where((grant) => !grant.isOff), const [
+        PermissionGrant.all('report.view'),
+      ]);
+      expect(changed.grantable.where((grant) => grant.isOff), const [
+        PermissionGrant.none('member.manage'),
+      ]);
+      expect(
+        {for (final preset in changed.presets) preset.role: preset.assignable},
+        {Role.admin: false, Role.operator: true, Role.viewer: true},
       );
-      expect(changed.role, Role.operator);
-      expect(changed.permittedServiceCount, 0);
     });
   });
 
