@@ -2,6 +2,7 @@ package docker_test
 
 import (
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -85,4 +86,25 @@ func TestEventOfAListedContainerSendsTheList(t *testing.T) {
 	st.waitFor(idle)
 	wantNoList(t, backend)
 	st.finish(fake)
+}
+
+func TestGroupIsTheComposeProject(t *testing.T) {
+	labeled := app(container.StateRunning)
+	labeled.Name = "compose"
+	labeled.Labels = map[string]string{"serverhelm.enable": "true", "com.docker.compose.project": "media"}
+	added := plain("added", container.StateRunning)
+	added.Labels = map[string]string{"com.docker.compose.project": "media"}
+	fake := dockertest.New(t, labeled, added, plain("single", container.StateRunning))
+
+	services, err := docker.Services(testContext(t), docker.WithList(fake, listWith(t, "added\nsingle\n")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, s := range services {
+		got[s.ExternalRef] = s.GroupName
+	}
+	if want := map[string]string{"compose": "media", "added": "media", "single": ""}; !maps.Equal(got, want) {
+		t.Errorf("groups = %v, want %v", got, want)
+	}
 }
