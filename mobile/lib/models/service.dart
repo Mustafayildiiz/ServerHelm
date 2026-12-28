@@ -14,6 +14,7 @@ class Service {
     required this.lastSeenAt,
     required this.capabilities,
     required this.activeCommand,
+    this.groupName,
   });
 
   factory Service.fromJson(Json json) => Service(
@@ -30,6 +31,7 @@ class Service {
       json.strings('capabilities'),
     ),
     activeCommand: json.objectOrNull('active_command', ActiveCommand.fromJson),
+    groupName: json.stringOrNull('group_name'),
   );
 
   final String id;
@@ -49,6 +51,9 @@ class Service {
 
   /// Unfinished start, stop or restart command.
   final ActiveCommand? activeCommand;
+
+  /// Compose project, `null` outside Compose.
+  final String? groupName;
 
   bool can(Capability capability) => capabilities.contains(capability);
 
