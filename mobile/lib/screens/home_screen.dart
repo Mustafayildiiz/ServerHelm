@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,15 +8,16 @@ import '../core/routes.dart';
 import '../core/strings.dart';
 import '../core/theme/theme.dart';
 import '../models/models.dart';
-import '../providers/app_providers.dart';
 import '../providers/server_providers.dart';
+import '../providers/service_providers.dart';
 import '../widgets/widgets.dart';
-import 'alerts/alert_parts.dart';
+import 'home_sections.dart';
 import 'root_top_bar.dart';
 import 'servers/server_management.dart';
 import 'servers/server_summary_card.dart';
 
-/// 3. The servers as cards that are swiped sideways, and the open alerts.
+/// 3. The open alerts, the servers as cards that are swiped sideways, and the services,
+/// the last day and the last commands of the server that is shown.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -26,29 +29,86 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     with ServerManagement<HomeScreen> {
   static final _servers = serversProvider(allServers);
 
+  /// A new point comes every 5 minutes (docs/05, Yenileme).
+  static const _chartInterval = Duration(minutes: 5);
+
+  /// Id of the server whose card the row rests on, `null` for the first one.
+  final _shownId = ValueNotifier<String?>(null);
+
+  /// Its place. Without that server, the one that took it is shown, as in the row.
+  int _shownIndex = 0;
+
+  @override
+  void dispose() {
+    _shownId.dispose();
+    super.dispose();
+  }
+
+  Server _shownOf(List<Server> servers) {
+    final index = servers.indexWhere((server) => server.id == _shownId.value);
+    _shownIndex = index >= 0
+        ? index
+        : math.min(_shownIndex, servers.length - 1);
+    return servers[_shownIndex];
+  }
+
+  /// The shown server, if it has sections.
+  Server? get _shown => switch (ref.read(_servers).value) {
+    null || [] => null,
+    final servers => switch (_shownOf(servers)) {
+      Server(health: ServerHealth.pending) => null,
+      final server => server,
+    },
+  };
+
   Future<void> _refresh() {
     ref.invalidate(unreadCountProvider);
+    final shown = _shown;
     return Future.wait([
       ref.refresh(_servers.future),
       ref.refresh(latestAlertsProvider.future),
+      if (shown != null) ...[
+        if (shown.can(Capability.serviceView))
+          ref.refresh(
+            servicesProvider((serverId: shown.id, query: allServices)).future,
+          ),
+        ref.refresh(recentCommandsProvider(shown.id).future),
+      ],
     ]);
+  }
+
+  void _refreshChart() {
+    if (_shown case final shown?) {
+      ref.invalidate(lastDayProvider(shown.id));
+    }
   }
 
   @override
   Widget build(BuildContext context) => AppPage(
     topBar: rootTopBar(context, ref, title: Strings.navHome),
-    builder: (context, padding) => AutoRefresh(
-      every: AutoRefresh.usual,
-      edgeOffset: padding.top,
-      onRefresh: _refresh,
-      child: Consumer(
-        builder: (context, ref, _) => DataView(
-          value: ref.watch(_servers),
-          errorTitle: Strings.serversFailed,
-          onRetry: () => ref.invalidate(_servers),
-          frame: (state) => AppPageColumns(padding: padding, leading: [state]),
-          builder: (context, servers) =>
-              _content(context, ref, padding, servers),
+    builder: (context, padding) => Repeat(
+      every: _chartInterval,
+      onTick: _refreshChart,
+      child: AutoRefresh(
+        every: AutoRefresh.usual,
+        edgeOffset: padding.top,
+        onRefresh: _refresh,
+        onPull: _refreshChart,
+        child: Consumer(
+          builder: (context, ref, _) => DataView(
+            value: ref.watch(_servers),
+            errorTitle: Strings.serversFailed,
+            onRetry: () => ref.invalidate(_servers),
+            frame: (state) =>
+                AppPageColumns(padding: padding, leading: [state]),
+            builder: (context, servers) => ValueListenableBuilder(
+              valueListenable: _shownId,
+              builder: (context, _, _) => Consumer(
+                builder: (context, ref, _) =>
+                    _content(context, ref, padding, servers),
+              ),
+            ),
+          ),
         ),
       ),
     ),
@@ -69,33 +129,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       0,
       (sum, server) => sum + server.openAlertCount,
     );
-    final alertSection = [
-      if (alertCount > 0 && (alerts.value?.isNotEmpty ?? true)) ...[
-        _AlertsHeader(
-          count: alertCount,
-          shown: alerts.value?.length ?? alertCount,
-        ),
+    final landscape = AppPage.hasHeaderRow(context);
+    final shown = _shownOf(servers);
+    final hasSections = shown.health != ServerHealth.pending;
+
+    final alertRow = [
+      if (alertCount > 0 && (alerts.value?.isNotEmpty ?? true))
         DataView(
+          key: const ValueKey('alerts'),
           value: alerts,
+          list: null,
           errorTitle: Strings.alertsFailed,
           onRetry: () => ref.invalidate(latestAlertsProvider),
-          builder: (_, alerts) => _Alerts(alerts),
+          builder: (_, alerts) => HomeAlerts(count: alertCount, alerts: alerts),
         ),
-      ],
     ];
-    final landscape = AppPage.hasHeaderRow(context);
-    final oneColumn = !landscape || alertSection.isEmpty;
+    // A section without content must not leave a gap.
+    final chart = [
+      if (hasSections &&
+          !(ref.watch(lastDayProvider(shown.id)).value?.points.isEmpty ??
+              false))
+        HomeChart(shown, key: ValueKey(('chart', shown.id))),
+    ];
+    final trailing = [
+      if (landscape) ...alertRow,
+      if (shown.health == ServerHealth.offline)
+        const InfoBanner(
+          kind: BannerKind.warning,
+          title: Strings.kindAgentOffline,
+          message: Strings.agentOfflineText,
+        ),
+      if (hasSections && shown.can(Capability.serviceView))
+        HomeServices(shown, key: ValueKey(('services', shown.id))),
+      if (!landscape) ...chart,
+      if (hasSections &&
+          !(ref.watch(recentCommandsProvider(shown.id)).value?.isEmpty ??
+              false))
+        HomeCommands(shown, key: ValueKey(('commands', shown.id))),
+    ];
+    // Next to the chart the cards stay in their column, whatever is in the other one.
+    final twoColumns = landscape && (trailing.isNotEmpty || chart.isNotEmpty);
     return AppPageColumns(
       padding: padding,
       leading: [
+        if (!landscape) ...alertRow,
         CardCarousel(
           key: const ValueKey('servers'),
-          sideBySide: landscape && oneColumn ? 2 : 1,
           // Up to the edges of the screen, but not below the menu at the side.
           bleed: EdgeInsets.only(
             left: landscape ? 0 : padding.left,
-            right: oneColumn ? padding.right : 0,
+            right: twoColumns ? 0 : padding.right,
           ),
+          onRest: (key) => _shownId.value = (key! as ValueKey<String>).value,
           cards: [
             for (final server in servers)
               ServerSummaryCard(
@@ -107,8 +192,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               ),
           ],
         ),
+        if (landscape) ...chart,
       ],
-      trailing: alertSection,
+      trailing: twoColumns && trailing.isEmpty
+          ? const [SizedBox.shrink()]
+          : trailing,
     );
   }
 
@@ -119,48 +207,4 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     actionLabel: Strings.titleAddServer,
     onAction: () => context.push(AppRoutes.addServer),
   );
-}
-
-class _AlertsHeader extends StatelessWidget {
-  const _AlertsHeader({required this.count, required this.shown});
-
-  final int count;
-  final int shown;
-
-  @override
-  Widget build(BuildContext context) {
-    return SectionHeader(
-      Strings.openAlerts(count),
-      trailing: count > shown
-          ? AppLink.small(
-              label: Strings.all,
-              onPressed: () => context.go(AppRoutes.alerts),
-            )
-          : null,
-    );
-  }
-}
-
-class _Alerts extends ConsumerWidget {
-  const _Alerts(this.alerts);
-
-  final List<Alert> alerts;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final now = ref.watch(clockProvider)();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.s8,
-      children: [
-        for (final alert in alerts)
-          AlertTile(
-            key: ValueKey(alert.id),
-            alert: alert,
-            now: now,
-            onTap: () => context.push(AppRoutes.alert(alert.id)),
-          ),
-      ],
-    );
-  }
 }

@@ -22,7 +22,8 @@ class ServerSummaryCard extends ConsumerStatefulWidget {
 
   final Server server;
 
-  /// Screen 3: gauges, and temperature, services and alerts below them.
+  /// Screen 3: gauges, and temperature and alerts below them. The screen itself says what
+  /// an offline agent means.
   final bool isOverview;
   final VoidCallback? onTap;
 
@@ -61,20 +62,15 @@ class _ServerSummaryCardState extends ConsumerState<ServerSummaryCard> {
         ram: metrics?.memPct,
         disk: metrics?.diskPct,
         note: switch (server.health) {
-          ServerHealth.offline => Strings.offlineNote,
+          ServerHealth.offline =>
+            widget.isOverview ? null : Strings.offlineNote,
           ServerHealth.pending when connecting => Strings.paired,
           ServerHealth.pending =>
             managed ? Strings.pendingNote : Strings.pendingMemberNote,
           _ => null,
         },
         overview: widget.isOverview
-            ? (
-                temperature: metrics?.tempC,
-                services: server.can(Capability.serviceView)
-                    ? server.serviceCount
-                    : null,
-                alerts: server.openAlertCount,
-              )
+            ? (temperature: metrics?.tempC, alerts: server.openAlertCount)
             : null,
         managed: managed,
         opens: widget.onTap != null,
@@ -116,8 +112,6 @@ class _ServerSummaryCardState extends ConsumerState<ServerSummaryCard> {
               if (paired) ...[
                 if (overview.temperature case final celsius?)
                   (Strings.temperature, formatTemperature(celsius)),
-                if (overview.services case final count?)
-                  (Strings.titleServices, '$count'),
                 if (overview.alerts > 0)
                   (null, Strings.openAlerts(overview.alerts)),
               ],

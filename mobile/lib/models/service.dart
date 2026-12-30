@@ -55,6 +55,10 @@ class Service {
   /// Compose project, `null` outside Compose.
   final String? groupName;
 
+  /// Counted as running (docs/17, 8).
+  bool get isUp =>
+      status == ServiceStatus.running || status == ServiceStatus.unhealthy;
+
   bool can(Capability capability) => capabilities.contains(capability);
 
   /// Whether the user has the permission for [action], whatever the [status] is.

@@ -58,12 +58,14 @@ String outcomeText(Command command, String service) {
 /// Sends [action] to [service] and says whether it was accepted. What the agent makes of
 /// it comes later, see [CommandPoll].
 ///
+/// [isOffline] says whether the agent is; without it `serverProvider` is asked.
 /// [onReload] loads the service again after an answer that shows that it has changed.
 Future<bool> sendCommand(
   BuildContext context,
   WidgetRef ref,
   Service service,
   CommandAction action, {
+  bool? isOffline,
   required VoidCallback onReload,
   VoidCallback? onDenied,
 }) async {
@@ -71,8 +73,9 @@ Future<bool> sendCommand(
   try {
     final notifier = ref.read(sendCommandProvider(lane).notifier);
     if (!await notifier.submit(action) || !context.mounted) return false;
-    final server = ref.read(serverProvider(service.serverId)).value;
-    if (server?.health == ServerHealth.offline) {
+    if (isOffline ??
+        ref.read(serverProvider(service.serverId)).value?.health ==
+            ServerHealth.offline) {
       showGlassSnackbar(
         context,
         Strings.commandOffline,

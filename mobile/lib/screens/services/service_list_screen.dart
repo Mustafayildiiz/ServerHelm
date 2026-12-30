@@ -25,6 +25,13 @@ class ServiceListScreen extends ConsumerStatefulWidget {
 
   final String serverId;
 
+  /// Also on screen 3.
+  static const noServicesState = FeedbackState.empty(
+    icon: AppIcons.hardDrives,
+    title: Strings.noServices,
+    message: Strings.noServicesText,
+  );
+
   @override
   ConsumerState<ServiceListScreen> createState() => _ServiceListScreenState();
 }
@@ -145,7 +152,7 @@ class _ServiceListScreenState extends ConsumerState<ServiceListScreen> {
                 if (shown.isEmpty) {
                   return page(
                     services.isEmpty && _query == allServices
-                        ? _noServices
+                        ? ServiceListScreen.noServicesState
                         : _noResults,
                   );
                 }
@@ -219,12 +226,6 @@ class _ServiceListScreenState extends ConsumerState<ServiceListScreen> {
     ),
   );
 
-  static const _noServices = FeedbackState.empty(
-    icon: AppIcons.hardDrives,
-    title: Strings.noServices,
-    message: Strings.noServicesText,
-  );
-
   static const _noResults = FeedbackState.empty(
     icon: AppIcons.search,
     title: Strings.noResults,
@@ -260,13 +261,7 @@ class _GroupHeader extends ConsumerWidget {
       for (final service in group.services)
         if (service.status != ServiceStatus.missing) service,
     ];
-    final running = present
-        .where(
-          (service) =>
-              service.status == ServiceStatus.running ||
-              service.status == ServiceStatus.unhealthy,
-        )
-        .length;
+    final running = present.where((service) => service.isUp).length;
     final title = SectionHeader(
       '${name ?? Strings.otherGroup} · '
       '${Strings.groupRunning(running, present.length)}',

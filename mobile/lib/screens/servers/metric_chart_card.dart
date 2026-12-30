@@ -58,7 +58,16 @@ class MetricChartCard extends ConsumerWidget {
     required this.metrics,
     required this.range,
     this.compact = false,
-  });
+  }) : onTap = null;
+
+  /// The CPU of the last 24 hours on screen 3. The line never has the warning colour.
+  const MetricChartCard.overview({
+    super.key,
+    required this.metrics,
+    required VoidCallback this.onTap,
+  }) : metric = ChartedMetric.cpu,
+       range = MetricsRange.day,
+       compact = true;
 
   final ChartedMetric metric;
   final Metrics metrics;
@@ -66,6 +75,7 @@ class MetricChartCard extends ConsumerWidget {
 
   /// For two rows of cards in landscape.
   final bool compact;
+  final VoidCallback? onTap;
 
   static const _axisLabels = 4;
 
@@ -95,38 +105,48 @@ class MetricChartCard extends ConsumerWidget {
         ? (values.reduce(math.min) - 5, values.reduce(math.max) + 5)
         : (0.0, 100.0);
 
-    return MetricCard(
-      icon: metric.icon,
-      label: metric.label,
-      value: metric._format(current),
-      chart: LineChart(
-        points: [
-          for (final point in points)
-            ChartPoint(_position(point.time), metric.valueOf(point)),
-        ],
-        minX: _position(start),
-        maxX: _position(end),
-        minY: low,
-        maxY: high,
-        maxGap: metrics.bucket.inMilliseconds * 2,
-        compact: compact,
-        warning: current != null && current >= metric._warnsAt,
-        axisLabels: [
-          for (var i = 0; i < _axisLabels; i++)
-            _axisLabel(start.add(range.length * (i / (_axisLabels - 1)))),
-        ],
-        semanticLabel: Strings.chartSummary(
-          metric: metric.label,
-          range: switch (range) {
-            MetricsRange.hour => Strings.spokenHour,
-            MetricsRange.day => Strings.spokenDay,
-            MetricsRange.week => Strings.spokenWeek,
-          },
-          now: metric._speak(current),
-          highest: metric._speak(peak),
-        ),
+    final chart = LineChart(
+      points: [
+        for (final point in points)
+          ChartPoint(_position(point.time), metric.valueOf(point)),
+      ],
+      minX: _position(start),
+      maxX: _position(end),
+      minY: low,
+      maxY: high,
+      maxGap: metrics.bucket.inMilliseconds * 2,
+      compact: compact,
+      warning: onTap == null && current != null && current >= metric._warnsAt,
+      axisLabels: [
+        for (var i = 0; i < _axisLabels; i++)
+          _axisLabel(start.add(range.length * (i / (_axisLabels - 1)))),
+      ],
+      semanticLabel: Strings.chartSummary(
+        metric: metric.label,
+        range: switch (range) {
+          MetricsRange.hour => Strings.spokenHour,
+          MetricsRange.day => Strings.spokenDay,
+          MetricsRange.week => Strings.spokenWeek,
+        },
+        now: metric._speak(current),
+        highest: metric._speak(peak),
       ),
     );
+    return switch (onTap) {
+      null => MetricCard(
+        icon: metric.icon,
+        label: metric.label,
+        value: metric._format(current),
+        chart: chart,
+      ),
+      final onTap => MetricCard.overview(
+        icon: metric.icon,
+        label: Strings.cpuLastDay,
+        value: Strings.highest(metric._format(peak)),
+        chart: chart,
+        onTap: onTap,
+      ),
+    };
   }
 
   String _axisLabel(DateTime time) =>

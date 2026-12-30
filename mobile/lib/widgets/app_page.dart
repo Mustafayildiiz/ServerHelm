@@ -313,7 +313,9 @@ class AppPageColumns extends StatelessWidget {
         crossAxisAlignment: twoColumns
             ? CrossAxisAlignment.start
             : CrossAxisAlignment.stretch,
-        spacing: AppSpacing.s16,
+        spacing:
+            AppSpacing.s16 -
+            (twoColumns ? 0 : _headingEdge(trailing.firstOrNull)),
         children: [
           _column(
             [if (title != null) _PageTitle(title), ...leading],
@@ -430,6 +432,10 @@ class AppPageList extends StatelessWidget {
   }
 }
 
+/// A widget whose first line is a heading as high as a touch target. What is empty above
+/// the text is a part of the gap.
+abstract interface class StartsWithHeading implements Widget {}
+
 /// Touch area above and below what is visible of [widget]. Gaps are measured from what
 /// is visible.
 double _touchEdge(Widget widget) => switch (widget) {
@@ -439,13 +445,19 @@ double _touchEdge(Widget widget) => switch (widget) {
   _ => 0,
 };
 
+double _headingEdge(Widget? widget) =>
+    widget is StartsWithHeading ? AppSpacing.s8 : 0;
+
 List<Widget> _withGaps(List<Widget> children, double gap) => [
   for (final (i, child) in children.indexed) ...[
     if (i > 0)
       SizedBox(
         height: math.max(
           0,
-          gap - _touchEdge(children[i - 1]) - _touchEdge(child),
+          gap -
+              _touchEdge(children[i - 1]) -
+              _touchEdge(child) -
+              _headingEdge(child),
         ),
       ),
     child,

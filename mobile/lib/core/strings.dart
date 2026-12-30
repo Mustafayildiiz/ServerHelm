@@ -213,6 +213,15 @@ abstract final class Strings {
   static String openAlerts(int count) => '$count açık uyarı';
   static String alertSubtitle(String server, String elapsed) =>
       '$server, $elapsed';
+  static String latestAlert(String title, String server) =>
+      'Son: $title, $server';
+  static const agentOfflineText =
+      'Son bilinen durum gösteriliyor. Komutlar 5 dakika kuyrukta bekler.';
+  static const lastKnownState = 'Son bilinen durum';
+  static const cpuLastDay = 'CPU, son 24 saat';
+  static String highest(String value) => 'En yüksek $value';
+  static const recentCommands = 'Son işlemler';
+  static const recentCommandsFailed = 'İşlemler yüklenemedi';
 
   // 4. Server list.
   static const searchServers = 'Sunucu ara';

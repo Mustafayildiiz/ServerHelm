@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../core/theme/theme.dart';
 import 'sliding_mark.dart';
@@ -18,19 +19,19 @@ class CardCarousel extends StatefulWidget {
   const CardCarousel({
     super.key,
     required this.cards,
-    this.sideBySide = 1,
     this.bleed = EdgeInsets.zero,
-  }) : assert(cards.length > 0),
-       assert(sideBySide > 0);
+    this.onRest,
+  }) : assert(cards.length > 0);
 
   final List<Widget> cards;
-
-  /// Cards that are visible next to each other, if they do not become too narrow.
-  final int sideBySide;
 
   /// How far cards are visible beside the row, up to the edge of the screen. The next
   /// card peeks in only where there is such a space on the right.
   final EdgeInsets bleed;
+
+  /// Key of the card that the row has come to rest on after it was moved. Not called for
+  /// the cards that it passes, nor when [cards] change.
+  final ValueChanged<Key?>? onRest;
 
   @override
   State<CardCarousel> createState() => _CardCarouselState();
@@ -39,7 +40,7 @@ class CardCarousel extends StatefulWidget {
 class _CardCarouselState extends State<CardCarousel> {
   final _controller = ScrollController();
 
-  /// Key of the first card at the place where the row rests or will rest.
+  /// Key of the card at the place where the row rests or will rest.
   late final _shown = ValueNotifier<Key?>(widget.cards.first.key);
 
   /// The layout that the scroll offset belongs to.
@@ -101,21 +102,32 @@ class _CardCarouselState extends State<CardCarousel> {
     _index = index;
   }
 
-  /// Width of a card and how many are visible at once.
-  (double, int) _measure(BuildContext context, double width) {
-    final cards = widget.cards.length;
-    // A long word in large text needs a wider card.
-    final narrowest = MediaQuery.textScalerOf(context)
-        .scale(AppSizes.carouselMinCard);
-    for (var visible = math.min(widget.sideBySide, cards); ; visible--) {
-      final full = (width - (visible - 1) * _gap) / visible;
-      if (visible > 1 && full < narrowest) continue;
-      if (cards == visible || widget.bleed.right == 0) return (full, visible);
-      final peeking =
-          (width + AppSpacing.edge - AppSizes.carouselPeek) / visible - _gap;
-      return (peeking < narrowest ? full : peeking, visible);
+  /// Tells where the row has come to rest. A finger that stops it on its way also ends
+  /// the movement, but between two cards.
+  bool _ended(ScrollEndNotification notification) {
+    final stops = _stops!;
+    final offset = notification.metrics.pixels;
+    final index = stops.nearest(offset);
+    if ((offset - stops.offsetOf(index)).abs() > 1) return false;
+    final key = widget.cards[index].key;
+    void tell() {
+      if (mounted) widget.onRest?.call(key);
     }
+
+    final scheduler = SchedulerBinding.instance;
+    // A new layout can end a movement too, and nothing may change during it.
+    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      scheduler.addPostFrameCallback((_) => tell());
+    } else {
+      tell();
+    }
+    return false;
   }
+
+  double _cardWidth(double width) =>
+      widget.cards.length == 1 || widget.bleed.right == 0
+      ? width
+      : width + AppSpacing.edge - AppSizes.carouselPeek - _gap;
 
   static const _gap = AppSpacing.s12;
 
@@ -123,10 +135,10 @@ class _CardCarouselState extends State<CardCarousel> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final cards = widget.cards;
-      final (width, visible) = _measure(context, constraints.maxWidth);
+      final width = _cardWidth(constraints.maxWidth);
       final stops = _Stops(
         stride: width + _gap,
-        count: cards.length - visible + 1,
+        count: cards.length,
         end: math.max(
           0,
           cards.length * (width + _gap) - _gap - constraints.maxWidth,
@@ -140,23 +152,26 @@ class _CardCarouselState extends State<CardCarousel> {
         children: [
           ClipRect(
             clipper: _BleedClipper(widget.bleed),
-            child: SingleChildScrollView(
-              controller: _controller,
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              physics: _physics,
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: _gap,
-                  children: [
-                    for (final card in cards)
-                      SizedBox(
-                        key: card.key,
-                        width: width,
-                        child: RepaintBoundary(child: card),
-                      ),
-                  ],
+            child: NotificationListener<ScrollEndNotification>(
+              onNotification: _ended,
+              child: SingleChildScrollView(
+                controller: _controller,
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                physics: _physics,
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: _gap,
+                    children: [
+                      for (final card in cards)
+                        SizedBox(
+                          key: card.key,
+                          width: width,
+                          child: RepaintBoundary(child: card),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -41,6 +41,20 @@ final commandHistoryProvider = FutureProvider.autoDispose
       return page.items;
     });
 
+/// The last three commands of a server that are not about logs, for screen 3. The backend
+/// leaves out those of others when the user may not see them.
+final recentCommandsProvider = FutureProvider.autoDispose
+    .family<List<Command>, String>((ref, serverId) async {
+      final page = await ref
+          .watch(repositoriesProvider)
+          .services
+          .commands(serverId, limit: 20);
+      return page.items
+          .where((command) => command.action != CommandAction.logsTail)
+          .take(3)
+          .toList();
+    });
+
 /// Which commands of a service are followed. Logs are on their own, because they run
 /// next to the other commands (docs/moduller/komut-kuyrugu.md).
 typedef CommandLane = ({String serviceId, bool isLog});
@@ -135,6 +149,7 @@ class CommandFollower extends Notifier<FollowedCommand> {
 /// Loads the lists again that show [command].
 void _reloadLists(Ref ref, Command command) {
   ref.invalidate(queuedCommandsProvider(command.serverId));
+  ref.invalidate(recentCommandsProvider(command.serverId));
   ref.invalidate(
     commandHistoryProvider((
       serverId: command.serverId,
