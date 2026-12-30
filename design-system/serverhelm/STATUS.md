@@ -25,6 +25,6 @@ Revizyon 3 (2026-12-15): "Ajan ve E-posta" sayfası eklendi (terminal eşleştir
 
 Revizyon 4 (2026-12-25): yeni görünüm. Renkler, Barlow yazı ailesi, köşe yarıçapları ve bütün ekranlar (dikey, yatay, durumlar) yenilendi; `Gauge`, `Swatch`, `Row/Toggle`, `Row/Accent` bileşenleri ve "Ana renk" değişken koleksiyonu (Grafit, Turkuaz, Mor, Mavi) eklendi; cam yalnızca menüde kaldı. Önceki hâl Figma sürüm geçmişinde "Yeni görünümden önce" adıyla durur. "Ajan ve E-posta" sayfası değişmedi. Kararlar: [K-63 - K-69](../../docs/13-karar-kaydi.md).
 
-Açık tasarım işi: ekran 25 (Daveti kabul et) ve ekran 24'ün yatayı Figma'da çizilmedi; mevcut bileşenlerle kurulacak.
+Açık tasarım işi: ekran 3'ün yeni bölümleri ([K-85, K-86](../../docs/13-karar-kaydi.md)) Figma'ya işlenmedi, görselleri uygulamanın bileşenleriyle üretildi; ekran 25 (Daveti kabul et) ve ekran 24'ün yatayı Figma'da çizilmedi; mevcut bileşenlerle kurulacak.
 
 Figma'ya erişim gerekmez: tüm ekranlar [`docs/ekranlar/`](../../docs/ekranlar/) altında görüntü, [`docs/17-ekran-ayrintilari.md`](../../docs/17-ekran-ayrintilari.md) içinde metin olarak durur.

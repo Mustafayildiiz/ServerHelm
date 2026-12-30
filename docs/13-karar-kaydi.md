@@ -107,3 +107,5 @@ Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx 
 | K-82 | Geçişte etkin operatör davetleri iptal edilir | "Servis izni olmadan başlar" sözüyle oluşturulmuşlardı; yeni içerikle fazla yetki verirlerdi | V |
 | K-83 | Eski servis izni uçları, M-12 yayına çıkana kadar çalışır | Backend `main`'den kendiliğinden güncellenir; telefondaki eski sürüm bozulmamalı | V |
 | K-84 | Yetki kaydı tüm kümeyi tek istekte değiştirir, mobil verilebilecekleri backend'den alır (`grantable`) | Yarım kalan değişiklik olmaz; kural tek yerde kalır (K-52) | V |
+| K-85 | Genel ekranında kartların altında, görünen sunucunun servisleri, son 24 saatlik CPU grafiği ve son üç işlemi gösterilir. Yeni uç yoktur; satırda yalnızca Başlat veya Yeniden başlat vardır | Uyarı yokken ekranın yarısından fazlası boştu; en sık yapılan iş tek dokunuşa iner. Durdurma kesinti yaptığı için ayrıntı ekranında kalır | S |
+| K-86 | Genel ekranında uyarılar liste yerine kartların üstünde tek satırdır | Uyarılar bütün sunuculara, bölümler tek sunucuya aittir; arada dursalar hangi servisin hangi sunucuda olduğu karışırdı | S |

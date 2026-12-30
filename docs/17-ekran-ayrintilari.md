@@ -47,7 +47,7 @@ Her ekranın içeriği, metinleri ve davranışı. Rota, izin ve uç listesi: [0
 | 13, servis seçimi | Servis bulunamadı | Ajan bağlanıp servisleri bildirince seçebilirsin. |
 | 16 | Kayıt yok | Filtreyi veya tarih aralığını değiştir. |
 
-Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikler / Uyarılar / Bildirimler / Kurallar / Üyeler / Yetkiler / Rapor / Denetim kaydı} yüklenemedi" + bağlantı metni + "Yeniden dene".
+Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikler / Uyarılar / Bildirimler / Kurallar / Üyeler / Yetkiler / Rapor / Denetim kaydı / İşlemler (ekran 3)} yüklenemedi" + bağlantı metni + "Yeniden dene".
 
 Örnekler: <img src="ekranlar/durum-sunucular-bos.png" width="170" alt="Sunucu listesi boş"> <img src="ekranlar/durum-sunucular-yukleniyor.png" width="170" alt="Sunucu listesi yükleniyor"> <img src="ekranlar/durum-sunucular-hata.png" width="170" alt="Sunucu listesi hata"> <img src="ekranlar/durum-servisler-bos.png" width="170" alt="Servis listesi boş"> <img src="ekranlar/durum-servisler-yukleniyor.png" width="170" alt="Servis listesi yükleniyor"> <img src="ekranlar/durum-servisler-hata.png" width="170" alt="Servis listesi hata">
 
@@ -72,8 +72,17 @@ Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikle
 ## 3. Genel
 <img src="ekranlar/03-dikey.png" width="220" alt="Genel dikey"> <img src="ekranlar/03-dikey-acik.png" width="220" alt="Genel dikey açık tema"> <img src="ekranlar/03-yatay.png" width="420" alt="Genel yatay"> <img src="ekranlar/03-yatay-acik.png" width="420" alt="Genel yatay açık tema">
 
+Sayfanın tamamı: <img src="ekranlar/03-dikey-tam.png" width="220" alt="Genel, kaydırılınca görünen bölümlerle">
+
+Uyarı yok, çevrimdışı, izleyici ve eşleşme bekleyen: <img src="ekranlar/durum-genel-uyari-yok.png" width="190" alt="Genel, açık uyarı yok"> <img src="ekranlar/durum-genel-cevrimdisi.png" width="190" alt="Genel, görünen sunucu çevrimdışı"> <img src="ekranlar/durum-genel-izleyici.png" width="190" alt="Genel, izleyici görünümü"> <img src="ekranlar/durum-genel-bekleyen.png" width="190" alt="Genel, görünen sunucu eşleşme bekliyor">
+
 Üçten fazla sunucu ve cam efekti kapalı: <img src="ekranlar/durum-genel-cok-sunucu.png" width="190" alt="Genel, üçten fazla sunucu"> <img src="ekranlar/durum-genel-cam-kapali.png" width="190" alt="Genel, cam efekti kapalı">
 
+Yukarıdan aşağıya: uyarı satırı · sunucu kartları · (çevrimdışıysa) bilgi kutusu · Servisler · Son 24 saat · Son işlemler. Uyarı satırı **bütün** sunuculara, kartların altındaki bölümler **görünen karttaki** sunucuya aittir.
+
+- **Uyarı satırı** (`Row/Alert`): n = sunucuların `open_alert_count` toplamı; 0 ise satır yoktur.
+  - Birden çok uyarı: başlık "{n} açık uyarı", alt metin "Son: {en yeni uyarının başlığı}, {sunucu}"; ikon, gelen `open` + `acknowledged` uyarıların **en yüksek** önemidir. Dokununca 11.
+  - Tek uyarı: uyarının kendisi; alt metin "{sunucu}, {geçen zaman}". Dokununca 24.
 - **Sunucu kartları:** yana kayan tek satır, kart başına bir sunucu (`Card/Server`, "Overview" çeşidi); sıra "Sunucular" sekmesiyle aynıdır. Altında ayrı bir sunucu listesi yoktur.
   - **Dikey:** kart içerik genişliğindedir, sıradaki kartın 24'lük ucu ekranın sağ kenarında görünür. Kaydırma her zaman bir kartta durur, bir savurma bir kart ilerletir. Son kart içeriğin sağ kenarına yaslanır.
   - Altında sayfa noktaları; ekran okuyucu bunları okumaz. Tek sunucuda kart tam genişliktedir, nokta ve kaydırma yoktur.
@@ -81,18 +90,24 @@ Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikle
   - Yenilemede satır yerinden oynamaz. Sıra değişse, başka bir sunucu silinse veya telefon çevrilse de görünen sunucu aynı kalır; o sunucu silinirse yerine gelen görünür.
 - **Kartın içeriği:** başlık satırı aşağıdaki kurallarla aynıdır.
   - Üç kadran (`Gauge`): CPU, RAM, Disk. Yayın rengi değerin düzeyinden gelir (aşağıda); sunucunun durumunu başlıktaki ikon verir.
-  - Altında bilgi satırı: Sıcaklık (`temp_c` `null` değilse) · Servisler (`service_count`, yalnızca `service.view` ile) · "{n} açık uyarı" (`open_alert_count` 0'dan büyükse).
+  - Altında bilgi satırı: Sıcaklık (`temp_c` `null` değilse) · "{n} açık uyarı" (`open_alert_count` 0'dan büyükse).
   - Eşleşme bekleyen kartta kadran ve bilgi satırı yerine ortada ikon ve not vardır: eşleştirebilen kişide `qr-code`, diğerlerinde saat.
   - Dokununca 6. Ekran okuyucu kartı tek cümle okur: "Ev Sunucusu, Çevrimiçi, CPU yüzde 34, RAM yüzde 61, Disk yüzde 72", ardından kartta yazan diğer bilgiler; değer yoksa "bilinmiyor". Kalem düğmesi ayrı okunur.
-- **"{n} açık uyarı":** n = sunucuların `open_alert_count` toplamı; altında `open` + `acknowledged`, yeniden eskiye en çok 3 `Row/Alert`; fazlası varsa başlığın sağında "Tümü" → 11. Alt metin: "{sunucu}, {geçen zaman}"; önem, ikonun ekran okuyucu metnidir. Uyarı yoksa bölüm görünmez.
-- Hiç sunucu yoksa kartlar ve başlık yerine boş durum görünür.
-- **Yatay:** sol sütun sunucu kartları (sütunda bir kart, uç görünmez), sağ sütun uyarılar. Uyarı yoksa satır bütün genişliği kullanır ve iki kart yan yana durur; kart çok daralacaksa (200, yazı ölçeğiyle büyür) tek kart.
+- **Görünen sunucunun bölümleri:** kart yerine oturunca o sunucuya geçer; kaydırırken aradaki sunucular için istek gönderilmez. Her bölüm kendi yükleniyor ve hata durumunu gösterir, biri yüklenemezse diğerleri kalır. Sunucu `pending` ise hiçbiri görünmez.
+  - **Çevrimdışı kutusu** (uyarı): "Ajan çevrimdışı" / "Son bilinen durum gösteriliyor. Komutlar 5 dakika kuyrukta bekler." Karttaki çevrimdışı notunun yerini alır.
+  - **Servisler** (`service.view`): başlığın yanında "{çalışan}/{toplam} çalışıyor" (`missing` sayılmaz; sunucu çevrimdışıysa yerine "Son bilinen durum"), sağda "Tümü" → 8. Altında en çok 4 `Row/ServiceCompact`; sıra: Sağlıksız, Durdu, Yeniden başlıyor, Çalışıyor; aynı durumda ada göre. `missing` servis gösterilmez. Servis yoksa 8'in boş durum metni.
+    - Satırda tek düğme: [ekran 9'un tablosuna](#9-servis-detayı) göre Başlat, yoksa Yeniden başlat. İkisi de yoksa ok. Durdur ve log yalnızca 9'dadır. Satıra dokununca 9.
+    - Onay, komut akışı ve snackbar'lar ekran 9 ile aynıdır. Etkin komut varken düğme kapalıdır, alt metin "{Eylem} · {komut durumu}" olur. 403'te snackbar gösterilir ve servisler yenilenir; kalıcı kutu yoktur.
+  - **Son 24 saat** (`Card/Metric`, Overview): "CPU, son 24 saat" · "En yüksek %{en büyük cpu_max}" · grafik (`cpu_avg`; eksen, boşluk ve ekran okuyucu metni [ekran 7](#7-metrik-grafikleri) gibi). Çizgi her zaman ana renktedir. Dokununca 7. Hiç nokta yoksa kart görünmez.
+  - **Son işlemler:** `GET servers/{id}/commands?limit=20` yanıtındaki ilk 3 komut, log istekleri (`logs_tail`) hariç. `Row/Command`: ikon komut durumundan · "{servis} · {Eylem}" · "{ad}, {geçen zaman}"; sonuç `succeeded` değilse başına durum etiketi: "Başarısız, {ad}, dün". Satır dokunulmaz. `audit.read` varsa başlığın sağında "Tümü" → 16. `command.history` yoksa yalnızca kişinin kendi komutları gelir. Komut yoksa bölüm görünmez.
+- Hiç sunucu yoksa hepsinin yerine boş durum görünür.
+- **Yatay:** sol sütun sunucu kartları (sütunda bir kart, uç görünmez) ve Son 24 saat; sağ sütun uyarı satırı, çevrimdışı kutusu, Servisler ve Son işlemler. Sağ sütun boşsa ve sol sütunda yalnızca kartlar varsa (eşleşme bekleyen sunucu, uyarı yok) kart satırı bütün genişliği kullanır.
 
 **`Card/Server` kuralları (3, 4, 6)**
 - Durum ikonu ve rengi `health`'ten ([18](18-metinler.md#durum-etiketleri)); ekran okuyucu durum etiketini okur.
 - Alt metin çevrimiçiyken çalışma süresi, çevrimdışıyken "{geçen zaman} görüldü".
 - Gösterge ve kadran düzeyi: < 80 Normal, 80-90 Warning, > 90 Error. `latest_metrics = null` ise değer "-", dolgu ve yay yok.
-- Çevrimdışıyken gösterge ve kadranlar son bilinen değeri neutral renkle gösterir; altında not: "Ajan çevrimdışı. Komutlar 5 dakika kuyrukta bekler."
+- Çevrimdışıyken gösterge ve kadranlar son bilinen değeri neutral renkle gösterir; altında (4 ve 6) not: "Ajan çevrimdışı. Komutlar 5 dakika kuyrukta bekler."
 - **Kalem düğmesi** yalnızca `server.manage` varsa görünür (ekran okuyucu: "{sunucu}: Sunucuyu düzenle"). [Ekran 6](#6-sunucu-detayı)'daki alt sayfayı bulunulan ekranın üstünde açar. Kaydedince veya anahtar iptal edilince aynı ekranda kalınır ve kart yenilenir; silinince 3 ve 4'te kart listeden kalkar, 6'dan 4'e dönülür.
 - Eşleşme bekleyen sunucuda gösterge ve kadran çizilmez, yalnızca not vardır: "Eşleştirmeyi tamamlamak için dokun." (yalnızca `server.manage`; diğerlerinde "Sahibin eşleştirmesi bekleniyor."). `agent_paired = true` ise herkeste "Eşleştirildi. Ajan bağlanıyor…".
 
