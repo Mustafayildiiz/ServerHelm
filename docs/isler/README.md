@@ -67,6 +67,7 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [M-10](M-10-console.md) | Konsol (E-1'den sonra) | E-1 |
 | [M-11](M-11-service-groups.md) | Gruplu servis listesi ve toplu başlatma | B-11 |
 | [M-12](M-12-member-permissions.md) | Üyeler ve üye yetkileri ekranları | B-12, M-11 |
+| [M-13](M-13-home-sections.md) | Genel ekranında sunucu bölümleri | M-12 |
 
 ## Proje sahibi
 | Paket | İş | Bağımlı |

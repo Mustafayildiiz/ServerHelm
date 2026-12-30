@@ -30,7 +30,7 @@ Yatayda sayfanın başlığı, ana aracı (arama, dönem veya ana düğme) ve ü
 |---|---|---|---|---|---|
 | 1 | Giriş | `/login` | - | 9:2 / 9:23 | `auth/login` |
 | 2 | Kayıt | `/register` | - | 9:46 / 9:73 | `auth/register` |
-| 3 | Genel | `/home` | herkes | 9:101 / 9:266 | `GET servers`, `GET alerts?status=open,acknowledged` |
+| 3 | Genel | `/home` | herkes | 9:101 / 9:266 | `GET servers`, `GET alerts?status=open,acknowledged`; görünen sunucu için `GET servers/{id}/services`, `metrics?range=24h`, `commands` |
 | 4 | Sunucu listesi | `/servers` | herkes | 10:613 / 10:742 | `GET servers` |
 | 5 | Sunucu ekle / eşleştir | `/servers/add`, `/servers/:id/pair` | herkes / `server.manage` | 10:867 / 10:916 | `POST servers`, `POST servers/:id/pair` |
 | 6 | Sunucu detayı | `/servers/:id` | üye | 10:965 / 10:1107 | `GET/PATCH/DELETE servers/:id`, `agent/revoke`, `GET servers/:id/commands` |
@@ -106,6 +106,7 @@ Diğer ekranların yükleniyor, boş ve hata durumları aynı `State/Feedback` b
 |---|---|
 | Tüm veri ekranları (26 hariç) | Açılışta, uygulama öne gelince, aşağı çekince |
 | 3, 4, 6, 8, 11 | Ayrıca görünürken 30 sn'de bir |
+| 3, Son 24 saat grafiği | Ekranla birlikte değil, görünürken 5 dakikada bir (veri aralığı kadar) |
 | 7 | Ayrıca 1 saat aralığında 30 sn'de bir |
 | 9 | Kendiliğinden **yenilenmez**; yalnızca etkin komut varken komut 2 sn'de bir sorulur, komut bitince ve 403'te servis yeniden yüklenir |
 | 24 | Push ile açılınca ve onayla/çöz sonrası |
@@ -116,11 +117,12 @@ Arka planda sorgu yapılmaz. Zamanlı yenileme hata verirse eldeki veri korunur,
 ## Bileşen eşlemesi
 Figma bileşen adı Flutter widget adının temelidir (`Card/Server` → `ServerCard`).
 
-`Badge/Status` · `Button` · `Button/Icon` · `Chip/Filter` · `Chip/Command` · `Chip/Action` · `Switch` · `Meter` · `Gauge` · `Segment` · `Swatch` · `Field/Text` · `Field/Code` · `Bar/Search` · `Bar/Save` · `Chart/Line` · `Card/Metric` · `Card/Server` · `Card/Carousel` · `Card/Stat` · `Row/Service` · `Row/Alert` · `Row/Member` · `Row/Audit` · `Row/Setting` · `Row/Toggle` · `Row/Theme` · `Row/Accent` · `State/Feedback` · `Console/Panel` · `Console/Entry` · `Glass/TabBar` · `Glass/NavRail` · `Glass/TopBar` · `Glass/FAB` · `Glass/Snackbar` · `Glass/Dialog` · `Glass/ContextMenu` · `Glass/Sheet`
+`Badge/Status` · `Button` · `Button/Icon` · `Chip/Filter` · `Chip/Command` · `Chip/Action` · `Switch` · `Meter` · `Gauge` · `Segment` · `Swatch` · `Field/Text` · `Field/Code` · `Bar/Search` · `Bar/Save` · `Chart/Line` · `Card/Metric` · `Card/Server` · `Card/Carousel` · `Card/Stat` · `Row/Service` · `Row/ServiceCompact` · `Row/Command` · `Row/Alert` · `Row/Member` · `Row/Audit` · `Row/Setting` · `Row/Toggle` · `Row/Theme` · `Row/Accent` · `State/Feedback` · `Console/Panel` · `Console/Entry` · `Glass/TabBar` · `Glass/NavRail` · `Glass/TopBar` · `Glass/FAB` · `Glass/Snackbar` · `Glass/Dialog` · `Glass/ContextMenu` · `Glass/Sheet`
 
 ## Figma'dan bilinçli sapmalar
 | Figma | Uygulama | Neden |
 |---|---|---|
+| Ekran 3'te kartların altında yalnızca uyarı listesi | Uyarı satırı, Servisler, Son 24 saat, Son işlemler | K-85, K-86; Figma güncellenmedi, görseller uygulamanın bileşenleriyle üretildi |
 | "12 gündür çalışıyor" | "12 gün çalışıyor" | Biçim [18](18-metinler.md#biçimler)'de; ek uyumu gerekmez |
 | Bileşen görselindeki diyalogda "bağlı oyuncuların bağlantısı kesilir" | "Bu servisi kullananların bağlantısı kesilir." | Oyuncu sayısı V2 |
 | Davet ve sıfırlama adresi `serverhelm.app/…` | Yapılandırılan alan adı, kod `XXXX-XXXX-XXXX` | Örnek adresti |
