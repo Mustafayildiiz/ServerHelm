@@ -31,6 +31,7 @@ class HomeAlerts extends ConsumerWidget {
     final newest = alerts.first;
     if (count == 1) {
       return AlertTile(
+        key: ValueKey(newest.id),
         alert: newest,
         now: ref.watch(clockProvider)(),
         onTap: () => context.push(AppRoutes.alert(newest.id)),

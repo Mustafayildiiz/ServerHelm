@@ -131,6 +131,48 @@ void main() {
       expect(find.text('servis-a'), findsOneWidget);
     });
 
+    /// The card at its place and the sections are about the same server.
+    void expectShown(WidgetTester tester, String id) {
+      final card = find.ancestor(
+        of: find.text(id),
+        matching: find.byType(ServerCard),
+      );
+      expect(
+        tester.getRect(card).left,
+        closeTo(tester.getRect(find.byType(CardCarousel)).left, 21),
+      );
+      expect(find.text('servis-$id'), findsOneWidget);
+      expect(find.byType(ServiceCompactRow), findsOneWidget);
+    }
+
+    Future<void> change(TestApp app, ServerHttp http, String ids) async {
+      http.servers = [for (final id in ids.split('')) server(id)];
+      await app.tester.pump(AutoRefresh.usual);
+      await app.settle();
+    }
+
+    testWidgets('stays when the order changes before any swipe', (
+      tester,
+    ) async {
+      final http = three();
+      final app = await startWith(tester, http);
+      expectShown(tester, 'a');
+      await change(app, http, 'bac');
+      expectShown(tester, 'a');
+    });
+
+    testWidgets('stays when the order changes after a deletion', (
+      tester,
+    ) async {
+      final http = three();
+      final app = await startWith(tester, http);
+      await app.swipeCards();
+      await change(app, http, 'ac');
+      expectShown(tester, 'c');
+      await change(app, http, 'ca');
+      expectShown(tester, 'c');
+    });
+
     testWidgets('stays when the order changes and the phone is turned', (
       tester,
     ) async {

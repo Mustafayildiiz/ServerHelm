@@ -32,24 +32,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// A new point comes every 5 minutes (docs/05, Yenileme).
   static const _chartInterval = Duration(minutes: 5);
 
-  /// Id of the server whose card the row rests on, `null` for the first one.
-  final _shownId = ValueNotifier<String?>(null);
+  /// Id of the server whose card the row rests on, `null` before the first one is known.
+  String? _shownId;
 
-  /// Its place. Without that server, the one that took it is shown, as in the row.
+  /// Its place. Without that server, the one that took it is shown from then on, as in
+  /// the row.
   int _shownIndex = 0;
+
+  /// Counts the swipes to another card. Only the content of the page is built again.
+  final _swipes = ValueNotifier(0);
 
   @override
   void dispose() {
-    _shownId.dispose();
+    _swipes.dispose();
     super.dispose();
   }
 
+  void _rest(Key? card) {
+    final id = (card! as ValueKey<String>).value;
+    if (id == _shownId) return;
+    _shownId = id;
+    _swipes.value++;
+  }
+
   Server _shownOf(List<Server> servers) {
-    final index = servers.indexWhere((server) => server.id == _shownId.value);
+    final index = servers.indexWhere((server) => server.id == _shownId);
     _shownIndex = index >= 0
         ? index
         : math.min(_shownIndex, servers.length - 1);
-    return servers[_shownIndex];
+    final shown = servers[_shownIndex];
+    _shownId = shown.id;
+    return shown;
   }
 
   /// The shown server, if it has sections.
@@ -102,7 +115,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             frame: (state) =>
                 AppPageColumns(padding: padding, leading: [state]),
             builder: (context, servers) => ValueListenableBuilder(
-              valueListenable: _shownId,
+              valueListenable: _swipes,
               builder: (context, _, _) => Consumer(
                 builder: (context, ref, _) =>
                     _content(context, ref, padding, servers),
@@ -180,7 +193,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             left: landscape ? 0 : padding.left,
             right: twoColumns ? 0 : padding.right,
           ),
-          onRest: (key) => _shownId.value = (key! as ValueKey<String>).value,
+          onRest: _rest,
           cards: [
             for (final server in servers)
               ServerSummaryCard(
