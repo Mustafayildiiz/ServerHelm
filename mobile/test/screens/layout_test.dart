@@ -12,6 +12,7 @@ import '../support/console_scenes.dart';
 import '../support/fake_api.dart';
 import '../support/history_scenes.dart';
 import '../support/layout_checks.dart';
+import '../support/info_scenes.dart';
 import '../support/server_scenes.dart';
 import '../support/service_scenes.dart';
 import '../support/settings_scenes.dart';
@@ -24,6 +25,7 @@ void main() {
 
   for (final MapEntry(key: name, value: scene) in {
     ...authScenes,
+    ...infoScenes,
     ...serverScenes,
     ...serviceScenes,
     ...consoleScenes,

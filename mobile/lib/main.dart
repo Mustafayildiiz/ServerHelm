@@ -15,12 +15,14 @@ import 'core/strings.dart';
 import 'core/theme/theme.dart';
 import 'providers/app_providers.dart';
 import 'providers/appearance_provider.dart';
+import 'providers/info_providers.dart';
 import 'providers/push_provider.dart';
 import 'providers/update_provider.dart';
 import 'screens/update_row.dart';
 import 'services/app_links.dart';
 import 'services/firebase_push_service.dart';
 import 'services/releases.dart';
+import 'services/session.dart';
 import 'widgets/glass/glass_snackbar.dart';
 import 'widgets/glass/layer_scope.dart';
 
@@ -72,16 +74,23 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
     _router = createRouter(
       session: ref.read(sessionManagerProvider).state,
       links: _links,
-      initialLocation:
-          link != null && _links.open(link) == AppLink.passwordReset
-          ? AppRoutes.resetPassword
-          : AppRoutes.start,
+      initialLocation: switch (link == null ? null : _links.open(link)) {
+        AppLink.passwordReset => AppRoutes.resetPassword,
+        // Somebody with an invite wants to get to the server.
+        null when _links.inviteCode.value == null && _needsIntro =>
+          AppRoutes.welcome,
+        _ => AppRoutes.start,
+      },
     );
     // Keeps it alive.
     ref.listenManual(pushProvider, (_, _) {});
     _pushes = ref.read(pushProvider.notifier).events.listen(_showPush);
     _checkUpdate();
   }
+
+  bool get _needsIntro =>
+      ref.read(sessionManagerProvider).state.value is SignedOut &&
+      !ref.read(introStoreProvider).seen;
 
   @override
   void dispose() {
@@ -129,11 +138,24 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
             if (startedApp) return _router.go(alert);
             _closeLayer(navigator);
             if (_router.state.uri.path != alert) {
-              unawaited(_router.push(alert));
+              _open(alert);
             }
         }
       })
       ..scheduleFrame();
+  }
+
+  /// Opens a page with navigation on top of the current one.
+  ///
+  /// The pages 27 to 30 cover the navigation. They close first, because it cannot be
+  /// open twice.
+  void _open(String location) {
+    if (AppRoutes.information.contains(_router.state.uri.path)) {
+      _router.routerDelegate.navigatorKey.currentState?.popUntil(
+        (route) => route.isFirst,
+      );
+    }
+    unawaited(_router.push(location));
   }
 
   /// A sheet or dialog would cover the alert. One with unsaved changes asks first.
@@ -159,7 +181,7 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
         if (user != null &&
             user.emailVerified &&
             _router.state.uri.path != AppRoutes.acceptInvite) {
-          unawaited(_router.push(AppRoutes.acceptInvite));
+          _open(AppRoutes.acceptInvite);
         }
       case null:
     }

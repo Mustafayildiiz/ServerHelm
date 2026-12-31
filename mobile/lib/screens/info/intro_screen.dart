@@ -1,49 +1,29 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/routes.dart';
 import '../../core/strings.dart';
 import '../../core/theme/theme.dart';
+import '../../providers/info_providers.dart';
 import '../../widgets/widgets.dart';
 
 /// 27. What the app is for, in three pages.
-class IntroScreen extends StatefulWidget {
-  const IntroScreen({
-    super.key,
-    this.initialPage = 0,
-    this.showsSamples = false,
-    required this.onDone,
-  });
-
-  final int initialPage;
-
-  /// Parts of the app with sample values instead of an icon.
-  final bool showsSamples;
-  final VoidCallback onDone;
+class IntroScreen extends ConsumerStatefulWidget {
+  const IntroScreen({super.key});
 
   @override
-  State<IntroScreen> createState() => _IntroScreenState();
+  ConsumerState<IntroScreen> createState() => _IntroScreenState();
 }
 
-class _IntroScreenState extends State<IntroScreen> {
-  static const _pages = [
-    (
-      AppIcons.hardDrives,
-      'Sunucuların cebinde',
-      'CPU, RAM, disk ve servislerin durumunu telefonundan gör.',
-    ),
-    (
-      AppIcons.bell,
-      'Sorunu ilk sen bil',
-      'Bir servis durunca veya sınır aşılınca telefonuna bildirim gelir.',
-    ),
-    (
-      AppIcons.users,
-      'Yetki vererek paylaş',
-      'Arkadaşlarını davet et, kimin neyi yapabileceğini sen seç.',
-    ),
-  ];
+class _IntroScreenState extends ConsumerState<IntroScreen> {
+  static const _pages = Strings.introPages;
 
-  late final _controller = PageController(initialPage: widget.initialPage);
-  late int _page = widget.initialPage;
+  late final _controller = PageController();
+  int _page = 0;
+
+  static const _turn = Duration(milliseconds: 250);
 
   bool get _isLast => _page == _pages.length - 1;
 
@@ -53,14 +33,18 @@ class _IntroScreenState extends State<IntroScreen> {
     super.dispose();
   }
 
-  void _next() {
-    if (_isLast) return widget.onDone();
+  /// To the sign-in, or back to the page that opened it.
+  void _finish() {
+    unawaited(ref.read(introStoreProvider).setSeen());
+    goBack(context, fallback: AppRoutes.login);
+  }
+
+  void _show(int page) {
     if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.jumpToPage(_page + 1);
+      _controller.jumpToPage(page);
     } else {
-      _controller.nextPage(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
+      unawaited(
+        _controller.animateToPage(page, duration: _turn, curve: Curves.easeOut),
       );
     }
   }
@@ -70,72 +54,79 @@ class _IntroScreenState extends State<IntroScreen> {
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
     final system = MediaQuery.viewPaddingOf(context);
-    return Scaffold(
-      backgroundColor: context.colors.canvas,
-      body: Padding(
-        padding: EdgeInsets.fromLTRB(
-          system.left,
-          system.top + AppSpacing.s8,
-          system.right,
-          system.bottom + (landscape ? AppSpacing.s16 : AppSpacing.s24),
-        ),
-        child: Column(
-          children: [
-            SizedBox(
-              height: AppSizes.touch,
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.edge,
+    return PopScope(
+      canPop: _page == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _show(_page - 1);
+      },
+      child: AppPage(
+        showsTabBar: false,
+        builder: (context, _) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            system.left,
+            system.top + AppSpacing.s8,
+            system.right,
+            system.bottom + (landscape ? AppSpacing.s16 : AppSpacing.s24),
+          ),
+          child: Column(
+            children: [
+              SizedBox(
+                height: AppSizes.touch,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.edge,
+                    ),
+                    child: _isLast
+                        ? null
+                        : AppLink.trailing(
+                            label: Strings.introSkip,
+                            onPressed: _finish,
+                          ),
                   ),
-                  child: _isLast
-                      ? null
-                      : AppLink.trailing(
-                          label: 'Atla',
-                          onPressed: widget.onDone,
-                        ),
                 ),
               ),
-            ),
-            Expanded(
-              child: PageView(
-                controller: _controller,
-                onPageChanged: (page) => setState(() => _page = page),
-                children: [
-                  for (final (index, page) in _pages.indexed)
-                    _IntroPage(
-                      picture: widget.showsSamples
-                          ? ExcludeSemantics(
-                              child: IgnorePointer(child: _Sample(index)),
-                            )
-                          : IconTile.message(page.$1),
-                      isWide: widget.showsSamples,
-                      title: page.$2,
-                      text: page.$3,
-                      landscape: landscape,
+              Expanded(
+                child: PageView(
+                  controller: _controller,
+                  onPageChanged: (page) => setState(() => _page = page),
+                  children: [
+                    for (final (index, page) in _pages.indexed)
+                      _IntroPage(
+                        picture: ExcludeSemantics(
+                          child: IgnorePointer(child: _Sample(index)),
+                        ),
+                        title: page.$1,
+                        text: page.$2,
+                        landscape: landscape,
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.edge,
+                ),
+                child: Flex(
+                  direction: landscape ? Axis.horizontal : Axis.vertical,
+                  mainAxisSize: landscape ? MainAxisSize.max : MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  spacing: AppSpacing.s24,
+                  children: [
+                    ExcludeSemantics(
+                      child: PageDots(count: _pages.length, active: _page),
                     ),
-                ],
+                    AppButton(
+                      label: _isLast ? Strings.introStart : Strings.introNext,
+                      expand: !landscape,
+                      onPressed: () => _isLast ? _finish() : _show(_page + 1),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.edge),
-              child: Flex(
-                direction: landscape ? Axis.horizontal : Axis.vertical,
-                mainAxisSize: landscape ? MainAxisSize.max : MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                spacing: AppSpacing.s24,
-                children: [
-                  PageDots(count: _pages.length, active: _page),
-                  AppButton(
-                    label: _isLast ? 'Başla' : 'Devam et',
-                    expand: !landscape,
-                    onPressed: _next,
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -145,14 +136,12 @@ class _IntroScreenState extends State<IntroScreen> {
 class _IntroPage extends StatelessWidget {
   const _IntroPage({
     required this.picture,
-    required this.isWide,
     required this.title,
     required this.text,
     required this.landscape,
   });
 
   final Widget picture;
-  final bool isWide;
   final String title;
   final String text;
   final bool landscape;
@@ -191,7 +180,7 @@ class _IntroPage extends StatelessWidget {
             ? Row(
                 spacing: AppSpacing.s32,
                 children: [
-                  Expanded(child: isWide ? picture : Center(child: picture)),
+                  Expanded(child: picture),
                   Expanded(child: words),
                 ],
               )
@@ -199,14 +188,11 @@ class _IntroPage extends StatelessWidget {
                 spacing: AppSpacing.s32,
                 children: [
                   // The title stays where it is from page to page.
-                  if (isWide)
-                    Container(
-                      constraints: const BoxConstraints(minHeight: 208),
-                      alignment: Alignment.bottomCenter,
-                      child: picture,
-                    )
-                  else
-                    picture,
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 208),
+                    alignment: Alignment.bottomCenter,
+                    child: picture,
+                  ),
                   words,
                 ],
               ),
@@ -215,6 +201,7 @@ class _IntroPage extends StatelessWidget {
   }
 }
 
+/// Parts of the app with made-up values, so that the user knows them later.
 class _Sample extends StatelessWidget {
   const _Sample(this.page);
 
@@ -223,47 +210,33 @@ class _Sample extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (page) {
     0 => const ServerCard.overview(
-      name: 'Ev Sunucusu',
-      subtitle: '12 gün çalışıyor',
+      name: Strings.sampleServer,
+      subtitle: Strings.sampleUptime,
       status: StatusBadge(kind: StatusKind.success, label: 'Çevrimiçi'),
       meters: [(Strings.cpu, 34), (Strings.ram, 61), (Strings.disk, 72)],
-      details: [(Strings.temperature, '54 °C')],
+      details: [(Strings.temperature, Strings.sampleTemperature)],
     ),
-    1 => const Column(
+    1 => Column(
       spacing: AppSpacing.s12,
       children: [
-        AlertRow(
-          kind: StatusKind.error,
-          severity: '',
-          title: 'nextcloud durdu',
-          subtitle: 'Ev Sunucusu, az önce',
-        ),
-        AlertRow(
-          kind: StatusKind.warning,
-          severity: '',
-          title: 'Disk %88',
-          subtitle: 'Ev Sunucusu, 4 dk önce',
-        ),
+        for (final (index, (title, subtitle)) in Strings.sampleAlerts.indexed)
+          AlertRow(
+            kind: index == 0 ? StatusKind.error : StatusKind.warning,
+            severity: '',
+            title: title,
+            subtitle: subtitle,
+          ),
       ],
     ),
-    _ => const ListGroup(
+    _ => ListGroup(
       children: [
-        MemberRow(
-          name: 'Derya Aksoy',
-          detail: 'Bütün yetkiler',
-          role: Strings.roleOwner,
-          isOwner: true,
-        ),
-        MemberRow(
-          name: 'Kerem Demir',
-          detail: 'Servisleri yönetir',
-          role: Strings.roleOperator,
-        ),
-        MemberRow(
-          name: 'Selin Kaya',
-          detail: 'Yalnızca durumu görür',
-          role: Strings.roleViewer,
-        ),
+        for (final (name, detail, role) in Strings.sampleMembers)
+          MemberRow(
+            name: name,
+            detail: detail,
+            role: role,
+            isOwner: role == Strings.roleOwner,
+          ),
       ],
     ),
   };

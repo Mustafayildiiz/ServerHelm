@@ -13,6 +13,10 @@ import '../screens/auth/verify_email_screen.dart';
 import '../screens/console/console_screen.dart';
 import '../screens/debug/component_gallery_screen.dart';
 import '../screens/home_screen.dart';
+import '../screens/info/about_screen.dart';
+import '../screens/info/help_screen.dart';
+import '../screens/info/intro_screen.dart';
+import '../screens/info/legal_screen.dart';
 import '../screens/servers/add_server_screen.dart';
 import '../screens/servers/audit_screen.dart';
 import '../screens/servers/metrics_screen.dart';
@@ -38,12 +42,13 @@ String? redirectFor(
   required String path,
   required bool hasInvite,
 }) {
-  // A reset link works with and without a session.
+  // A reset link and what explains the app work with and without a session.
   const always = {
     AppRoutes.forgotPassword,
     AppRoutes.forgotPasswordSent,
     AppRoutes.resetPassword,
     AppRoutes.resetPasswordDone,
+    ...AppRoutes.information,
     if (kDebugMode) ComponentGalleryScreen.route,
   };
   if (always.contains(path)) return null;
@@ -95,6 +100,11 @@ GoRouter createRouter({
     _page(AppRoutes.resetPasswordDone, (_) => const ResetPasswordDoneScreen()),
     _page(AppRoutes.verifyEmail, (_) => const VerifyEmailScreen()),
     _page(AppRoutes.verifyEmailDone, (_) => const VerifyEmailDoneScreen()),
+    _page(AppRoutes.welcome, (_) => const IntroScreen()),
+    _page(AppRoutes.help, (_) => const HelpScreen()),
+    _page(AppRoutes.about, (_) => const AboutScreen()),
+    _page(AppRoutes.privacy, (_) => const LegalScreen.privacy()),
+    _page(AppRoutes.terms, (_) => const LegalScreen.terms()),
     if (kDebugMode)
       _page(
         ComponentGalleryScreen.route,

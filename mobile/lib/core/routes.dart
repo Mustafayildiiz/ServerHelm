@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
-/// Paths of the 26 screens (docs/05).
+/// Paths of the 30 screens (docs/05).
 abstract final class AppRoutes {
   /// Not a screen: leads to the right one for the session.
   static const start = '/';
@@ -40,6 +40,14 @@ abstract final class AppRoutes {
   static const alertRules = '/alert-rules';
 
   static const settings = '/settings';
+
+  // With and without a session.
+  static const welcome = '/welcome';
+  static const help = '/help';
+  static const about = '/about';
+  static const privacy = '/legal/privacy';
+  static const terms = '/legal/terms';
+  static const information = {welcome, help, about, privacy, terms};
 }
 
 /// Goes back, or to [fallback] when this is the first page, as after a deep link.

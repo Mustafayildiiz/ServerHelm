@@ -28,12 +28,13 @@ jobs:
       KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       GOOGLE_SERVICES_BASE64: ${{ secrets.GOOGLE_SERVICES_BASE64 }}
+      SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
 
     steps:
       - name: Check that the secrets are set
         id: secrets
         run: |
-          for name in API_BASE_URL KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD GOOGLE_SERVICES_BASE64; do
+          for name in API_BASE_URL KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD GOOGLE_SERVICES_BASE64 SUPPORT_EMAIL; do
             if [ -z "${!name}" ]; then
               echo "::notice::No APK was published: the secret behind $name is not set."
               exit 0
@@ -84,10 +85,16 @@ jobs:
         run: |
           flutter pub get
           flutter test
+          # The legal texts name it, and the app drops a value that is no address.
+          if ! printf '%s' "$SUPPORT_EMAIL" | grep -qE '^[A-Za-z0-9_.+-]+@[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+$'; then
+            echo "::error::SUPPORT_EMAIL is not an address."
+            exit 1
+          fi
           # The offset keeps every release above the version code of a hand-built APK.
           flutter build apk --release \
             --build-number=$((100 + GITHUB_RUN_NUMBER)) \
-            --dart-define=API_BASE_URL="${API_BASE_URL%/}"
+            --dart-define=API_BASE_URL="${API_BASE_URL%/}" \
+            --dart-define=SUPPORT_EMAIL="$SUPPORT_EMAIL"
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/ServerHelm.apk"
 
       - name: Publish the release

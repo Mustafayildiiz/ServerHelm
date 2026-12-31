@@ -1,21 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/config.dart';
+import '../../core/routes.dart';
 import '../../core/strings.dart';
 import '../../core/theme/theme.dart';
 import '../../widgets/widgets.dart';
+import 'open_outside.dart';
 
 /// 29. What the app is, its version, the legal texts and the licences.
-class AboutScreen extends StatelessWidget {
-  const AboutScreen({super.key, required this.onBack});
-
-  final VoidCallback onBack;
+class AboutScreen extends ConsumerWidget {
+  const AboutScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final secondary = context.colors.textSecondary;
     return AppPage(
-      topBar: GlassTopBar.detail(title: 'Hakkında', onBack: onBack),
+      topBar: GlassTopBar.detail(
+        title: Strings.titleAbout,
+        onBack: () => goBack(context, fallback: AppRoutes.start),
+      ),
       showsTabBar: false,
       builder: (context, padding) => AppPageColumns(
         padding: padding,
@@ -29,20 +34,20 @@ class AboutScreen extends StatelessWidget {
                 const Text(Strings.appName, style: AppText.title),
                 const SizedBox(height: AppSpacing.s4),
                 Text(
-                  'Sunucularını mobilden izle, yetkiyle paylaş.',
+                  Strings.aboutLine,
                   textAlign: TextAlign.center,
                   style: AppText.callout.copyWith(color: secondary),
                 ),
                 const SizedBox(height: AppSpacing.s12),
                 Text(
-                  'Sürüm $appVersion',
+                  Strings.aboutVersion(appVersion),
                   style: AppText.footnote.copyWith(color: secondary),
                 ),
               ],
             ),
           ),
           Text(
-            'ServerHelm, ev sunucularını telefondan izlemek ve güvenle paylaşmak için geliştirildi. Sunucuna komut satırı erişimi vermez; yalnızca paylaştığın servisleri, verdiğin yetki kadar yönetir.',
+            Strings.aboutText,
             textAlign: TextAlign.center,
             style: AppText.callout.copyWith(color: secondary),
           ),
@@ -50,13 +55,30 @@ class AboutScreen extends StatelessWidget {
         trailing: [
           ListGroup(
             children: [
-              for (final (icon, label) in const [
-                (AppIcons.shieldCheck, 'Gizlilik politikası'),
-                (AppIcons.fileText, 'Kullanım şartları'),
-                (AppIcons.github, 'Kaynak kodu'),
-                (AppIcons.scales, 'Açık kaynak lisansları'),
-              ])
-                SettingRow(icon: icon, label: label, onTap: () {}),
+              SettingRow(
+                icon: AppIcons.shieldCheck,
+                label: Strings.titlePrivacy,
+                onTap: () => context.push(AppRoutes.privacy),
+              ),
+              SettingRow(
+                icon: AppIcons.fileText,
+                label: Strings.titleTerms,
+                onTap: () => context.push(AppRoutes.terms),
+              ),
+              SettingRow(
+                icon: AppIcons.github,
+                label: Strings.sourceCode,
+                onTap: () => openOutside(context, ref, repositoryAddress),
+              ),
+              SettingRow(
+                icon: AppIcons.scales,
+                label: Strings.licenses,
+                onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: Strings.appName,
+                  applicationVersion: appVersion,
+                ),
+              ),
             ],
           ),
         ],

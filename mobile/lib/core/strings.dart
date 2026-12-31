@@ -160,6 +160,8 @@ abstract final class Strings {
   static const toRegister = 'Hesabın yok mu? Kayıt ol';
 
   // 2. Register.
+  static const registerTerms =
+      "Hesap oluşturarak Kullanım şartları'nı kabul edersin. Verilerinin nasıl işlendiği Gizlilik politikası'nda yazar.";
   static const registerText =
       'Ev ve ekip sunucularını yetki bazlı paylaşmak için hesap aç.';
   static const register = 'Hesap oluştur';
@@ -214,6 +216,93 @@ abstract final class Strings {
   static const newVersionText = 'İndirmek için dokun';
   static String newVersionSetting(String version) => 'Yeni sürüm · $version';
   static const downloadFailed = 'İndirme sayfası açılamadı.';
+
+  // 27. The introduction.
+  static const introPages = [
+    (
+      'Sunucuların cebinde',
+      'CPU, RAM, disk ve servislerin durumunu telefonundan gör.',
+    ),
+    (
+      'Sorunu ilk sen bil',
+      'Bir servis durunca veya sınır aşılınca telefonuna bildirim gelir.',
+    ),
+    (
+      'Yetki vererek paylaş',
+      'Arkadaşlarını davet et, kimin neyi yapabileceğini sen seç.',
+    ),
+  ];
+  static const introSkip = 'Atla';
+  static const introNext = 'Devam et';
+  static const introStart = 'Başla';
+
+  // The sample values there. No server, service or person is meant.
+  static const sampleServer = 'Ev Sunucusu';
+  static const sampleUptime = '12 gün çalışıyor';
+  static const sampleTemperature = '54 °C';
+  static const sampleAlerts = [
+    ('nextcloud durdu', 'Ev Sunucusu, az önce'),
+    ('Disk %88', 'Ev Sunucusu, 4 dk önce'),
+  ];
+  static const sampleMembers = [
+    ('Derya Aksoy', 'Bütün yetkiler', roleOwner),
+    ('Kerem Demir', 'Servisleri yönetir', roleOperator),
+    ('Selin Kaya', 'Yalnızca durumu görür', roleViewer),
+  ];
+
+  // 28. Help.
+  static const titleHelp = 'Yardım ve destek';
+  static const guide = 'Rehber';
+
+  /// Text between backticks is a command.
+  static const helpGuide = [
+    (
+      'Sunucumu nasıl eklerim?',
+      "Önce sunucuna ServerHelm ajanını kur. Sonra Sunucular'da + düğmesine dokun, sunucuya ad ver. Sunucunda `sudo serverhelm-agent pair` komutunu çalıştır ve çıkan QR kodu okut ya da kodu yaz.",
+    ),
+    (
+      'Servislerim neden görünmüyor?',
+      'Ajan yalnızca paylaştığın konteynerleri gösterir. Sunucunda `sudo serverhelm-agent list` ile adları gör, `sudo serverhelm-agent add {ad}` ile ekle.',
+    ),
+    (
+      'Birini nasıl davet ederim?',
+      'Sunucunun Üyeler ekranında "Üye davet et"e dokun, rolü seç ve bağlantıyı gönder. Yetkilerini sonra tek tek değiştirebilirsin.',
+    ),
+    (
+      'Davet koduyla nasıl katılırım?',
+      'Sunucular\'da + düğmesine dokun, "Davet koduyla katıl"ı seç ve kodu gir.',
+    ),
+    (
+      'Bildirim gelmiyor, ne yapmalıyım?',
+      "Telefonun ayarlarında ServerHelm bildirimlerine izin ver. Ayarlar'da uyarı bildirimlerinin açık, sessiz saatin kapalı olduğunu denetle.",
+    ),
+    (
+      'Ajan çevrimdışı görünüyor.',
+      'Sunucunun açık ve internete bağlı olduğunu denetle. Sunucunda `sudo serverhelm-agent status` komutu bağlantı durumunu gösterir.',
+    ),
+  ];
+
+  static const introAgain = 'Tanıtımı yeniden izle';
+  static const support = 'Destek';
+  static const sendEmail = 'E-posta gönder';
+  static const reportBug = 'Hata bildir';
+  static const supportNote =
+      "GitHub'daki bildirimler herkese açıktır. Parola, kod, adres veya log paylaşma.";
+  static const supportSubject = 'ServerHelm destek';
+  static String openFailed(String address) => 'Açılamadı. Adres: $address';
+
+  // 29. About.
+  static const titleAbout = 'Hakkında';
+  static const aboutLine = 'Sunucularını mobilden izle, yetkiyle paylaş.';
+  static const aboutText =
+      'ServerHelm, ev sunucularını telefondan izlemek ve güvenle paylaşmak için geliştirildi. Sunucuna komut satırı erişimi vermez; yalnızca paylaştığın servisleri, verdiğin yetki kadar yönetir.';
+  static String aboutVersion(String version) => 'Sürüm $version';
+  static const sourceCode = 'Kaynak kodu';
+  static const licenses = 'Açık kaynak lisansları';
+
+  // 30. The legal texts, which are assets.
+  static const titlePrivacy = 'Gizlilik politikası';
+  static const titleTerms = 'Kullanım şartları';
 
   // 3. Home.
   static String openAlerts(int count) => '$count açık uyarı';
@@ -762,6 +851,7 @@ abstract final class Strings {
   static const passwordChanged =
       'Parolan güncellendi. Diğer oturumlar kapatıldı.';
   static String version(String version) => '$appName $version';
+  static const information = 'Bilgi';
 
   // 17. Settings, Görünüm.
   static const appearance = 'Görünüm';

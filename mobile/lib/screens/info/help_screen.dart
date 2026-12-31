@@ -1,64 +1,41 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/config.dart';
+import '../../core/routes.dart';
+import '../../core/strings.dart';
 import '../../core/theme/theme.dart';
+import '../../providers/info_providers.dart';
 import '../../widgets/widgets.dart';
+import 'open_outside.dart';
 
 /// 28. Answers to common questions, and how to reach support.
-class HelpScreen extends StatefulWidget {
-  const HelpScreen({super.key, this.initiallyOpen, required this.onBack});
-
-  final int? initiallyOpen;
-  final VoidCallback onBack;
+class HelpScreen extends ConsumerStatefulWidget {
+  const HelpScreen({super.key});
 
   @override
-  State<HelpScreen> createState() => _HelpScreenState();
+  ConsumerState<HelpScreen> createState() => _HelpScreenState();
 }
 
-class _HelpScreenState extends State<HelpScreen> {
-  /// Text between backticks is a command.
-  static const _guide = [
-    (
-      'Sunucumu nasıl eklerim?',
-      "Önce sunucuna ServerHelm ajanını kur. Sonra Sunucular'da + düğmesine dokun, sunucuya ad ver. Sunucunda `sudo serverhelm-agent pair` komutunu çalıştır ve çıkan QR kodu okut ya da kodu yaz.",
-    ),
-    (
-      'Servislerim neden görünmüyor?',
-      'Ajan yalnızca paylaştığın konteynerleri gösterir. Sunucunda `sudo serverhelm-agent list` ile adları gör, `sudo serverhelm-agent add {ad}` ile ekle.',
-    ),
-    (
-      'Birini nasıl davet ederim?',
-      'Sunucunun Üyeler ekranında "Üye davet et"e dokun, rolü seç ve bağlantıyı gönder. Yetkilerini sonra tek tek değiştirebilirsin.',
-    ),
-    (
-      'Davet koduyla nasıl katılırım?',
-      'Sunucular\'da + düğmesine dokun, "Davet koduyla katıl"ı seç ve kodu gir.',
-    ),
-    (
-      'Bildirim gelmiyor, ne yapmalıyım?',
-      "Telefonun ayarlarında ServerHelm bildirimlerine izin ver. Ayarlar'da uyarı bildirimlerinin açık, sessiz saatin kapalı olduğunu denetle.",
-    ),
-    (
-      'Ajan çevrimdışı görünüyor.',
-      'Sunucunun açık ve internete bağlı olduğunu denetle. Sunucunda `sudo serverhelm-agent status` komutu bağlantı durumunu gösterir.',
-    ),
-  ];
-
-  late int? _open = widget.initiallyOpen;
+class _HelpScreenState extends ConsumerState<HelpScreen> {
+  /// The question whose answer is shown.
+  int? _open;
 
   @override
   Widget build(BuildContext context) => AppPage(
     topBar: GlassTopBar.detail(
-      title: 'Yardım ve destek',
-      onBack: widget.onBack,
+      title: Strings.titleHelp,
+      onBack: () => goBack(context, fallback: AppRoutes.start),
     ),
     showsTabBar: false,
     builder: (context, padding) => AppPageColumns(
       padding: padding,
       leading: [
-        const SectionHeader('Rehber'),
+        const SectionHeader(Strings.guide),
         ListGroup(
           children: [
-            for (final (index, (question, answer)) in _guide.indexed)
+            for (final (index, (question, answer)) in Strings.helpGuide.indexed)
               _Question(
                 question: question,
                 answer: answer,
@@ -74,25 +51,28 @@ class _HelpScreenState extends State<HelpScreen> {
           children: [
             SettingRow(
               icon: AppIcons.info,
-              label: 'Tanıtımı yeniden izle',
-              onTap: () {},
+              label: Strings.introAgain,
+              onTap: () => context.push(AppRoutes.welcome),
             ),
           ],
         ),
-        const SectionHeader('Destek'),
+        const SectionHeader(Strings.support),
         ListGroup(
           children: [
+            if (ref.watch(supportEmailProvider) case final address?)
+              SettingRow(
+                icon: AppIcons.envelope,
+                label: Strings.sendEmail,
+                onTap: () => writeToSupport(context, ref, address),
+              ),
             SettingRow(
-              icon: AppIcons.envelope,
-              label: 'E-posta gönder',
-              onTap: () {},
+              icon: AppIcons.bug,
+              label: Strings.reportBug,
+              onTap: () => openOutside(context, ref, issuesAddress),
             ),
-            SettingRow(icon: AppIcons.bug, label: 'Hata bildir', onTap: () {}),
           ],
         ),
-        const PageNote(
-          "GitHub'daki bildirimler herkese açıktır. Parola, kod, adres veya log paylaşma.",
-        ),
+        const PageNote(Strings.supportNote),
       ],
     ),
   );

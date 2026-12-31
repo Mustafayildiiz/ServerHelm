@@ -1,30 +1,55 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/config.dart';
+import '../../core/routes.dart';
+import '../../core/strings.dart';
 import '../../core/theme/theme.dart';
+import '../../providers/info_providers.dart';
 import '../../widgets/widgets.dart';
+import 'open_outside.dart';
 
-/// 30. The privacy policy or the terms of use, as in docs/19.
-class LegalScreen extends StatelessWidget {
-  const LegalScreen({
-    super.key,
-    required this.title,
-    required this.text,
-    required this.supportEmail,
-    required this.onBack,
-  });
+/// 30. The privacy policy or the terms of use, word for word as in docs/19.
+class LegalScreen extends ConsumerStatefulWidget {
+  const LegalScreen.privacy({super.key})
+    : title = Strings.titlePrivacy,
+      asset = 'assets/legal/privacy.txt';
+  const LegalScreen.terms({super.key})
+    : title = Strings.titleTerms,
+      asset = 'assets/legal/terms.txt';
 
   final String title;
+  final String asset;
 
-  /// The content of the asset.
-  final String text;
-  final String supportEmail;
-  final VoidCallback onBack;
+  @override
+  ConsumerState<LegalScreen> createState() => _LegalScreenState();
+}
 
+class _LegalScreenState extends ConsumerState<LegalScreen> {
   static const double _maxWidth = 640;
+
+  late final _contact = TapGestureRecognizer()..onTap = _write;
+
+  String? get _email => ref.read(supportEmailProvider);
+
+  void _write() => switch (_email) {
+    final address? => writeToSupport(context, ref, address),
+    null => openOutside(context, ref, issuesAddress),
+  };
+
+  @override
+  void dispose() {
+    _contact.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => AppPage(
-    topBar: GlassTopBar.detail(title: title, onBack: onBack),
+    topBar: GlassTopBar.detail(
+      title: widget.title,
+      onBack: () => goBack(context, fallback: AppRoutes.start),
+    ),
     showsTabBar: false,
     builder: (context, padding) => SelectionArea(
       child: SingleChildScrollView(
@@ -36,7 +61,7 @@ class LegalScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (final (index, line)
-                    in text
+                    in (ref.watch(legalTextProvider(widget.asset)).value ?? '')
                         .split('\n')
                         .where((line) => line.isNotEmpty)
                         .indexed)
@@ -77,7 +102,9 @@ class LegalScreen extends StatelessWidget {
           for (final (index, part) in parts.indexed) ...[
             if (index > 0)
               TextSpan(
-                text: supportEmail,
+                // Only a build for development has no address.
+                text: _email ?? issuesAddress,
+                recognizer: _contact,
                 style: TextStyle(
                   color: colors.accent,
                   decoration: TextDecoration.underline,
