@@ -70,9 +70,10 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
           ),
           child: Column(
             children: [
-              SizedBox(
-                height: AppSizes.touch,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: AppSizes.touch),
                 child: Align(
+                  heightFactor: 1,
                   alignment: Alignment.centerRight,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
