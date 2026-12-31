@@ -300,10 +300,11 @@ class AppPageColumns extends StatelessWidget {
     EdgeInsets padding, {
     double minColumn = 0,
   }) {
-    final media = MediaQuery.of(context);
-    final column = (media.size.width - padding.horizontal - AppSpacing.s16) / 2;
-    return media.orientation == Orientation.landscape &&
-        column >= media.textScaler.scale(minColumn);
+    // Only what is needed: the keyboard must not build the page again.
+    final width = MediaQuery.sizeOf(context).width;
+    final column = (width - padding.horizontal - AppSpacing.s16) / 2;
+    return MediaQuery.orientationOf(context) == Orientation.landscape &&
+        column >= MediaQuery.textScalerOf(context).scale(minColumn);
   }
 
   /// First column; in portrait [trailing] follows below it.
