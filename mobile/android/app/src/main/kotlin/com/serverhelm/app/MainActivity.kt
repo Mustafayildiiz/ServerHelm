@@ -77,6 +77,15 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // See lib/services/outside.dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "serverhelm/outside")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "open" -> result.success(openOutside(Uri.parse(call.arguments as String)))
+                    "androidVersion" -> result.success(Build.VERSION.RELEASE)
+                    else -> result.notImplemented()
+                }
+            }
         // See lib/services/share_sheet.dart.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "serverhelm/share")
             .setMethodCallHandler { call, result ->
@@ -124,6 +133,14 @@ class MainActivity : FlutterActivity() {
             }
         return open(browser) || open(page)
     }
+
+    private fun openOutside(address: Uri): Boolean =
+        when (address.scheme) {
+            "https" -> open(Intent(Intent.ACTION_VIEW, address).addCategory(Intent.CATEGORY_BROWSABLE))
+            // Only mail apps answer to this one.
+            "mailto" -> open(Intent(Intent.ACTION_SENDTO, address))
+            else -> false
+        }
 
     /** The text may hold an invite code, so it must not be logged. */
     private fun share(text: String): Boolean =

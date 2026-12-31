@@ -13,7 +13,7 @@
 
 ## Önce oku
 - [AGENTS.md](../../AGENTS.md) (kurallar)
-- [17 Ekran 27-30](../17-ekran-ayrintilari.md#27-tanıtım-çizilmedi), [ekran 2](../17-ekran-ayrintilari.md#2-kayıt) ve [ekran 17](../17-ekran-ayrintilari.md#17-ayarlar-ve-profil)
+- [17 Ekran 27-30](../17-ekran-ayrintilari.md#27-tanıtım), [ekran 2](../17-ekran-ayrintilari.md#2-kayıt) ve [ekran 17](../17-ekran-ayrintilari.md#17-ayarlar-ve-profil)
 - [19 Yasal Metinler](../19-yasal-metinler.md)
 - [05 Açılış yönlendirmesi](../05-ui-ux.md#navigasyon)
 - [12 APK yayını](../12-kurulum-ve-yayin.md#apk-yayını)

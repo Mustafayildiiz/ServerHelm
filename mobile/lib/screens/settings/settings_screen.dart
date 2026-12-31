@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/config.dart';
+import '../../core/routes.dart';
 import '../../core/strings.dart';
+import '../../core/theme/theme.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/appearance_provider.dart';
 import '../../providers/notification_providers.dart';
@@ -48,6 +51,21 @@ class SettingsScreen extends ConsumerWidget {
           const NotificationSection(),
           const SectionHeader(Strings.account),
           const AccountSection(),
+          const SectionHeader(Strings.information),
+          ListGroup(
+            children: [
+              SettingRow(
+                icon: AppIcons.question,
+                label: Strings.titleHelp,
+                onTap: () => context.push(AppRoutes.help),
+              ),
+              SettingRow(
+                icon: AppIcons.info,
+                label: Strings.titleAbout,
+                onTap: () => context.push(AppRoutes.about),
+              ),
+            ],
+          ),
           if (ref.watch(updateProvider) case final version?)
             UpdateRow.settings(version),
           AppButton.secondary(

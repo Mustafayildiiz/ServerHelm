@@ -9,6 +9,7 @@ abstract final class AppIcons {
   static const IconData arrowUp = PhosphorIconsRegular.arrowUp;
   static const IconData bell = PhosphorIconsRegular.bell;
   static const IconData bellFill = PhosphorIconsFill.bell;
+  static const IconData bug = PhosphorIconsRegular.bug;
   static const IconData calendar = PhosphorIconsRegular.calendarBlank;
   static const IconData camera = PhosphorIconsRegular.camera;
   static const IconData caretLeft = PhosphorIconsRegular.caretLeft;
@@ -29,6 +30,7 @@ abstract final class AppIcons {
   static const IconData funnel = PhosphorIconsRegular.funnel;
   static const IconData gear = PhosphorIconsRegular.gear;
   static const IconData gearFill = PhosphorIconsFill.gear;
+  static const IconData github = PhosphorIconsRegular.githubLogo;
   static const IconData hardDrives = PhosphorIconsRegular.hardDrives;
   static const IconData hardDrivesFill = PhosphorIconsFill.hardDrives;
   static const IconData house = PhosphorIconsRegular.house;
@@ -42,6 +44,8 @@ abstract final class AppIcons {
   static const IconData play = PhosphorIconsRegular.play;
   static const IconData plus = PhosphorIconsRegular.plus;
   static const IconData qrCode = PhosphorIconsRegular.qrCode;
+  static const IconData question = PhosphorIconsRegular.question;
+  static const IconData scales = PhosphorIconsRegular.scales;
   static const IconData scroll = PhosphorIconsRegular.scroll;
   static const IconData search = PhosphorIconsRegular.magnifyingGlass;
   static const IconData shieldCheck = PhosphorIconsRegular.shieldCheck;

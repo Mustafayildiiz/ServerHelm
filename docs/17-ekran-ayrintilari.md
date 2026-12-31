@@ -302,7 +302,7 @@ Ana renk örnekleri: <img src="ekranlar/durum-ayarlar-turkuaz.png" width="190" a
 - **Görünüm** (aşağıdaki tablo)
 - **Bildirimler:** Uyarı bildirimleri (anahtar = `push_enabled`) · Sessiz saatler {23:00-07:00} (anahtar) · Bildirim tercihleri (`bell`) → alt sayfa
 - **Hesap:** Profili düzenle (`user`, değer "Ad") · Parolayı değiştir (`lock`)
-- **Bilgi** (çizilmedi): Yardım ve destek (`question`) → 28 · Hakkında (`info`) → 29
+- **Bilgi:** Yardım ve destek (`question`) → 28 · Hakkında (`info`) → 29
 - **Çıkış yap** (Secondary) → onay · yeni sürüm varsa üstünde aynı davranışla "Yeni sürüm" satırı · en altta sürüm: "ServerHelm {sürüm}"
 - **Yatay:** sol sütun profil ve Görünüm, sağ sütun Bildirimler, Hesap, Bilgi ve çıkış.
 
@@ -440,21 +440,27 @@ Son beş satır eski bilgiye dayanmasın diye servis listesi, yanıttan önce bi
 
 **Bellek:** Çıktı cihaza yazılmaz (logda sır olabilir), ekrandan çıkınca silinir ve en çok son 50 komutu tutar. Çıkınca sorgu durur, gönderilmiş komut sürer; sonucu yeniden girince `status` ile görülür. Uzun log satır satır kurulur, tek metin olarak çizilmez.
 
-## 27. Tanıtım (çizilmedi)
+## 27. Tanıtım
+<img src="ekranlar/27-dikey.png" width="220" alt="Tanıtım dikey"> <img src="ekranlar/27-dikey-acik.png" width="220" alt="Tanıtım dikey açık tema"> <img src="ekranlar/27-yatay.png" width="420" alt="Tanıtım yatay"> <img src="ekranlar/27-yatay-acik.png" width="420" alt="Tanıtım yatay açık tema">
+
+2. ve 3. sayfa: <img src="ekranlar/27-dikey-2.png" width="220" alt="Tanıtım, ikinci sayfa"> <img src="ekranlar/27-dikey-3.png" width="220" alt="Tanıtım, üçüncü sayfa">
+
 Uygulama ilk açıldığında, girişten önce. Üç sayfa; yana kaydırılır veya düğmeyle ilerlenir.
 
-| Sayfa | İkon | Başlık | Metin |
+| Sayfa | Örnek | Başlık | Metin |
 |---|---|---|---|
-| 1 | `hard-drives` | Sunucuların cebinde | CPU, RAM, disk ve servislerin durumunu telefonundan gör. |
-| 2 | `bell` | Sorunu ilk sen bil | Bir servis durunca veya sınır aşılınca telefonuna bildirim gelir. |
-| 3 | `users` | Yetki vererek paylaş | Arkadaşlarını davet et, kimin neyi yapabileceğini sen seç. |
+| 1 | Bir sunucu kartı | Sunucuların cebinde | CPU, RAM, disk ve servislerin durumunu telefonundan gör. |
+| 2 | İki uyarı satırı | Sorunu ilk sen bil | Bir servis durunca veya sınır aşılınca telefonuna bildirim gelir. |
+| 3 | Üç üye satırı | Yetki vererek paylaş | Arkadaşlarını davet et, kimin neyi yapabileceğini sen seç. |
 
-- Altta sayfa noktaları · **Devam et** (son sayfada **Başla**) → 1 · üst sağda "Atla" → 1 (son sayfada yok). İkon 3'teki gibi mevcut ikon setindendir; illüstrasyon yoktur.
+- Altta sayfa noktaları · **Devam et** (son sayfada **Başla**) → 1 · üst sağda "Atla" → 1 (son sayfada yok). Örnekler uygulamanın kendi bileşenleridir, değerleri uydurmadır; dokunulmaz ve ekran okuyucu okumaz. İllüstrasyon yoktur.
 - Görüldüğü yalnızca cihazda saklanır. Oturumu açık olan ve davet ya da sıfırlama bağlantısıyla açılan uygulamada **gösterilmez**. Kayıt okunamazsa gösterilir.
 - Geri tuşu önceki sayfaya, ilk sayfada uygulamadan çıkar. 28'den açılınca **Başla** ve "Atla" 28'e döner.
-- Yatay: solda ikon, sağda metin ve düğmeler. "Animasyonlar" kapalıysa sayfa anında değişir. Bildirim ve kamera izni burada istenmez.
+- Yatay: solda örnek, sağda metin; altta solda noktalar, sağda düğme. "Animasyonlar" kapalıysa sayfa anında değişir. Bildirim ve kamera izni burada istenmez.
 
-## 28. Yardım ve destek (çizilmedi)
+## 28. Yardım ve destek
+<img src="ekranlar/28-dikey.png" width="220" alt="Yardım ve destek dikey"> <img src="ekranlar/28-dikey-acik.png" width="220" alt="Yardım ve destek dikey açık tema"> <img src="ekranlar/28-yatay.png" width="420" alt="Yardım ve destek yatay"> <img src="ekranlar/28-yatay-acik.png" width="420" alt="Yardım ve destek yatay açık tema">
+
 Üst bar: geri · "Yardım ve destek". Bütün içerik uygulamadadır.
 
 **Rehber:** satıra dokununca altında açılır, aynı anda biri açıktır.
@@ -473,12 +479,16 @@ Uygulama ilk açıldığında, girişten önce. Üç sayfa; yana kaydırılır v
 - Not: "GitHub'daki bildirimler herkese açıktır. Parola, kod, adres veya log paylaşma."
 - Uygulama açılamazsa snackbar: "Açılamadı. Adres: {adres}"
 
-## 29. Hakkında (çizilmedi)
+## 29. Hakkında
+<img src="ekranlar/29-dikey.png" width="220" alt="Hakkında dikey"> <img src="ekranlar/29-dikey-acik.png" width="220" alt="Hakkında dikey açık tema"> <img src="ekranlar/29-yatay.png" width="420" alt="Hakkında yatay"> <img src="ekranlar/29-yatay-acik.png" width="420" alt="Hakkında yatay açık tema">
+
 Üst bar: geri · "Hakkında".
 
 - Marka karosu · **ServerHelm** · "Sunucularını mobilden izle, yetkiyle paylaş." · "Sürüm {sürüm}"
 - "ServerHelm, ev sunucularını telefondan izlemek ve güvenle paylaşmak için geliştirildi. Sunucuna komut satırı erişimi vermez; yalnızca paylaştığın servisleri, verdiğin yetki kadar yönetir."
 - Liste grubu: Gizlilik politikası (`shield-check`) → 30 · Kullanım şartları (`file-text`) → 30 · Kaynak kodu (`github-logo`) → `https://github.com/Mustafayildiiz/ServerHelm` · Açık kaynak lisansları (`scales`) → Flutter lisans sayfası
 
-## 30. Gizlilik politikası ve Kullanım şartları (çizilmedi)
+## 30. Gizlilik politikası ve Kullanım şartları
+<img src="ekranlar/30-dikey.png" width="220" alt="Gizlilik politikası dikey"> <img src="ekranlar/30-dikey-acik.png" width="220" alt="Kullanım şartları dikey açık tema"> <img src="ekranlar/30-yatay.png" width="420" alt="Gizlilik politikası yatay">
+
 Üst bar: geri · sayfanın adı. İçerik [19](19-yasal-metinler.md)'daki metnin aynısıdır: "Son güncelleme" (Footnote) · bölüm başlıkları · paragraflar ve maddeler. Metin seçilebilir; `{destek}` adresine dokununca e-posta uygulaması açılır. Yatayda tek sütundur, satır en çok 640 genişliktedir.

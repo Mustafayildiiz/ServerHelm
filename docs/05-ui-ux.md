@@ -137,7 +137,7 @@ Figma bileşen adı Flutter widget adının temelidir (`Card/Server` → `Server
 | Durum ekranlarında "Rol: …" hapı | Yok | Yalnızca anlatım içindi |
 | Sunucu listesinde filtre düğmesi (dikey ve yatay) | Yok | Çipler yeterli |
 | Bileşen görsellerinde "siz" | Hep "sen" | Dil kuralı |
-| Ekran 25, 27-30 ve ekran 24'ün yatay hâli yok | Mevcut bileşenlerle kurulur | Figma'da çizilmedi |
+| Ekran 25, 27-30 ve ekran 24'ün yatay hâli yok | Mevcut bileşenlerle kurulur | Figma'da çizilmedi; 27-30'un görselleri uygulamadan üretildi |
 
 ## Demo senaryosu
 Hazırlık: sahip gerçek telefonda, operatör Google Play'li emülatörde. Operatörün `minecraft` için başlat/durdur izni var, `jellyfin` için durdur izni var.

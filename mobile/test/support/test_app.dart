@@ -16,6 +16,7 @@ import 'package:serverhelm/providers/update_provider.dart';
 import 'package:serverhelm/repositories/fake/fake_backend.dart';
 import 'package:serverhelm/repositories/fake/fake_repositories.dart';
 import 'package:serverhelm/services/app_links.dart';
+import 'package:serverhelm/services/intro_store.dart';
 import 'package:serverhelm/services/releases.dart';
 import 'package:serverhelm/services/secure_store.dart';
 import 'package:serverhelm/services/session.dart';
@@ -44,6 +45,8 @@ class TestApp {
   /// [push] is Firebase, which other tests do not have; [permission] is that of
   /// Android to show notifications.
   ///
+  /// [intro] is for a phone that has not shown the introduction yet.
+  ///
   /// [releases] is GitHub, which other tests do not have.
   ///
   /// [http] answers instead of the fake API, through the real network layer.
@@ -58,6 +61,8 @@ class TestApp {
     FakePush? push,
     FakePermission? permission,
     Releases? releases,
+    String? supportEmail,
+    bool intro = false,
     Size size = portrait,
     Map<String, Object>? preferences = const {},
   }) async {
@@ -65,7 +70,10 @@ class TestApp {
     if (preferences == null) {
       SharedPreferences.resetStatic();
     } else {
-      SharedPreferences.setMockInitialValues(preferences);
+      SharedPreferences.setMockInitialValues({
+        IntroStore.seenKey: !intro,
+        ...preferences,
+      });
     }
     store ??= MemorySecureStore();
     final clock = _AppClock(tester);
@@ -89,6 +97,7 @@ class TestApp {
       AppConfig(
         apiBaseUrl: Uri.parse('https://serverhelm.invalid'),
         useFakeApi: http == null,
+        supportEmail: supportEmail,
       ),
       store: store,
       assets: DiskAssets(),

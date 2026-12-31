@@ -20,6 +20,7 @@ flutter test tool/screens.dart                                 # bitmiş ekranla
 |---|---|---|
 | `API_BASE_URL` | `--dart-define`, yolsuz adres | debug: `http://10.0.2.2:8080`, diğer: `https://serverhelm.invalid` |
 | `USE_FAKE_API` | `--dart-define` | `false` |
+| `SUPPORT_EMAIL` | `--dart-define`, destek adresi | yok: "E-posta gönder" satırı görünmez |
 | Firebase | `android/app/google-services.json` (git dışında) | push kapalı kalır, uygulama ve testler aynı çalışır |
 | `serverhelm.linkHost` | `android/local.properties` (git dışında) | `serverhelm.invalid`; davet ve sıfırlama bağlantıları uygulamayı açmaz |
 
