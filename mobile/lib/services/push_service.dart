@@ -1,6 +1,20 @@
-/// A push message about an alert (docs/11, FCM iletisi).
-class PushMessage {
-  const PushMessage({
+/// The topic that `release-apk` tells about a new version of the app (docs/12).
+const updateTopic = 'app-updates';
+
+/// A push message that the app knows (docs/11, FCM iletisi).
+sealed class PushMessage {
+  const PushMessage();
+}
+
+/// There is a new version of the app. What the message says about it is not used: the
+/// app looks for itself, and the address of the download is fixed.
+final class UpdatePush extends PushMessage {
+  const UpdatePush();
+}
+
+/// About an alert.
+final class AlertPush extends PushMessage {
+  const AlertPush({
     required this.title,
     required this.body,
     required this.alertId,
@@ -27,6 +41,10 @@ abstract interface class PushService {
 
   /// Makes the token useless, so that nothing is sent to this device any more.
   Future<void> deleteToken();
+
+  /// Sends the messages of [topic] to this device too.
+  Future<void> subscribe(String topic);
+  Future<void> unsubscribe(String topic);
 
   /// Messages that arrive while the app is open. Android does not show them.
   Stream<PushMessage> get received;
@@ -55,6 +73,12 @@ class NoPushService implements PushService {
   Future<void> deleteToken() async {}
 
   @override
+  Future<void> subscribe(String topic) async {}
+
+  @override
+  Future<void> unsubscribe(String topic) async {}
+
+  @override
   Stream<PushMessage> get received => const Stream.empty();
 
   @override
@@ -64,12 +88,13 @@ class NoPushService implements PushService {
   Future<PushMessage?> launchMessage() async => null;
 }
 
-/// Reads the parts of a message, `null` when it is not about an alert.
+/// Reads the parts of a message, `null` when it is of another kind.
 PushMessage? parsePush({
   required String? title,
   required String? body,
   required Map<String, Object?> data,
 }) {
+  if (data['type'] == 'app_update') return const UpdatePush();
   // It becomes a part of a path.
   final alertId = data['alert_id'];
   if (data['type'] != 'alert' ||
@@ -77,7 +102,7 @@ PushMessage? parsePush({
       !_uuid.hasMatch(alertId)) {
     return null;
   }
-  return PushMessage(title: title ?? '', body: body ?? '', alertId: alertId);
+  return AlertPush(title: title ?? '', body: body ?? '', alertId: alertId);
 }
 
 final _uuid = RegExp(

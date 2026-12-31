@@ -209,6 +209,12 @@ abstract final class Strings {
   static const verifyEmailDoneText =
       'Hesabın hazır. Şimdi ilk sunucunu ekleyebilirsin.';
 
+  // A new version of the app, on 3 and 17.
+  static String newVersion(String version) => 'Yeni sürüm: $version';
+  static const newVersionText = 'İndirmek için dokun';
+  static String newVersionSetting(String version) => 'Yeni sürüm · $version';
+  static const downloadFailed = 'İndirme sayfası açılamadı.';
+
   // 3. Home.
   static String openAlerts(int count) => '$count açık uyarı';
   static String alertSubtitle(String server, String elapsed) =>

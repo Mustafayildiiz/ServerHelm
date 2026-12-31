@@ -174,7 +174,7 @@ Kullanıcıya duyurulacak bir yayında `mobile/pubspec.yaml` ve `appVersion` bir
 3. Gönderim başarısız olursa yayın geçerli kalır, iş akışı uyarı yazar. Gizli değer yoksa adım atlanır.
 
 Uygulama tarafı:
-- Oturum açık ve push varken `app-updates` konusuna abone olur. Çıkışta cihaz token'ı silindiği için abonelik de biter.
+- Oturum açık ve push varken `app-updates` konusuna abone olur. Çıkışta önce abonelik bitirilir, sonra cihaz token'ı silinir.
 - Açılışta ve öne gelince, **en çok günde bir kez** `https://api.github.com/repos/Mustafayildiiz/ServerHelm/releases/latest` adresinden release adını okur; bildirim gelince hemen bakar. Sonuç cihazda saklanır. Hata olursa sessiz kalır.
 - Yalnızca sürüm numarası karşılaştırılır, yapı numarası değil. Ad çözümlenemezse yeni sürüm yok sayılır.
 - İndirme adresi sabittir: `https://github.com/Mustafayildiiz/ServerHelm/releases/latest/download/ServerHelm.apk`. Tarayıcıda açılır; uygulama APK'yı kendisi indirmez ve kurmaz.

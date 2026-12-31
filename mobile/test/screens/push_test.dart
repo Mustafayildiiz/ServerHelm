@@ -325,14 +325,16 @@ void main() {
         parsePush(title: 'CPU %92', body: 'Ev Sunucusu', data: data);
 
     test('names an alert', () {
-      final message = parse({'type': 'alert', 'alert_id': id})!;
+      final message = parse({'type': 'alert', 'alert_id': id})! as AlertPush;
       expect(message.alertId, id);
       expect((message.title, message.body), ('CPU %92', 'Ev Sunucusu'));
-      final empty = parsePush(
-        title: null,
-        body: null,
-        data: {'type': 'alert', 'alert_id': id},
-      )!;
+      final empty =
+          parsePush(
+                title: null,
+                body: null,
+                data: {'type': 'alert', 'alert_id': id},
+              )!
+              as AlertPush;
       expect((empty.title, empty.body), ('', ''));
     });
 

@@ -11,6 +11,7 @@ import 'auth_scenes.dart';
 import 'auth_steps.dart';
 import 'fake_api.dart';
 import 'fake_http.dart';
+import 'fake_releases.dart';
 import 'fake_scanner.dart';
 import 'server_http.dart';
 import 'test_app.dart';
@@ -28,6 +29,19 @@ final serverScenes = <String, Scene>{
     await app.swipeCards(times: 2);
     return app;
   },
+  '03-genel-yeni-surum': (tester, size) => TestApp.start(
+    tester,
+    size: size,
+    session: TestSession.verified,
+    preferences: newVersion,
+  ),
+  '03-genel-yeni-surum-bos': (tester, size) => TestApp.start(
+    tester,
+    size: size,
+    session: TestSession.verified,
+    http: ServerHttp(),
+    preferences: newVersion,
+  ),
   '03-genel-bekleyen': (tester, size) async {
     final app = await _start(tester, size);
     _revokeAgent(app, homeServer);

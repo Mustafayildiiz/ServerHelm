@@ -43,11 +43,18 @@ class FirebasePushService implements PushService {
   Future<void> deleteToken() => _messaging.deleteToken();
 
   @override
-  Stream<PushMessage> get received => _alerts(FirebaseMessaging.onMessage);
+  Future<void> subscribe(String topic) => _messaging.subscribeToTopic(topic);
+
+  @override
+  Future<void> unsubscribe(String topic) =>
+      _messaging.unsubscribeFromTopic(topic);
+
+  @override
+  Stream<PushMessage> get received => _known(FirebaseMessaging.onMessage);
 
   @override
   Stream<PushMessage> get opened =>
-      _alerts(FirebaseMessaging.onMessageOpenedApp);
+      _known(FirebaseMessaging.onMessageOpenedApp);
 
   @override
   Future<PushMessage?> launchMessage() async {
@@ -55,7 +62,7 @@ class FirebasePushService implements PushService {
     return message == null ? null : _parse(message);
   }
 
-  static Stream<PushMessage> _alerts(Stream<RemoteMessage> messages) =>
+  static Stream<PushMessage> _known(Stream<RemoteMessage> messages) =>
       messages.map(_parse).where((message) => message != null).cast();
 
   static PushMessage? _parse(RemoteMessage message) => parsePush(

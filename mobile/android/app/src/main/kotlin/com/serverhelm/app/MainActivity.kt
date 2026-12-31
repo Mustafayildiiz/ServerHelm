@@ -29,6 +29,13 @@ class MainActivity : FlutterActivity() {
         notificationManager.createNotificationChannel(
             NotificationChannel(ALERT_CHANNEL, "Uyarılar", NotificationManager.IMPORTANCE_HIGH),
         )
+        notificationManager.createNotificationChannel(
+            NotificationChannel(
+                UPDATE_CHANNEL,
+                "Uygulama güncellemeleri",
+                NotificationManager.IMPORTANCE_LOW,
+            ),
+        )
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -59,6 +66,14 @@ class MainActivity : FlutterActivity() {
                     "isAllowed" -> result.success(areAlertsAllowed())
                     "askPermission" -> askForNotifications(result)
                     "openSettings" -> result.success(openNotificationSettings())
+                    else -> result.notImplemented()
+                }
+            }
+        // See lib/services/download_page.dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "serverhelm/download")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "open" -> result.success(openDownload())
                     else -> result.notImplemented()
                 }
             }
@@ -94,6 +109,20 @@ class MainActivity : FlutterActivity() {
                 }
                 .maxByOrNull { it.refreshRate } ?: return
         window.attributes = window.attributes.apply { preferredDisplayModeId = fastest.modeId }
+    }
+
+    /** In the browser and not in the GitHub app, which may claim links to GitHub. */
+    private fun openDownload(): Boolean {
+        val page =
+            Intent(Intent.ACTION_VIEW, Uri.parse(DOWNLOAD_ADDRESS))
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+        val browser =
+            Intent(page).apply {
+                selector =
+                    Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null))
+                        .addCategory(Intent.CATEGORY_BROWSABLE)
+            }
+        return open(browser) || open(page)
     }
 
     /** The text may hold an invite code, so it must not be logged. */
@@ -195,5 +224,11 @@ class MainActivity : FlutterActivity() {
 
         /** The backend names it in every push (docs/11). */
         const val ALERT_CHANNEL = "alerts"
+
+        /** The workflow release-apk names it (docs/12). */
+        const val UPDATE_CHANNEL = "updates"
+
+        const val DOWNLOAD_ADDRESS =
+            "https://github.com/Mustafayildiiz/ServerHelm/releases/latest/download/ServerHelm.apk"
     }
 }

@@ -142,7 +142,7 @@ final alertScenes = <String, Scene>{
 };
 
 /// The example of docs/ekranlar/durum-push.png, about [cpuAlert].
-const cpuPush = PushMessage(
+const cpuPush = AlertPush(
   title: 'CPU %92',
   body: 'Atölye Mini PC · son 5 dakikadır %90 üzerinde',
   alertId: cpuAlert,

@@ -16,8 +16,11 @@ import 'core/theme/theme.dart';
 import 'providers/app_providers.dart';
 import 'providers/appearance_provider.dart';
 import 'providers/push_provider.dart';
+import 'providers/update_provider.dart';
+import 'screens/update_row.dart';
 import 'services/app_links.dart';
 import 'services/firebase_push_service.dart';
+import 'services/releases.dart';
 import 'widgets/glass/glass_snackbar.dart';
 import 'widgets/glass/layer_scope.dart';
 
@@ -28,8 +31,10 @@ Future<void> main() async {
   final container = await createAppContainer(
     config,
     overrides: [
-      if (!config.useFakeApi)
+      if (!config.useFakeApi) ...[
         pushServiceProvider.overrideWithValue(const FirebasePushService()),
+        releasesProvider.overrideWithValue(GitHubReleases()),
+      ],
     ],
   );
   unawaited(container.read(authServiceProvider).syncUser());
@@ -75,6 +80,7 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
     // Keeps it alive.
     ref.listenManual(pushProvider, (_, _) {});
     _pushes = ref.read(pushProvider.notifier).events.listen(_showPush);
+    _checkUpdate();
   }
 
   @override
@@ -89,8 +95,11 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(pushProvider.notifier).resumed();
+      _checkUpdate();
     }
   }
+
+  void _checkUpdate() => ref.read(updateProvider.notifier).check().ignore();
 
   /// A push arrived while the app is open, or one was tapped (docs/11, FCM iletisi).
   void _showPush(PushEvent event) {
@@ -99,15 +108,22 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
       ..addPostFrameCallback((_) {
         final navigator = _router.routerDelegate.navigatorKey.currentState;
         if (!mounted || navigator == null) return;
-        final message = event.message;
         switch (event) {
-          case PushReceived():
+          case PushReceived(:final message):
             showGlassSnackbar(
               navigator.context,
               '${message.title}\n${message.body}',
               kind: SnackbarKind.info,
             );
-          case PushOpened(:final startedApp):
+          case UpdateOpened(:final isSignedIn):
+            if (isSignedIn) {
+              _closeLayer(navigator);
+              _router.go(AppRoutes.home);
+            }
+            unawaited(
+              openDownload(navigator.context, ref.read(downloadPageProvider)),
+            );
+          case PushOpened(:final message, :final startedApp):
             final alert = AppRoutes.alert(message.alertId);
             // Back leads to the list (docs/17, 24).
             if (startedApp) return _router.go(alert);

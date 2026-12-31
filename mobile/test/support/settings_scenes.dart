@@ -14,6 +14,7 @@ import 'auth_steps.dart';
 import 'fake_api.dart';
 import 'fake_http.dart';
 import 'fake_push.dart';
+import 'fake_releases.dart';
 import 'server_http.dart';
 import 'sharing_scenes.dart';
 import 'test_app.dart';
@@ -35,6 +36,15 @@ final settingsScenes = <String, Scene>{
       tester.element(find.text(Strings.version(appVersion))),
     ).position;
     controller.jumpTo(controller.maxScrollExtent);
+    await tester.pumpAndSettle();
+    return app;
+  },
+  '17-ayarlar-yeni-surum': (tester, size) async {
+    final app = await _open(tester, size, newVersion);
+    await Scrollable.ensureVisible(
+      tester.element(find.text(Strings.newVersionSetting('1.10.0'))),
+      alignment: 0.5,
+    );
     await tester.pumpAndSettle();
     return app;
   },

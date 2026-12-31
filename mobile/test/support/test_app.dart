@@ -12,9 +12,11 @@ import 'package:serverhelm/providers/app_providers.dart';
 import 'package:serverhelm/providers/notification_providers.dart';
 import 'package:serverhelm/providers/push_provider.dart';
 import 'package:serverhelm/providers/server_providers.dart';
+import 'package:serverhelm/providers/update_provider.dart';
 import 'package:serverhelm/repositories/fake/fake_backend.dart';
 import 'package:serverhelm/repositories/fake/fake_repositories.dart';
 import 'package:serverhelm/services/app_links.dart';
+import 'package:serverhelm/services/releases.dart';
 import 'package:serverhelm/services/secure_store.dart';
 import 'package:serverhelm/services/session.dart';
 import 'package:serverhelm/widgets/widgets.dart';
@@ -42,6 +44,8 @@ class TestApp {
   /// [push] is Firebase, which other tests do not have; [permission] is that of
   /// Android to show notifications.
   ///
+  /// [releases] is GitHub, which other tests do not have.
+  ///
   /// [http] answers instead of the fake API, through the real network layer.
   static Future<TestApp> start(
     WidgetTester tester, {
@@ -53,6 +57,7 @@ class TestApp {
     FakeScanner? scanner,
     FakePush? push,
     FakePermission? permission,
+    Releases? releases,
     Size size = portrait,
     Map<String, Object>? preferences = const {},
   }) async {
@@ -92,6 +97,7 @@ class TestApp {
       overrides: [
         if (scanner != null) qrScannerProvider.overrideWithValue(scanner),
         if (push != null) pushServiceProvider.overrideWithValue(push),
+        if (releases != null) releasesProvider.overrideWithValue(releases),
         if (push != null || permission != null)
           notificationPermissionProvider.overrideWithValue(
             permission ?? FakePermission(),

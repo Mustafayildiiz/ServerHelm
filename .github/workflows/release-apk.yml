@@ -91,14 +91,31 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/ServerHelm.apk"
 
       - name: Publish the release
+        id: publish
         if: steps.secrets.outputs.ready == 'true'
+        working-directory: mobile
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           number=$((100 + GITHUB_RUN_NUMBER))
+          # Before the new one takes its place. Unknown means that nobody is told.
+          previous=$(gh release view --repo "$GITHUB_REPOSITORY" --json name --jq .name) || previous=
+          dart tool/release.dart "$number" "$previous" "$RUNNER_TEMP/release.txt"
+          title=$(sed -n 's/^title=//p' "$RUNNER_TEMP/release.txt")
           gh release create "app-$number" "$RUNNER_TEMP/ServerHelm.apk" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title "ServerHelm $number" --notes "Built from $GITHUB_SHA."
+            --title "$title" --notes "Built from $GITHUB_SHA."
+          cat "$RUNNER_TEMP/release.txt" >> "$GITHUB_OUTPUT"
+
+      # Only when the version has gone up (docs/12, Yeni sürüm bildirimi).
+      - name: Tell the users
+        if: steps.publish.outputs.announce == 'true'
+        continue-on-error: true
+        working-directory: mobile
+        env:
+          FCM_SENDER_JSON: ${{ secrets.FCM_SENDER_JSON }}
+          FCM_MESSAGE: ${{ steps.publish.outputs.message }}
+        run: bash tool/announce_release.sh
 
       - name: Remove the private files
         if: always() && steps.secrets.outputs.ready == 'true'

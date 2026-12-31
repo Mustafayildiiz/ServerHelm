@@ -21,6 +21,12 @@ class FakePush implements PushService {
   /// The token that exists now, if any.
   String? current;
 
+  /// The topics whose messages reach the current token.
+  final topics = <String>{};
+
+  /// Answers instead of [subscribe], for example with an error.
+  Future<void> Function()? onSubscribe;
+
   /// Everything that was called, in order.
   final calls = <String>[];
 
@@ -28,7 +34,11 @@ class FakePush implements PushService {
   Future<String?> Function()? onToken;
 
   /// Google gives the phone another token.
-  void renew(String token) => _tokens.add(current = token);
+  void renew(String token) {
+    topics.clear();
+    _tokens.add(current = token);
+  }
+
   void receive(PushMessage message) => _received.add(message);
   void open(PushMessage message) => _opened.add(message);
 
@@ -52,6 +62,20 @@ class FakePush implements PushService {
   Future<void> deleteToken() async {
     calls.add('deleteToken');
     current = null;
+    topics.clear();
+  }
+
+  @override
+  Future<void> subscribe(String topic) async {
+    calls.add('subscribe');
+    await onSubscribe?.call();
+    topics.add(topic);
+  }
+
+  @override
+  Future<void> unsubscribe(String topic) async {
+    calls.add('unsubscribe');
+    topics.remove(topic);
   }
 
   @override
