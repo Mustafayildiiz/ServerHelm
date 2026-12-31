@@ -1,6 +1,6 @@
 # İş Paketleri
 
-Projenin tamamı bu 41 pakete bölünmüştür. **Ana kaynak bu klasördür**; GitHub issue'ları aynı metnin kopyasıdır, okunmaları gerekmez. Aşamalar ve gerekçe: [10 - Yol Haritası](../10-yol-haritasi.md).
+Projenin tamamı bu 43 pakete bölünmüştür. **Ana kaynak bu klasördür**; GitHub issue'ları aynı metnin kopyasıdır, okunmaları gerekmez. Aşamalar ve gerekçe: [10 - Yol Haritası](../10-yol-haritasi.md).
 
 ## Nasıl ilerlenir
 1. [AGENTS.md](../../AGENTS.md)'yi, sonra paketin dosyasını ve "Önce oku" listesini oku.
@@ -39,6 +39,7 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [B-10](B-10-reports.md) | Denetim kaydı listeleme ve raporlar | B-6, B-7, B-9 |
 | [B-11](B-11-service-groups.md) | Servis grubu alanı | B-7 |
 | [B-12](B-12-member-permissions.md) | Üye bazlı yetkiler | B-11 |
+| [B-13](B-13-account-deletion.md) | Hesap silme ve denetim kaydının saklama süresi | B-12 |
 
 ## Ajan
 | Paket | İş | Bağımlı |
@@ -70,6 +71,7 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [M-13](M-13-home-sections.md) | Genel ekranında sunucu bölümleri | M-12 |
 | [M-14](M-14-app-update.md) | Yeni sürüm bildirimi | M-13 |
 | [M-15](M-15-info-pages.md) | Tanıtım, yardım, hakkında ve yasal sayfalar | M-14 |
+| [M-16](M-16-account-deletion.md) | Uygulamadan hesap silme | B-13, M-15 |
 
 ## Proje sahibi
 | Paket | İş | Bağımlı |

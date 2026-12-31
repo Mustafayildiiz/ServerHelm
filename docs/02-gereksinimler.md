@@ -15,6 +15,7 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 | FR-07 | Kullanıcı mevcut parolasını vererek parolasını değiştirir; diğer oturumlar kapanır | S |
 | FR-08 | Uygulama ilk açıldığında ne işe yaradığını anlatan, atlanabilen üç sayfalık tanıtım gösterilir | S |
 | FR-09 | Gizlilik politikası, kullanım şartları, yardım, destek ve hakkında sayfaları uygulamadan açılır; ilk ikisi kayıttan önce de okunur | M |
+| FR-90 | Kullanıcı parolasını vererek hesabını uygulamadan siler; kişisel verileri silinir veya anonimleştirilir, tüm oturumları kapanır. Sahibi olduğu sunucuları önce siler | M |
 
 ## Sunucu ve eşleştirme
 | ID | Gereksinim | Ö |
@@ -78,6 +79,7 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 | FR-60 | Komut, üye, rol, izin, davet, kural, uyarı ve sunucu ayarı değişiklikleri denetim kaydına yazılır | M |
 | FR-61 | Sahip ve yönetici denetim kaydını filtreleyerek görür | S |
 | FR-62 | Yetkisizlikten reddedilen (403) komut denemeleri denetim kaydına yazılır | M |
+| FR-63 | Denetim kaydı 1 yıl, içindeki IP adresi 90 gün saklanır | S |
 
 ## AI
 | ID | Gereksinim | Ö |

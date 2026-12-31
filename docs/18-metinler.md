@@ -36,7 +36,7 @@ Backend `error.message` alanında bunları döndürür. Mobil genellikle bunu g�
 | `bad_request` | İstek anlaşılamadı. |
 | `unauthorized` | Oturum bulunamadı. Yeniden giriş yap. |
 | `token_expired` | Oturumun süresi doldu. |
-| `invalid_credentials` | E-posta veya parola hatalı. (`POST /me/password` için: Mevcut parola hatalı.) |
+| `invalid_credentials` | E-posta veya parola hatalı. (`POST /me/password` için: Mevcut parola hatalı. `POST /me/delete` için: Parola hatalı.) |
 | `refresh_invalid` | Oturumun sona erdi. Yeniden giriş yap. |
 | `account_disabled` | Bu hesap devre dışı bırakılmış. |
 | `agent_revoked` | Ajan anahtarı geçersiz. Sunucuyu yeniden eşleştir. |
@@ -58,6 +58,7 @@ Backend `error.message` alanında bunları döndürür. Mobil genellikle bunu g�
 | `idempotency_conflict` | İstek tekrarı uyuşmuyor. Yeniden dene. |
 | `command_finished` | Komut zaten sonuçlanmış. |
 | `alert_already_resolved` | Bu uyarı zaten çözülmüş. |
+| `owned_servers_exist` | Hesabını silmeden önce sahibi olduğun sunucuları sil. |
 | `code_expired` | Kodun süresi doldu. Yeni kod iste. |
 | `reset_link_invalid` | Bu sıfırlama bağlantısı artık geçerli değil. |
 | `invite_expired` | Davetin süresi dolmuş. |
@@ -131,6 +132,7 @@ Mobil, `AuditLog`'u bu tabloya göre cümleye çevirir. `{aktör}`: `actor.displ
 | `command.denied` | {aktör}, {service_name} servisini başlatmayı / durdurmayı / yeniden başlatmayı denedi · log: {aktör}, {service_name} logunu okumayı denedi |
 | `member.joined` | {member_name} sunucuya katıldı ({Rol}) |
 | `member.removed` | {aktör}, üyeyi çıkardı: {member_name} |
+| `member.account_deleted` | Bir üye hesabını sildi ({Rol}) |
 | `member.role_changed` | {aktör}, rol değiştirdi: {member_name}, {Eski rol} → {Yeni rol} |
 | `member.permissions_changed` | {aktör}, yetkileri değiştirdi: {member_name} |
 | `service_permission.updated` (eski kayıtlar) | {aktör}, servis iznini değiştirdi: {member_name}, {service_name} |
@@ -141,7 +143,7 @@ Mobil, `AuditLog`'u bu tabloya göre cümleye çevirir. `{aktör}`: `actor.displ
 | `alert_rule.deleted` | {aktör}, uyarı kuralını sildi: {Tür} |
 | `alert.acknowledged` | {aktör}, uyarıyı onayladı: {title} |
 | `alert.resolved` | {aktör}, uyarıyı çözdü: {title} |
-| `account.password_changed`, `account.password_reset` | Arayüzde gösterilmez (`server_id = NULL`) |
+| `account.password_changed`, `account.password_reset`, `account.deleted` | Arayüzde gösterilmez (`server_id = NULL`) |
 | bilinmeyen kod | {aktör}, bir işlem yaptı |
 
 ## E-postalar

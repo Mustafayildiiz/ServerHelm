@@ -9,13 +9,21 @@
 
 ### E-posta doğrulama
 1. Kayıt sonrası oturum açılır, `email_verified = false` olur ve 6 haneli kod gönderilir.
-2. Doğrulanmamış kullanıcı yalnızca `/auth/*`, `GET /me`, `PATCH /me/email` uçlarını kullanır; diğerleri 403 `email_not_verified` döner.
+2. Doğrulanmamış kullanıcı yalnızca `/auth/*`, `GET /me`, `PATCH /me/email`, `POST /me/delete` uçlarını kullanır; diğerleri 403 `email_not_verified` döner.
 3. Kod 15 dk geçerlidir, en fazla 5 denemeden sonra geçersiz olur. Yeni kod eskisini geçersiz kılar; istekler arası 60 sn.
 
 ### Parola sıfırlama
 1. `POST /auth/forgot-password` hesap olsa da olmasa da **202** döner; yanıt süresi ve metni aynıdır (e-posta arka planda gönderilir).
 2. E-postadaki `https://<alan-adı>/sifirla/{token}` bağlantısı uygulamayı açar (Android App Link). Uygulama açılmazsa backend'in basit sayfası "Bağlantıyı telefonunuzda açın" der; web'de parola formu yoktur.
 3. Token 30 dk geçerli ve tek kullanımlıktır. Başarıda **tüm** oturumlar kapanır ve kullanıcının cihaz token'ları silinir; kullanıcı yeniden giriş yapar. Doğrulanmamış e-posta da bu yolla doğrulanmış sayılır.
+
+### Hesap silme
+1. Kullanıcı parolasını yeniden girer (`POST /me/delete`). Açık kalmış bir oturum veya çalınmış token tek başına yetmez. Yanlış parola 401 `invalid_credentials`.
+2. Sahibi olduğu sunucu varsa 409 `owned_servers_exist`: önce sunucularını siler. Sunucu silinince diğer üyeler de erişimini kaybeder; bu karar her sunucu için ayrı ve adı yazılarak verilir.
+3. Hesap **hemen** ve geri alınamaz biçimde silinir; bekleme süresi yoktur. Verilere ne olduğu: [04](04-veritabani.md#hesap-silme).
+4. Bütün oturumlar ve cihaz token'ları silinir. Elde kalan access token bir sonraki istekte 401 `account_disabled`, refresh token 401 `refresh_invalid` alır.
+5. Silinen adresle giriş, hiç var olmamış hesap gibi `invalid_credentials` alır; parola sıfırlama 202 döner ve e-posta göndermez.
+6. Kuyruktaki komutları, çıkarılan üyeninkiler gibi en çok 5 dakika daha çalışabilir (K-28).
 
 ## Ajan kimliği
 - Eşleşme sonrası uzun ömürlü ajan anahtarı (`shagt_` + 32 bayt) verilir; veritabanında yalnızca hash durur.
@@ -114,6 +122,7 @@ Aşımda 429 ve `Retry-After`. İstemci IP'si, yalnızca `TRUST_CF_HEADERS=true`
 | Kayıt | IP başına 5/saat |
 | Parola sıfırlama isteği | e-posta başına 3/saat, IP başına 10/saat |
 | Doğrulama kodu gönderme | 1/60 sn ve 5/saat |
+| Hesap silme | kullanıcı başına 5 hatalı parola/15 dk |
 | `pair/start` | IP başına 10/saat |
 | Kod onaylama (`/servers/{id}/pair`) | kullanıcı başına 10/dk |
 | Davet önizleme ve kabul | kullanıcı başına 10/dk |

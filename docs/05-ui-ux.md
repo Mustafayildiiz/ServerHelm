@@ -8,7 +8,7 @@
 ## İlkeler
 - Ana değer: **hızlı durum + hızlı karar**. Bildirimden bulguya tek dokunuş.
 - Kullanıcı yetkisi olmayan eylemi **görmez**; görünürlük yalnızca `capabilities`'ten gelir. Asıl koruma backend'dedir.
-- Tehlikeli eylem onay diyaloğu ister: durdur, yeniden başlat, üyeyi çıkar, sunucuyu sil, ajan anahtarını iptal et, daveti iptal et, kuralı sil. Konsolda (26) aynı soru diyalog yerine alt panelde sorulur.
+- Tehlikeli eylem onay diyaloğu ister: durdur, yeniden başlat, üyeyi çıkar, sunucuyu sil, ajan anahtarını iptal et, daveti iptal et, kuralı sil. Hesap silme onay yerine parola ister. Konsolda (26) aynı soru diyalog yerine alt panelde sorulur.
 - Tek elle kullanım, dikey ve yatay yön, metin ölçeği 1.0-1.3. Temel çerçeve 360×800.
 - Görünüm kullanıcınındır: tema (Sistem, Açık, Koyu), ana renk (Grafit, Mavi, Turkuaz, Mor), cam efekti ve animasyonlar Ayarlar'dan değişir ([ekran 17](17-ekran-ayrintilari.md#17-ayarlar-ve-profil)). Renkler yalnızca token'dan gelir.
 - Cam efekti **yalnızca menüdedir**; diğer her şey opaktır. "Cam efekti" kapalıyken menü de opak olur.
@@ -44,12 +44,12 @@ Yatayda sayfanın başlığı, ana aracı (arama, dönem veya ana düğme) ve ü
 | 14 | Davet oluştur | `/servers/:id/invite` | `member.manage` | 12:1141 / 12:1201 | `invites` |
 | 15 | Raporlar | `/servers/:id/reports` | `report.view` | 12:1268 / 12:1350 | `reports` |
 | 16 | Denetim kaydı | `/servers/:id/audit` | `audit.read` | 12:1434 / 12:1543 | `audit-logs` |
-| 17 | Ayarlar ve profil | `/settings` | herkes | 12:1653 / 12:1738 | `me`, `me/password`, `me/notification-preferences`, `auth/logout` |
+| 17 | Ayarlar ve profil | `/settings` | herkes | 12:1653 / 12:1738 | `me`, `me/password`, `me/delete`, `me/notification-preferences`, `auth/logout` |
 | 18 | Parolamı unuttum | `/forgot-password` | - | 24:1395 / 24:1417 | `auth/forgot-password` |
 | 19 | Sıfırlama bağlantısı gönderildi | `/forgot-password/sent` | - | 24:1441 / 24:1464 | `auth/forgot-password` |
 | 20 | Yeni parola belirle | `/reset-password` | - | 24:1489 / 24:1527 | `auth/reset-password` |
 | 21 | Parola güncellendi | `/reset-password/done` | - | 24:1567 / 24:1579 | - |
-| 22 | E-posta doğrulama | `/verify-email` | doğrulanmamış | 24:1593 / 24:1625 | `auth/verify-email`, `auth/resend-verification`, `PATCH me/email` |
+| 22 | E-posta doğrulama | `/verify-email` | doğrulanmamış | 24:1593 / 24:1625 | `auth/verify-email`, `auth/resend-verification`, `PATCH me/email`, `me/delete` |
 | 23 | E-posta doğrulandı | `/verify-email/done` | - | 24:1659 / 24:1671 | - |
 | 24 | Uyarı detayı | `/alerts/:id` | üye | 13:880 / yok | `GET alerts/:id`, `ack`, `resolve`, `metrics` |
 | 25 | Daveti kabul et | `/invite` | doğrulanmış | yok | `invites/preview`, `invites/accept` |
@@ -73,7 +73,7 @@ Derin bağlantılar: `https://<alan-adı>/davet/{kod}` → 25, `https://<alan-ad
 - **12:** Üyeye dokununca yetkileri açılır (13); `can_edit = false` ise nedeni söylenir.
 - **13:** Ön ayar seçilir, her yetki ayrıca değiştirilir, hepsi tek seferde kaydedilir. Kişinin veremeyeceği yetkiler kilitli görünür.
 - **14:** Oluşan link ve kod yalnızca bir kez gösterilir (kopyala / paylaş). Altta etkin davetler ve iptal vardır.
-- **17:** Alt sayfalar: profili düzenle (ad), parolayı değiştir, bildirim tercihleri (genel + sunucu bazlı: tür seçimi, sessiz saat). Görünüm ayarları yalnızca cihazda saklanır.
+- **17:** Alt sayfalar: profili düzenle (ad), parolayı değiştir, hesabı sil, bildirim tercihleri (genel + sunucu bazlı: tür seçimi, sessiz saat). Görünüm ayarları yalnızca cihazda saklanır.
 - **20:** Oturum açıkken link gelirse de çalışır; başarıda yerel oturum silinir.
 - **25:** Kod alanı → önizleme (sunucu adı, rol, davet eden) → **Katıl**. `already_member` ise "Zaten üyesin" ve sunucuya git düğmesi.
 - **26:** Yalnızca ekran 9'daki eylemler; kabuk değildir. Öneriler `capabilities` ∩ servis durumu. Servis adları sunucunun listesinden gelir, hiçbir oyuna özel komut yoktur.

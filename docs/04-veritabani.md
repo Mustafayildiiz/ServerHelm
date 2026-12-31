@@ -113,7 +113,23 @@ Rol kimlikleri seed'de sabittir: `owner` = `00000000-0000-0000-0000-000000000001
 | `server_members` | CASCADE: `member_permissions`, `service_permissions` |
 | `alert_rules` | SET NULL: `alerts.rule_id` (geçmiş uyarı kalır) |
 | `alerts` | SET NULL: `notifications.alert_id` |
-| `users` | Silinmez (RESTRICT); `status = disabled` yapılır ve tüm `refresh_tokens` iptal edilir |
+| `users` | Satır silinmez (RESTRICT), [anonimleştirilir](#hesap-silme) |
+
+### Hesap silme
+Komut, uyarı ve denetim kayıtları kullanıcıya bağlıdır ve **başkalarının** sunucularının geçmişidir. Bu yüzden satır kalır, kişiyi tanıtan bilgi gider. Hepsi tek transaction'dadır; şema değişmez.
+
+| Veri | Sonuç |
+|---|---|
+| `users` | `status = disabled` · `display_name` = `Silinmiş kullanıcı` · `email` = `{id}@deleted.invalid` · `password_hash` = rastgele bir değerin geçerli hash'i · `email_verified_at` ve `last_login_at` NULL |
+| `refresh_tokens`, `user_tokens`, `device_tokens`, `notifications`, `notification_preferences` | Kullanıcının tüm satırları silinir |
+| `server_members` | Silinir (yetkileri CASCADE ile) |
+| `invite_links` | Oluşturduğu etkin davetler iptal edilir |
+| `commands`, `alerts`, `alert_rules` | Kalır; kullanıcı "Silinmiş kullanıcı" görünür |
+| `audit_logs`, kişinin yaptığı işlemler | Sunucusu duran kayıtlar `ip` NULL yapılarak kalır. `server_id`'si NULL olanlar (silinmiş sunucular, parola işlemleri) silinir |
+| `audit_logs`, `metadata.member_name` | Hedefi bu kişi olan kayıtlarda (`target_type = 'member'`, `target_id`) `Silinmiş kullanıcı` olur. Eski `service_permission.updated` kayıtları üyenin kimliğini taşımaz; adı kişinin o anki adıyla aynı olanların hepsinde değiştirilir |
+
+- Kişinin sahibi olduğu sunucu varsa silme yapılmaz ([06](06-kimlik-ve-yetki.md#hesap-silme)).
+- Eski adres boşa çıkar; aynı adresle açılan yeni hesabın eskisiyle bağı yoktur.
 
 ## Bütünlük kuralları
 1. Sahipliğin tek kaynağı `server_members`'tır. Sunucu, `owner` üyeliği ve varsayılan uyarı kuralları **aynı transaction**'da oluşturulur.
@@ -130,7 +146,9 @@ Rol kimlikleri seed'de sabittir: `owner` = `00000000-0000-0000-0000-000000000001
 | `user_tokens`, süresi dolmuş `refresh_tokens` | Bitişten 7 gün sonra silinir |
 | Eşleşmemiş `agents` satırı (`server_id` NULL) | `pairing_expires_at`'ten 1 saat sonra silinir |
 | `notifications` | 90 gün |
-| `audit_logs`, `commands`, `alerts` | Süresiz |
+| `audit_logs.ip` | 90 gün sonra NULL yapılır; hesap silinince hemen |
+| `audit_logs` | 1 yıl. `account.deleted` kayıtları süresizdir: silmenin kanıtıdır, ad, e-posta ve IP içermez |
+| `commands`, `alerts` | Süresiz (sunucu silinince silinir) |
 
 ## Migration kuralları
 - golang-migrate; her sürümün `up` ve `down` dosyası vardır. Ad: `YYYYMMDDHHMMSS_aciklama` (paralel çalışmada numara çakışmasın diye).

@@ -301,7 +301,7 @@ Ana renk örnekleri: <img src="ekranlar/durum-ayarlar-turkuaz.png" width="190" a
 - Profil satırı (ad, e-posta; rol rozeti yok)
 - **Görünüm** (aşağıdaki tablo)
 - **Bildirimler:** Uyarı bildirimleri (anahtar = `push_enabled`) · Sessiz saatler {23:00-07:00} (anahtar) · Bildirim tercihleri (`bell`) → alt sayfa
-- **Hesap:** Profili düzenle (`user`, değer "Ad") · Parolayı değiştir (`lock`)
+- **Hesap:** Profili düzenle (`user`, değer "Ad") · Parolayı değiştir (`lock`) · Hesabı sil (`trash`, `status/error`) → alt sayfa
 - **Bilgi** (çizilmedi): Yardım ve destek (`question`) → 28 · Hakkında (`info`) → 29
 - **Çıkış yap** (Secondary) → onay · yeni sürüm varsa üstünde aynı davranışla "Yeni sürüm" satırı · en altta sürüm: "ServerHelm {sürüm}"
 - **Yatay:** sol sütun profil ve Görünüm, sağ sütun Bildirimler, Hesap, Bilgi ve çıkış.
@@ -320,6 +320,12 @@ Ana renk örnekleri: <img src="ekranlar/durum-ayarlar-turkuaz.png" width="190" a
 **Alt sayfalar (çizilmedi)**
 - *Profili düzenle:* Ad soyad · E-posta (salt okunur, "E-posta değiştirilemez.") · **Kaydet**. Başarı: snackbar "Ad güncellendi".
 - *Parolayı değiştir:* Mevcut parola · Yeni parola · Yeni parolayı doğrula · kural listesi (ekran 20'deki gibi) · **Parolayı güncelle**. Başarı: "Parolan güncellendi. Diğer oturumlar kapatıldı."
+- *Hesabı sil:*
+  - "Hesabın kalıcı olarak silinir, geri alınamaz." · maddeler: "Adın, e-posta adresin, oturumların ve bildirimlerin silinir." · "Paylaşılan sunuculara erişimin biter. Geçmişteki işlemlerin 'Silinmiş kullanıcı' adıyla kalır." · "Sahibi olduğun sunucuları önce silmen gerekir." · Parola (göster/gizle) · **Hesabı sil** (Danger quiet; parola boşken kapalı). Parola onay yerine geçer, ayrıca diyalog açılmaz.
+  - `invalid_credentials` parola alanının altında: "Parola hatalı."
+  - `owned_servers_exist`: uyarı kutusu "Önce sunucularını sil" / "Sahibi olduğun sunucuları sildikten sonra hesabını silebilirsin." + "Sunuculara git" → 4. Mobil sahipliği kendisi hesaplamaz.
+  - Başarı: çıkıştaki yerel temizliğin aynısı yapılır (oturum ve FCM token'ı; görünüm ayarları kalır) → 1, snackbar "Hesabın silindi."
+  - Bağlantı koptuysa sonuç bilinmez: 18'deki bağlantı metni gösterilir, sayfa açık kalır. Hesap silinmişse yeniden denemede gelen 401 oturumu kapatır.
 - *Bildirim tercihleri:* üstte kapsam çipleri: Genel + sunucular. Sunucu seçiliyken anahtar "Bu sunucu için özel ayar" (kapatınca `DELETE`, genel geçerli olur). İçerik: Uyarı bildirimleri anahtarı · **Uyarı türleri** altı anahtar · Sessiz saatler anahtarı + başlangıç/bitiş saat seçici (açılınca 23:00-07:00) · "Sessiz saatte bildirim gelmez ama Uyarılar'da görünür." · **Kaydet**. Başarı: snackbar "Tercihler kaydedildi"; ekrandaki anahtarlar mesaj göstermez.
 - `PUT` her zaman tam nesne gönderir; `timezone` sunucudan geldiği gibi geri yazılır.
 - Android bildirim izni kapalıysa Bildirimler başında uyarı kutusu: "Bildirim izni kapalı" / "Uyarı alabilmek için izin ver." + "Ayarları aç".
@@ -349,7 +355,7 @@ Ana renk örnekleri: <img src="ekranlar/durum-ayarlar-turkuaz.png" width="190" a
 ## 22. E-posta doğrulama
 <img src="ekranlar/22-dikey.png" width="220" alt="E-posta doğrulama dikey"> <img src="ekranlar/22-yatay.png" width="420" alt="E-posta doğrulama yatay"> <img src="ekranlar/durum-kod-hatali.png" width="190" alt="Hatalı kod durumu">
 
-- **E-postanı doğrula** · "{e-posta} adresine 6 haneli bir kod gönderdik. Kodu aşağıya gir." · 6 hane (tek klavye alanı; yapıştırma ve otomatik doldurma çalışır; 6. hanede kendiliğinden gönderir) · "Kodu tekrar gönder · {00:59}" · **Doğrula** · "E-posta adresini değiştir"
+- **E-postanı doğrula** · "{e-posta} adresine 6 haneli bir kod gönderdik. Kodu aşağıya gir." · 6 hane (tek klavye alanı; yapıştırma ve otomatik doldurma çalışır; 6. hanede kendiliğinden gönderir) · "Kodu tekrar gönder · {00:59}" · **Doğrula** · "E-posta adresini değiştir" · "Hesabı sil" (çizilmedi) → ekran 17'deki alt sayfa
 - Hatalı kod: haneler Error, "Kod hatalı. Kontrol edip tekrar dene.", ilk değişiklikte temizlenir. `code_expired`: aynı görünüm, "Kodun süresi doldu." + "Yeni kod iste".
 - "E-posta adresini değiştir" alt sayfası (çizilmedi): E-posta · **Kaydet** → `PATCH me/email`, snackbar "Yeni kod gönderildi".
 - Geri düğmesi çıkış onayı açar (oturum açık olduğu için).
@@ -467,6 +473,7 @@ Uygulama ilk açıldığında, girişten önce. Üç sayfa; yana kaydırılır v
 | Davet koduyla nasıl katılırım? | Sunucular'da + düğmesine dokun, "Davet koduyla katıl"ı seç ve kodu gir. |
 | Bildirim gelmiyor, ne yapmalıyım? | Telefonun ayarlarında ServerHelm bildirimlerine izin ver. Ayarlar'da uyarı bildirimlerinin açık, sessiz saatin kapalı olduğunu denetle. |
 | Ajan çevrimdışı görünüyor. | Sunucunun açık ve internete bağlı olduğunu denetle. Sunucunda `sudo serverhelm-agent status` komutu bağlantı durumunu gösterir. |
+| Hesabımı nasıl silerim? | Ayarlar'da "Hesabı sil"e dokun ve parolanı yaz. Sahibi olduğun sunucuları önce silmen gerekir. |
 
 - Altında satır "Tanıtımı yeniden izle" → 27
 - **Destek:** E-posta gönder (`envelope-simple`; alıcı `{destek}`, konu "ServerHelm destek", gövdede yalnızca uygulama sürümü ve Android sürümü; adres verilmemiş derlemede satır yok) · Hata bildir (`bug`; `https://github.com/Mustafayildiiz/ServerHelm/issues`)

@@ -29,13 +29,13 @@ Rol, üyeye verilecek yetkilerin **ön ayarıdır**; sahip dışındaki üyelerd
 
 ## Kapsam
 ### v1 (ilk sürüm)
-Hesap (kayıt, giriş, e-posta doğrulama, parola sıfırlama), ajan ve eşleştirme, telemetri, servisler, komut kuyruğu, roller/izinler/davet, uyarılar ve push, raporlar, denetim kaydı. **26 mobil ekran** ([05](05-ui-ux.md)), **29 tablo** ([04](04-veritabani.md)).
+Hesap (kayıt, giriş, e-posta doğrulama, parola sıfırlama, hesap silme), ajan ve eşleştirme, telemetri, servisler, komut kuyruğu, roller/izinler/davet, uyarılar ve push, raporlar, denetim kaydı. **26 mobil ekran** ([05](05-ui-ux.md)), **29 tablo** ([04](04-veritabani.md)).
 
 ### v2 (ilk sürümde yapılmaz)
 Zamanlanmış görevler, yedek takibi, oyuncu sayısı, AI özeti. Tabloları v1 migration'ında yer alır; **uç, ekran ve iş mantığı yazılmaz**.
 
 ### Kapsam dışı
-Keyfi shell/terminal (ekran 26'daki konsol yalnızca izinli servis komutlarını çalıştırır), dosya yöneticisi, iOS, web paneli, çoklu bulut sağlayıcı yönetimi, sahiplik devri, hesap silme, doğrulanmış e-postayı değiştirme, bir sunucuya birden fazla ajan.
+Keyfi shell/terminal (ekran 26'daki konsol yalnızca izinli servis komutlarını çalıştırır), dosya yöneticisi, iOS, web paneli, çoklu bulut sağlayıcı yönetimi, sahiplik devri, doğrulanmış e-postayı değiştirme, bir sunucuya birden fazla ajan.
 
 ## Teknoloji
 | Katman | Seçim |

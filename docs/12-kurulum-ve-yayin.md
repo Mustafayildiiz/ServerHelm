@@ -128,6 +128,7 @@ docker compose --env-file .env.production -f deploy/docker-compose.yml up -d --b
 - İmzalı APK: `mobile/android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`; repoya girmez) varsa sürüm derlemesi bu anahtarla, yoksa hata ayıklama anahtarıyla imzalanır.
 - **Yedek:** `docker compose --env-file .env.production -f deploy/docker-compose.yml exec -T postgres pg_dump -U serverhelm -Fc serverhelm > yedek.dump`. PowerShell 5.1 yönlendirmesi ikili dosyayı bozduğu için bu komut Git Bash'te çalıştırılır.
 - **Geri yükleme** (boş veritabanına): önce `... exec -T postgres createdb -U serverhelm geri`, sonra `... exec -T postgres pg_restore -U serverhelm -d geri < yedek.dump`.
+- **Yedek ve silinen hesaplar:** eski yedek, sonradan silinmiş hesapları geri getirir. Geri yüklemeden önce o anki veritabanından kimlikleri alınır (`SELECT actor_user_id FROM audit_logs WHERE action = 'account.deleted'`), geri yüklemeden sonra her biri için backend'in `delete-account {kimlik}` komutu çalıştırılır. Elle alınan yedekler gereğinden uzun tutulmaz.
 
 ### Linux sunucuda yayın
 Sunucuda Docker Engine ve Compose kurulu olmalıdır. İmaj geliştirme bilgisayarında derlenip taşınır; sunucu kaynak kodu derlemez.
@@ -148,7 +149,7 @@ sudo docker compose --env-file .env.production -f deploy/docker-compose.yml up -
 `.env.production` yalnızca `root` tarafından okunur (`0600`). Aynı makinedeki ajan `--url http://localhost:8081` ile kurulabilir.
 
 ### Otomatik güncelleme
-`main`'e birleşen her backend değişikliği testlerden geçince `ghcr.io/<sahip>/serverhelm-backend` imajı olarak yayımlanır. Sunucu 5 dakikada bir bakar; yeni imaj varsa veritabanını `/opt/serverhelm/backups` altına yedekler ve backend'i yeniler. Yeni imaj sağlıklı açılmazsa öncekine döner ve o imajı bir daha denemez.
+`main`'e birleşen her backend değişikliği testlerden geçince `ghcr.io/<sahip>/serverhelm-backend` imajı olarak yayımlanır. Sunucu 5 dakikada bir bakar; yeni imaj varsa veritabanını `/opt/serverhelm/backups` altına yedekler ve backend'i yeniler; son 5 yedek tutulur. Yeni imaj sağlıklı açılmazsa öncekine döner ve o imajı bir daha denemez.
 
 - GitHub'da paket bir kez **Public** yapılır (depo → Packages → paket → Package settings → Change visibility).
 - Kurulum: deponun `deploy/` klasörü sunucuya kopyalanır, sonra `sudo bash deploy/install-updater.sh ghcr.io/<sahip>/serverhelm-backend:latest`.

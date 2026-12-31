@@ -33,6 +33,7 @@ Bir kulvarda aynı anda tek agent çalışır. Kulvarlar arası tek bağ [API s�
 | B-9 | Uyarı kuralları, motor, bildirim, FCM, tercihler | B-7, B-8 | uyarilar-ve-bildirimler |
 | B-10 | Denetim listeleme, raporlar | B-6, B-7, B-9 | denetim-kaydi, raporlar |
 | B-12 | Üye bazlı yetkiler: ön ayarlar, yetki kaydı, geçiş | B-11 | 06, rol-yonetimi |
+| B-13 | Hesap silme, denetim kaydının saklama süresi | B-12 | 04, 06, hesap-ve-kimlik |
 
 ### Ajan
 | Paket | İçerik | Bağımlı | Belgeler |
@@ -61,6 +62,7 @@ Ajan paketleri backend'i beklemez: testler `httptest` ile sözleşmeye göre yaz
 | M-10 | Konsol | E-1 | 26 |
 | M-12 | Üye bazlı yetkiler: üyeler ve üye yetkileri ekranları | B-12 | 12-14, 25 |
 | M-13 | Genel ekranında servisler, son 24 saat ve son işlemler | M-12 | 3 |
+| M-16 | Hesap silme | B-13, M-15 | 17, 22, 28, 30 |
 
 M-9, M-6'dan **önce** yapılır; numarası sonradan eklendiği için büyüktür. M-10, E-1 ile E-2 arasında yapılır. Mobil paketleri `USE_FAKE_API` ile backend'i beklemeden biter.
 
