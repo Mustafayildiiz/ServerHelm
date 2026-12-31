@@ -147,19 +147,37 @@ void main() {
     final row = find.byType(CardCarousel);
     final cards = find.byType(ServerCard, skipOffstage: false);
     final first = tester.getTopLeft(cards.first).dx;
+    final finger = await tester.startGesture(tester.getCenter(row));
     final whileSwiping = await _built(() async {
-      final finger = await tester.startGesture(tester.getCenter(row));
       for (var i = 0; i < 12; i++) {
         await finger.moveBy(const Offset(-16, 0));
         await tester.pump(const Duration(milliseconds: 16));
       }
+    });
+    expect(tester.getTopLeft(cards.first).dx, lessThan(first - 150));
+    expect(whileSwiping.intersection(_expensive), isEmpty);
+    // So that the hook is known to work.
+    expect(whileSwiping, contains('ValueListenableBuilder<Key?>'));
+
+    // At rest the sections of the other server appear, and nothing else changes.
+    final atRest = await _built(() async {
       await finger.up();
       await frames(tester, 640);
     });
     expect(tester.getTopLeft(cards.first).dx, lessThan(first - 300));
-    expect(whileSwiping.intersection(_expensive), isEmpty);
-    // So that the hook is known to work.
-    expect(whileSwiping, contains('ValueListenableBuilder<Key?>'));
+    expect(
+      atRest.intersection(const {
+        'HomeScreen',
+        'AppPage',
+        'AutoRefresh',
+        'ServerCard',
+        'Gauge',
+        'GlassTopBar',
+        'GlassTabBar',
+      }),
+      isEmpty,
+    );
+    expect(atRest, contains('CardCarousel'));
     // Each card is a layer that only moves.
     for (final card in cards.evaluate()) {
       expect(
@@ -180,7 +198,14 @@ void main() {
   testWidgets('a refresh without news builds no card again', (tester) async {
     final http = ServerHttp(
       servers: [
-        for (final id in ['s1', 's2', 's3']) serverJson(id, name: id),
+        for (final id in ['s1', 's2', 's3'])
+          serverJson(
+            id,
+            name: id,
+            values: {
+              'capabilities': ['server.view', 'service.view'],
+            },
+          ),
       ],
     );
     final app = await TestApp.start(
@@ -207,6 +232,24 @@ void main() {
     ];
     expect((await refresh()).intersection(parts), isEmpty);
     expect(http.count('GET /servers'), 2);
+
+    http
+      ..services = [serviceJson('v1'), serviceJson('v2', name: 'jellyfin')]
+      ..commands = [commandJson('c1', status: 'succeeded')];
+    await refresh();
+    expect(find.byType(ServiceCompactRow), findsNWidgets(2));
+    expect(find.byType(CommandRow), findsOneWidget);
+    expect(
+      (await refresh()).intersection(const {
+        'ServerCard',
+        'ServiceCompactRow',
+        'CommandRow',
+        'AppIconButton',
+        'MetricCard',
+        'LineChart',
+      }),
+      isEmpty,
+    );
 
     http.servers = [
       {...http.servers.first, 'open_alert_count': 1},

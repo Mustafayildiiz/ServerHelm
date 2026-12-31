@@ -180,8 +180,15 @@ void main() {
       await tester.pump(const Duration(seconds: 30));
       await app.settle();
       expect(loads(), 2);
-      // Only an offline server has a queue.
-      expect(http.count('GET /servers/s1/commands'), 0);
+      // Only an offline server has a queue. The overview asks for the last commands.
+      expect(
+        http.requests.where(
+          (request) =>
+              request.call == 'GET /servers/s1/commands' &&
+              request.uri.queryParameters['status'] == 'queued',
+        ),
+        isEmpty,
+      );
 
       await app.push(AppRoutes.metrics('s1'));
       await tester.pump(const Duration(minutes: 1));

@@ -117,11 +117,8 @@ void main() {
         expect(
           [for (final card in cards(tester)) card.details],
           [
-            [('Sıcaklık', '54 °C'), ('Servisler', '6'), (null, '2 açık uyarı')],
-            <Object>[],
-            [('Servisler', '6')],
-            <Object>[],
-            [('Servisler', '6')],
+            [('Sıcaklık', '54 °C'), (null, '2 açık uyarı')],
+            for (var i = 0; i < 4; i++) <Object>[],
           ],
         );
         // No second list of the same servers.
@@ -140,13 +137,11 @@ void main() {
       final app = await startWith(tester, ServerHttp(servers: servers));
       for (final sentence in [
         'Bir, Çevrimiçi, CPU yüzde 92, RAM yüzde 85, Disk yüzde 72, '
-            'Sıcaklık 54 °C, Servisler 6, 2 açık uyarı',
+            'Sıcaklık 54 °C, 2 açık uyarı',
         'İki, Uyarı, CPU yüzde 34, RAM yüzde 85, Disk yüzde 72',
-        'Üç, Çevrimdışı, CPU yüzde 95, RAM yüzde 85, Disk yüzde 72, '
-            'Servisler 6, ${Strings.offlineNote}',
+        'Üç, Çevrimdışı, CPU yüzde 95, RAM yüzde 85, Disk yüzde 72',
         'Dört, Eşleşme bekliyor, ${Strings.pendingMemberNote}',
-        'Beş, Çevrimiçi, CPU bilinmiyor, RAM bilinmiyor, Disk bilinmiyor, '
-            'Servisler 6',
+        'Beş, Çevrimiçi, CPU bilinmiyor, RAM bilinmiyor, Disk bilinmiyor',
       ]) {
         expect(
           find.bySemanticsLabel(sentence, skipOffstage: false),
@@ -194,29 +189,35 @@ void main() {
       expect(rectOf(tester, 'İki').right, 344);
     });
 
-    testWidgets('landscape: next to the alerts, or two side by side', (
-      tester,
-    ) async {
-      final http = ServerHttp(servers: servers, alerts: [alertJson('a1')]);
-      await startWith(tester, http);
-      setScreen(tester, landscape);
-      await tester.pumpAndSettle();
-      expect(rectOf(tester, 'Bir').left, 100);
-      expect(rectOf(tester, 'Bir').right, 434);
-      expect(tester.getRect(find.byType(AlertRow)).left, 450);
-      await tester.pumpWidget(const SizedBox());
+    testWidgets(
+      'landscape: in the first column, or alone over the whole width',
+      (tester) async {
+        final http = ServerHttp(servers: servers, alerts: [alertJson('a1')]);
+        await startWith(tester, http);
+        setScreen(tester, landscape);
+        await tester.pumpAndSettle();
+        expect(rectOf(tester, 'Bir').left, 100);
+        expect(rectOf(tester, 'Bir').right, 434);
+        expect(tester.getRect(find.byType(AlertRow)).left, 450);
+        await tester.pumpWidget(const SizedBox());
 
-      http.servers = [
-        for (final server in servers) {...server, 'open_alert_count': 0},
-      ];
-      await startWith(tester, http);
-      setScreen(tester, landscape);
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertRow), findsNothing);
-      expect(rectOf(tester, 'Bir').left, 100);
-      expect(rectOf(tester, 'İki').right, lessThan(784));
-      expect(rectOf(tester, 'Üç').left, 800 - 24);
-    });
+        // Without alerts the sections are in the second column.
+        http.servers = [
+          for (final server in [servers[3], servers[0]])
+            {...server, 'open_alert_count': 0},
+        ];
+        final app = await startWith(tester, http);
+        setScreen(tester, landscape);
+        await tester.pumpAndSettle();
+        // A pending server has none.
+        expect(find.byType(AlertRow), findsNothing);
+        expect(rectOf(tester, 'Dört').left, 100);
+        expect(rectOf(tester, 'Bir').left, 800 - 24);
+        await app.swipeCards();
+        expect(rectOf(tester, 'Bir').left, 100);
+        expect(rectOf(tester, 'Bir').right, 434);
+      },
+    );
 
     testWidgets('landscape: a whole card is visible without scrolling', (
       tester,
@@ -344,65 +345,75 @@ void main() {
       serverJson('s2', name: 'Atölye', values: {'open_alert_count': 2}),
     ];
 
-    testWidgets('are the three newest, with the number of all', (tester) async {
+    testWidgets('are one row with the newest and the most serious', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
       final http = ServerHttp(
         servers: servers,
         alerts: [
-          for (var i = 1; i <= 5; i++) alertJson('a$i', title: 'Uyarı $i'),
+          for (var i = 1; i <= 5; i++)
+            alertJson(
+              'a$i',
+              title: 'Uyarı $i',
+              // The oldest one.
+              values: {'severity': i == 5 ? 'critical' : 'warning'},
+            ),
         ],
       );
       final app = await startWith(tester, http);
       final request = http.requests.firstWhere(
         (request) => request.call == 'GET /alerts',
       );
-      expect(request.uri.queryParameters, {
-        'status': 'open,acknowledged',
-        'limit': '3',
-      });
-      expect(find.text('5 açık uyarı'), findsOneWidget);
-      // In the order of the backend: newest first.
+      expect(request.uri.queryParameters, {'status': 'open,acknowledged'});
+      final row = tester.widget<AlertRow>(find.byType(AlertRow));
       expect(
-        [
-          for (final row in tester.widgetList<AlertRow>(find.byType(AlertRow)))
-            row.title,
-        ],
-        ['Uyarı 1', 'Uyarı 2', 'Uyarı 3'],
+        (row.kind, row.severity, row.title, row.subtitle),
+        (
+          StatusKind.error,
+          Strings.severityCritical,
+          '5 açık uyarı',
+          'Son: Uyarı 1, Ev Sunucusu',
+        ),
       );
-
-      await app.tap(Strings.all);
-      expect(app.path, AppRoutes.alerts);
-    });
-
-    testWidgets('need no "Tümü" when all of them are visible', (tester) async {
-      await TestApp.start(tester, session: TestSession.verified);
-      expect(find.text('3 açık uyarı'), findsOneWidget);
-      expect(find.byType(AlertRow), findsNWidgets(3));
-      expect(find.text(Strings.all), findsNothing);
-    });
-
-    testWidgets('say how serious they are, where and since when', (
-      tester,
-    ) async {
-      final app = await TestApp.start(tester, session: TestSession.verified);
-      final rows = tester.widgetList<AlertRow>(find.byType(AlertRow)).toList();
+      // Above the cards: they are about all of them.
       expect(
-        [
-          for (final row in rows)
-            (row.kind, row.severity, row.title, row.subtitle),
-        ],
-        [
-          (StatusKind.warning, 'Uyarı', 'CPU %92', 'Atölye Mini PC, 5 dk önce'),
-          (
-            StatusKind.error,
-            'Hata',
-            'Ajan çevrimdışı',
-            'Atölye NAS, 2 sa önce',
-          ),
-          (StatusKind.error, 'Hata', 'Disk %91', 'Atölye Mini PC, 6 sa önce'),
-        ],
+        tester.getRect(find.byType(AlertRow)).bottom,
+        lessThan(tester.getRect(find.byType(CardCarousel)).top),
+      );
+      await app.tap('5 açık uyarı');
+      expect(app.path, AppRoutes.alerts);
+      semantics.dispose();
+    });
+
+    testWidgets('the only one is shown itself and opens', (tester) async {
+      final app = await startWith(
+        tester,
+        ServerHttp(
+          servers: [
+            serverJson('s1', values: {'open_alert_count': 1}),
+          ],
+          alerts: [
+            alertJson(
+              'a1',
+              values: {
+                'opened_at': tester.binding.clock
+                    .now()
+                    .subtract(const Duration(minutes: 5))
+                    .toUtc()
+                    .toIso8601String(),
+              },
+            ),
+          ],
+        ),
+      );
+      final row = tester.widget<AlertRow>(find.byType(AlertRow));
+      expect(
+        (row.kind, row.title, row.subtitle),
+        (StatusKind.warning, 'CPU %92', 'Ev Sunucusu, 5 dk önce'),
       );
       await app.tap('CPU %92');
-      expect(app.path, startsWith('${AppRoutes.alerts}/'));
+      expect(app.path, AppRoutes.alert('a1'));
       await app.back();
       expect(app.path, AppRoutes.home);
     });
@@ -410,7 +421,7 @@ void main() {
     testWidgets('are left out when there are none', (tester) async {
       await startWith(tester, ServerHttp(servers: [serverJson('s1')]));
       expect(find.textContaining('açık uyarı'), findsNothing);
-      expect(find.byType(FeedbackState), findsNothing);
+      expect(find.byType(AlertRow), findsNothing);
     });
 
     testWidgets('may fail without hiding the servers', (tester) async {
@@ -418,13 +429,12 @@ void main() {
         ..on['GET /alerts'] = (_) => errorAnswer(500, 'internal');
       final app = await startWith(tester, http);
       expect(find.byType(ServerCard), findsNWidgets(2));
-      expect(find.text('5 açık uyarı'), findsOneWidget);
       expect(find.text(Strings.alertsFailed), findsOneWidget);
 
       http.on.clear();
       http.alerts = [alertJson('a1')];
       await app.tap(Strings.retry);
-      expect(find.text('CPU %92'), findsOneWidget);
+      expect(find.text('5 açık uyarı'), findsOneWidget);
     });
   });
 

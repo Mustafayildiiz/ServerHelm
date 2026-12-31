@@ -56,6 +56,7 @@ export 'repeat.dart';
 export 'save_bar.dart';
 export 'segment.dart';
 export 'server_card.dart';
+export 'service_compact_row.dart';
 export 'service_row.dart';
 export 'setting_row.dart';
 export 'stat_card.dart';

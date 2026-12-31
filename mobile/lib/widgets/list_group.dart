@@ -112,9 +112,12 @@ class _Separator extends StatelessWidget {
 
 /// Heading of a section.
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.text, {super.key, this.trailing});
+  const SectionHeader(this.text, {super.key, this.detail, this.trailing});
 
   final String text;
+
+  /// Smaller, next to [text].
+  final String? detail;
 
   /// Link or button at the end of the line, for example "Tümü".
   final Widget? trailing;
@@ -125,9 +128,22 @@ class SectionHeader extends StatelessWidget {
       spacing: AppSpacing.s12,
       children: [
         Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(text, style: AppText.section),
+          child: Wrap(
+            spacing: AppSpacing.s8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(text, style: AppText.section),
+              ),
+              if (detail case final detail?)
+                Text(
+                  detail,
+                  style: AppText.footnote.copyWith(
+                    color: context.colors.textSecondary,
+                  ),
+                ),
+            ],
           ),
         ),
         ?trailing,

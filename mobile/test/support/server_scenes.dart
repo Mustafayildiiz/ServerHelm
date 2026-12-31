@@ -56,6 +56,39 @@ final serverScenes = <String, Scene>{
       ],
     ),
   ),
+  '03-genel-izleyici': (tester, size) => TestApp.start(
+    tester,
+    size: size,
+    session: TestSession.verified,
+    userId: viewerId,
+  ),
+  '03-genel-komut': (tester, size) => _startWith(
+    tester,
+    size,
+    ServerHttp(
+      servers: [
+        serverJson(
+          's1',
+          values: {
+            ..._calm,
+            'capabilities': ['server.view', 'service.view', 'audit.read'],
+          },
+        ),
+      ],
+      services: [
+        serviceJson(
+          'v1',
+          name: 'home-assistant-companion',
+          active: activeJson(commandJson('c1', action: 'restart')),
+        ),
+        serviceJson('v2', name: 'nextcloud', status: 'stopped'),
+      ],
+      commands: [
+        commandJson('c1', action: 'restart'),
+        commandJson('c2', action: 'start', status: 'rejected'),
+      ],
+    ),
+  ),
   '03-genel-cam-kapali': (tester, size) => TestApp.start(
     tester,
     size: size,

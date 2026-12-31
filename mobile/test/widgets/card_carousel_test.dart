@@ -10,16 +10,16 @@ import '../support/app.dart';
 Widget _row(
   List<String> names, {
   double width = 328,
-  int sideBySide = 1,
   EdgeInsets bleed = const EdgeInsets.symmetric(horizontal: 16),
   bool motion = true,
+  ValueChanged<Key?>? onRest,
   double textScale = 1,
 }) => testComponent(
   OverflowBox(
     maxWidth: width,
     child: CardCarousel(
-      sideBySide: sideBySide,
       bleed: bleed,
+      onRest: onRest,
       cards: [
         for (final (i, name) in names.indexed)
           SurfaceCard(
@@ -109,47 +109,43 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('two cards side by side, unless they are too narrow', (
-    tester,
-  ) async {
-    setScreen(tester, landscape);
-    const bleed = EdgeInsets.only(right: 16);
-    await tester.pumpWidget(
-      _row(['A', 'B'], width: 684, sideBySide: 2, bleed: bleed),
-    );
-    final left = start(tester);
-    expect(card(tester, 'A').width, 336);
-    expect(card(tester, 'B').right, left + 684);
-    expect(find.byType(Wrap), findsNothing);
+  testWidgets('tells where it rests, not what it passes', (tester) async {
+    setScreen(tester, portrait);
+    final rests = <Key?>[];
+    await tester.pumpWidget(_row(['A', 'B', 'C', 'D'], onRest: rests.add));
+    expect(rests, isEmpty);
 
-    await tester.pumpWidget(
-      _row(['A', 'B', 'C'], width: 684, sideBySide: 2, bleed: bleed),
+    // Under the finger the row is on B for a while.
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(CardCarousel)),
     );
-    expect(card(tester, 'A').width, 326);
-    expect(dots(tester), (0, 2));
-    await swipe(tester, -100);
-    expect(card(tester, 'C').right, left + 684);
-    expect(dots(tester), (1, 2));
-
-    // Without the peeking one there is just enough room.
-    await tester.pumpWidget(
-      _row(['A', 'B', 'C'], width: 416, sideBySide: 2, bleed: bleed),
-    );
-    expect(card(tester, 'A').width, 202);
-    await tester.pumpWidget(
-      _row(['A', 'B', 'C'], width: 400, sideBySide: 2, bleed: bleed),
-    );
-    expect(card(tester, 'A').width, 380);
-  });
-
-  testWidgets('large text gets wider cards', (tester) async {
-    setScreen(tester, landscape);
-    for (final (scale, width) in [(1.0, 256.0), (1.3, 524 - 20.0)]) {
-      await tester.pumpWidget(
-        _row(['A', 'B'], width: 524, sideBySide: 2, textScale: scale),
-      );
-      expect(card(tester, 'A').width, width);
+    for (var i = 0; i < 20; i++) {
+      await finger.moveBy(const Offset(-12, 0));
+      await tester.pump(const Duration(milliseconds: 16));
     }
+    expect(card(tester, 'B').left, lessThan(start(tester) + 150));
+    expect(rests, isEmpty);
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(rests, [const ValueKey('B')]);
+    rests.clear();
+
+    // The second swipe stops the row between two cards.
+    await tester.fling(find.byType(CardCarousel), const Offset(-100, 0), 800);
+    while (card(tester, 'C').left > start(tester) + 100) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(card(tester, 'C').left, greaterThan(start(tester) + 2));
+    expect(rests, isEmpty);
+    await tester.fling(find.byType(CardCarousel), const Offset(-100, 0), 800);
+    await tester.pumpAndSettle();
+    expect(rests, [const ValueKey('D')]);
+    rests.clear();
+
+    // Other cards are not a movement.
+    await tester.pumpWidget(_row(['A', 'B', 'C'], onRest: rests.add));
+    await tester.pumpAndSettle();
+    expect(rests, isEmpty);
   });
 
   testWidgets('many dots go on more lines', (tester) async {

@@ -32,7 +32,7 @@ final latestAlertsProvider = FutureProvider.autoDispose<List<Alert>>((
   final page = await ref
       .watch(repositoriesProvider)
       .alerts
-      .alerts(statuses: {AlertStatus.open, AlertStatus.acknowledged}, limit: 3);
+      .alerts(statuses: {AlertStatus.open, AlertStatus.acknowledged});
   return page.items;
 });
 
@@ -242,6 +242,15 @@ final metricsProvider = FutureProvider.autoDispose
           .servers
           .metrics(key.serverId, key.range),
     );
+
+/// The last 24 hours for screen 3. On its own, because it is loaded less often there than
+/// screen 7 needs it.
+final lastDayProvider = FutureProvider.autoDispose.family<Metrics, String>(
+  (ref, serverId) => ref
+      .watch(repositoriesProvider)
+      .servers
+      .metrics(serverId, MetricsRange.day),
+);
 
 // 15. Reports.
 

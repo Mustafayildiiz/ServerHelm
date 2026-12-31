@@ -54,10 +54,8 @@ abstract final class AppSizes {
   static const double gaugeDial = 66;
   static const double gaugeStroke = 6;
 
-  // Cards that are swiped sideways: how much of the next one is visible, and the
-  // narrowest card at text scale 1.
+  // Cards that are swiped sideways: how much of the next one is visible.
   static const double carouselPeek = 24;
-  static const double carouselMinCard = 200;
   static const double carouselDot = 6;
   static const double carouselDotActive = 18;
 

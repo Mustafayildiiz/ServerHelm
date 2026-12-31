@@ -12,10 +12,11 @@ import '../../widgets/widgets.dart';
 import '../labels.dart';
 import 'service_commands.dart';
 
-/// `Row/Service` with working buttons, for screens 8 and 9.
+/// `Row/Service` with working buttons, for screens 8 and 9, and `Row/ServiceCompact` for
+/// screen 3.
 ///
-/// The screen has to watch `serverProvider` of the server: an agent that is offline
-/// changes the message after sending.
+/// An agent that is offline changes the message after sending. Screens 8 and 9 have to
+/// watch `serverProvider` of the server for that.
 class ServiceCard extends ConsumerStatefulWidget {
   const ServiceCard({
     super.key,
@@ -25,7 +26,20 @@ class ServiceCard extends ConsumerStatefulWidget {
     this.onAccepted,
     this.onDenied,
     this.onTap,
-  });
+  }) : isCompact = false,
+       isOffline = null;
+
+  /// One button at most: start, or else restart.
+  const ServiceCard.compact({
+    super.key,
+    required this.service,
+    required bool this.isOffline,
+    required this.onReload,
+    required VoidCallback this.onTap,
+  }) : isCompact = true,
+       onLog = null,
+       onAccepted = null,
+       onDenied = null;
 
   final Service service;
 
@@ -42,6 +56,10 @@ class ServiceCard extends ConsumerStatefulWidget {
   /// Opens the detail. A card with it is in a list, where the state of a command takes
   /// the place of the badge.
   final VoidCallback? onTap;
+  final bool isCompact;
+
+  /// Whether the server is offline, if the screen knows it without `serverProvider`.
+  final bool? isOffline;
 
   @override
   ConsumerState<ServiceCard> createState() => _ServiceCardState();
@@ -93,6 +111,7 @@ class _ServiceCardState extends ConsumerState<ServiceCard>
       ref,
       widget.service,
       action,
+      isOffline: widget.isOffline,
       onReload: _reload,
       onDenied: () => widget.onDenied?.call(action),
     );
@@ -131,34 +150,69 @@ class _ServiceCardState extends ConsumerState<ServiceCard>
           ),
           status: service.status,
           active: active?.status,
+          activeAction: active?.action,
           actions: _Actions(service.possibleActions),
           isClosed: isClosed,
           hasLog: widget.onLog != null,
           inList: inList,
         ),
-        builder: (_, shown) => ServiceRow(
-          name: shown.name,
-          detail: shown.detail,
-          badge: switch (shown.active) {
-            final active? when shown.inList => commandBadge(active),
-            _ => serviceBadge(shown.status),
-          },
-          statusText: switch (shown.active) {
-            final active? when !shown.inList => Strings.inProgress(
-              commandStatusLabel(active),
-            ),
-            _ => null,
-          },
-          // The callbacks use the newest widget, because this one is kept.
-          actions: [
-            for (final action in shown.actions.values)
-              _button(action, isClosed: shown.isClosed, hasLog: shown.hasLog),
-          ],
-          onTap: shown.inList ? () => widget.onTap?.call() : null,
-        ),
+        builder: (_, shown) => widget.isCompact
+            ? ServiceCompactRow(
+                name: shown.name,
+                badge: switch (shown.active) {
+                  final active? => commandBadge(active),
+                  _ => serviceBadge(shown.status),
+                },
+                statusText: switch ((shown.activeAction, shown.active)) {
+                  (final action?, final active?) => Strings.withDetail(
+                    actionLabel(action),
+                    commandStatusLabel(active),
+                  ),
+                  _ => null,
+                },
+                action: switch (shown.actions.values
+                    .where(_onOverview)
+                    .firstOrNull) {
+                  final action? => _button(
+                    action,
+                    isClosed: shown.isClosed,
+                    hasLog: false,
+                  ),
+                  null => null,
+                },
+                onTap: () => widget.onTap?.call(),
+              )
+            : ServiceRow(
+                name: shown.name,
+                detail: shown.detail,
+                badge: switch (shown.active) {
+                  final active? when shown.inList => commandBadge(active),
+                  _ => serviceBadge(shown.status),
+                },
+                statusText: switch (shown.active) {
+                  final active? when !shown.inList => Strings.inProgress(
+                    commandStatusLabel(active),
+                  ),
+                  _ => null,
+                },
+                // The callbacks use the newest widget, because this one is kept.
+                actions: [
+                  for (final action in shown.actions.values)
+                    _button(
+                      action,
+                      isClosed: shown.isClosed,
+                      hasLog: shown.hasLog,
+                    ),
+                ],
+                onTap: shown.inList ? () => widget.onTap?.call() : null,
+              ),
       ),
     );
   }
+
+  /// The state of a service allows only one of them.
+  static bool _onOverview(CommandAction action) =>
+      action == CommandAction.start || action == CommandAction.restart;
 
   ServiceAction _button(
     CommandAction action, {

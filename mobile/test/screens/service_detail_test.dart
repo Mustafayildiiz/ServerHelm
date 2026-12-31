@@ -115,6 +115,8 @@ void main() {
       http: http,
       size: size,
     );
+    // The overview has loaded a part of the same.
+    http.requests.clear();
     await app.go(AppRoutes.service('v1'));
     return app;
   }
@@ -544,8 +546,8 @@ void main() {
       await app.back();
       expect(http.count(_command), 1);
 
-      // Another destination is selected.
-      await app.go(AppRoutes.home);
+      // Another destination is selected. The overview would ask itself.
+      await app.go(AppRoutes.settings);
       http.requests.clear();
       await tester.pump(const Duration(seconds: 20));
       expect(http.count(_command), 0);

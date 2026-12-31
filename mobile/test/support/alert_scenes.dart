@@ -234,6 +234,8 @@ Future<TestApp> openWith(
     http: http,
     push: push,
   );
+  // The overview has loaded a part of the same.
+  http.requests.clear();
   await app.go(path);
   return app;
 }

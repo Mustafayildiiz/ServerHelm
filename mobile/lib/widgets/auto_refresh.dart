@@ -13,6 +13,7 @@ class AutoRefresh extends StatefulWidget {
   const AutoRefresh({
     super.key,
     required this.onRefresh,
+    this.onPull,
     this.every,
     this.onResume = true,
     this.edgeOffset = 0,
@@ -24,6 +25,9 @@ class AutoRefresh extends StatefulWidget {
 
   /// Usually `() => ref.refresh(provider.future)`.
   final Future<void> Function() onRefresh;
+
+  /// Runs as well when the page is pulled down, for what is loaded less often.
+  final VoidCallback? onPull;
 
   /// Interval, `null` for screens without one.
   final Duration? every;
@@ -63,6 +67,7 @@ class _AutoRefreshState extends State<AutoRefresh> {
   Future<void> _refreshQuietly() => _refresh();
 
   Future<void> _pull() async {
+    widget.onPull?.call();
     final error = await _refresh();
     if (error == null || !mounted) return;
     // `DataView` handles these two.

@@ -685,6 +685,22 @@ class _CardsSection extends StatelessWidget {
             ],
           ),
         ),
+        MetricCard.overview(
+          icon: AppIcons.cpu,
+          label: 'CPU, son 24 saat',
+          value: 'En yüksek %92',
+          chart: LineChart(
+            compact: true,
+            semanticLabel:
+                'CPU, son 24 saat, şu an yüzde 78, en yüksek yüzde 92',
+            axisLabels: _hours,
+            points: [
+              for (final (index, value) in _cpu.indexed)
+                ChartPoint(index.toDouble(), value),
+            ],
+          ),
+          onTap: () {},
+        ),
         const StatCardRow(
           cards: [
             StatCard(
@@ -749,6 +765,58 @@ class _RowsSection extends StatelessWidget {
             label: 'Durdu',
             icon: AppIcons.stop,
           ),
+        ),
+        SectionHeader(
+          'Servisler',
+          detail: '1/3 çalışıyor',
+          trailing: AppLink.trailing(label: 'Tümü', onPressed: () {}),
+        ),
+        ListGroup(
+          children: [
+            ServiceCompactRow(
+              name: 'nextcloud',
+              badge: const StatusBadge(
+                kind: StatusKind.neutral,
+                label: 'Durdu',
+                icon: AppIcons.stop,
+              ),
+              action: ServiceAction.start(onPressed: () {}),
+              onTap: () {},
+            ),
+            ServiceCompactRow(
+              name: 'jellyfin',
+              badge: const StatusBadge(
+                kind: StatusKind.neutral,
+                label: 'Kuyrukta',
+                icon: AppIcons.clock,
+              ),
+              statusText: 'Yeniden başlat · Kuyrukta',
+              action: const ServiceAction.restart(onPressed: null),
+              onTap: () {},
+            ),
+            ServiceCompactRow(
+              name: 'minecraft',
+              badge: const StatusBadge(
+                kind: StatusKind.success,
+                label: 'Çalışıyor',
+              ),
+              onTap: () {},
+            ),
+          ],
+        ),
+        const ListGroup(
+          children: [
+            CommandRow(
+              badge: StatusBadge(kind: StatusKind.success, label: 'Tamamlandı'),
+              title: 'minecraft · Başlat',
+              detail: 'Emre, 2 sa önce',
+            ),
+            CommandRow(
+              badge: StatusBadge(kind: StatusKind.error, label: 'Başarısız'),
+              title: 'nextcloud · Yeniden başlat',
+              detail: 'Başarısız, Levent, dün',
+            ),
+          ],
         ),
         AlertRow(
           kind: StatusKind.warning,

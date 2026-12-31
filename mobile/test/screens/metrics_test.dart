@@ -40,6 +40,8 @@ void main() {
       http: http,
       size: size,
     );
+    // The overview has loaded a part of the same.
+    http.requests.clear();
     await app.go(AppRoutes.metrics('s1'));
     return app;
   }
