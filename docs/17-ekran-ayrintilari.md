@@ -492,3 +492,48 @@ Uygulama ilk açıldığında, girişten önce. Üç sayfa; yana kaydırılır v
 <img src="ekranlar/30-dikey.png" width="220" alt="Gizlilik politikası dikey"> <img src="ekranlar/30-dikey-acik.png" width="220" alt="Kullanım şartları dikey açık tema"> <img src="ekranlar/30-yatay.png" width="420" alt="Gizlilik politikası yatay">
 
 Üst bar: geri · sayfanın adı. İçerik [19](19-yasal-metinler.md)'daki metnin aynısıdır: "Son güncelleme" (Footnote) · bölüm başlıkları · paragraflar ve maddeler. Metin seçilebilir; `{destek}` adresine dokununca e-posta uygulaması açılır. Yatayda tek sütundur, satır en çok 640 genişliktedir.
+
+## Ana ekran widget'ları
+<img src="ekranlar/widget-ana-ekran.png" width="220" alt="Üç widget ana ekranda"> <img src="ekranlar/widget-ana-ekran-acik.png" width="220" alt="Üç widget ana ekranda, açık tema">
+
+Durumlar: <img src="ekranlar/widget-durumlar.png" width="420" alt="Geniş sunucu widget'ı ve özel durumlar"> <img src="ekranlar/widget-durumlar-acik.png" width="420" alt="Geniş sunucu widget'ı ve özel durumlar, açık tema">
+
+Tasarlandı, kodlanmadı ([M-18](isler/M-18-home-widgets.md)). Android'in telefon ana ekranına eklenir; kilit ekranında sunulmaz.
+
+| Widget | Boyut (hücre) | İçerik | Dokununca |
+|---|---|---|---|
+| **Uyarılar** | 4×1 | Bütün sunuculardaki `open` + `acknowledged` uyarı sayısı; en yeni uyarının başlığı, sunucusu ve saati. Yoksa "Açık uyarı yok" / "Bütün sunucular" | 11; tek uyarı varsa 24 |
+| **Servisler** | 4×2, 1-2 serviste daha kısa | Bir sunucudan seçilen en çok 4 servis: ikon, ad, [durum etiketi](18-metinler.md#durum-etiketleri) | Servis → 9; başlık → 8; **Başlat** (aşağıda) |
+| **Sunucu** | 2×2 veya 4×2 | Bir sunucunun durumu, CPU, RAM, disk. 2×2'de çubuk; 4×2'de kadran, çalışma süresi ve sıcaklık | 6 |
+
+**Görünüm**
+- Renkler telefonun koyu/açık temasını izler; uygulamadaki tema ve ana renk seçimi uygulanmaz. Yazı tipi telefonunkidir, uygulamanın yazı tipi widget'ta güvenilir çalışmaz. Yüzde renkleri uygulamadakiyle aynı eşiklerdedir.
+- Ad sığmazsa sonu "…" olur. Dokunma alanları en az 48 dp'dir; ikon ve kadranların ekran okuyucu metni vardır.
+- Yanda **son başarılı yenilemenin saati** ("14:27", bugün değilse "30 Ara") ve yenile düğmesi durur. "5 dk önce" yazılmaz: widget yenilenmedikçe donar ve yanlış olur.
+
+**Veri**
+- Android'in izin verdiği en sık aralık olan **15 dakikada bir** yenilenir; pil tasarrufunda gecikebilir. Ayrıca yenile düğmesi, Başlat ve uygulamanın yeni veri alması widget'ı günceller. Ekranda widget yoksa arka plan işi de yoktur.
+- Yenilenemezse eski değerler eski saatiyle kalır. Sunucu `offline` ise değerler "-" olur, durum "Çevrimdışı" yazar.
+- Yeni uç yoktur: `GET /servers`, `GET /servers/{id}/services`, `GET /alerts`, `POST /services/{id}/commands`, `GET /commands/{id}`.
+- Son değerler cihazda uygulamanın özel alanında durur; çıkışta ve oturum kapanınca silinir. Log, komut geçmişi ve üye bilgisi tutulmaz.
+
+**Oturum:** Backend yenileme anahtarını her kullanımda değiştirir ve eskisi yeniden gelirse oturumu kapatır ([06](06-kimlik-ve-yetki.md#kullanıcı-kimliği)). Bu yüzden:
+- Uygulama ve widget aynı süreçte çalışır ve yenilemeyi **ortak tek kilitle** yapar. Kilidi alan önce saklanan anahtarı yeniden okur; başkası yenilemişse onu kullanır.
+- Yeni anahtar, onunla istek gönderilmeden önce saklanır. Arka plan işi yenileme sürerken iptal edilmez.
+- Uygulama açıkken arka plan işi kendi yenilemesini yapmaz, uygulamanınkini kullanır.
+
+**Başlat**
+- Yalnızca servis `stopped`, sunucu `online`, `service.start` izni var ve etkin komut yoksa görünür. Onay sormaz, uygulamayı açmaz.
+- Dokununca satır "Başlatılıyor…" olur ve düğme kalkar. Sonuç en çok 60 sn izlenir, sonra servisler yenilenir. Çift dokunma tek komut üretir (`idempotency_key`).
+- Başarısızsa satırda "Başlatılamadı" yazar, sonraki yenilemede gerçek durum döner. 403'te veri yenilenir ve düğme kaybolur.
+- **Durdur ve Yeniden başlat widget'ta yoktur.** Telefonun kilidi açıkken onaysız ve yanlışlıkla dokunulabilir.
+
+| Durum | Widget'ta | Dokununca |
+|---|---|---|
+| Oturum yok | **Giriş yap** · "Görmek için uygulamada giriş yap." | 1 |
+| Sunucu silindi veya üyelik bitti | **Erişim yok** · "Bu sunucunun üyesi değilsin." | 4 |
+| Sunucu eşleşme bekliyor | Durum etiketi, değerler "-" | 6 |
+| Seçilen servis `missing` | Durum etiketi, düğme yok | 9 |
+| Hiç yüklenmedi | "Yükleniyor…" | - |
+
+**Ayar (çizilmedi):** Servisler ve Sunucu eklenirken açılır, sonra widget'a uzun basınca değiştirilir. Sunucu seçilir (tek sunucu varsa seçili gelir), Servisler'de 1-4 servis işaretlenir; **Ekle**. Seçim yapılmadan çıkılırsa widget eklenmez. Uyarılar'ın ayarı yoktur. Bir widget'tan birden çok eklenebilir.

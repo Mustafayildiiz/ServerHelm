@@ -72,6 +72,7 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 | FR-55 | Push'a dokununca ilgili uyarının detayı açılır | M |
 | FR-56 | Sürüm numarası yükselen bir APK yayınlanınca oturumu açık telefonlara bildirim gider; dokununca indirme başlar | S |
 | FR-57 | Uygulama yeni sürümü kendisi de denetler ve Genel ile Ayarlar'da gösterir | S |
+| FR-58 | Telefonun ana ekranına uyarı, servis ve sunucu widget'ı eklenir; izinli kullanıcı durmuş servisi widget'tan başlatır ([17](17-ekran-ayrintilari.md#ana-ekran-widgetları)) | S |
 
 ## Denetim
 | ID | Gereksinim | Ö |
