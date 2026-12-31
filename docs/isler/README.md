@@ -1,6 +1,6 @@
 # İş Paketleri
 
-Projenin tamamı bu 38 pakete bölünmüştür. **Ana kaynak bu klasördür**; GitHub issue'ları aynı metnin kopyasıdır, okunmaları gerekmez. Aşamalar ve gerekçe: [10 - Yol Haritası](../10-yol-haritasi.md).
+Projenin tamamı bu 40 pakete bölünmüştür. **Ana kaynak bu klasördür**; GitHub issue'ları aynı metnin kopyasıdır, okunmaları gerekmez. Aşamalar ve gerekçe: [10 - Yol Haritası](../10-yol-haritasi.md).
 
 ## Nasıl ilerlenir
 1. [AGENTS.md](../../AGENTS.md)'yi, sonra paketin dosyasını ve "Önce oku" listesini oku.
@@ -68,6 +68,7 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [M-11](M-11-service-groups.md) | Gruplu servis listesi ve toplu başlatma | B-11 |
 | [M-12](M-12-member-permissions.md) | Üyeler ve üye yetkileri ekranları | B-12, M-11 |
 | [M-13](M-13-home-sections.md) | Genel ekranında sunucu bölümleri | M-12 |
+| [M-14](M-14-app-update.md) | Yeni sürüm bildirimi | M-13 |
 
 ## Proje sahibi
 | Paket | İş | Bağımlı |

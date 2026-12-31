@@ -306,6 +306,8 @@ Davet hataları: 404 `invite_not_found`; 410 `invite_expired`, `invite_revoked`,
 
 **FCM iletisi:** `notification: {title, body}` ([metin](18-metinler.md#bildirim-ve-uyarı-metinleri)), `data: {type: "alert", alert_id, server_id}`, `android.notification.channel_id: "alerts"`. Dokununca `/alerts/{alert_id}` açılır.
 
+**Yeni sürüm iletisi:** backend göndermez; `release-apk` iş akışı `app-updates` konusuna gönderir ([12](12-kurulum-ve-yayin.md#yeni-sürüm-bildirimi)). `notification: {title, body}` ([metin](18-metinler.md#yeni-sürüm)), `data: {type: "app_update", version}`, `android.notification.channel_id: "updates"`. İletide adres **bulunmaz**; uygulama yalnızca kendi içindeki sabit indirme adresini açar.
+
 ## Denetim ucu
 | Uç | İzin | Sorgu |
 |---|---|---|

@@ -67,6 +67,8 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 | FR-53 | Kullanıcı bildirimlerini listeler ve okundu işaretler | S |
 | FR-54 | Uygulamadan bilerek durdurulan servis "servis düştü" uyarısı üretmez | M |
 | FR-55 | Push'a dokununca ilgili uyarının detayı açılır | M |
+| FR-56 | Sürüm numarası yükselen bir APK yayınlanınca oturumu açık telefonlara bildirim gider; dokununca indirme başlar | S |
+| FR-57 | Uygulama yeni sürümü kendisi de denetler ve Genel ile Ayarlar'da gösterir | S |
 
 ## Denetim
 | ID | Gereksinim | Ö |

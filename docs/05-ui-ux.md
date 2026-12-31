@@ -107,6 +107,7 @@ Diğer ekranların yükleniyor, boş ve hata durumları aynı `State/Feedback` b
 | Tüm veri ekranları (26 hariç) | Açılışta, uygulama öne gelince, aşağı çekince |
 | 3, 4, 6, 8, 11 | Ayrıca görünürken 30 sn'de bir |
 | 3, Son 24 saat grafiği | Ekranla birlikte değil, görünürken 5 dakikada bir (veri aralığı kadar) |
+| 3 ve 17, yeni sürüm | Açılışta ve öne gelince, en çok günde bir kez; yeni sürüm bildirimi gelince hemen |
 | 7 | Ayrıca 1 saat aralığında 30 sn'de bir |
 | 9 | Kendiliğinden **yenilenmez**; yalnızca etkin komut varken komut 2 sn'de bir sorulur, komut bitince ve 403'te servis yeniden yüklenir |
 | 24 | Push ile açılınca ve onayla/çöz sonrası |

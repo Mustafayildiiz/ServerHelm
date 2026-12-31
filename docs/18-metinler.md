@@ -103,6 +103,18 @@ Metin alanları doğrulamadan önce baştaki ve sondaki boşluktan arındırıl�
 
 `operator = lt` ise "üzerinde" yerine "altında" yazılır. Değer, koşulu sağlayan son örnektir ve tam sayıya yuvarlanır. Android bildirim kanalı: kimlik `alerts`, ad "Uyarılar", önem yüksek.
 
+### Yeni sürüm
+| Yer | Metin |
+|---|---|
+| Push başlığı | Yeni sürüm hazır |
+| Push gövdesi | ServerHelm {sürüm} yüklenebilir. |
+| Genel, satır başlığı | Yeni sürüm: {sürüm} |
+| Genel, satır alt metni | İndirmek için dokun |
+| Ayarlar, satır | Yeni sürüm · {sürüm} |
+| İndirme açılamadı (snackbar) | İndirme sayfası açılamadı. |
+
+Android bildirim kanalı: kimlik `updates`, ad "Uygulama güncellemeleri", önem düşük (sessiz).
+
 ## Denetim cümleleri
 Mobil, `AuditLog`'u bu tabloya göre cümleye çevirir. `{aktör}`: `actor.display_name`; `null` ise "Sistem". Diğer değişkenler [`metadata` anahtarlarıdır](moduller/denetim-kaydi.md#eylem-kodları). Adlara ek getirilmez (Türkçe ek uyumu hatası olmasın diye).
 
