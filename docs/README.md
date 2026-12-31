@@ -23,6 +23,7 @@ Bu klasör projenin **ana kaynağıdır**. Obsidian notları buradan eşitlenir.
 | 17 | [Ekran Ayrıntıları](17-ekran-ayrintilari.md) | Mobil işlerde; görüntü, metin ve davranış |
 | 18 | [Metinler](18-metinler.md) | Kullanıcıya görünen metin üreten her iş |
 | 19 | [Yasal Metinler](19-yasal-metinler.md) | Yeni veri, saklama süresi veya dış hizmet ekleyen her iş |
+| 20 | [Terminal](20-terminal.md) | Terminal işlerinde (B-14, A-9, M-17); sözleşmesi de buradadır |
 | - | [**İş Paketleri**](isler/README.md) | Ne yapılacağını seçerken; görev tanımları |
 
 Tasarım değerleri: [MASTER](../design-system/serverhelm/MASTER.md) · [Bileşen ölçüleri](../design-system/serverhelm/BILESENLER.md)

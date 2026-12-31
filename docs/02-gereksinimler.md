@@ -46,6 +46,7 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 | FR-36 | Komut geçmişi yönetici ve sahibe gösterilir | S |
 | FR-37 | Kullanıcı, izinli olduğu servis komutlarını ve logu konsol ekranında yazarak veya öneriye dokunarak kullanır; konsol FR-31 ve FR-34 dışında bir eylem sunmaz | S |
 | FR-38 | Servisler Compose projesine göre gruplu gösterilir; kullanıcı gruptaki izinli ve durmuş servisleri tek düğmeyle sırayla başlatır | S |
+| FR-39 | Sahip ve sahibin izin verdiği yönetici, sunucuda ayrıca açılmış olmak koşuluyla uygulamadan gerçek bir terminal açar; `sudo` Linux parolasını sorar. İçerik saklanmaz, açılış ve kapanış denetlenir ([20](20-terminal.md)) | S |
 | FR-35 | Oyun sunucusu için oyuncu sayısı gösterilir | V2 |
 
 ## Rol ve yetki

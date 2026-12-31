@@ -17,3 +17,4 @@ Olasılık / Etki: D = düşük, O = orta, Y = yüksek.
 | R11 | E-postalar spam'e düşer veya kota dolar | O | O | Alt alan adı doğrulaması, yeniden gönderme sınırı, Mailpit yedeği |
 | R12 | Demo sırasında ağ/servis kesintisi | O | Y | Ajan simülatörü, önceden kayıt |
 | R13 | Emülatörde cam efekti ve push davranışı telefondan farklı | O | D | "Cam efekti" ayarı kapatılabilir; Google Play imajı |
+| R14 | Terminal, hesabı ve Linux parolasını ele geçirene sunucunun tamamını verir | D | Y | Sunucuda ayrıca açılır, root değildir, her açılışta parola; yetkiyi yalnızca sahip verir. Kalan risk: [20](20-terminal.md#riskler) |
