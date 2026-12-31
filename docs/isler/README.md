@@ -1,6 +1,6 @@
 # İş Paketleri
 
-Projenin tamamı bu 41 pakete bölünmüştür. **Ana kaynak bu klasördür**; GitHub issue'ları aynı metnin kopyasıdır, okunmaları gerekmez. Aşamalar ve gerekçe: [10 - Yol Haritası](../10-yol-haritasi.md).
+Projenin tamamı bu 44 pakete bölünmüştür. **Ana kaynak bu klasördür**; GitHub issue'ları aynı metnin kopyasıdır, okunmaları gerekmez. Aşamalar ve gerekçe: [10 - Yol Haritası](../10-yol-haritasi.md).
 
 ## Nasıl ilerlenir
 1. [AGENTS.md](../../AGENTS.md)'yi, sonra paketin dosyasını ve "Önce oku" listesini oku.
@@ -39,6 +39,7 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [B-10](B-10-reports.md) | Denetim kaydı listeleme ve raporlar | B-6, B-7, B-9 |
 | [B-11](B-11-service-groups.md) | Servis grubu alanı | B-7 |
 | [B-12](B-12-member-permissions.md) | Üye bazlı yetkiler | B-11 |
+| [B-14](B-14-terminal.md) | Terminal: yetki, oturum ve akış | B-12 |
 
 ## Ajan
 | Paket | İş | Bağımlı |
@@ -51,6 +52,7 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [A-6](A-6-agent-install.md) | Kurulum betiği ve systemd | A-2, A-4 |
 | [A-7](A-7-agent-add.md) | Tek komutla servis paylaşma | A-6 |
 | [A-8](A-8-agent-groups.md) | Compose proje adını bildirme | A-7 |
+| [A-9](A-9-terminal.md) | Terminal programı ve sunucuda açma | A-8, B-14 |
 
 ## Mobil
 | Paket | İş | Bağımlı |
@@ -70,6 +72,7 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [M-13](M-13-home-sections.md) | Genel ekranında sunucu bölümleri | M-12 |
 | [M-14](M-14-app-update.md) | Yeni sürüm bildirimi | M-13 |
 | [M-15](M-15-info-pages.md) | Tanıtım, yardım, hakkında ve yasal sayfalar | M-14 |
+| [M-17](M-17-terminal.md) | Terminal ekranı ve yetkisi | A-9, M-15 |
 
 ## Proje sahibi
 | Paket | İş | Bağımlı |

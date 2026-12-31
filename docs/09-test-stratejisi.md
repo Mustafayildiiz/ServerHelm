@@ -23,7 +23,7 @@ Modüle özgü senaryolar her [modül belgesinin](README.md#modüller) "Testler"
 4. **Kimlik ayrımı:** Ajan anahtarı `/api/v1`'de, kullanıcı token'ı `/agent/v1`'de 401 alır.
 5. **Migration:** Boş veritabanında tam ileri, tam geri, tekrar ileri.
 6. **Sözleşme:** `mobile/assets/fake/` örnekleri mobil modellerle ayrıştırılır; backend entegrasyon testleri yanıt alanlarını [11](11-api-sozlesmesi.md) ile karşılaştırır.
-7. **Ajan güvenliği:** `agent/` içinde `os/exec` içe aktarımı varsa test düşer.
+7. **Ajan güvenliği:** `agent/` içinde `os/exec` içe aktarımı varsa test düşer ([terminal](20-terminal.md#servis) programının iki klasörü hariç).
 
 ## Ekran turu
 `mobile/integration_test/screens_test.dart`, 05'teki ekranları dört rolle açar. CI'da çalışmaz; çalışan backend, örnek veri ve eşleşmiş ajan ister. `mobile/` içinde:

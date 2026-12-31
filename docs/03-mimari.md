@@ -17,8 +17,8 @@
 
 ## Temel kararlar
 1. **Ajan yalnızca dışarı bağlanır.** Backend ajandan veri çekemez; log da `logs_tail` komutu olarak kuyruktan istenir.
-2. **HTTP long-polling** kullanılır, WebSocket kullanılmaz.
-3. **Ajan keyfi shell çalıştırmaz.** Yalnızca `start`, `stop`, `restart`, `logs_tail`; yalnızca o anda paylaşılan (etiketli veya `add` ile eklenmiş) konteynerde.
+2. **HTTP long-polling** kullanılır. WebSocket yalnızca [terminal](20-terminal.md) akışındadır.
+3. **Ajan keyfi shell çalıştırmaz.** Yalnızca `start`, `stop`, `restart`, `logs_tail`; yalnızca o anda paylaşılan (etiketli veya `add` ile eklenmiş) konteynerde. Terminal, sunucuda ayrıca açılan ayrı bir programdır ([20](20-terminal.md)).
 4. **Yetki kararı yalnızca backend'dedir.** Mobilde buton gizlemek yalnızca kullanım kolaylığıdır.
 5. Zamanlar **UTC** saklanır; ajan zamanı (`ts`) ile alınma zamanı (`received_at`) ayrıdır.
 6. **Backend tek örnektir.** Bu yüzden rate limit ve long-poll uyandırması bellekte tutulur; Redis veya mesaj kuyruğu yoktur.
@@ -119,4 +119,4 @@ Backend, PostgreSQL ve `cloudflared` sürekli açık duran bir Linux laptopta Do
 ## Ajan dağıtımı
 Tek Go binary + **systemd** servisi (Linux; geliştirmede WSL2). Konteyner olarak dağıtılmaz. Kurulum betiği binary'yi kopyalar, `serverhelm` sistem kullanıcısını oluşturup `docker` grubuna ekler ve unit dosyasını yazar. Anahtar `/var/lib/serverhelm/agent.token` içinde `0600` izniyle durur.
 
-> `docker` grubu üyeliği pratikte root yetkisine denktir. Koruma, ajanın yalnızca sabit eylem listesini ve sunucu sahibinin paylaştığı konteynerleri kabul etmesinden gelir; bu yüzden ajan kodunda `exec` yasaktır.
+> `docker` grubu üyeliği pratikte root yetkisine denktir. Koruma, ajanın yalnızca sabit eylem listesini ve sunucu sahibinin paylaştığı konteynerleri kabul etmesinden gelir; bu yüzden ajan kodunda `exec` yasaktır. `serverhelm-terminal` ayrı bir programdır ve `docker` grubuna eklenmez; seçilen kullanıcının kendi yetkileriyle çalışır.

@@ -93,7 +93,7 @@ Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx 
 | K-68 | Ana renk seçenekleri yeşil, turuncu ve kırmızı içermez; uygulama ikonu, e-posta ve web sayfaları ana rengi izlemez | O renkler durum anlatır; ikon ve e-posta cihaz ayarını bilemez | V |
 | K-69 | Yeni görünüm ve performans, M-6'dan önce ayrı bir pakettir (M-9) | Kalan ekranlar iki kez yapılmasın | S |
 | K-70 | Genel ekranında sunucu başına bir işlemci kadranı yerine yana kayan kartlar vardır; her kart bir sunucunun CPU, RAM ve disk kadranlarını ve diğer bilgilerini gösterir. Alttaki sunucu listesi kalktı | İstek; liste aynı veriyi iki kez gösterirdi | S |
-| K-71 | Terminal yerine yalnızca izinli servis komutlarını çalıştıran bir konsol eklenir (ekran 26, M-10). Kabuk açılmaz, backend ve ajan değişmez | İstek; tam terminal, telefonu ele geçirene sunucunun tamamını verirdi | S |
+| K-71 | (Terminal için K-98 ile değişti; konsol aynen kalır) Terminal yerine yalnızca izinli servis komutlarını çalıştıran bir konsol eklenir (ekran 26, M-10). Kabuk açılmaz, backend ve ajan değişmez | İstek; tam terminal, telefonu ele geçirene sunucunun tamamını verirdi | S |
 | K-72 | Konsolda öneriler izne göre süzülür, ama elle yazılan izinsiz komut backend'e gönderilir | Yetki kararı yalnızca backend'dedir; ret denetim kaydına da böyle düşer | V |
 | K-73 | Konsol çıktısı yalnızca bellekte durur, ekrandan çıkınca silinir | Logda sır olabilir | V |
 | K-74 | "Konsol" satırını sunucunun her üyesi görür | Komut izinleri servis bazlıdır, sunucu yanıtında yoktur; `status` herkese açıktır | V |
@@ -114,3 +114,8 @@ Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx 
 | K-89 | Yasal metinler, yardım ve tanıtım uygulamanın içindedir; yeni web sayfası veya uç yoktur | Bağlantı olmadan açılır, backend değişmez | S |
 | K-90 | Kayıtta onay kutusu yerine düğmenin altında kabul cümlesi vardır; kabul ayrıca kaydedilmez | Ek adım ve tablo gerektirmez. Gizlilik metni bilgilendirmedir, rıza istenmez | V |
 | K-91 | Destek adresi repoya yazılmaz, derlemede verilir | Depo herkese açıktır; adres değişince kod değişmez | V |
+| K-98 | Sahip ve sahibin izin verdiği yönetici için gerçek terminal eklenir ([20](20-terminal.md)). K-71'in "kabuk açılmaz" kısmı kalktı | Proje sahibinin isteği; sunucular onundur ve kalan riski kabul etti | S |
+| K-99 | Kabuğu ajan değil, sunucuda ayrıca açılan `serverhelm-terminal` açar; servis seçilen Linux kullanıcısıyla çalışır, `sudo` parola sorar | Ajanın kısıtları bozulmaz, root çalışan yeni süreç olmaz. Telefonu ve hesabı ele geçiren yine de root olamaz | S |
+| K-100 | Terminal yetkisini yalnızca sahip verir, yalnızca `member.manage` olan üyeye; hiçbir ön ayarda yoktur | İstek "sahip ve izinli yönetici" idi; yetki kararında rol adına bakılmadığı için (06) yöneticinin ölçütü bu yetkidir | V |
+| K-101 | Terminal akışı WebSocket'tir, kopunca oturum biter, içeriği saklanmaz | Tuş başına HTTP isteği yavaş olur; yeniden bağlanma ara bellek ister, içinde parola olabilir | V |
+| K-102 | Terminalin sözleşmesi kod gelene kadar `docs/20`'dedir ve kodla aynı PR'da 04, 06, 11, 18 ve 19'a taşınır | Testler o belgeleri kodla karşılaştırır; erken yazılan satır `main`'i kırar | V |
