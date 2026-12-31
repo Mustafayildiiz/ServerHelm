@@ -43,6 +43,8 @@ flutter:
 
   assets:
     - assets/licenses/
+    # The same texts as in docs/19.
+    - assets/legal/
     # Sample data of the fake API (USE_FAKE_API=true).
     - assets/fake/
 

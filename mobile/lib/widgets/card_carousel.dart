@@ -179,7 +179,7 @@ class _CardCarouselState extends State<CardCarousel> {
           if (stops.count > 1)
             ValueListenableBuilder(
               valueListenable: _shown,
-              builder: (context, shown, _) => _Dots(
+              builder: (context, shown, _) => PageDots(
                 count: stops.count,
                 active: math.min(
                   cards.indexWhere((card) => card.key == shown),
@@ -299,8 +299,8 @@ class _BleedClipper extends CustomClipper<Rect> {
 }
 
 /// Where in the row the shown card is. A screen reader counts the cards itself.
-class _Dots extends StatelessWidget {
-  const _Dots({required this.count, required this.active});
+class PageDots extends StatelessWidget {
+  const PageDots({super.key, required this.count, required this.active});
 
   final int count;
   final int active;
