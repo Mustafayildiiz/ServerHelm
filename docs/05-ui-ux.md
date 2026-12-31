@@ -17,13 +17,13 @@
 - Arayüz Türkçe. Kullanıcıya "sen" diye hitap edilir. Emoji, neon, gradyan ve süs illüstrasyonu yoktur.
 
 ## Navigasyon
-Alt menü, cam bir haptır: **Genel · Sunucular · Uyarılar · Ayarlar**. Seçili sekme genişleyip adını açar, diğer üçü yalnızca ikondur; arkasındaki cam mercek yeni sekmeye damla gibi uzayarak kayar. Yatayda aynı menü soldadır ve aşağı doğru açılır. Kimlik ekranlarında (1, 2, 18-23) menü yoktur. Konsolda (26) dikeyde menü gizlidir, çünkü komut alanı alttadır; yatayda yan menü durur.
+Alt menü, cam bir haptır: **Genel · Sunucular · Uyarılar · Ayarlar**. Seçili sekme genişleyip adını açar, diğer üçü yalnızca ikondur; arkasındaki cam mercek yeni sekmeye damla gibi uzayarak kayar. Yatayda aynı menü soldadır ve aşağı doğru açılır. Kimlik ekranlarında (1, 2, 18-23) ve tanıtımda (27) menü yoktur. Konsolda (26) dikeyde menü gizlidir, çünkü komut alanı alttadır; yatayda yan menü durur.
 
 Yatayda sayfanın başlığı, ana aracı (arama, dönem veya ana düğme) ve üst bar düğmeleri tek, sabit bir satırdadır; `+` da buradadır.
 
-**Açılış yönlendirmesi:** oturum yok → Giriş · e-posta doğrulanmamış → E-posta doğrulama · aksi → Genel. Davet linki oturumsuz açılırsa kod saklanır; giriş/kayıt/doğrulama bitince davet ekranı açılır.
+**Açılış yönlendirmesi:** oturum yok ve tanıtım hiç görülmedi → Tanıtım · oturum yok → Giriş · e-posta doğrulanmamış → E-posta doğrulama · aksi → Genel. Davet linki oturumsuz açılırsa kod saklanır; giriş/kayıt/doğrulama bitince davet ekranı açılır.
 
-## Ekranlar (26)
+## Ekranlar (30)
 `:id` sunucu, `:sid` servis, `:uid` kullanıcı kimliğidir. Figma sütunu: dikey / yatay düğüm kimliği. Düğüm bağlantısı: `https://www.figma.com/design/HO6KAaGIDyMeHg2buz5Tcj?node-id=9-2` (`:` yerine `-`).
 
 | # | Ekran | Rota | Görebilen | Figma | Uçlar |
@@ -54,6 +54,10 @@ Yatayda sayfanın başlığı, ana aracı (arama, dönem veya ana düğme) ve ü
 | 24 | Uyarı detayı | `/alerts/:id` | üye | 13:880 / yok | `GET alerts/:id`, `ack`, `resolve`, `metrics` |
 | 25 | Daveti kabul et | `/invite` | doğrulanmış | yok | `invites/preview`, `invites/accept` |
 | 26 | Konsol | `/servers/:id/console` | üye | 84:1910 / 85:1782 | `GET servers/:id`, `GET servers/:id/services`, `POST services/:sid/commands`, `POST services/:sid/logs`, `GET commands/:id` |
+| 27 | Tanıtım | `/welcome` | - | yok | - |
+| 28 | Yardım ve destek | `/help` | herkes, oturumsuz da | yok | - |
+| 29 | Hakkında | `/about` | herkes, oturumsuz da | yok | - |
+| 30 | Gizlilik politikası / Kullanım şartları | `/legal/privacy`, `/legal/terms` | herkes, oturumsuz da | yok | - |
 
 Derin bağlantılar: `https://<alan-adı>/davet/{kod}` → 25, `https://<alan-adı>/sifirla/{token}` → 20.
 
@@ -133,7 +137,7 @@ Figma bileşen adı Flutter widget adının temelidir (`Card/Server` → `Server
 | Durum ekranlarında "Rol: …" hapı | Yok | Yalnızca anlatım içindi |
 | Sunucu listesinde filtre düğmesi (dikey ve yatay) | Yok | Çipler yeterli |
 | Bileşen görsellerinde "siz" | Hep "sen" | Dil kuralı |
-| Ekran 25 ve ekran 24'ün yatay hâli yok | Mevcut bileşenlerle kurulur | Figma'da çizilmedi |
+| Ekran 25, 27-30 ve ekran 24'ün yatay hâli yok | Mevcut bileşenlerle kurulur | Figma'da çizilmedi |
 
 ## Demo senaryosu
 Hazırlık: sahip gerçek telefonda, operatör Google Play'li emülatörde. Operatörün `minecraft` için başlat/durdur izni var, `jellyfin` için durdur izni var.

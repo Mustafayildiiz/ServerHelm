@@ -13,6 +13,8 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 | FR-05 | E-posta 6 haneli kodla doğrulanır; doğrulanmamış kullanıcı sunucu işlevlerini kullanamaz, e-postasını düzeltip yeni kod isteyebilir | M |
 | FR-06 | Parola, e-postaya gelen tek kullanımlık bağlantıyla sıfırlanır; tüm oturumlar kapanır | M |
 | FR-07 | Kullanıcı mevcut parolasını vererek parolasını değiştirir; diğer oturumlar kapanır | S |
+| FR-08 | Uygulama ilk açıldığında ne işe yaradığını anlatan, atlanabilen üç sayfalık tanıtım gösterilir | S |
+| FR-09 | Gizlilik politikası, kullanım şartları, yardım, destek ve hakkında sayfaları uygulamadan açılır; ilk ikisi kayıttan önce de okunur | M |
 
 ## Sunucu ve eşleştirme
 | ID | Gereksinim | Ö |
