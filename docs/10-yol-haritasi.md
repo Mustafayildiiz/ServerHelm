@@ -64,6 +64,7 @@ Ajan paketleri backend'i beklemez: testler `httptest` ile sözleşmeye göre yaz
 | M-12 | Üye bazlı yetkiler: üyeler ve üye yetkileri ekranları | B-12 | 12-14, 25 |
 | M-13 | Genel ekranında servisler, son 24 saat ve son işlemler | M-12 | 3 |
 | M-17 | Terminal | A-9, M-15 | 6, 13, 28, 31 |
+| M-18 | Ana ekran widget'ları | M-15 | 17'nin widget bölümü |
 
 M-9, M-6'dan **önce** yapılır; numarası sonradan eklendiği için büyüktür. M-10, E-1 ile E-2 arasında yapılır. Mobil paketleri `USE_FAKE_API` ile backend'i beklemeden biter.
 

@@ -119,3 +119,6 @@ Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx 
 | K-100 | Terminal yetkisini yalnızca sahip verir, yalnızca `member.manage` olan üyeye; hiçbir ön ayarda yoktur | İstek "sahip ve izinli yönetici" idi; yetki kararında rol adına bakılmadığı için (06) yöneticinin ölçütü bu yetkidir | V |
 | K-101 | Terminal akışı WebSocket'tir, kopunca oturum biter, içeriği saklanmaz | Tuş başına HTTP isteği yavaş olur; yeniden bağlanma ara bellek ister, içinde parola olabilir | V |
 | K-102 | Terminalin sözleşmesi kod gelene kadar `docs/20`'dedir ve kodla aynı PR'da 04, 06, 11, 18 ve 19'a taşınır | Testler o belgeleri kodla karşılaştırır; erken yazılan satır `main`'i kırar | V |
+| K-103 | Ana ekrana üç widget eklenir: Uyarılar, Servisler, Sunucu. Yalnızca **Başlat** vardır; durdurma ve yeniden başlatma yoktur | İstek. Widget onay soramaz ve kilidi açık telefonda herkes dokunabilir; başlatmanın zararı küçüktür | S |
+| K-104 | Widget uygulamanın oturumunu kullanır, yenileme ortak tek kilitle yapılır; yeni uç ve ayrı anahtar yoktur | Backend değişmez, uzun ömürlü ikinci bir anahtar oluşmaz. Gerçek telefonda oturum düşerse yalnızca widget'a ait, dar yetkili bir anahtar yeniden değerlendirilir | V |
+| K-105 | Widget'ta geçen süre değil yenileme saati yazar | Widget kendiliğinden yenilenmez; "5 dk önce" donup yanlış kalır | V |
