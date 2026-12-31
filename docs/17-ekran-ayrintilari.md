@@ -78,8 +78,9 @@ Uyarı yok, çevrimdışı, izleyici ve eşleşme bekleyen: <img src="ekranlar/d
 
 Üçten fazla sunucu ve cam efekti kapalı: <img src="ekranlar/durum-genel-cok-sunucu.png" width="190" alt="Genel, üçten fazla sunucu"> <img src="ekranlar/durum-genel-cam-kapali.png" width="190" alt="Genel, cam efekti kapalı">
 
-Yukarıdan aşağıya: uyarı satırı · sunucu kartları · (çevrimdışıysa) bilgi kutusu · Servisler · Son 24 saat · Son işlemler. Uyarı satırı **bütün** sunuculara, kartların altındaki bölümler **görünen karttaki** sunucuya aittir.
+Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunucu kartları · (çevrimdışıysa) bilgi kutusu · Servisler · Son 24 saat · Son işlemler. Uyarı satırı **bütün** sunuculara, kartların altındaki bölümler **görünen karttaki** sunucuya aittir.
 
+- **Yeni sürüm satırı** (`Row/Setting`, ikon `download-simple`; çizilmedi): yalnızca telefondakinden yüksek bir sürüm varken, sunucu olmasa da en üstte. Metin [18](18-metinler.md#yeni-sürüm)'de. Dokununca APK'nın adresi tarayıcıda açılır. Kapatma düğmesi yoktur; sürüm kurulunca kalkar. Yatayda sağ sütunun başındadır. Yeni sürüm bildirimine dokununca Genel açılır ve aynı adres kendiliğinden açılır; oturum yoksa yalnızca adres açılır. Uygulama açıkken gelen bildirim snackbar göstermez, satır belirir.
 - **Uyarı satırı** (`Row/Alert`): n = sunucuların `open_alert_count` toplamı; 0 ise satır yoktur.
   - Birden çok uyarı: başlık "{n} açık uyarı", alt metin "Son: {en yeni uyarının başlığı}, {sunucu}"; ikon, gelen `open` + `acknowledged` uyarıların **en yüksek** önemidir. Dokununca 11.
   - Tek uyarı: uyarının kendisi; alt metin "{sunucu}, {geçen zaman}". Dokununca 24.
@@ -100,7 +101,7 @@ Yukarıdan aşağıya: uyarı satırı · sunucu kartları · (çevrimdışıysa
     - Onay, komut akışı ve snackbar'lar ekran 9 ile aynıdır. Etkin komut varken düğme kapalıdır, alt metin "{Eylem} · {komut durumu}" olur. 403'te snackbar gösterilir ve servisler yenilenir; kalıcı kutu yoktur.
   - **Son 24 saat** (`Card/Metric`, Overview): "CPU, son 24 saat" · "En yüksek %{en büyük cpu_max}" · grafik (`cpu_avg`; eksen, boşluk ve ekran okuyucu metni [ekran 7](#7-metrik-grafikleri) gibi). Çizgi her zaman ana renktedir. Dokununca 7. Hiç nokta yoksa kart görünmez.
   - **Son işlemler:** `GET servers/{id}/commands?limit=20` yanıtındaki ilk 3 komut, log istekleri (`logs_tail`) hariç. `Row/Command`: ikon komut durumundan · "{servis} · {Eylem}" · "{ad}, {geçen zaman}"; sonuç `succeeded` değilse başına durum etiketi: "Başarısız, {ad}, dün". Satır dokunulmaz. `audit.read` varsa başlığın sağında "Tümü" → 16. `command.history` yoksa yalnızca kişinin kendi komutları gelir. Komut yoksa bölüm görünmez.
-- Hiç sunucu yoksa hepsinin yerine boş durum görünür.
+- Hiç sunucu yoksa yeni sürüm satırı dışında hepsinin yerine boş durum görünür.
 - **Yatay:** sol sütun sunucu kartları (sütunda bir kart, uç görünmez) ve Son 24 saat; sağ sütun uyarı satırı, çevrimdışı kutusu, Servisler ve Son işlemler. Sağ sütun boşsa ve sol sütunda yalnızca kartlar varsa (eşleşme bekleyen sunucu, uyarı yok) kart satırı bütün genişliği kullanır. Bir sütuna 240 px (yazı ölçeğiyle çarpılır) düşmüyorsa bölümler yatayda da dikeydeki sırayla alt alta gelir.
 
 **`Card/Server` kuralları (3, 4, 6)**
@@ -300,7 +301,7 @@ Ana renk örnekleri: <img src="ekranlar/durum-ayarlar-turkuaz.png" width="190" a
 - **Görünüm** (aşağıdaki tablo)
 - **Bildirimler:** Uyarı bildirimleri (anahtar = `push_enabled`) · Sessiz saatler {23:00-07:00} (anahtar) · Bildirim tercihleri (`bell`) → alt sayfa
 - **Hesap:** Profili düzenle (`user`, değer "Ad") · Parolayı değiştir (`lock`)
-- **Çıkış yap** (Secondary) → onay · en altta sürüm: "ServerHelm {sürüm}"
+- **Çıkış yap** (Secondary) → onay · yeni sürüm varsa üstünde aynı davranışla "Yeni sürüm" satırı · en altta sürüm: "ServerHelm {sürüm}"
 - **Yatay:** sol sütun profil ve Görünüm, sağ sütun Bildirimler, Hesap ve çıkış.
 
 | Görünüm ayarı | Bileşen | Seçenekler (varsayılan kalın) | Açıklama metni |

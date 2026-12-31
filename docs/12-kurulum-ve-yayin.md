@@ -162,7 +162,24 @@ sudo docker compose --env-file .env.production -f deploy/docker-compose.yml up -
 
 Gizli değerler bir kez girilir (depo → Settings → Secrets and variables → Actions): `API_BASE_URL`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `GOOGLE_SERVICES_BASE64` (iki dosya base64 metni olarak). Biri eksikse iş akışı APK yayınlamadan geçer. Elle çalıştırma: `gh workflow run release-apk`.
 
-- Sürüm numarası iş akışının sıra numarasından üretilir. Elle derlenen APK'nın numarası daha küçüktür; yayınlanmış sürümün üstüne kurulmaz.
+- **Yapı numarası** iş akışının sıra numarasından üretilir; **sürüm numarası** `mobile/pubspec.yaml`'dadır (`1.1.0`). Elle derlenen APK'nın numarası daha küçüktür; yayınlanmış sürümün üstüne kurulmaz.
+
+#### Yeni sürüm bildirimi
+Kullanıcıya duyurulacak bir yayında `mobile/pubspec.yaml` ve `appVersion` birlikte yükseltilir (K-87). Release adı `ServerHelm {sürüm} ({yapı})` olur; etiket `app-{yapı}` ve dosya adı `ServerHelm.apk` değişmez.
+
+1. İş akışı, yeni release'i oluşturmadan önce son release'in adındaki sürümü okur.
+2. Release yayınlandıktan **sonra**, sürüm yükselmişse FCM'in `app-updates` konusuna [iletiyi](11-api-sozlesmesi.md#uyarı-ve-bildirim-uçları) gönderir. Eski biçimdeki adda sürüm yoktur; o yayında bildirim gitmez.
+3. Gönderim başarısız olursa yayın geçerli kalır, iş akışı uyarı yazar. Gizli değer yoksa adım atlanır.
+
+Uygulama tarafı:
+- Oturum açık ve push varken `app-updates` konusuna abone olur. Çıkışta cihaz token'ı silindiği için abonelik de biter.
+- Açılışta ve öne gelince, **en çok günde bir kez** `https://api.github.com/repos/Mustafayildiiz/ServerHelm/releases/latest` adresinden release adını okur; bildirim gelince hemen bakar. Sonuç cihazda saklanır. Hata olursa sessiz kalır.
+- Yalnızca sürüm numarası karşılaştırılır, yapı numarası değil. Ad çözümlenemezse yeni sürüm yok sayılır.
+- İndirme adresi sabittir: `https://github.com/Mustafayildiiz/ServerHelm/releases/latest/download/ServerHelm.apk`. Tarayıcıda açılır; uygulama APK'yı kendisi indirmez ve kurmaz.
+
+**Proje sahibi bir kez yapar:** Google Cloud'da yalnızca "Firebase Cloud Messaging API Admin" rolü olan **ayrı** bir servis hesabı açıp JSON anahtarını `FCM_SENDER_JSON` adıyla GitHub gizli değerlerine ekler. Backend'in `fcm.json` anahtarı kullanılmaz; biri sızarsa diğeri etkilenmez.
+
+- Bu özelliği içeren ilk sürüm elle kurulur; daha eski sürümler bildirim alamaz.
 
 **Yayın kontrolü**
 - [ ] `TRUST_CF_HEADERS=true` (aksi hâlde hız sınırında herkes tek IP sayılır)
