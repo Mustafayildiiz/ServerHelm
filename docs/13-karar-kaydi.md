@@ -111,3 +111,6 @@ Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx 
 | K-86 | Genel ekranında uyarılar liste yerine kartların üstünde tek satırdır | Uyarılar bütün sunuculara, bölümler tek sunucuya aittir; arada dursalar hangi servisin hangi sunucuda olduğu karışırdı | S |
 | K-87 | Yeni sürüm bildirimi yalnızca **sürüm numarası yükselince** gider; aynı numarayla yayınlanan ara APK'lar sessizdir | Her mobil değişiklik APK yayınlıyor, bir günde birkaç tane olabiliyor; her birinde bildirim gitse kullanıcı bildirimleri kapatır | S |
 | K-88 | Bildirimi backend değil, APK'yı yayınlayan iş akışı bir FCM konusuna gönderir. Uygulama ayrıca GitHub'dan kendisi bakar | Yayını bilen yer orasıdır; backend'de yeni uç, tablo ve yoklama gerekmez. Bildirimi kapalı olan da yeni sürümü görür | S |
+| K-89 | Yasal metinler, yardım ve tanıtım uygulamanın içindedir; yeni web sayfası veya uç yoktur | Bağlantı olmadan açılır, backend değişmez | S |
+| K-90 | Kayıtta onay kutusu yerine düğmenin altında kabul cümlesi vardır; kabul ayrıca kaydedilmez | Ek adım ve tablo gerektirmez. Gizlilik metni bilgilendirmedir, rıza istenmez | V |
+| K-91 | Destek adresi repoya yazılmaz, derlemede verilir | Depo herkese açıktır; adres değişince kod değişmez | V |

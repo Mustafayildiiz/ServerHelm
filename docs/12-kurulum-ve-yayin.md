@@ -164,6 +164,8 @@ Gizli değerler bir kez girilir (depo → Settings → Secrets and variables →
 
 - **Yapı numarası** iş akışının sıra numarasından üretilir; **sürüm numarası** `mobile/pubspec.yaml`'dadır (`1.1.0`). Elle derlenen APK'nın numarası daha küçüktür; yayınlanmış sürümün üstüne kurulmaz.
 
+**Destek adresi:** `SUPPORT_EMAIL` gizli değeri derlemeye `--dart-define=SUPPORT_EMAIL=…` ile verilir ve uygulamada herkese görünür; kişisel adres yerine ayrı bir adres önerilir. Yasal metinler bu adresi içerdiği için M-15'ten sonra bu değer olmadan APK yayınlanmaz.
+
 #### Yeni sürüm bildirimi
 Kullanıcıya duyurulacak bir yayında `mobile/pubspec.yaml` ve `appVersion` birlikte yükseltilir (K-87). Release adı `ServerHelm {sürüm} ({yapı})` olur; etiket `app-{yapı}` ve dosya adı `ServerHelm.apk` değişmez.
 

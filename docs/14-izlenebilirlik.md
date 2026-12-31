@@ -11,6 +11,8 @@ Gereksinim → modül → uç → tablo → ekran → iş paketi. [İş paketler
 | FR-05 | hesap-ve-kimlik | `auth/verify-email`, `resend-verification`, `me/email` | user_tokens | 22, 23 | B-3, M-3 |
 | FR-06 | hesap-ve-kimlik | `auth/forgot-password`, `reset-password` | user_tokens, refresh_tokens | 18-21 | B-3, B-6, M-3 |
 | FR-07 | hesap-ve-kimlik | `me/password` | users, refresh_tokens | 17 | B-3, M-7 |
+| FR-08 | hesap-ve-kimlik | - | - | 27 | M-15 |
+| FR-09 | hesap-ve-kimlik | - | - | 2, 17, 28, 29, 30 | M-15 |
 | FR-10 | cihaz-eslestirme | `POST servers`, `pair/start` | servers, agents | 5 | B-4, B-5, A-1, M-4 |
 | FR-11 | cihaz-eslestirme | `servers/{id}/pair`, `pair/status` | agents | 5 | B-5, A-1, M-4 |
 | FR-12 | cihaz-eslestirme | `heartbeat` | servers, server_status_events | 3, 4, 6 | B-5, A-1, M-4 |

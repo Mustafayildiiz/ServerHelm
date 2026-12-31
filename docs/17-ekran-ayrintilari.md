@@ -67,6 +67,7 @@ Hata durumu başlıkları: "{Sunucular / Sunucu (ekran 6) / Servisler / Metrikle
 
 - **Hesap oluştur** · "Ev ve ekip sunucularını yetki bazlı paylaşmak için hesap aç."
 - Ad soyad (ipucu "Adın ve soyadın") · E-posta · Parola (ipucu "En az 10 karakter", göster/gizle) · **Hesap oluştur** · "Zaten hesabın var mı? Giriş yap"
+- **Hesap oluştur** düğmesinin altında (Footnote, `text/secondary`): "Hesap oluşturarak Kullanım şartları'nı kabul edersin. Verilerinin nasıl işlendiği Gizlilik politikası'nda yazar." Altında iki bağlantı: "Kullanım şartları" · "Gizlilik politikası" → 30. Dönünce yazılanlar durur.
 - Başarı → 22. `email_taken` e-posta alanının altında.
 
 ## 3. Genel
@@ -301,8 +302,9 @@ Ana renk örnekleri: <img src="ekranlar/durum-ayarlar-turkuaz.png" width="190" a
 - **Görünüm** (aşağıdaki tablo)
 - **Bildirimler:** Uyarı bildirimleri (anahtar = `push_enabled`) · Sessiz saatler {23:00-07:00} (anahtar) · Bildirim tercihleri (`bell`) → alt sayfa
 - **Hesap:** Profili düzenle (`user`, değer "Ad") · Parolayı değiştir (`lock`)
+- **Bilgi** (çizilmedi): Yardım ve destek (`question`) → 28 · Hakkında (`info`) → 29
 - **Çıkış yap** (Secondary) → onay · yeni sürüm varsa üstünde aynı davranışla "Yeni sürüm" satırı · en altta sürüm: "ServerHelm {sürüm}"
-- **Yatay:** sol sütun profil ve Görünüm, sağ sütun Bildirimler, Hesap ve çıkış.
+- **Yatay:** sol sütun profil ve Görünüm, sağ sütun Bildirimler, Hesap, Bilgi ve çıkış.
 
 | Görünüm ayarı | Bileşen | Seçenekler (varsayılan kalın) | Açıklama metni |
 |---|---|---|---|
@@ -437,3 +439,46 @@ Ekran 9'daki eylemlerin yazılarak veya öneriye dokunularak verildiği yer. **K
 Son beş satır eski bilgiye dayanmasın diye servis listesi, yanıttan önce bir kez yenilenir. Aynı adı taşıyan servisler önerilmez.
 
 **Bellek:** Çıktı cihaza yazılmaz (logda sır olabilir), ekrandan çıkınca silinir ve en çok son 50 komutu tutar. Çıkınca sorgu durur, gönderilmiş komut sürer; sonucu yeniden girince `status` ile görülür. Uzun log satır satır kurulur, tek metin olarak çizilmez.
+
+## 27. Tanıtım (çizilmedi)
+Uygulama ilk açıldığında, girişten önce. Üç sayfa; yana kaydırılır veya düğmeyle ilerlenir.
+
+| Sayfa | İkon | Başlık | Metin |
+|---|---|---|---|
+| 1 | `hard-drives` | Sunucuların cebinde | CPU, RAM, disk ve servislerin durumunu telefonundan gör. |
+| 2 | `bell` | Sorunu ilk sen bil | Bir servis durunca veya sınır aşılınca telefonuna bildirim gelir. |
+| 3 | `users` | Yetki vererek paylaş | Arkadaşlarını davet et, kimin neyi yapabileceğini sen seç. |
+
+- Altta sayfa noktaları · **Devam et** (son sayfada **Başla**) → 1 · üst sağda "Atla" → 1 (son sayfada yok). İkon 3'teki gibi mevcut ikon setindendir; illüstrasyon yoktur.
+- Görüldüğü yalnızca cihazda saklanır. Oturumu açık olan ve davet ya da sıfırlama bağlantısıyla açılan uygulamada **gösterilmez**. Kayıt okunamazsa gösterilir.
+- Geri tuşu önceki sayfaya, ilk sayfada uygulamadan çıkar. 28'den açılınca **Başla** ve "Atla" 28'e döner.
+- Yatay: solda ikon, sağda metin ve düğmeler. "Animasyonlar" kapalıysa sayfa anında değişir. Bildirim ve kamera izni burada istenmez.
+
+## 28. Yardım ve destek (çizilmedi)
+Üst bar: geri · "Yardım ve destek". Bütün içerik uygulamadadır.
+
+**Rehber:** satıra dokununca altında açılır, aynı anda biri açıktır.
+
+| Soru | Yanıt |
+|---|---|
+| Sunucumu nasıl eklerim? | Önce sunucuna ServerHelm ajanını kur. Sonra Sunucular'da + düğmesine dokun, sunucuya ad ver. Sunucunda `sudo serverhelm-agent pair` komutunu çalıştır ve çıkan QR kodu okut ya da kodu yaz. |
+| Servislerim neden görünmüyor? | Ajan yalnızca paylaştığın konteynerleri gösterir. Sunucunda `sudo serverhelm-agent list` ile adları gör, `sudo serverhelm-agent add {ad}` ile ekle. |
+| Birini nasıl davet ederim? | Sunucunun Üyeler ekranında "Üye davet et"e dokun, rolü seç ve bağlantıyı gönder. Yetkilerini sonra tek tek değiştirebilirsin. |
+| Davet koduyla nasıl katılırım? | Sunucular'da + düğmesine dokun, "Davet koduyla katıl"ı seç ve kodu gir. |
+| Bildirim gelmiyor, ne yapmalıyım? | Telefonun ayarlarında ServerHelm bildirimlerine izin ver. Ayarlar'da uyarı bildirimlerinin açık, sessiz saatin kapalı olduğunu denetle. |
+| Ajan çevrimdışı görünüyor. | Sunucunun açık ve internete bağlı olduğunu denetle. Sunucunda `sudo serverhelm-agent status` komutu bağlantı durumunu gösterir. |
+
+- Altında satır "Tanıtımı yeniden izle" → 27
+- **Destek:** E-posta gönder (`envelope-simple`; alıcı `{destek}`, konu "ServerHelm destek", gövdede yalnızca uygulama sürümü ve Android sürümü; adres verilmemiş derlemede satır yok) · Hata bildir (`bug`; `https://github.com/Mustafayildiiz/ServerHelm/issues`)
+- Not: "GitHub'daki bildirimler herkese açıktır. Parola, kod, adres veya log paylaşma."
+- Uygulama açılamazsa snackbar: "Açılamadı. Adres: {adres}"
+
+## 29. Hakkında (çizilmedi)
+Üst bar: geri · "Hakkında".
+
+- Marka karosu · **ServerHelm** · "Sunucularını mobilden izle, yetkiyle paylaş." · "Sürüm {sürüm}"
+- "ServerHelm, ev sunucularını telefondan izlemek ve güvenle paylaşmak için geliştirildi. Sunucuna komut satırı erişimi vermez; yalnızca paylaştığın servisleri, verdiğin yetki kadar yönetir."
+- Liste grubu: Gizlilik politikası (`shield-check`) → 30 · Kullanım şartları (`file-text`) → 30 · Kaynak kodu (`github-logo`) → `https://github.com/Mustafayildiiz/ServerHelm` · Açık kaynak lisansları (`scales`) → Flutter lisans sayfası
+
+## 30. Gizlilik politikası ve Kullanım şartları (çizilmedi)
+Üst bar: geri · sayfanın adı. İçerik [19](19-yasal-metinler.md)'daki metnin aynısıdır: "Son güncelleme" (Footnote) · bölüm başlıkları · paragraflar ve maddeler. Metin seçilebilir; `{destek}` adresine dokununca e-posta uygulaması açılır. Yatayda tek sütundur, satır en çok 640 genişliktedir.
