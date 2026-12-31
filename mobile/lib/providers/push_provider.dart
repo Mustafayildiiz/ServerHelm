@@ -113,6 +113,7 @@ class PushController extends Notifier<bool> {
     ]);
     if (_session == null) {
       // The last sign-out may have had no connection.
+      _unsubscribe();
       _deleteToken();
     } else {
       _register();
@@ -204,6 +205,7 @@ class PushController extends Notifier<bool> {
   void _subscribe() {
     if (!state) return;
     final session = _session;
+    _subscribed = null;
     _queue(() async {
       if (session == null || session != _session) return;
       await _push.subscribe(updateTopic);

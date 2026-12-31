@@ -192,6 +192,18 @@ void main() {
       expect(browser.calls, hasLength(1));
     });
 
+    testWidgets('that is tapped over unsaved changes', (tester) async {
+      FakeBrowser(tester);
+      final push = FakePush();
+      final app = await start(tester, push: push);
+      await app.go(AppRoutes.settings);
+      await app.tapCentered(find.text(Strings.editProfile));
+      await app.enter(Strings.displayName, 'Yeni Ad');
+      push.open(const UpdatePush());
+      await app.settle();
+      expect(find.text(Strings.discardTitle), findsOneWidget);
+    });
+
     testWidgets('that starts the app does the same', (tester) async {
       final browser = FakeBrowser(tester);
       final app = await start(
@@ -259,7 +271,8 @@ void main() {
         session: TestSession.signedOut,
         push: push,
       );
-      expect(push.calls, isNot(contains('subscribe')));
+      // The last session may have left one that had no connection.
+      expect(push.calls, ['start', 'unsubscribe', 'deleteToken']);
       await app.signIn();
       expect(push.topics, {updateTopic});
       await app.signOut();
@@ -310,6 +323,20 @@ void main() {
       await app.sleep(const Duration(minutes: 1));
       await app.settle();
       expect(push.calls, hasLength(calls));
+    });
+
+    testWidgets('of a new token is tried again too', (tester) async {
+      final push = FakePush();
+      final app = await start(tester, push: push);
+      push
+        ..onSubscribe = (() async => throw PlatformException(code: 'test'))
+        ..renew('test-device-new');
+      await app.settle();
+      expect(push.topics, isEmpty);
+      push.onSubscribe = null;
+      await app.sleep(const Duration(minutes: 1));
+      await app.settle();
+      expect(push.topics, {updateTopic});
     });
 
     testWidgets('does not need the backend and follows the token', (
