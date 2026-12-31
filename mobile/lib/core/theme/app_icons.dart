@@ -20,6 +20,7 @@ abstract final class AppIcons {
   static const IconData copy = PhosphorIconsRegular.copy;
   static const IconData cpu = PhosphorIconsRegular.cpu;
   static const IconData dotsThree = PhosphorIconsRegular.dotsThree;
+  static const IconData download = PhosphorIconsRegular.downloadSimple;
   static const IconData envelope = PhosphorIconsRegular.envelopeSimple;
   static const IconData eraser = PhosphorIconsRegular.eraser;
   static const IconData eye = PhosphorIconsRegular.eye;

@@ -7,9 +7,11 @@ import '../../providers/app_providers.dart';
 import '../../providers/appearance_provider.dart';
 import '../../providers/notification_providers.dart';
 import '../../providers/server_providers.dart';
+import '../../providers/update_provider.dart';
 import '../../widgets/widgets.dart';
 import '../auth/sign_out.dart';
 import '../root_top_bar.dart';
+import '../update_row.dart';
 import 'account_section.dart';
 import 'notification_section.dart';
 
@@ -46,6 +48,8 @@ class SettingsScreen extends ConsumerWidget {
           const NotificationSection(),
           const SectionHeader(Strings.account),
           const AccountSection(),
+          if (ref.watch(updateProvider) case final version?)
+            UpdateRow.settings(version),
           AppButton.secondary(
             label: Strings.signOut,
             onPressed: () => confirmSignOut(context, ref),
