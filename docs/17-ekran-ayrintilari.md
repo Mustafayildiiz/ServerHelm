@@ -101,7 +101,7 @@ Yukarıdan aşağıya: uyarı satırı · sunucu kartları · (çevrimdışıysa
   - **Son 24 saat** (`Card/Metric`, Overview): "CPU, son 24 saat" · "En yüksek %{en büyük cpu_max}" · grafik (`cpu_avg`; eksen, boşluk ve ekran okuyucu metni [ekran 7](#7-metrik-grafikleri) gibi). Çizgi her zaman ana renktedir. Dokununca 7. Hiç nokta yoksa kart görünmez.
   - **Son işlemler:** `GET servers/{id}/commands?limit=20` yanıtındaki ilk 3 komut, log istekleri (`logs_tail`) hariç. `Row/Command`: ikon komut durumundan · "{servis} · {Eylem}" · "{ad}, {geçen zaman}"; sonuç `succeeded` değilse başına durum etiketi: "Başarısız, {ad}, dün". Satır dokunulmaz. `audit.read` varsa başlığın sağında "Tümü" → 16. `command.history` yoksa yalnızca kişinin kendi komutları gelir. Komut yoksa bölüm görünmez.
 - Hiç sunucu yoksa hepsinin yerine boş durum görünür.
-- **Yatay:** sol sütun sunucu kartları (sütunda bir kart, uç görünmez) ve Son 24 saat; sağ sütun uyarı satırı, çevrimdışı kutusu, Servisler ve Son işlemler. Sağ sütun boşsa ve sol sütunda yalnızca kartlar varsa (eşleşme bekleyen sunucu, uyarı yok) kart satırı bütün genişliği kullanır.
+- **Yatay:** sol sütun sunucu kartları (sütunda bir kart, uç görünmez) ve Son 24 saat; sağ sütun uyarı satırı, çevrimdışı kutusu, Servisler ve Son işlemler. Sağ sütun boşsa ve sol sütunda yalnızca kartlar varsa (eşleşme bekleyen sunucu, uyarı yok) kart satırı bütün genişliği kullanır. Bir sütuna 240 px (yazı ölçeğiyle çarpılır) düşmüyorsa bölümler yatayda da dikeydeki sırayla alt alta gelir.
 
 **`Card/Server` kuralları (3, 4, 6)**
 - Durum ikonu ve rengi `health`'ten ([18](18-metinler.md#durum-etiketleri)); ekran okuyucu durum etiketini okur.

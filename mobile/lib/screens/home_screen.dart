@@ -32,6 +32,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// A new point comes every 5 minutes (docs/05, Yenileme).
   static const _chartInterval = Duration(minutes: 5);
 
+  /// A long word in the name of a server or service still fits next to its button.
+  static const double _minColumn = 240;
+
   /// Id of the server whose card the row rests on, `null` before the first one is known.
   String? _shownId;
 
@@ -143,6 +146,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       (sum, server) => sum + server.openAlertCount,
     );
     final landscape = AppPage.hasHeaderRow(context);
+    final sideBySide = AppPageColumns.areSideBySide(
+      context,
+      padding,
+      minColumn: _minColumn,
+    );
     final shown = _shownOf(servers);
     final hasSections = shown.health != ServerHealth.pending;
 
@@ -165,7 +173,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         HomeChart(shown, key: ValueKey(('chart', shown.id))),
     ];
     final trailing = [
-      if (landscape) ...alertRow,
+      if (sideBySide) ...alertRow,
       if (shown.health == ServerHealth.offline)
         const InfoBanner(
           kind: BannerKind.warning,
@@ -174,18 +182,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         ),
       if (hasSections && shown.can(Capability.serviceView))
         HomeServices(shown, key: ValueKey(('services', shown.id))),
-      if (!landscape) ...chart,
+      if (!sideBySide) ...chart,
       if (hasSections &&
           !(ref.watch(recentCommandsProvider(shown.id)).value?.isEmpty ??
               false))
         HomeCommands(shown, key: ValueKey(('commands', shown.id))),
     ];
     // Next to the chart the cards stay in their column, whatever is in the other one.
-    final twoColumns = landscape && (trailing.isNotEmpty || chart.isNotEmpty);
+    final twoColumns = sideBySide && (trailing.isNotEmpty || chart.isNotEmpty);
     return AppPageColumns(
       padding: padding,
+      minColumn: _minColumn,
       leading: [
-        if (!landscape) ...alertRow,
+        if (!sideBySide) ...alertRow,
         CardCarousel(
           key: const ValueKey('servers'),
           // Up to the edges of the screen, but not below the menu at the side.
@@ -205,7 +214,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               ),
           ],
         ),
-        if (landscape) ...chart,
+        if (sideBySide) ...chart,
       ],
       trailing: twoColumns && trailing.isEmpty
           ? const [SizedBox.shrink()]

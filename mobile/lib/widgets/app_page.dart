@@ -283,11 +283,28 @@ class AppPageColumns extends StatelessWidget {
     required this.padding,
     required this.leading,
     this.trailing = const [],
+    this.minColumn = 0,
     this.controller,
   });
 
   /// The padding given by [AppPage.builder].
   final EdgeInsets padding;
+
+  /// The width that a column needs with the usual text size. With less, [trailing]
+  /// follows below [leading] in landscape too.
+  final double minColumn;
+
+  /// Whether there is room for two columns.
+  static bool areSideBySide(
+    BuildContext context,
+    EdgeInsets padding, {
+    double minColumn = 0,
+  }) {
+    final media = MediaQuery.of(context);
+    final column = (media.size.width - padding.horizontal - AppSpacing.s16) / 2;
+    return media.orientation == Orientation.landscape &&
+        column >= media.textScaler.scale(minColumn);
+  }
 
   /// First column; in portrait [trailing] follows below it.
   final List<Widget> leading;
@@ -298,7 +315,9 @@ class AppPageColumns extends StatelessWidget {
   Widget build(BuildContext context) {
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
-    final twoColumns = trailing.isNotEmpty && landscape;
+    final twoColumns =
+        trailing.isNotEmpty &&
+        areSideBySide(context, padding, minColumn: minColumn);
     final gap = landscape ? AppSpacing.s12 : AppSpacing.s16;
     final title = _PageScope.of(context)?.title;
     return SingleChildScrollView(
