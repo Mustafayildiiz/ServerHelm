@@ -5,11 +5,13 @@ on:
     branches: [main]
     paths:
       - "agent/**"
+      - "deploy/agent/**"
       - ".github/workflows/agent.yml"
       - ".golangci.yml"
   pull_request:
     paths:
       - "agent/**"
+      - "deploy/agent/**"
       - ".github/workflows/agent.yml"
       - ".golangci.yml"
 
@@ -49,14 +51,27 @@ jobs:
         working-directory: agent
         run: go test -race ./...
 
+      - name: Test with the real systemd
+        working-directory: agent
+        run: |
+          go test -c -o systemd.test ./internal/systemd
+          sudo SYSTEMD_TEST=1 ./systemd.test -test.v
+
       - name: Cross-compile linux/amd64
         working-directory: agent
         run: |
-          GOOS=linux GOARCH=amd64 go build -o /dev/null ./cmd/agent
+          export CGO_ENABLED=0
+          GOOS=linux GOARCH=amd64 go build -o bin/serverhelm-agent-linux-amd64 ./cmd/agent
+          GOOS=linux GOARCH=amd64 go build -o bin/serverhelm-terminal-linux-amd64 ./cmd/terminal
           GOOS=linux GOARCH=amd64 go build ./...
 
       - name: Cross-compile linux/arm64
         working-directory: agent
         run: |
-          GOOS=linux GOARCH=arm64 go build -o /dev/null ./cmd/agent
+          export CGO_ENABLED=0
+          GOOS=linux GOARCH=arm64 go build -o bin/serverhelm-agent-linux-arm64 ./cmd/agent
+          GOOS=linux GOARCH=arm64 go build -o bin/serverhelm-terminal-linux-arm64 ./cmd/terminal
           GOOS=linux GOARCH=arm64 go build ./...
+
+      - name: Test the install script
+        run: docker run --rm -v "$PWD:/repo:ro" ubuntu:24.04 bash /repo/deploy/agent/install_test.sh

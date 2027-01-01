@@ -1,6 +1,6 @@
-// Package tokenstore keeps the agent token in STATE_DIR/agent.token. The pair
-// command writes the file and the running agent reads it, usually as different
-// users.
+// Package tokenstore keeps the agent token in STATE_DIR/agent.token and the key of the
+// terminal program in a folder of its own. A command run as root writes the file and the
+// service reads it, usually as different users.
 package tokenstore
 
 import (
@@ -16,9 +16,10 @@ import (
 )
 
 const (
-	fileName     = "agent.token"
-	fileMode     = 0o600
-	maxFileBytes = 4096
+	fileName         = "agent.token"
+	terminalFileName = "terminal.token"
+	fileMode         = 0o600
+	maxFileBytes     = 4096
 )
 
 // ErrNoToken means that the token file is missing or holds no agent token.
@@ -26,7 +27,9 @@ var ErrNoToken = errors.New("no agent token")
 
 // Store reads and writes the token file.
 type Store struct {
-	dir string
+	dir      string
+	fileName string
+	valid    func(api.Secret) bool
 
 	// Replaced in tests, which usually do not run as root.
 	euid  func() int
@@ -35,7 +38,14 @@ type Store struct {
 
 // New returns a store for the given STATE_DIR. The directory must exist.
 func New(dir string) *Store {
-	return &Store{dir: dir, euid: os.Geteuid, chown: (*os.File).Chown}
+	return &Store{dir: dir, fileName: fileName, valid: api.Secret.IsAgentToken, euid: os.Geteuid, chown: (*os.File).Chown}
+}
+
+// NewTerminal returns a store for the key of the terminal program.
+func NewTerminal(dir string) *Store {
+	s := New(dir)
+	s.fileName, s.valid = terminalFileName, api.Secret.IsTerminalToken
+	return s
 }
 
 // Dir returns the STATE_DIR of the store.
@@ -46,7 +56,7 @@ func (s *Store) Dir() string {
 // Load returns the saved token. The error wraps ErrNoToken when there is none,
 // and never contains the content of the file.
 func (s *Store) Load() (api.Secret, error) {
-	f, err := os.Open(filepath.Join(s.dir, fileName))
+	f, err := os.Open(filepath.Join(s.dir, s.fileName))
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", ErrNoToken
 	}
@@ -60,8 +70,8 @@ func (s *Store) Load() (api.Secret, error) {
 		return "", fmt.Errorf("read token file: %w", err)
 	}
 	token := api.Secret(strings.TrimSpace(string(content)))
-	if !token.IsAgentToken() {
-		return "", fmt.Errorf("%w: %s has unexpected content", ErrNoToken, fileName)
+	if !s.valid(token) {
+		return "", fmt.Errorf("%w: %s has unexpected content", ErrNoToken, s.fileName)
 	}
 	return token, nil
 }
@@ -81,8 +91,8 @@ func (s *Store) CheckWritable() error {
 // only; when running as root the owner is the owner of STATE_DIR, because the
 // agent service reads the file as that user.
 func (s *Store) Save(token api.Secret) (err error) {
-	if !token.IsAgentToken() {
-		return errors.New("refusing to save a malformed agent token")
+	if !s.valid(token) {
+		return errors.New("refusing to save a malformed token")
 	}
 	f, err := s.createTemp()
 	if err != nil {
@@ -104,7 +114,7 @@ func (s *Store) Save(token api.Secret) (err error) {
 	if err := f.Close(); err != nil {
 		return fmt.Errorf("close token file: %w", err)
 	}
-	if err := os.Rename(f.Name(), filepath.Join(s.dir, fileName)); err != nil {
+	if err := os.Rename(f.Name(), filepath.Join(s.dir, s.fileName)); err != nil {
 		return fmt.Errorf("replace token file: %w", err)
 	}
 	return nil
@@ -113,7 +123,7 @@ func (s *Store) Save(token api.Secret) (err error) {
 // createTemp creates an empty file in STATE_DIR with the final mode and owner,
 // so that the token is never on disk with wider access.
 func (s *Store) createTemp() (*os.File, error) {
-	f, err := os.CreateTemp(s.dir, "."+fileName+"-*")
+	f, err := os.CreateTemp(s.dir, "."+s.fileName+"-*")
 	if err != nil {
 		return nil, fmt.Errorf("create token file: %w", err)
 	}

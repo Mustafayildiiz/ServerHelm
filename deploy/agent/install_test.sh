@@ -20,6 +20,9 @@ readonly ENV_FILE=/etc/serverhelm/agent.env
 readonly STATE=/var/lib/serverhelm
 readonly BIN=/usr/local/bin/serverhelm-agent
 readonly UNIT=/etc/systemd/system/serverhelm-agent.service
+readonly TERMINAL_BIN=/usr/local/bin/serverhelm-terminal
+readonly TERMINAL_UNIT=/etc/systemd/system/serverhelm-terminal.service
+readonly TERMINAL_STATE=/var/lib/serverhelm-terminal
 readonly CALLS=/tmp/systemctl.calls
 readonly STUBS=/usr/local/sbin # the first directory on the PATH of install.sh
 readonly URL=https://backend.example.test
@@ -51,13 +54,13 @@ says() { [[ $out == *"$1"* ]]; }
 refused() { exits "$1" && says "$2" && untouched; }
 untouched() {
   [[ ! -e $BIN && ! -e /etc/serverhelm && ! -e $UNIT && ! -s $CALLS ]] &&
-    ! compgen -G "$BIN*" >/dev/null && ! getent passwd serverhelm >/dev/null
+    ! compgen -G "$BIN*" >/dev/null && ! compgen -G "$TERMINAL_BIN*" >/dev/null && ! getent passwd serverhelm >/dev/null
 }
 is() { [[ $(stat -c '%U:%G %a' "$1") == "$2" ]]; }
 calls() { [[ $(<"$CALLS") == "$1" ]]; }
 env_is() { [[ $(<"$ENV_FILE") == "$1" ]]; }
 in_docker_group() { [[ " $(id -nG serverhelm) " == *' docker '* ]]; }
-no_leftovers() { ! compgen -G "$BIN.*" >/dev/null && ! compgen -G "$ENV_FILE.*" >/dev/null && ! compgen -G "$UNIT.*" >/dev/null; }
+no_leftovers() { ! compgen -G "$BIN.*" >/dev/null && ! compgen -G "$TERMINAL_BIN.*" >/dev/null && ! compgen -G "$ENV_FILE.*" >/dev/null && ! compgen -G "$UNIT.*" >/dev/null; }
 
 stub() {
   printf '#!/bin/bash\n%s\n' "$2" >"$STUBS/$1"
@@ -65,7 +68,7 @@ stub() {
 }
 
 mkdir -p "$SRC" /etc/systemd/system
-cp "$REPO/deploy/agent/install.sh" "$REPO/deploy/agent/serverhelm-agent.service" "$REPO"/agent/bin/serverhelm-agent-linux-* "$SRC"
+cp "$REPO/deploy/agent/install.sh" "$REPO/deploy/agent/serverhelm-agent.service" "$REPO"/agent/bin/serverhelm-{agent,terminal}-linux-* "$SRC"
 
 echo '# Refused before any change'
 run --url "$URL"
@@ -119,15 +122,19 @@ rm "$STUBS/uname"
 mv "$SRC"/serverhelm-agent-linux-amd64 /tmp/amd64
 run --url "$URL"
 check 'binary is missing' refused 1 'Ajan dosyası bulunamadı'
-echo 'not a program' >"$SRC/serverhelm-agent-linux-amd64"
+mv /tmp/amd64 "$SRC/serverhelm-agent-linux-amd64"
+mv "$SRC"/serverhelm-terminal-linux-amd64 /tmp/amd64
+run --url "$URL"
+check 'terminal is missing' refused 1 'Terminal dosyası bulunamadı'
+echo 'not a program' >"$SRC/serverhelm-terminal-linux-amd64"
 run --url "$URL"
 check 'binary does not run' eval 'refused 1 "bu makinede çalışmıyor" && no_leftovers'
-cp "$SRC"/serverhelm-agent-linux-arm64 "$SRC/serverhelm-agent-linux-amd64"
-if ! /tmp/src/serverhelm-agent-linux-arm64 version >/dev/null 2>&1; then
+cp "$SRC"/serverhelm-terminal-linux-arm64 "$SRC/serverhelm-terminal-linux-amd64"
+if ! /tmp/src/serverhelm-terminal-linux-arm64 version >/dev/null 2>&1; then
   run --url "$URL"
   check 'binary for another processor' refused 1 'bu makinede çalışmıyor'
 fi
-mv /tmp/amd64 "$SRC/serverhelm-agent-linux-amd64"
+mv /tmp/amd64 "$SRC/serverhelm-terminal-linux-amd64"
 
 useradd --shell /bin/bash serverhelm
 run --url "$URL"
@@ -146,6 +153,7 @@ check 'succeeds' eval 'exits 0 && says "Ajan kuruldu: serverhelm-agent" && says 
 check 'warns about Docker' says '"docker" grubu yok'
 check 'does not create the group docker' eval '! getent group docker'
 check 'binary' is "$BIN" 'root:root 755'
+check 'terminal is installed, but not enabled' eval 'is "$TERMINAL_BIN" "root:root 755" && [[ ! -e $TERMINAL_UNIT && ! -e $TERMINAL_STATE ]]'
 check 'user has no shell and no home' eval '[[ $(getent passwd serverhelm | cut -d: -f6,7) == /nonexistent:/usr/sbin/nologin ]]'
 check 'user is a system user' eval '(($(id -u serverhelm) < 1000))'
 check 'agent.env' is "$ENV_FILE" 'root:serverhelm 640'
@@ -172,6 +180,10 @@ check 'agent.env mode is repaired' is "$ENV_FILE" 'root:serverhelm 640'
 check 'token is unchanged' eval '[[ $(<$STATE/agent.token) == shagt_test ]]'
 check 'token belongs to the service user' is "$STATE/agent.token" 'serverhelm:serverhelm 600'
 check 'user joined the group docker' in_docker_group
+printf '[Service]\nUser=somebody\n' >"$TERMINAL_UNIT" # as "terminal enable" leaves it
+run
+check 'an enabled terminal is kept and restarted' eval 'exits 0 && grep -qx "restart serverhelm-terminal" "$CALLS" && grep -qx User=somebody "$TERMINAL_UNIT"'
+rm "$TERMINAL_UNIT"
 run --url https://new.example.test:8443/base
 check 'new address: warns about the token' eval 'exits 0 && says "Adres değişti, anahtar korundu"'
 check 'new address: only that line changes' env_is $'# my note\nSERVERHELM_URL=https://new.example.test:8443/base\nDISK_PATH=/home\nOTHER=a=b $x'
@@ -226,6 +238,11 @@ check 'stops the service' calls $'disable --now --quiet serverhelm-agent\ndaemon
 check 'removes everything' eval '[[ ! -e $BIN && ! -e /etc/serverhelm && ! -e $STATE && ! -e $UNIT ]]'
 check 'removes the user' eval '! getent passwd serverhelm && ! getent group serverhelm'
 check 'keeps the group docker' getent group docker
+run --url "$URL"
+mkdir -m 0700 "$TERMINAL_STATE"
+touch "$TERMINAL_UNIT" "$TERMINAL_STATE/terminal.token"
+run --uninstall
+check 'removes an enabled terminal' eval 'exits 0 && grep -qx "disable --now --quiet serverhelm-terminal" "$CALLS" && [[ ! -e $TERMINAL_UNIT && ! -e $TERMINAL_STATE && ! -e $TERMINAL_BIN ]]'
 run --uninstall
 check 'can be repeated' eval 'exits 0 && calls ""'
 

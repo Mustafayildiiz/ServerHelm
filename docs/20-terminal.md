@@ -1,6 +1,6 @@
 # 20 - Terminal
 
-**Durum:** tasarlandı, kodlanmadı. Paketler: [B-14](isler/B-14-terminal.md) → [A-9](isler/A-9-terminal.md) → [M-17](isler/M-17-terminal.md).
+**Durum:** backend ve sunucu programı kodlandı, mobil ekran bekliyor. Paketler: [B-14](isler/B-14-terminal.md) → [A-9](isler/A-9-terminal.md) → [M-17](isler/M-17-terminal.md).
 **Gereksinim:** FR-39 · **Kararlar:** [K-98 - K-102](13-karar-kaydi.md)
 
 Sunucuda gerçek bir kabuk açar: `sudo`, `nano`, `htop` ve parola soran programlar SSH'taki gibi çalışır. [Konsol (26)](17-ekran-ayrintilari.md#26-konsol) değişmez; terminal yetkisi olmayan üyeler onu kullanır.
