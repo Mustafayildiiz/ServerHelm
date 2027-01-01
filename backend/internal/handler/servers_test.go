@@ -198,6 +198,7 @@ func TestServerFields(t *testing.T) {
 		"my_role": "owner", "capabilities": ownerCapabilities, "assignable_roles": list("admin", "operator", "viewer"),
 		"open_alert_count": 2.0, "service_count": 2.0, "member_count": 2.0,
 		"latest_metrics": obj{"ts": "2026-01-31T12:00:00Z", "cpu_pct": 34.0, "mem_pct": 61.2, "disk_pct": 72.0, "temp_c": 54.5},
+		"system":         obj{"ping_ms": nil, "power": nil, "mem_used_bytes": nil, "mem_total_bytes": nil, "disk_used_bytes": nil, "disk_total_bytes": nil, "reboot_required": nil, "net_rx_bps": 1.0, "net_tx_bps": 1.0},
 		"created_at":     "2026-01-31T12:00:00Z",
 	}
 	path := "/api/v1/servers/" + id

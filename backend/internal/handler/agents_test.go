@@ -3,6 +3,7 @@ package handler_test
 import (
 	"context"
 	"errors"
+	"maps"
 	"reflect"
 	"regexp"
 	"strings"
@@ -534,6 +535,62 @@ func TestHeartbeat(t *testing.T) {
 
 	for _, body := range []any{nil, "text", obj{"booted_at": "yesterday"}, obj{"version": 1}} {
 		e.do("POST", "/agent/v1/heartbeat", key, body).wantError(400, "bad_request")
+	}
+}
+
+func TestHeartbeatSystem(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	owner := e.registerVerified("a@serverhelm.test")
+	id := e.createServer(owner, "Ev")
+	key := e.pairedAgent(owner, id)
+	send := func(system any) any {
+		t.Helper()
+		e.do("POST", "/agent/v1/heartbeat", key, obj{"version": "1.3.0", "os_info": "Ubuntu 24.04", "booted_at": nil, "system": system}).want(200)
+		v := e.serverJSON(owner, id)
+		if v["status"] != "online" {
+			t.Errorf("status = %v", v["status"])
+		}
+		return v["system"]
+	}
+	full := func(changes obj) obj {
+		v := obj{
+			"ping_ms": 42.0, "power": obj{"on_battery": true, "battery_pct": 64.5, "battery_health_pct": 73.0},
+			"mem_used_bytes": 4509715661.0, "mem_total_bytes": 14495514624.0,
+			"disk_used_bytes": 24696061952.0, "disk_total_bytes": 500363689984.0, "reboot_required": true,
+		}
+		maps.Copy(v, changes)
+		return v
+	}
+	noSpeed := obj{"net_rx_bps": nil, "net_tx_bps": nil}
+	for name, tt := range map[string]struct{ sent, want obj }{
+		"everything":       {nil, nil},
+		"no battery":       {obj{"power": nil}, obj{"power": nil}},
+		"health unknown":   {obj{"power": obj{"on_battery": false, "battery_pct": 100}}, obj{"power": obj{"on_battery": false, "battery_pct": 100.0, "battery_health_pct": nil}}},
+		"bad health":       {obj{"power": obj{"on_battery": false, "battery_pct": 100, "battery_health_pct": 101}}, obj{"power": obj{"on_battery": false, "battery_pct": 100.0, "battery_health_pct": nil}}},
+		"bad charge":       {obj{"power": obj{"on_battery": false, "battery_pct": -1}}, obj{"power": nil}},
+		"no time":          {obj{"ping_ms": 0}, obj{"ping_ms": nil}},
+		"too long":         {obj{"ping_ms": 3001}, obj{"ping_ms": nil}},
+		"wrong type":       {obj{"ping_ms": "fast"}, obj{"ping_ms": nil}},
+		"more than it has": {obj{"mem_used_bytes": 2, "mem_total_bytes": 1}, obj{"mem_used_bytes": nil, "mem_total_bytes": nil}},
+		"no total":         {obj{"disk_total_bytes": nil}, obj{"disk_used_bytes": nil, "disk_total_bytes": nil}},
+	} {
+		want := full(tt.want)
+		maps.Copy(want, noSpeed)
+		if got := send(full(tt.sent)); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: system =\n%v, want\n%v", name, got, want)
+		}
+	}
+	for name, system := range map[string]any{"old agent": nil, "empty": obj{}, "text": "none"} {
+		send(full(nil))
+		if got := send(system); got != nil {
+			t.Errorf("%s: system = %v, want null", name, got)
+		}
+	}
+	send(full(nil))
+	e.heartbeat(key).want(200) // has no such field
+	if got := e.serverJSON(owner, id)["system"]; got != nil {
+		t.Errorf("system = %v after a heartbeat without it", got)
 	}
 }
 

@@ -83,6 +83,7 @@ type ServerDetails struct {
 	repository.ListServerDetailsRow
 	Health     Health
 	Membership authz.Membership
+	System     *HostSystem // nil if the agent reported nothing
 	// AssignableRoles are the presets that the user may give to others.
 	AssignableRoles []authz.Role
 }
@@ -329,8 +330,13 @@ func loadServerDetails(ctx context.Context, q *repository.Queries, members []aut
 	}
 	out := make([]ServerDetails, 0, len(rows))
 	for _, row := range rows {
+		system, err := decodeHostSystem(row.SystemInfo)
+		if err != nil {
+			return nil, err
+		}
 		out = append(out, ServerDetails{
 			ListServerDetailsRow: row,
+			System:               system,
 			Health:               serverHealth(row.Status, row.OpenAlertCount),
 			Membership:           byServer[row.ID],
 			AssignableRoles:      presets.Assignable(byServer[row.ID]),
