@@ -34,6 +34,7 @@ Bir kulvarda aynı anda tek agent çalışır. Kulvarlar arası tek bağ [API s�
 | B-10 | Denetim listeleme, raporlar | B-6, B-7, B-9 | denetim-kaydi, raporlar |
 | B-12 | Üye bazlı yetkiler: ön ayarlar, yetki kaydı, geçiş | B-11 | 06, rol-yonetimi |
 | B-14 | Terminal: yetki, oturum ve canlı akış | B-12 | 20 |
+| B-15 | Sistem bilgisi: heartbeat alanı, saklama ve `Server.system` | B-8 | telemetri, 11 |
 
 ### Ajan
 | Paket | İçerik | Bağımlı | Belgeler |
@@ -45,6 +46,7 @@ Bir kulvarda aynı anda tek agent çalışır. Kulvarlar arası tek bağ [API s�
 | A-5 | Simülatör | A-1 | 12 |
 | A-6 | Kurulum betiği ve systemd | A-2, A-4 | 12 |
 | A-9 | Terminal programı ve sunucuda açma | A-8, B-14 | 20 |
+| A-10 | Ping, güç, miktar ve yeniden başlatma bilgisini toplama | A-8 | telemetri, 11 |
 
 Ajan paketleri backend'i beklemez: testler `httptest` ile sözleşmeye göre yazılır.
 
@@ -66,6 +68,7 @@ Ajan paketleri backend'i beklemez: testler `httptest` ile sözleşmeye göre yaz
 | M-17 | Terminal | A-9, M-15 | 6, 13, 28, 31 |
 | M-18 | Ana ekran widget'ları | M-15 | 17'nin widget bölümü |
 | M-19 | Açılış ekranı | M-18 | 17'nin ortak kuralları |
+| M-20 | Genel kartında ping ve pil, sunucu detayında Sistem bölümü | B-15, M-19 | 3, 6 |
 
 M-9, M-6'dan **önce** yapılır; numarası sonradan eklendiği için büyüktür. M-10, E-1 ile E-2 arasında yapılır. Mobil paketleri `USE_FAKE_API` ile backend'i beklemeden biter.
 

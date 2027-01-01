@@ -24,6 +24,7 @@ Gereksinim → modül → uç → tablo → ekran → iş paketi. [İş paketler
 | FR-22 | telemetri | - (arka plan işi) | metric_rollups | - | B-8 |
 | FR-23 | raporlar | `servers/{id}/reports` | server_status_events, commands, alerts, audit_logs | 15 | B-10, M-8 |
 | FR-24 | telemetri | `agent/v1/metrics` | metric_samples | - | A-2, B-8 |
+| FR-25 | telemetri | `agent/v1/heartbeat`, `servers`, `servers/{id}` | servers, metric_samples | 3, 6 | B-15, A-10, M-20 |
 | FR-30 | telemetri | `PUT agent/v1/services`, `servers/{id}/services` | services, service_events | 3, 8 | B-7, A-3, M-5, M-13 |
 | FR-31 | komut-kuyrugu | `services/{id}/commands` | commands | 3, 9 | B-7, A-4, M-5, M-13 |
 | FR-32 | komut-kuyrugu | `commands/poll`, `ack`, `result`, `GET commands/{id}` | commands, command_results | 3, 6, 9 | B-7, A-4, M-5, M-13 |
