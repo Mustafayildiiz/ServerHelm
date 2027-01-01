@@ -67,11 +67,12 @@ var (
 
 // Info identifies a session and everything its access depends on.
 type Info struct {
-	ID       uuid.UUID
-	ServerID uuid.UUID
-	UserID   uuid.UUID
-	FamilyID uuid.UUID
-	AgentID  uuid.UUID
+	ID         uuid.UUID
+	ServerID   uuid.UUID
+	ServerName string
+	UserID     uuid.UUID
+	FamilyID   uuid.UUID
+	AgentID    uuid.UUID
 }
 
 // Config lists the dependencies of Hub.

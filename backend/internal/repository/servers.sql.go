@@ -62,6 +62,7 @@ func (q *Queries) DeleteServer(ctx context.Context, id uuid.UUID) error {
 const listServerDetails = `-- name: ListServerDetails :many
 SELECT s.id, s.name, s.description, s.status, s.last_seen_at, s.booted_at, s.os_info, s.system_info, s.created_at,
        a.version AS agent_version, (a.token_hash IS NOT NULL)::boolean AS agent_paired,
+       (a.terminal_token_hash IS NOT NULL)::boolean AS terminal_enabled, a.terminal_last_seen_at,
        (SELECT count(*) FROM alerts al WHERE al.server_id = s.id AND al.status IN ('open', 'acknowledged')) AS open_alert_count,
        (SELECT count(*) FROM services sv WHERE sv.server_id = s.id AND sv.status <> 'missing') AS service_count,
        (SELECT count(*) FROM server_members sm WHERE sm.server_id = s.id) AS member_count,
@@ -82,27 +83,29 @@ type ListServerDetailsParams struct {
 }
 
 type ListServerDetailsRow struct {
-	ID             uuid.UUID
-	Name           string
-	Description    pgtype.Text
-	Status         string
-	LastSeenAt     *time.Time
-	BootedAt       *time.Time
-	OsInfo         pgtype.Text
-	SystemInfo     []byte
-	CreatedAt      time.Time
-	AgentVersion   pgtype.Text
-	AgentPaired    bool
-	OpenAlertCount int64
-	ServiceCount   int64
-	MemberCount    int64
-	MetricsTs      *time.Time
-	CpuPct         pgtype.Float4
-	MemPct         pgtype.Float4
-	DiskPct        pgtype.Float4
-	TempC          pgtype.Float4
-	NetRxBps       pgtype.Int8
-	NetTxBps       pgtype.Int8
+	ID                 uuid.UUID
+	Name               string
+	Description        pgtype.Text
+	Status             string
+	LastSeenAt         *time.Time
+	BootedAt           *time.Time
+	OsInfo             pgtype.Text
+	SystemInfo         []byte
+	CreatedAt          time.Time
+	AgentVersion       pgtype.Text
+	AgentPaired        bool
+	TerminalEnabled    bool
+	TerminalLastSeenAt *time.Time
+	OpenAlertCount     int64
+	ServiceCount       int64
+	MemberCount        int64
+	MetricsTs          *time.Time
+	CpuPct             pgtype.Float4
+	MemPct             pgtype.Float4
+	DiskPct            pgtype.Float4
+	TempC              pgtype.Float4
+	NetRxBps           pgtype.Int8
+	NetTxBps           pgtype.Int8
 }
 
 // Callers pass only ids the Authorizer allowed. The name search ignores case and
@@ -128,6 +131,8 @@ func (q *Queries) ListServerDetails(ctx context.Context, arg ListServerDetailsPa
 			&i.CreatedAt,
 			&i.AgentVersion,
 			&i.AgentPaired,
+			&i.TerminalEnabled,
+			&i.TerminalLastSeenAt,
 			&i.OpenAlertCount,
 			&i.ServiceCount,
 			&i.MemberCount,

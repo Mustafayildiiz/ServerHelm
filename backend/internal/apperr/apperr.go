@@ -44,6 +44,9 @@ const (
 	CodeIdempotencyConflict  Code = "idempotency_conflict"
 	CodeCommandFinished      Code = "command_finished"
 	CodeAlertAlreadyResolved Code = "alert_already_resolved"
+	CodeTerminalDisabled     Code = "terminal_disabled"
+	CodeTerminalOffline      Code = "terminal_offline"
+	CodeTerminalLimit        Code = "terminal_limit"
 
 	CodeCodeExpired      Code = "code_expired"
 	CodeResetLinkInvalid Code = "reset_link_invalid"
@@ -94,6 +97,9 @@ var registry = map[Code]spec{
 	CodeIdempotencyConflict:  {http.StatusConflict, "İstek tekrarı uyuşmuyor. Yeniden dene."},
 	CodeCommandFinished:      {http.StatusConflict, "Komut zaten sonuçlanmış."},
 	CodeAlertAlreadyResolved: {http.StatusConflict, "Bu uyarı zaten çözülmüş."},
+	CodeTerminalDisabled:     {http.StatusConflict, "Bu sunucuda terminal açılmamış."},
+	CodeTerminalOffline:      {http.StatusConflict, "Sunucudaki terminal programı bağlı değil."},
+	CodeTerminalLimit:        {http.StatusConflict, "Bu sunucuda en çok 3 terminal açık olabilir."},
 
 	CodeCodeExpired:      {http.StatusGone, "Kodun süresi doldu. Yeni kod iste."},
 	CodeResetLinkInvalid: {http.StatusGone, "Bu sıfırlama bağlantısı artık geçerli değil."},

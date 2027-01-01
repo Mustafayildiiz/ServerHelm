@@ -4,12 +4,12 @@ INSERT INTO agents (pairing_code_hash, pairing_secret_hash, pairing_expires_at, 
 VALUES (@pairing_code_hash::text, @pairing_secret_hash, @pairing_expires_at, @version, @created_at);
 
 -- name: GetAgentByPairingSecret :one
-SELECT id, server_id, token_hash, pairing_code_hash, pairing_secret_hash, pairing_expires_at, paired_at, version, last_heartbeat_at, revoked_at, created_at
+SELECT id, server_id, token_hash, pairing_code_hash, pairing_secret_hash, pairing_expires_at, paired_at, version, last_heartbeat_at, revoked_at, created_at, terminal_token_hash, terminal_enabled_at, terminal_last_seen_at
 FROM agents
 WHERE pairing_secret_hash = $1;
 
 -- name: GetAgentByToken :one
-SELECT id, server_id, token_hash, pairing_code_hash, pairing_secret_hash, pairing_expires_at, paired_at, version, last_heartbeat_at, revoked_at, created_at
+SELECT id, server_id, token_hash, pairing_code_hash, pairing_secret_hash, pairing_expires_at, paired_at, version, last_heartbeat_at, revoked_at, created_at, terminal_token_hash, terminal_enabled_at, terminal_last_seen_at
 FROM agents
 WHERE token_hash = @token_hash::text;
 

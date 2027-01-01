@@ -37,6 +37,7 @@ var matrix = []struct {
 	{"logs.read", [4]int{yes, yes, yes, no}},
 	{"command.history", [4]int{yes, yes, no, no}},
 	{"member.manage", [4]int{yes, yes, no, no}},
+	{"terminal.open", [4]int{yes, no, no, no}},
 	{"alert.manage", [4]int{yes, yes, no, no}},
 	{"alert.ack", [4]int{yes, yes, yes, no}},
 	{"report.view", [4]int{yes, yes, no, no}},

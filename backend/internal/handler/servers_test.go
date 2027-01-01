@@ -18,7 +18,7 @@ func list(values ...any) []any {
 
 // ownerCapabilities are all permissions, in the order of docs/06-kimlik-ve-yetki.md.
 var ownerCapabilities = list("server.view", "server.manage", "service.view", "service.start", "service.stop", "service.restart",
-	"logs.read", "command.history", "member.manage", "alert.manage", "alert.ack", "report.view", "audit.read", "backup.run", "ai.summary")
+	"logs.read", "command.history", "member.manage", "terminal.open", "alert.manage", "alert.ack", "report.view", "audit.read", "backup.run", "ai.summary")
 
 func (e *env) query(dst any, sql string, args ...any) {
 	e.t.Helper()
@@ -89,7 +89,7 @@ func TestCreateServer(t *testing.T) {
 		"id": id, "name": "Ev Sunucusu", "description": "Salondaki mini PC", "status": "pending", "health": "pending",
 		"last_seen_at": nil, "booted_at": nil, "os_info": nil, "agent_version": nil, "agent_paired": false,
 		"my_role": "owner", "capabilities": ownerCapabilities, "assignable_roles": list("admin", "operator", "viewer"),
-		"open_alert_count": 0.0, "service_count": 0.0, "member_count": 1.0, "latest_metrics": nil, "system": nil,
+		"open_alert_count": 0.0, "service_count": 0.0, "member_count": 1.0, "latest_metrics": nil, "system": nil, "terminal": "disabled",
 		"created_at": "2026-01-31T12:00:00Z",
 	}
 	if !reflect.DeepEqual(v, want) {

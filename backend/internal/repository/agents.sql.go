@@ -61,7 +61,7 @@ func (q *Queries) DeliverAgentToken(ctx context.Context, arg DeliverAgentTokenPa
 }
 
 const getAgentByPairingSecret = `-- name: GetAgentByPairingSecret :one
-SELECT id, server_id, token_hash, pairing_code_hash, pairing_secret_hash, pairing_expires_at, paired_at, version, last_heartbeat_at, revoked_at, created_at
+SELECT id, server_id, token_hash, pairing_code_hash, pairing_secret_hash, pairing_expires_at, paired_at, version, last_heartbeat_at, revoked_at, created_at, terminal_token_hash, terminal_enabled_at, terminal_last_seen_at
 FROM agents
 WHERE pairing_secret_hash = $1
 `
@@ -81,12 +81,15 @@ func (q *Queries) GetAgentByPairingSecret(ctx context.Context, pairingSecretHash
 		&i.LastHeartbeatAt,
 		&i.RevokedAt,
 		&i.CreatedAt,
+		&i.TerminalTokenHash,
+		&i.TerminalEnabledAt,
+		&i.TerminalLastSeenAt,
 	)
 	return i, err
 }
 
 const getAgentByToken = `-- name: GetAgentByToken :one
-SELECT id, server_id, token_hash, pairing_code_hash, pairing_secret_hash, pairing_expires_at, paired_at, version, last_heartbeat_at, revoked_at, created_at
+SELECT id, server_id, token_hash, pairing_code_hash, pairing_secret_hash, pairing_expires_at, paired_at, version, last_heartbeat_at, revoked_at, created_at, terminal_token_hash, terminal_enabled_at, terminal_last_seen_at
 FROM agents
 WHERE token_hash = $1::text
 `
@@ -106,6 +109,9 @@ func (q *Queries) GetAgentByToken(ctx context.Context, tokenHash string) (Agent,
 		&i.LastHeartbeatAt,
 		&i.RevokedAt,
 		&i.CreatedAt,
+		&i.TerminalTokenHash,
+		&i.TerminalEnabledAt,
+		&i.TerminalLastSeenAt,
 	)
 	return i, err
 }

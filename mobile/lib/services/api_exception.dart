@@ -32,6 +32,9 @@ enum ApiErrorCode {
   idempotencyConflict('idempotency_conflict'),
   commandFinished('command_finished'),
   alertAlreadyResolved('alert_already_resolved'),
+  terminalDisabled('terminal_disabled'),
+  terminalOffline('terminal_offline'),
+  terminalLimit('terminal_limit'),
 
   codeExpired('code_expired'),
   resetLinkInvalid('reset_link_invalid'),

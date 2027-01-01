@@ -77,24 +77,25 @@ func (q *manualQueue) pending() int {
 }
 
 type env struct {
-	t        *testing.T
-	pool     *pgxpool.Pool
-	clk      *clock.Fake
-	outbox   *outbox
-	queue    *manualQueue
-	polls    *longpoll.Hub
-	agents   *service.Agents
-	services *service.Services
-	commands *service.Commands
-	metrics  *service.Metrics
-	alerts   *service.Alerts
-	phones   *phones
-	pushes   *service.Pushes
-	cleanup  *service.Cleanup
-	api      *handler.API
-	server   http.Handler
-	logs     *bytes.Buffer
-	nextIP   int
+	t         *testing.T
+	pool      *pgxpool.Pool
+	clk       *clock.Fake
+	outbox    *outbox
+	queue     *manualQueue
+	polls     *longpoll.Hub
+	agents    *service.Agents
+	services  *service.Services
+	commands  *service.Commands
+	terminals *service.Terminals
+	metrics   *service.Metrics
+	alerts    *service.Alerts
+	phones    *phones
+	pushes    *service.Pushes
+	cleanup   *service.Cleanup
+	api       *handler.API
+	server    http.Handler
+	logs      *bytes.Buffer
+	nextIP    int
 }
 
 func newEnv(t *testing.T) *env {
@@ -148,6 +149,8 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
+	e.terminals = service.NewTerminals(store, e.clk, e.polls, slog.New(slog.NewJSONHandler(e.logs, nil)))
+	t.Cleanup(e.terminals.Close)
 	e.metrics = service.NewMetrics(store, e.clk)
 	e.alerts, err = service.NewAlerts(store, e.clk, 90*time.Second)
 	if err != nil {
@@ -162,7 +165,7 @@ func newEnv(t *testing.T) *env {
 		Accounts: accounts, Servers: service.NewServers(store, e.clk, e.polls), Agents: e.agents, Members: members,
 		Services: e.services, Commands: e.commands, Metrics: e.metrics, Alerts: e.alerts,
 		Notifications: service.NewNotifications(store, e.clk), Audit: service.NewAudit(store, e.clk),
-		Reports: service.NewReports(store, e.clk), Clock: e.clk,
+		Reports: service.NewReports(store, e.clk), Terminals: e.terminals, Clock: e.clk,
 	})
 	pages, err := web.New(web.Config{PublicBaseURL: testBaseURL + "/", AndroidPackage: "com.serverhelm.app"})
 	if err != nil {
@@ -448,6 +451,10 @@ var expectedAccess = map[string]routeRule{
 	"DELETE /api/v1/me/notification-preferences/servers/{server_id}": {access: handler.AccessVerified, permission: authz.ServerView},
 	"POST /api/v1/devices": {access: handler.AccessVerified},
 
+	"POST /api/v1/servers/{id}/terminal": {access: handler.AccessVerified, permission: authz.TerminalOpen, body: obj{"password": testPassword}},
+	// TestTerminalStream
+	"GET /api/v1/terminal/{session_id}/stream": {access: handler.AccessVerified, own: true},
+
 	"GET /api/v1/servers/{id}/audit-logs": {access: handler.AccessVerified, permission: authz.AuditRead},
 	"GET /api/v1/servers/{id}/reports":    {access: handler.AccessVerified, permission: authz.ReportView, query: "days=7"},
 }
@@ -463,6 +470,11 @@ var expectedAgentAccess = map[string]routeRule{
 	"GET /agent/v1/commands/poll":                 {access: handler.AccessAgent},
 	"POST /agent/v1/commands/{command_id}/ack":    {access: handler.AccessAgent},
 	"POST /agent/v1/commands/{command_id}/result": {access: handler.AccessAgent},
+
+	"POST /agent/v1/terminal/enable":             {access: handler.AccessAgent},
+	"POST /agent/v1/terminal/disable":            {access: handler.AccessAgent},
+	"GET /agent/v1/terminal/poll":                {access: handler.AccessTerminal},
+	"GET /agent/v1/terminal/{session_id}/stream": {access: handler.AccessTerminal, own: true},
 }
 
 // scanRoutes returns every difference between routes and expected.
@@ -556,6 +568,9 @@ func TestRoutePermissions(t *testing.T) {
 			continue
 		}
 		server := e.createServer(users["owner"], "Ev Sunucusu")
+		if rule.permission == authz.TerminalOpen {
+			e.terminalReady(users["owner"], server)
+		}
 		path := e.routePath(rt, server)
 		body := rule.body
 		if rule.prepare != nil {

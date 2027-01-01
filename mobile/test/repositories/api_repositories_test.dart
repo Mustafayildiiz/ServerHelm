@@ -12,7 +12,7 @@ import '../support/api_docs.dart';
 import '../support/fake_http.dart';
 
 /// Endpoints of the user API in docs/11, with `{}` for every id. Those marked "(eski)" are
-/// for older versions of the app.
+/// for older versions of the app, and those marked "(M-17)" wait for their screen.
 Set<String> _documentedEndpoints() {
   final text = File('../docs/11-api-sozlesmesi.md').readAsStringSync();
   final userApi = text.substring(
@@ -21,7 +21,7 @@ Set<String> _documentedEndpoints() {
   );
   return {
     for (final row in RegExp(
-      r'^\| `([A-Z]+ /[^`]*)`(?! \(eski\))',
+      r'^\| `([A-Z]+ /[^`]*)`(?! \((?:eski|M-17)\))',
       multiLine: true,
     ).allMatches(userApi))
       row[1]!.replaceAll(RegExp(r'\{\w+\}'), '{}'),

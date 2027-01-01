@@ -79,6 +79,11 @@ var expectedAudit = map[string]auditRule{
 	"GET /agent/v1/commands/poll":                 {nothing: "a step of a command that is recorded already"},
 	"POST /agent/v1/commands/{command_id}/ack":    {nothing: "a step of a command that is recorded already"},
 	"POST /agent/v1/commands/{command_id}/result": {action: "command.finished"},
+
+	"POST /api/v1/servers/{id}/terminal": {action: "terminal.opened", reads: true}, // sessions are in memory
+	"POST /agent/v1/terminal/enable":     {action: "terminal.enabled"},
+	"POST /agent/v1/terminal/disable":    {action: "terminal.disabled"},
+	"GET /agent/v1/terminal/poll":        {nothing: "a sign of life of the program"},
 }
 
 // undecided returns the routes for which nobody has decided what they record. A GET that
@@ -110,7 +115,7 @@ func (e *env) contents() string {
 
 // secretKeys are the fields of requests and answers that must never get into a record.
 var secretKeys = []string{"password", "current_password", "new_password", "access_token", "refresh_token", "token", "code", "url",
-	"pairing_secret", "agent_token", "fcm_token", "output"}
+	"pairing_secret", "agent_token", "terminal_token", "fcm_token", "output"}
 
 // collectSecrets returns the secrets of all requests and answers from now on, by field.
 func (e *env) collectSecrets() map[string][]string {
@@ -328,8 +333,27 @@ func TestEveryChangeIsAudited(t *testing.T) {
 		},
 	}
 
+	requests["POST /api/v1/servers/{id}/terminal"] = func(server string) request {
+		e.terminalReady(owner, server)
+		return request{body: obj{"password": testPassword}}
+	}
+	requests["POST /agent/v1/terminal/enable"] = func(server string) request { return request{bearer: e.pairedAgent(owner, server)} }
+	requests["POST /agent/v1/terminal/disable"] = func(server string) request {
+		key, _ := e.terminalReady(owner, server)
+		return request{bearer: key}
+	}
+	requests["GET /agent/v1/terminal/poll"] = func(server string) request {
+		_, key := e.terminalReady(owner, server)
+		e.openTerminal(owner, server) // so that the poll does not wait
+		e.exec(`UPDATE agents SET terminal_last_seen_at = NULL`)
+		return request{bearer: key}
+	}
+
 	var records []auditRow
 	for _, rt := range routes {
+		if isStream(rt) { // TestTerminalStream
+			continue
+		}
 		key := rt.Method + " " + rt.Path
 		server := e.createServer(owner, "Ev")
 		var req request
@@ -386,6 +410,8 @@ func TestEveryChangeIsAudited(t *testing.T) {
 	e.addMember(server, guest, "viewer")
 	e.exec(`DELETE FROM audit_logs`)
 	e.command(guest, e.service(server, "minecraft", "running"), "stop").wantError(403, "forbidden")
+	e.do("POST", "/api/v1/servers/"+server+"/terminal", guest.access, obj{"password": testPassword}).wantError(403, "forbidden")
+	e.terminals.Close() // ends the terminals from above
 	records = append(records, e.auditRows("true")...)
 
 	// Every record looks as the document says, and every documented one was written.

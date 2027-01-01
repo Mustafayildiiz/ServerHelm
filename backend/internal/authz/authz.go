@@ -49,6 +49,7 @@ const (
 	LogsRead       Permission = "logs.read"
 	CommandHistory Permission = "command.history"
 	MemberManage   Permission = "member.manage"
+	TerminalOpen   Permission = "terminal.open"
 	AlertManage    Permission = "alert.manage"
 	AlertAck       Permission = "alert.ack"
 	ReportView     Permission = "report.view"
@@ -61,7 +62,7 @@ const (
 var (
 	allPermissions = []Permission{
 		ServerView, ServerManage, ServiceView, ServiceStart, ServiceStop, ServiceRestart, LogsRead,
-		CommandHistory, MemberManage, AlertManage, AlertAck, ReportView, AuditRead, BackupRun, AISummary,
+		CommandHistory, MemberManage, TerminalOpen, AlertManage, AlertAck, ReportView, AuditRead, BackupRun, AISummary,
 	}
 	servicePermissions = []Permission{ServiceStart, ServiceStop, ServiceRestart, LogsRead}
 )
@@ -130,6 +131,8 @@ func (m Membership) allowed(permission Permission, grant *repository.ListService
 		return slices.Contains(allPermissions, permission)
 	case permission == ServerView, permission == ServiceView: // every member may look
 		return true
+	case permission == TerminalOpen: // only together with MemberManage, see serverWide
+		return serverWide(m.permissions)[TerminalOpen].All
 	case slices.Contains(configurable, permission) && slices.Contains(m.permissions, string(permission)):
 		return true
 	case grant == nil:

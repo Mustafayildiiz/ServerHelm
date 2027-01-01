@@ -80,7 +80,7 @@ func (e *env) open(server, user uuid.UUID) uuid.UUID {
 
 func (e *env) dial(id uuid.UUID, query string) *websocket.Conn {
 	e.t.Helper()
-	c, _, err := websocket.Dial(e.ctx(), e.url+id.String()+query, nil)
+	c, _, err := websocket.Dial(e.ctx(), e.url+id.String()+query, nil) //nolint:bodyclose // not needed, see Dial
 	if err != nil {
 		e.t.Fatal(err)
 	}
@@ -375,7 +375,7 @@ func TestAttachRefusals(t *testing.T) {
 	for name, path := range map[string]string{
 		"unknown": uuid.NewString(), "taken": id.String(), "taken by the program": id.String() + "?host", "of somebody else": free.String() + "?stranger",
 	} {
-		_, res, err := websocket.Dial(e.ctx(), e.url+path, nil)
+		_, res, err := websocket.Dial(e.ctx(), e.url+path, nil) //nolint:bodyclose // not needed, see Dial
 		if err == nil || res == nil || res.StatusCode != http.StatusNotFound {
 			t.Errorf("%s: %v", name, err)
 		}

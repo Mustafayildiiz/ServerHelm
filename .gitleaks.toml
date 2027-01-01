@@ -8,3 +8,9 @@ id = "serverhelm-agent-token"
 description = "ServerHelm agent API key"
 regex = '''\bshagt_[A-Za-z0-9_-]{16,}\b'''
 keywords = ["shagt_"]
+
+[[rules]]
+id = "serverhelm-terminal-token"
+description = "ServerHelm terminal key"
+regex = '''\bshtrm_[A-Za-z0-9_-]{16,}\b'''
+keywords = ["shtrm_"]

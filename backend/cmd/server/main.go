@@ -333,6 +333,8 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("set up alerts: %w", err)
 	}
+	terminals := service.NewTerminals(store, clock.System{}, polls, logger)
+	defer terminals.Close() // before the pool closes; its records still have to be written
 	pushSender, err := newPushSender(cfg, logger)
 	if err != nil {
 		return fmt.Errorf("set up push: %w", err)
@@ -381,6 +383,7 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 		Notifications:  service.NewNotifications(store, clock.System{}),
 		Audit:          service.NewAudit(store, clock.System{}),
 		Reports:        service.NewReports(store, clock.System{}),
+		Terminals:      terminals,
 		Clock:          clock.System{},
 		TrustCFHeaders: cfg.TrustCFHeaders,
 	}).Register(mux)

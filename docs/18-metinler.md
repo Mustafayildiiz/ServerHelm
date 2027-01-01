@@ -61,6 +61,10 @@ Backend `error.message` alanında bunları döndürür. Mobil genellikle bunu g�
 | `idempotency_conflict` | İstek tekrarı uyuşmuyor. Yeniden dene. |
 | `command_finished` | Komut zaten sonuçlanmış. |
 | `alert_already_resolved` | Bu uyarı zaten çözülmüş. |
+| `invalid_credentials` (terminal açarken) | Parola hatalı. |
+| `terminal_disabled` | Bu sunucuda terminal açılmamış. |
+| `terminal_offline` | Sunucudaki terminal programı bağlı değil. |
+| `terminal_limit` | Bu sunucuda en çok 3 terminal açık olabilir. |
 | `code_expired` | Kodun süresi doldu. Yeni kod iste. |
 | `reset_link_invalid` | Bu sıfırlama bağlantısı artık geçerli değil. |
 | `invite_expired` | Davetin süresi dolmuş. |
@@ -144,6 +148,10 @@ Mobil, `AuditLog`'u bu tabloya göre cümleye çevirir. `{aktör}`: `actor.displ
 | `alert_rule.deleted` | {aktör}, uyarı kuralını sildi: {Tür} |
 | `alert.acknowledged` | {aktör}, uyarıyı onayladı: {title} |
 | `alert.resolved` | {aktör}, uyarıyı çözdü: {title} |
+| `terminal.enabled` / `terminal.disabled` | Terminal sunucuda açıldı / kapatıldı |
+| `terminal.opened` | Terminale bağlandı |
+| `terminal.closed` | Terminal oturumu bitti ({süre}) |
+| `terminal.denied` | Terminal açmaya çalıştı: {yetkisi yok / parola hatalı} |
 | `account.password_changed`, `account.password_reset` | Arayüzde gösterilmez (`server_id = NULL`) |
 | bilinmeyen kod | {aktör}, bir işlem yaptı |
 
