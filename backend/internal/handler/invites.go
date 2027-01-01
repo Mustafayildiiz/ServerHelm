@@ -169,5 +169,5 @@ func (a *API) acceptInvite(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, newServerResponse(server))
+	httpx.JSON(w, http.StatusOK, newServerResponse(server, a.clk.Now()))
 }

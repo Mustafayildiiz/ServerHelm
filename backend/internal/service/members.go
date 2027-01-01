@@ -179,8 +179,9 @@ func (m *Members) Permissions(ctx context.Context, actorID, serverID, userID uui
 }
 
 // SetPermissions replaces the preset and all permissions of a member. A service that is
-// not on the server is a validation error.
-func (m *Members) SetPermissions(ctx context.Context, actor Actor, serverID, userID uuid.UUID, role authz.Role, grants authz.Grants) (MemberPermissions, error) {
+// not on the server is a validation error. Without terminal, as in requests of older apps,
+// that permission stays as long as the preset and MemberManage do.
+func (m *Members) SetPermissions(ctx context.Context, actor Actor, serverID, userID uuid.UUID, role authz.Role, grants authz.Grants, terminal *bool) (MemberPermissions, error) {
 	var changed MemberPermissions
 	err := m.manage(ctx, actor, serverID, func(q *repository.Queries, manager authz.Manager) error {
 		t, err := editableMember(ctx, q, manager, userID)
@@ -197,6 +198,13 @@ func (m *Members) SetPermissions(ctx context.Context, actor Actor, serverID, use
 					return apperr.Validation(map[string]string{"grants": "Yetki listesi geçersiz."})
 				}
 			}
+		}
+		open := t.role() == role && t.grants[authz.TerminalOpen].All && grants[authz.MemberManage].All
+		if terminal != nil {
+			open = *terminal
+		}
+		if open {
+			grants[authz.TerminalOpen] = authz.AllServices()
 		}
 		if t, err = m.apply(ctx, q, actor, manager, t, role, grants, services); err != nil {
 			return err
@@ -359,7 +367,7 @@ func grantChanges(before, after authz.Grants, services []repository.ListServiceN
 		return names
 	}
 	changes := map[string]any{}
-	for _, permission := range authz.Configurable() {
+	for _, permission := range append(authz.Configurable(), authz.TerminalOpen) {
 		if o, n := before[permission], after[permission]; !o.Equal(n) {
 			changes[string(permission)] = map[string]any{"old": describe(o), "new": describe(n)}
 		}

@@ -52,7 +52,8 @@ Rol kimlikleri seed'de sabittir: `owner` = `00000000-0000-0000-0000-000000000001
 - Çalışma süresi raporunun kaynağıdır; yalnızca durum **değişince** yazılır. `offline` için `occurred_at` = son heartbeat zamanı.
 - İndeks: `(server_id, occurred_at)`
 
-**agents**: id · server_id? FK→servers (onaya kadar NULL) · token_hash? UNIQUE · pairing_code_hash? · pairing_secret_hash · pairing_expires_at · paired_at? · version? · last_heartbeat_at? · revoked_at? · created_at
+**agents**: id · server_id? FK→servers (onaya kadar NULL) · token_hash? UNIQUE · pairing_code_hash? · pairing_secret_hash · pairing_expires_at · paired_at? · version? · last_heartbeat_at? · revoked_at? · created_at · terminal_token_hash? UNIQUE (SHA-256) · terminal_enabled_at? · terminal_last_seen_at?
+- `terminal_*`: [terminal programının](20-terminal.md) anahtarı ve son `poll` zamanı. Açık oturum bellekte, geçmişi denetim kaydındadır; tablosu yoktur.
 - `UNIQUE (server_id) WHERE revoked_at IS NULL`
 - `UNIQUE (pairing_code_hash) WHERE pairing_code_hash IS NOT NULL`; kod kullanılınca NULL yapılır.
 

@@ -13,17 +13,20 @@ import (
 )
 
 type Agent struct {
-	ID                uuid.UUID
-	ServerID          *uuid.UUID
-	TokenHash         pgtype.Text
-	PairingCodeHash   pgtype.Text
-	PairingSecretHash string
-	PairingExpiresAt  time.Time
-	PairedAt          *time.Time
-	Version           pgtype.Text
-	LastHeartbeatAt   *time.Time
-	RevokedAt         *time.Time
-	CreatedAt         time.Time
+	ID                 uuid.UUID
+	ServerID           *uuid.UUID
+	TokenHash          pgtype.Text
+	PairingCodeHash    pgtype.Text
+	PairingSecretHash  string
+	PairingExpiresAt   time.Time
+	PairedAt           *time.Time
+	Version            pgtype.Text
+	LastHeartbeatAt    *time.Time
+	RevokedAt          *time.Time
+	CreatedAt          time.Time
+	TerminalTokenHash  pgtype.Text
+	TerminalEnabledAt  *time.Time
+	TerminalLastSeenAt *time.Time
 }
 
 type AiRequest struct {

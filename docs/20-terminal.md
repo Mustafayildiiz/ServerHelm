@@ -1,6 +1,6 @@
 # 20 - Terminal
 
-**Durum:** tasarlandı, kodlanmadı. Paketler: [B-14](isler/B-14-terminal.md) → [A-9](isler/A-9-terminal.md) → [M-17](isler/M-17-terminal.md).
+**Durum:** backend ve sunucu programı kodlandı, mobil ekran bekliyor. Paketler: [B-14](isler/B-14-terminal.md) → [A-9](isler/A-9-terminal.md) → [M-17](isler/M-17-terminal.md).
 **Gereksinim:** FR-39 · **Kararlar:** [K-98 - K-102](13-karar-kaydi.md)
 
 Sunucuda gerçek bir kabuk açar: `sudo`, `nano`, `htop` ve parola soran programlar SSH'taki gibi çalışır. [Konsol (26)](17-ekran-ayrintilari.md#26-konsol) değişmez; terminal yetkisi olmayan üyeler onu kullanır.
@@ -20,6 +20,7 @@ Sunucuda gerçek bir kabuk açar: `sudo`, `nano`, `htop` ve parola soran program
 |---|---|---|
 | Telefon çalınır | Uygulama kilidinden ayrı olarak ServerHelm parolası, `sudo` için Linux parolası | İkisini de bilen kişi root olur |
 | Yönetici yetkisini kötüye kullanır | Yetkiyi yalnızca sahip verir, açılış ve kapanış denetime yazılır | Linux parolasını da bilen yöneticiye **sınır konamaz**: dosya silebilir, ServerHelm'i kaldırabilir, kendine kalıcı erişim açabilir. Yetkisi sonradan kapatılsa da açtığı erişim kalır |
+| Terminali olan iki kişi aynı Linux kullanıcısını kullanır | Yetkiyi yalnızca sahip verir | Biri, kullanıcının `~/.bashrc` gibi dosyalarını değiştirip diğerinin yazacağı `sudo` parolasını ele geçirebilir. Terminal verilen kişi, parola söylenmese de root olabilecek biri sayılmalıdır |
 | Backend ele geçirilir | Terminal her sunucuda ayrıca açılır, root parolası backend'de durmaz | Saldırgan, terminali açık sunuculara seçilen kullanıcıyla ulaşır ve akıştan geçen `sudo` parolasını görebilir. Akış uçtan uca şifreli değildir |
 | Seçilen kullanıcı parolasız root olabilir | `enable`, parolasız `sudo` kuralını ve `docker` grubu üyeliğini bulursa uyarır, ayrıca onay ister | Onaylanırsa `sudo` parolası koruma sağlamaz: `docker` grubundaki kullanıcı konteyner üzerinden root olabilir |
 
@@ -140,9 +141,9 @@ Sunucuda yine port açılmaz: program dışarı bağlanır. WebSocket yalnızca 
 | Denetim | Cümle |
 |---|---|
 | `terminal.enabled` / `terminal.disabled` | Terminal sunucuda açıldı / kapatıldı |
-| `terminal.opened` | Terminale bağlandı |
-| `terminal.closed` | Terminal oturumu bitti ({süre}) |
-| `terminal.denied` | Terminal açmaya çalıştı: {yetkisi yok / parola hatalı} |
+| `terminal.opened` | {aktör}, terminale bağlandı |
+| `terminal.closed` | {aktör}, terminal oturumunu bitirdi ({süre}) |
+| `terminal.denied` | {aktör}, terminal açmayı denedi: {yetkisi yok / parola hatalı} |
 
 ## Mobil
 Ekranlar önce tasarlanır ve proje sahibi onaylar; aşağıdakiler davranıştır.

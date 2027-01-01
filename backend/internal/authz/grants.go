@@ -20,10 +20,15 @@ var configurable = []Permission{
 	AlertAck, AlertManage, CommandHistory, ReportView, AuditRead, MemberManage,
 }
 
+// grantCodes lists everything that Grants can hold. TerminalOpen has a field of its own in
+// the API, because older apps cannot read a code that they do not know.
+var grantCodes = append(slices.Clone(configurable), TerminalOpen)
+
 // presetRoles are the roles a member can be given.
 var presetRoles = []Role{RoleAdmin, RoleOperator, RoleViewer}
 
-// Configurable returns the permissions that Grants can hold, in the order of the API.
+// Configurable returns the permissions that the API lists for a member, in its order.
+// Grants can also hold TerminalOpen.
 func Configurable() []Permission {
 	return slices.Clone(configurable)
 }
@@ -94,7 +99,7 @@ func (g Grants) Within(limit Grants) bool {
 
 func everything() Grants {
 	g := Grants{}
-	for _, permission := range configurable {
+	for _, permission := range grantCodes {
 		g[permission] = AllServices()
 	}
 	return g
@@ -102,16 +107,19 @@ func everything() Grants {
 
 func serverWide(codes []string) Grants {
 	g := Grants{}
-	for _, permission := range configurable {
+	for _, permission := range grantCodes {
 		if slices.Contains(codes, string(permission)) {
 			g[permission] = AllServices()
 		}
+	}
+	if !g[MemberManage].All { // a terminal is never given without it
+		delete(g, TerminalOpen)
 	}
 	return g
 }
 
 // grantable is what a member who holds g may give to others. It never contains
-// MemberManage, except for the owner. As a member's own set and that of everyone else who
+// MemberManage or TerminalOpen, except for the owner. As a member's own set and that of everyone else who
 // manages members contain it, they are out of reach.
 func (m Membership) grantable(g Grants) Grants {
 	switch {
@@ -122,6 +130,7 @@ func (m Membership) grantable(g Grants) Grants {
 	}
 	g = maps.Clone(g)
 	delete(g, MemberManage)
+	delete(g, TerminalOpen)
 	return g
 }
 

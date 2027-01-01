@@ -106,6 +106,7 @@ func TestMemberPermissions(t *testing.T) {
 		"member": e.do("GET", "/api/v1/servers/"+id+"/members", owner.access, nil).want(200).json()["items"].([]any)[1],
 		"grants": full(allOf(presets["operator"]...)...), "grantable": full(allOf(configurable...)...),
 		"presets": presetList("admin", "operator", "viewer"), "services": list(obj{"id": jellyfin, "name": "jellyfin"}, obj{"id": minecraft, "name": "minecraft"}),
+		"terminal": obj{"allowed": false, "can_change": true},
 	}
 	if got := e.permissions(owner, id, operator); !reflect.DeepEqual(got, want) {
 		t.Errorf("at first =\n%v, want\n%v", got, want)

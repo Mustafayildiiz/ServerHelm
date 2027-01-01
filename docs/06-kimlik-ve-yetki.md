@@ -20,6 +20,7 @@
 ## Ajan kimliği
 - Eşleşme sonrası uzun ömürlü ajan anahtarı (`shagt_` + 32 bayt) verilir; veritabanında yalnızca hash durur.
 - Ajan anahtarı yalnızca `/agent/v1`, kullanıcı token'ı yalnızca `/api/v1` için geçerlidir; ters kullanım 401 alır.
+- Terminal programının ayrı anahtarı vardır (`shtrm_` + 32 bayt): yalnızca `/agent/v1/terminal/poll` ve akışta geçerlidir, ajan anahtarı orada 401 alır.
 - İptal edilen veya silinen sunucuya ait anahtar 401 `agent_revoked` alır.
 
 ## Yetkilendirme modeli
@@ -59,6 +60,7 @@ Authorizer.Can(ctx, userID, serverID, permission, serviceID *uuid.UUID) error
 | `logs.read` | Log isteme | servis |
 | `command.history` | Tüm komut geçmişi | evet |
 | `member.manage` | Üye, yetki, davet | evet, yalnızca sahip verir |
+| `terminal.open` | Sunucuda [terminal](20-terminal.md) açma | evet, yalnızca sahip verir ve yalnızca `member.manage` ile birlikte |
 | `alert.manage` | Uyarı kuralları | evet |
 | `alert.ack` | Uyarı onayla / çöz | evet |
 | `report.view` | Raporlar | evet |
@@ -66,6 +68,8 @@ Authorizer.Can(ctx, userID, serverID, permission, serviceID *uuid.UUID) error
 | `backup.run`, `ai.summary` (V2) | Yedek çalıştırma, AI özeti | hayır; V2'ye kadar yalnızca sahip |
 
 `command.history` yetkisi olmayan kullanıcı yalnızca **kendi** verdiği komutları ve yalnızca üyeliği sürdükçe okuyabilir.
+
+**Terminal:** hiçbir ön ayarda yoktur; Yönetici seçilince de kapalıdır. `member.manage` kapanınca, ön ayar değişince veya üye çıkarılınca `terminal.open` da kapanır. Terminal ayrıntılı yetkilerin üstündedir: sunucuda terminali olan kişi, uygulamada kapalı olan bir işi oradan yapabilir.
 
 ## Rol × izin matrisi
 Ön ayarların içeriği. Sahip dışındaki sütunlar başlangıç değeridir; üyenin gerçek yetkisi bundan farklı olabilir.
@@ -81,6 +85,7 @@ Authorizer.Can(ctx, userID, serverID, permission, serviceID *uuid.UUID) error
 | `logs.read` | ✅ | ✅ | ✅ | ❌ |
 | `command.history` | ✅ | ✅ | ❌ | ❌ |
 | `member.manage` | ✅ | ✅ (sınırlı) | ❌ | ❌ |
+| `terminal.open` | ✅ | ❌ | ❌ | ❌ |
 | `alert.manage` | ✅ | ✅ | ❌ | ❌ |
 | `alert.ack` | ✅ | ✅ | ✅ | ❌ |
 | `report.view` | ✅ | ✅ | ❌ | ❌ |
@@ -117,6 +122,7 @@ Aşımda 429 ve `Retry-After`. İstemci IP'si, yalnızca `TRUST_CF_HEADERS=true`
 | `pair/start` | IP başına 10/saat |
 | Kod onaylama (`/servers/{id}/pair`) | kullanıcı başına 10/dk |
 | Davet önizleme ve kabul | kullanıcı başına 10/dk |
+| Terminal açma | kullanıcı başına 5 hatalı parola/15 dk ve 20 açılış/saat |
 | Diğer `/api/v1` uçları | kullanıcı başına 300/dk |
 
 ## Güvenlik kontrol listesi

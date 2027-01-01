@@ -24,7 +24,8 @@ const (
 	codeAlphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 	codeGroup    = 4
 
-	agentKeyPrefix = "shagt_"
+	agentKeyPrefix    = "shagt_"
+	terminalKeyPrefix = "shtrm_"
 )
 
 // NewRandom returns a URL-safe token carrying 32 random bytes.
@@ -48,6 +49,20 @@ func NewAgentKey() (string, error) {
 // IsAgentKey reports whether raw has the form of an agent key, valid or not.
 func IsAgentKey(raw string) bool {
 	return strings.HasPrefix(raw, agentKeyPrefix)
+}
+
+// NewTerminalKey returns the key of a terminal program.
+func NewTerminalKey() (string, error) {
+	random, err := NewRandom()
+	if err != nil {
+		return "", err
+	}
+	return terminalKeyPrefix + random, nil
+}
+
+// IsTerminalKey reports whether raw has the form of a terminal key, valid or not.
+func IsTerminalKey(raw string) bool {
+	return strings.HasPrefix(raw, terminalKeyPrefix)
 }
 
 // Hash returns the hex SHA-256 of a high-entropy token. Do not use it for short codes.

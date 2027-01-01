@@ -202,13 +202,15 @@ Gereken: systemd ile çalışan amd64 veya arm64 Linux. Docker zorunlu değildir
 cd agent
 $env:CGO_ENABLED = "0"; $env:GOOS = "linux"
 $env:GOARCH = "amd64"; go build -trimpath -ldflags "-s -w -X main.version=1.0.0" -o bin/serverhelm-agent-linux-amd64 ./cmd/agent
+go build -trimpath -ldflags "-s -w -X main.version=1.0.0" -o bin/serverhelm-terminal-linux-amd64 ./cmd/terminal
 $env:GOARCH = "arm64"; go build -trimpath -ldflags "-s -w -X main.version=1.0.0" -o bin/serverhelm-agent-linux-arm64 ./cmd/agent
+go build -trimpath -ldflags "-s -w -X main.version=1.0.0" -o bin/serverhelm-terminal-linux-arm64 ./cmd/terminal
 Remove-Item Env:CGO_ENABLED, Env:GOOS, Env:GOARCH
 cd ..
 ```
-**2. Kopyala.** Üç dosya sunucuda aynı klasörde durur; dosya adları değiştirilmez.
+**2. Kopyala.** Dört dosya sunucuda aynı klasörde durur; dosya adları değiştirilmez.
 ```powershell
-scp deploy/agent/install.sh deploy/agent/serverhelm-agent.service agent/bin/serverhelm-agent-linux-amd64 kullanici@sunucu:
+scp deploy/agent/install.sh deploy/agent/serverhelm-agent.service agent/bin/serverhelm-agent-linux-amd64 agent/bin/serverhelm-terminal-linux-amd64 kullanici@sunucu:
 ```
 **3. Kur ve eşleştir (sunucuda).**
 ```bash
@@ -233,6 +235,19 @@ sudo systemctl status serverhelm-agent
 - Durdurma ve yeniden başlatma, süren bir komut varsa onun bitmesini bekler (yaklaşık 65 sn; systemd sınırı 90 sn).
 - Servis yalnızca `STATE_DIR`'e yazabilir. `/home` salt okunurdur, bu yüzden `DISK_PATH` orada olabilir; ancak `serverhelm` kullanıcısının giremediği bir klasörün **içi** ölçülemez.
 - **Betiğin testi** (derlemeden sonra, Git Bash'te, deponun kökünde): `MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/repo:ro" ubuntu:24.04 bash /repo/deploy/agent/install_test.sh`
+
+**Terminali açma (isteğe bağlı).** `install.sh` terminal programını kopyalar ama açmaz. Ne yaptığı ve riskleri: [20](20-terminal.md).
+```bash
+sudo serverhelm-agent terminal enable              # sudo'yu çalıştıran kullanıcıyla; başka biri için --user AD
+serverhelm-agent terminal status
+sudo serverhelm-agent terminal disable
+```
+- `enable`, seçilen kullanıcı `sudo`'yu parolasız kullanabiliyorsa veya `docker` grubundaysa uyarır ve onay ister. Onay sorulamayan yerde `--yes` gerekir.
+- Açıkken `/etc/systemd/system/serverhelm-terminal.service` ve `/var/lib/serverhelm-terminal` oluşur; `disable` ve `--uninstall` ikisini de siler. Loglar: `sudo journalctl -u serverhelm-terminal` (yazılanlar loga girmez).
+- Güncelleme açık terminali korur ve yeniden başlatır; o anki oturumlar kapanır, `tmux` içindeki işler sürer. Ajan yeniden eşleştirilirse terminal de yeniden açılır.
+- `agent.env` içinde adres `SERVERHELM_URL=…` biçiminde olmalıdır; systemd, ajanın kabul ettiği `export SERVERHELM_URL=…` satırını okumaz.
+- `/etc/passwd` içinde olmayan (LDAP gibi) kullanıcılar seçilemez.
+- Sunucu olmadan denemek için simülatör: `go run ./cmd/agent-sim --terminal`; kabuk yerine yazılanı geri yazar.
 
 **WSL2'de geliştirme**
 - systemd: `/etc/wsl.conf` içine `[boot]` altında `systemd=true`.

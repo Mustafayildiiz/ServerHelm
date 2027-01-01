@@ -37,6 +37,7 @@ var matrix = []struct {
 	{"logs.read", [4]int{yes, yes, yes, no}},
 	{"command.history", [4]int{yes, yes, no, no}},
 	{"member.manage", [4]int{yes, yes, no, no}},
+	{"terminal.open", [4]int{yes, no, no, no}},
 	{"alert.manage", [4]int{yes, yes, no, no}},
 	{"alert.ack", [4]int{yes, yes, yes, no}},
 	{"report.view", [4]int{yes, yes, no, no}},
@@ -158,8 +159,8 @@ func (f *fixture) want(user uuid.UUID, permission authz.Permission, serviceID *u
 func TestMatrix(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
-	if len(matrix) != 15 {
-		t.Fatalf("matrix has %d permissions, want 15", len(matrix))
+	if len(matrix) != 16 {
+		t.Fatalf("matrix has %d permissions, want 16", len(matrix))
 	}
 
 	for _, row := range matrix {

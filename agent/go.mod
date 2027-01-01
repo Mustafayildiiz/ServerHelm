@@ -3,7 +3,10 @@ module github.com/Mustafayildiiz/ServerHelm/agent
 go 1.27.3
 
 require (
+	github.com/coder/websocket v1.8.17
 	github.com/containerd/errdefs v1.0.0
+	github.com/creack/pty v1.1.25
+	github.com/godbus/dbus/v5 v5.2.4
 	github.com/moby/moby/api v1.57.1
 	github.com/moby/moby/client v0.6.4
 	github.com/shirou/gopsutil/v4 v4.26.11

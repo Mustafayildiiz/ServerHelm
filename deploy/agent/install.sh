@@ -21,6 +21,14 @@ readonly DEFAULT_STATE_DIR=/var/lib/serverhelm
 readonly TOKEN_NAME=agent.token
 readonly UNIT=/etc/systemd/system/$SERVICE.service
 
+# The terminal program is installed, but only "serverhelm-agent terminal enable" gives it
+# a service (docs/20-terminal.md).
+readonly TERMINAL=serverhelm-terminal
+readonly TERMINAL_BIN=/usr/local/bin/$TERMINAL
+readonly TERMINAL_UNIT=/etc/systemd/system/$TERMINAL.service
+readonly TERMINAL_STATE_DIR=/var/lib/$TERMINAL
+readonly TERMINAL_TOKEN_NAME=terminal.token
+
 SOURCE_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 readonly SOURCE_DIR
 readonly SOURCE_UNIT=$SOURCE_DIR/$SERVICE.service
@@ -40,6 +48,7 @@ Kullanım: sudo bash install.sh --url ADRES
   --help        Bu metni yazar
 
 Tekrar çalıştırmak ajanı günceller; anahtar ve diğer ayarlar korunur.
+Terminal kurulur ama açılmaz: sudo serverhelm-agent terminal enable
 USAGE
 }
 
@@ -155,19 +164,31 @@ find_binary() {
     *) fail "Desteklenmeyen işlemci: $(uname -m). Ajan amd64 ve arm64 için derlenir." ;;
   esac
   source_bin=$SOURCE_DIR/$SERVICE-linux-$arch
+  source_terminal=$SOURCE_DIR/$TERMINAL-linux-$arch
   [[ -f $source_bin ]] || fail "Ajan dosyası bulunamadı: $source_bin"
+  [[ -f $source_terminal ]] || fail "Terminal dosyası bulunamadı: $source_terminal"
   [[ -f $SOURCE_UNIT ]] || fail "Servis dosyası bulunamadı: $SOURCE_UNIT"
 }
 
-# install_binary tests the file before it replaces the installed one. The rename
-# also works while the old one is running.
-install_binary() {
-  temp_file=$(mktemp "$BIN.XXXXXX")
-  cat -- "$source_bin" >"$temp_file"
+copy_binary() {
+  temp_file=$(mktemp "$2.XXXXXX")
+  cat -- "$1" >"$temp_file"
   chmod 0755 "$temp_file"
+}
+
+# test_binary fails if the file $1 does not run in the folder of $2.
+test_binary() {
+  copy_binary "$1" "$2"
   installed_version=$("$temp_file" version 2>/dev/null) ||
-    fail "Ajan dosyası bu makinede çalışmıyor: $source_bin"
-  mv -f -- "$temp_file" "$BIN"
+    fail "Dosya bu makinede çalışmıyor: $1"
+  rm -f -- "$temp_file"
+  temp_file=
+}
+
+# install_binary replaces $2 with $1. The rename also works while the old one is running.
+install_binary() {
+  copy_binary "$1" "$2"
+  mv -f -- "$temp_file" "$2"
   temp_file=
 }
 
@@ -264,6 +285,14 @@ start_service() {
   fi
 }
 
+# restart_terminal updates a terminal that the owner enabled. It never enables one.
+restart_terminal() {
+  [[ -e $TERMINAL_UNIT ]] || return 0
+  echo 'Terminal servisi yeniden başlatılıyor. Açık terminaller kapanır...'
+  systemctl restart "$TERMINAL" ||
+    warn "Terminal servisi başlamadı. Nedeni için: sudo journalctl -u $TERMINAL -n 20"
+}
+
 install_agent() {
   require_root_and_systemd
   find_binary
@@ -276,13 +305,17 @@ install_agent() {
   local result=kuruldu
   [[ ! -e $BIN ]] || result=güncellendi
 
-  # First, because a file that does not run here must not leave anything behind.
-  install_binary
+  # Both first, because a file that does not run here must not leave anything behind.
+  test_binary "$source_terminal" "$TERMINAL_BIN"
+  test_binary "$source_bin" "$BIN"
+  install_binary "$source_terminal" "$TERMINAL_BIN"
+  install_binary "$source_bin" "$BIN"
   create_user
   write_config
   prepare_state_dir
   install_unit
   start_service
+  restart_terminal
 
   echo "✓ Ajan $result: $installed_version"
   if ! getent group docker >/dev/null; then
@@ -299,6 +332,12 @@ uninstall_agent() {
   require_root_and_systemd
   load_state_dir
 
+  if [[ -e $TERMINAL_UNIT ]]; then
+    systemctl disable --now --quiet "$TERMINAL"
+    rm -f -- "$TERMINAL_UNIT"
+    systemctl daemon-reload
+    systemctl reset-failed "$TERMINAL" 2>/dev/null || true
+  fi
   if [[ -e $UNIT ]]; then
     echo 'Servis durduruluyor. Süren bir komut varsa bitmesi beklenir (en çok 90 sn)...'
     systemctl disable --now --quiet "$SERVICE"
@@ -307,6 +346,7 @@ uninstall_agent() {
     systemctl reset-failed "$SERVICE" 2>/dev/null || true
   fi
   # Single files only; a directory is never removed with its content.
+  rm -f -- "$TERMINAL_BIN" "$TERMINAL_STATE_DIR/$TERMINAL_TOKEN_NAME" "$TERMINAL_STATE_DIR/.$TERMINAL_TOKEN_NAME-"*
   rm -f -- "$BIN" "$CONFIG_FILE" "$CONFIG_DIR/services" "${state_dir:?}/${TOKEN_NAME:?}" "${state_dir:?}/.${TOKEN_NAME:?}-"*
 
   local entry
@@ -314,7 +354,7 @@ uninstall_agent() {
     userdel "$SERVICE_USER"
   fi
   local dir
-  for dir in "$CONFIG_DIR" "$state_dir"; do
+  for dir in "$CONFIG_DIR" "$state_dir" "$TERMINAL_STATE_DIR"; do
     [[ -d $dir ]] || continue
     rmdir -- "$dir" 2>/dev/null || warn "Klasör boş olmadığı için bırakıldı: $dir"
   done

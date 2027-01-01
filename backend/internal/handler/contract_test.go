@@ -60,7 +60,7 @@ func contract(t *testing.T) map[string]contractRoute {
 		case column == "Kimlik":
 			prefix = "/agent/v1"
 			access, known := map[string]handler.Access{
-				"yok": handler.AccessPublic, "`Bearer <pairing_secret>`": handler.AccessPairing, "ajan": handler.AccessAgent,
+				"yok": handler.AccessPublic, "`Bearer <pairing_secret>`": handler.AccessPairing, "ajan": handler.AccessAgent, "terminal": handler.AccessTerminal,
 			}[second]
 			if !known {
 				t.Errorf("%s: unknown identity %q", name, second)
@@ -82,7 +82,7 @@ func contract(t *testing.T) map[string]contractRoute {
 
 // permissionCells are the cells that do not simply name a permission.
 var permissionCells = map[string]authz.Permission{
-	"üyelik": "", "kendi": "", "doğrulanmış kullanıcı": "",
+	"üyelik": "", "kendi": "", "doğrulanmış kullanıcı": "", "oturumu açan": "",
 	"`service.<action>`": authz.ServiceStart, // the action that the route tests use
 	"hâlâ üye **ve** (komutu veren veya `command.history`)": authz.CommandHistory,
 }
@@ -132,7 +132,7 @@ func TestPagesMatchContract(t *testing.T) {
 	server := e.createServer(owner, "Ev")
 	documented := contract(t)
 	for _, rt := range e.api.Routes() {
-		if rt.Method != "GET" {
+		if rt.Method != "GET" || isStream(rt) {
 			continue
 		}
 		answer := e.do("GET", e.routePath(rt, server), owner.access, nil).want(200).json()

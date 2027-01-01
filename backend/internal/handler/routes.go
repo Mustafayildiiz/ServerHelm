@@ -27,6 +27,8 @@ const (
 	AccessPublic
 	// AccessAgent requires the key of a paired agent.
 	AccessAgent
+	// AccessTerminal requires the key of a server's terminal program.
+	AccessTerminal
 	// AccessPairing requires a pairing secret, which the handler itself checks.
 	AccessPairing
 )
@@ -62,6 +64,7 @@ type API struct {
 	notifications *service.Notifications
 	audit         *service.Audit
 	reports       *service.Reports
+	terminals     *service.Terminals
 	clk           clock.Clock
 	trustCF       bool
 	userRequests  *httpx.RateLimiter
@@ -82,6 +85,7 @@ type Config struct {
 	Notifications  *service.Notifications
 	Audit          *service.Audit
 	Reports        *service.Reports
+	Terminals      *service.Terminals
 	Clock          clock.Clock
 	TrustCFHeaders bool
 }
@@ -100,13 +104,14 @@ func NewAPI(cfg Config) *API {
 		notifications: cfg.Notifications,
 		audit:         cfg.Audit,
 		reports:       cfg.Reports,
+		terminals:     cfg.Terminals,
 		clk:           cfg.Clock,
 		trustCF:       cfg.TrustCFHeaders,
 		userRequests:  httpx.NewRateLimiter(cfg.Clock, userRequestLimit, userRequestWindow),
 	}
 	a.userTable = slices.Concat(a.accountRoutes(), a.serverRoutes(), a.memberRoutes(), a.inviteRoutes(), a.serviceRoutes(), a.commandRoutes(), a.metricRoutes(),
-		a.alertRoutes(), a.notificationRoutes(), a.auditRoutes(), a.reportRoutes())
-	a.agentTable = a.agentRoutes()
+		a.alertRoutes(), a.notificationRoutes(), a.auditRoutes(), a.reportRoutes(), a.terminalRoutes())
+	a.agentTable = slices.Concat(a.agentRoutes(), a.terminalAgentRoutes())
 	return a
 }
 
@@ -131,6 +136,8 @@ func (a *API) Register(mux *http.ServeMux) {
 		case AccessPublic, AccessPairing:
 		case AccessAgent:
 			h = a.requireAgent(h)
+		case AccessTerminal:
+			h = a.requireTerminal(h)
 		default:
 			h = a.requireUser(rt.Access, h)
 		}

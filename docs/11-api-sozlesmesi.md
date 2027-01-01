@@ -29,7 +29,7 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 | 401 | `unauthorized`, `token_expired`, `invalid_credentials`, `refresh_invalid`, `account_disabled`, `agent_revoked` |
 | 403 | `forbidden`, `email_not_verified`, `role_ceiling`, `permission_ceiling` |
 | 404 | `not_found`, `pairing_code_invalid`, `invite_not_found` |
-| 409 | `email_taken`, `email_already_verified`, `server_already_paired`, `already_member`, `owner_protected`, `not_operator`, `command_in_progress`, `service_missing`, `idempotency_conflict`, `command_finished`, `alert_already_resolved` |
+| 409 | `email_taken`, `email_already_verified`, `server_already_paired`, `already_member`, `owner_protected`, `not_operator`, `command_in_progress`, `service_missing`, `idempotency_conflict`, `command_finished`, `alert_already_resolved`, `terminal_disabled`, `terminal_offline`, `terminal_limit` |
 | 410 | `code_expired`, `reset_link_invalid`, `invite_expired`, `invite_revoked`, `invite_exhausted` |
 | 422 | `validation_failed`, `code_incorrect` |
 | 429 | `rate_limited` (+ `Retry-After` başlığı, saniye) |
@@ -71,6 +71,7 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 - `latest_metrics`: son bilinen örnek; sunucu çevrimdışıyken de döner, hiç örnek yoksa `null`.
 - "12 gün çalışıyor" metni `booted_at`'ten hesaplanır.
 - Yukarıdaki alanlara ek olarak `system`: `ServerSystem`; hiçbir değeri yoksa `null`. B-15'ten önceki backend bu alanı göndermez, mobil bunu `null` sayar.
+- `terminal`: `disabled` (sunucuda açılmamış) · `offline` (program bağlı değil) · `ready`. `terminal.open` yetkisi olmayana `null`.
 
 **ServerSystem**
 ```json
@@ -142,6 +143,7 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 - `member`: [Member](#member). `grants`: üyenin yetkileri. `grantable`: **isteği yapanın** bu üyeye verebileceği en geniş yetkiler. İkisi de [ayarlanabilir on kodu](06-kimlik-ve-yetki.md#yetki-kodları) her zaman aynı sırayla içerir: `service.start`, `service.stop`, `service.restart`, `logs.read`, `alert.ack`, `alert.manage`, `command.history`, `report.view`, `audit.read`, `member.manage`. `can_edit = false` ise `grantable`'ın hepsi `none`'dır.
 - `presets`: `admin`, `operator`, `viewer`. `permissions`: ön ayarın açtığı kodlar (kapsamı `all`), listede olmayan kapalıdır. `assignable`: isteği yapan bu ön ayarı seçebilir mi.
 - `services`: sunucudaki tüm servisler, ada göre sıralı.
+- Ek olarak `terminal`: `{ "allowed": false, "can_change": true }`, üyenin `terminal.open` yetkisi. `can_change` yalnızca sahipte `true`'dur. `grants` ve `grantable` içinde yer almaz: eski uygulama sürümleri bilmedikleri kodu okuyamaz ve geri gönderemez.
 - Mobil kilitli satırları yalnızca `grantable` ve `presets`'ten çizer, kendisi kural hesaplamaz.
 
 ### ServicePermission
@@ -235,6 +237,8 @@ Eski uygulama sürümü içindir ([uçlar](#üye-ve-davet-uçları)).
 | `DELETE /servers/{id}` | `server.manage` | - | 204 |
 | `POST /servers/{id}/pair` | `server.manage` | `{code}` | 200 `Server` · 404 `pairing_code_invalid` · 409 `server_already_paired` |
 | `POST /servers/{id}/agent/revoke` | `server.manage` | - | 200 `Server` (`pending`) |
+| `POST /servers/{id}/terminal` (M-17) | `terminal.open` | `{password}` | 201 `{session_id, expires_at}` · 401 `invalid_credentials` · 409 `terminal_disabled`, `terminal_offline`, `terminal_limit` · 429 |
+| `GET /terminal/{session_id}/stream` (M-17) | oturumu açan | WebSocket | 101 · 404 `not_found` (başkasının veya bitmiş oturum) |
 | `GET /servers/{id}/metrics` | `server.view` | `range=1h\|24h\|7d` | 200 `Metrics` |
 | `GET /servers/{id}/reports` | `report.view` | `days=7\|30\|90` | 200 `Report` |
 
@@ -284,7 +288,7 @@ Hesap: [Raporlar](moduller/raporlar.md).
 |---|---|---|---|
 | `GET /servers/{id}/members` | `member.manage` | - | 200 `{items: Member[]}` |
 | `GET /servers/{id}/members/{user_id}/permissions` | `member.manage` | - | 200 `MemberPermissions` · 409 `owner_protected` |
-| `PUT /servers/{id}/members/{user_id}/permissions` | `member.manage` | `{role, grants: PermissionGrant[]}` | 200 `MemberPermissions`, tüm küme değişir · 403 `role_ceiling`, `permission_ceiling` · 409 `owner_protected` |
+| `PUT /servers/{id}/members/{user_id}/permissions` | `member.manage` | `{role, grants: PermissionGrant[], terminal?: bool}` | 200 `MemberPermissions`, tüm küme değişir · 403 `role_ceiling`, `permission_ceiling` · 409 `owner_protected` |
 | `PATCH /servers/{id}/members/{user_id}` | `member.manage` | `{role}` | 200 `Member`; yetkiler yeni ön ayarın içeriği olur, rol aynıysa hiçbir şey değişmez · 403 `role_ceiling` · 409 `owner_protected` |
 | `DELETE /servers/{id}/members/{user_id}` | `member.manage` | - | 204 · 403 `role_ceiling` · 409 `owner_protected` |
 | `GET /servers/{id}/members/{user_id}/service-permissions` (eski) | `member.manage` | - | 200 `{items: ServicePermission[]}`, sunucudaki **tüm** servisler; "tüm servisler" kapsamı her serviste `true` görünür |
@@ -296,6 +300,7 @@ Hesap: [Raporlar](moduller/raporlar.md).
 | `POST /invites/accept` | doğrulanmış kullanıcı | `{code}` | 200 `Server` · 409 `already_member` |
 
 **Yetki kaydı (`PUT …/permissions`):**
+- `terminal` yoksa `terminal.open` değişmez; ön ayar değişince veya `member.manage` kapanınca kapanır. `member.manage` yokken `true` → 422 `validation_failed`; sahip olmayan açarsa 403 `permission_ceiling`.
 - `grants`'ta olmayan kod `none` sayılır. `scope = services` ve boş `service_ids` de `none`'dır.
 - 422 `validation_failed` (`fields.grants`): bilinmeyen veya ayarlanamayan kod, yinelenen kod, servis yetkisi olmayan kodda `services`, bu sunucuda olmayan servis. `role` yalnızca `admin`, `operator`, `viewer` olabilir.
 - `role_ceiling`: bu üye üzerinde işlem yapılamaz veya bu ön ayar seçilemez. `permission_ceiling`: `grants` isteği yapanın `grantable`'ını aşıyor.
@@ -350,6 +355,12 @@ Davet hataları: 404 `invite_not_found`; 410 `invite_expired`, `invite_revoked`,
 | `GET /commands/poll` | ajan | - | 25 sn'ye kadar bekler; 200 `{commands: AgentCommand[]}` (boş olabilir) |
 | `POST /commands/{id}/ack` | ajan | - | 204 · 409 `command_finished` |
 | `POST /commands/{id}/result` | ajan | `{outcome: succeeded\|failed\|rejected, message?, output?}` | 204 · 409 `command_finished` |
+| `POST /terminal/enable` | ajan | - | 201 `{terminal_token: "shtrm_…"}`; eski anahtar geçersiz olur |
+| `POST /terminal/disable` | ajan | - | 204; açık oturumlar kapanır |
+| `GET /terminal/poll` | terminal | - | 25 sn'ye kadar bekler; 200 `{sessions: [{id}]}` |
+| `GET /terminal/{session_id}/stream` | terminal | WebSocket | 101 · 404 |
+
+Terminal mesajları ve sınırları: [20](20-terminal.md#bağlantı).
 
 **`pair/status` yanıtı**
 ```json

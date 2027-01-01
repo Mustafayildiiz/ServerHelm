@@ -491,6 +491,10 @@ func TestAgentRouteAccess(t *testing.T) {
 			if r := call(active); r.status == 401 {
 				t.Errorf("%s rejects a valid agent key", rt.Path)
 			}
+		case handler.AccessTerminal: // TestTerminalStates has a valid key
+			for _, bearer := range []string{"", "unknown", "shtrm_unknown", owner.access, secret, active} {
+				call(bearer).wantError(401, "unauthorized")
+			}
 		default:
 			t.Errorf("%s admits users", rt.Path)
 		}
