@@ -20,6 +20,7 @@ class Server {
     required this.serviceCount,
     required this.memberCount,
     required this.latestMetrics,
+    required this.system,
     required this.createdAt,
   });
 
@@ -47,6 +48,7 @@ class Server {
     serviceCount: json.integer('service_count'),
     memberCount: json.integer('member_count'),
     latestMetrics: json.objectOrNull('latest_metrics', MetricSample.fromJson),
+    system: json.objectOrNull('system', ServerSystem.fromJson),
     createdAt: json.time('created_at'),
   );
 
@@ -77,6 +79,9 @@ class Server {
 
   /// Last known values, also while the server is offline.
   final MetricSample? latestMetrics;
+
+  /// Last known values like [latestMetrics]; `null` also from an older backend.
+  final ServerSystem? system;
   final DateTime createdAt;
 
   bool can(Capability capability) => capabilities.contains(capability);
@@ -105,6 +110,70 @@ class MetricSample {
   final double memPct;
   final double diskPct;
   final double? tempC;
+}
+
+/// `Server.system`. A `null` field is unknown.
+class ServerSystem {
+  const ServerSystem({
+    required this.pingMs,
+    required this.power,
+    required this.memory,
+    required this.disk,
+    required this.downloadBps,
+    required this.uploadBps,
+    required this.rebootRequired,
+  });
+
+  factory ServerSystem.fromJson(Json json) => ServerSystem(
+    pingMs: json.integerOrNull('ping_ms'),
+    power: json.objectOrNull('power', ServerPower.fromJson),
+    memory: _amount(json, 'mem'),
+    disk: _amount(json, 'disk'),
+    downloadBps: json.integerOrNull('net_rx_bps'),
+    uploadBps: json.integerOrNull('net_tx_bps'),
+    rebootRequired: json.booleanOrNull('reboot_required') ?? false,
+  );
+
+  static UsedAmount? _amount(Json json, String name) => switch ((
+    json.integerOrNull('${name}_used_bytes'),
+    json.integerOrNull('${name}_total_bytes'),
+  )) {
+    (final used?, final total?) => (used: used, total: total),
+    _ => null,
+  };
+
+  final int? pingMs;
+
+  /// `null` also when the server has no battery.
+  final ServerPower? power;
+  final UsedAmount? memory;
+  final UsedAmount? disk;
+  final int? downloadBps;
+  final int? uploadBps;
+  final bool rebootRequired;
+}
+
+/// Bytes in use and in all.
+typedef UsedAmount = ({int used, int total});
+
+class ServerPower {
+  const ServerPower({
+    required this.onBattery,
+    required this.batteryPct,
+    required this.healthPct,
+  });
+
+  factory ServerPower.fromJson(Json json) => ServerPower(
+    onBattery: json.boolean('on_battery'),
+    batteryPct: json.number('battery_pct'),
+    healthPct: json.numberOrNull('battery_health_pct'),
+  );
+
+  final bool onBattery;
+  final double batteryPct;
+
+  /// How much of its first capacity the battery still has.
+  final double? healthPct;
 }
 
 class Metrics {

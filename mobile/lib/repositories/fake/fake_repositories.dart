@@ -229,6 +229,7 @@ class FakeServerRepository implements ServerRepository {
             'os_info',
             'agent_version',
             'latest_metrics',
+            'system',
           ])
             key: null,
           'created_at': now,

@@ -86,7 +86,7 @@ Uyarı yok, çevrimdışı, izleyici ve eşleşme bekleyen: <img src="ekranlar/d
 
 Üçten fazla sunucu ve cam efekti kapalı: <img src="ekranlar/durum-genel-cok-sunucu.png" width="190" alt="Genel, üçten fazla sunucu"> <img src="ekranlar/durum-genel-cam-kapali.png" width="190" alt="Genel, cam efekti kapalı">
 
-Ping ve pil (M-20 çizimi; kartın bilgi satırı geçerlidir, kalan bölümler yukarıdaki gibidir): <img src="ekranlar/sistem-genel.png" width="190" alt="Genel kartında ping"> <img src="ekranlar/sistem-genel-pil.png" width="190" alt="Genel kartında ping ve pil">
+Sunucu pille çalışırken: <img src="ekranlar/sistem-genel-pil.png" width="190" alt="Genel kartında ping ve pil">
 
 Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunucu kartları · (çevrimdışıysa) bilgi kutusu · Servisler · Son 24 saat · Son işlemler. Uyarı satırı **bütün** sunuculara, kartların altındaki bölümler **görünen karttaki** sunucuya aittir.
 
@@ -161,7 +161,7 @@ Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunuc
 
   Değeri `null` olan hücre çizilmez, sonrakiler yerini doldurur; Güç yoksa yerine Sıcaklık gelir. Hiç değer yoksa bölüm görünmez. Ekran okuyucu etiket ve değeri birlikte okur.
 
-  Çizimler (M-20; değerler ve çalışma süresi metni örnektir): <img src="ekranlar/sistem-detay.png" width="190" alt="Sistem bölümü, laptop prizde"> <img src="ekranlar/sistem-detay-pil.png" width="190" alt="Sunucu pille çalışıyor"> <img src="ekranlar/sistem-detay-masaustu.png" width="190" alt="Pilsiz sunucu, yeniden başlatma gerekiyor"> <img src="ekranlar/sistem-detay-acik.png" width="190" alt="Sistem bölümü, açık tema"> <img src="ekranlar/sistem-detay-yatay.png" width="420" alt="Sistem bölümü yatay">
+  Laptop, pilde, pilsiz, açık tema ve yatay: <img src="ekranlar/sistem-detay.png" width="190" alt="Sistem bölümü, laptop prizde"> <img src="ekranlar/sistem-detay-pil.png" width="190" alt="Sunucu pille çalışıyor"> <img src="ekranlar/sistem-detay-masaustu.png" width="190" alt="Pilsiz sunucu, yeniden başlatma gerekiyor"> <img src="ekranlar/sistem-detay-acik.png" width="190" alt="Sistem bölümü, açık tema"> <img src="ekranlar/sistem-detay-yatay.png" width="420" alt="Sistem bölümü yatay">
 - **İzleme** grubu:
 
 | Satır (ikon) | Değer | Görünürlük |

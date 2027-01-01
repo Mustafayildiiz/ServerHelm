@@ -7,7 +7,7 @@ Uygulamada gösterilen gizlilik politikası ve kullanım şartlarının **tek ka
 - Metinler hukukçu incelemesinden geçmedi; geniş kitleye açmadan önce incelenmesi önerilir.
 
 ## Gizlilik politikası
-Son güncelleme: 1 Ocak 2027
+Son güncelleme: 2 Ocak 2027
 
 **Kısaca**
 ServerHelm, sunucularını izlemen ve paylaşman için gereken verileri işler. Reklam ve kullanım izleme yoktur; verilerin satılmaz.
@@ -18,7 +18,7 @@ ServerHelm'i GitHub'daki Mustafayildiiz hesabının sahibi geliştirir ve işlet
 **Hangi veriler işlenir**
 - Hesap: adın, e-posta adresin ve parolanın geri çevrilemeyen özeti. Parolanın kendisi saklanmaz.
 - Oturum: oturum anahtarlarının özeti ve bildirim için cihaz anahtarı.
-- Sunucuların: verdiğin ad ve açıklama; CPU, RAM, disk, sıcaklık ve ağ değerleri; paylaştığın servislerin adı, imajı ve durumu.
+- Sunucuların: verdiğin ad ve açıklama; CPU, RAM, disk, sıcaklık ve ağ değerleri, ping süresi, güç ve pil durumu, yeniden başlatma gereği; paylaştığın servislerin adı, imajı ve durumu.
 - İşlemler: verilen komutlar, uyarılar, üyelikler, davetler ve bu işlemlerin denetim kaydı. Denetim kaydında IP adresi de bulunabilir.
 - Log satırları: yalnızca yetkili biri istediğinde alınır. Loglarda kişisel bilgi olabilir; log yetkisini buna göre ver.
 - Teknik günlük: isteklerin zamanı, türü, sonucu ve IP adresi.
