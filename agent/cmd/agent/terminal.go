@@ -126,8 +126,11 @@ func (a *app) enableTerminal(ctx context.Context, env *environment) int {
 	} else {
 		a.stdout.Println("sudo bu kullanıcının Linux parolasını sorar.")
 	}
-	if slices.Contains(user.Groups(a.terminal.root), "docker") {
-		a.stdout.Println("! " + user.Name + " docker grubunda: sudo parolası olmadan da konteyner üzerinden root olunabilir.")
+	for _, group := range user.Groups(a.terminal.root) {
+		if !slices.Contains([]string{"docker", "lxd", "incus-admin"}, group) { // all can become root
+			continue
+		}
+		a.stdout.Println("! " + user.Name + " " + group + " grubunda: sudo parolası olmadan da konteyner üzerinden root olunabilir.")
 	}
 	if !env.yes {
 		if !a.terminal.canAsk {

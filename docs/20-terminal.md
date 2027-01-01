@@ -22,7 +22,7 @@ Sunucuda gerçek bir kabuk açar: `sudo`, `nano`, `htop` ve parola soran program
 | Yönetici yetkisini kötüye kullanır | Yetkiyi yalnızca sahip verir, açılış ve kapanış denetime yazılır | Linux parolasını da bilen yöneticiye **sınır konamaz**: dosya silebilir, ServerHelm'i kaldırabilir, kendine kalıcı erişim açabilir. Yetkisi sonradan kapatılsa da açtığı erişim kalır |
 | Terminali olan iki kişi aynı Linux kullanıcısını kullanır | Yetkiyi yalnızca sahip verir | Biri, kullanıcının `~/.bashrc` gibi dosyalarını değiştirip diğerinin yazacağı `sudo` parolasını ele geçirebilir. Terminal verilen kişi, parola söylenmese de root olabilecek biri sayılmalıdır |
 | Backend ele geçirilir | Terminal her sunucuda ayrıca açılır, root parolası backend'de durmaz | Saldırgan, terminali açık sunuculara seçilen kullanıcıyla ulaşır ve akıştan geçen `sudo` parolasını görebilir. Akış uçtan uca şifreli değildir |
-| Seçilen kullanıcı parolasız root olabilir | `enable`, parolasız `sudo` kuralını ve `docker` grubu üyeliğini bulursa uyarır, ayrıca onay ister | Onaylanırsa `sudo` parolası koruma sağlamaz: `docker` grubundaki kullanıcı konteyner üzerinden root olabilir |
+| Seçilen kullanıcı parolasız root olabilir | `enable`, parolasız `sudo` kuralını ve `docker`, `lxd`, `incus-admin` grubu üyeliğini bulursa uyarır, ayrıca onay ister | Onaylanırsa `sudo` parolası koruma sağlamaz: `docker` grubundaki kullanıcı konteyner üzerinden root olabilir |
 
 ## Sunucu tarafı (ajan kulvarı)
 ### Komutlar

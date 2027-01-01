@@ -71,7 +71,7 @@ func newTerminalTest(t *testing.T) *terminalTest {
 		units: tt.units, stateDir: filepath.Join(dir, "terminal"), program: program, isRoot: true, canAsk: true,
 		root: fstest.MapFS{
 			"etc/passwd":  {Data: []byte("root:x:0:0::/root:/bin/bash\nayse:x:1000:1000::/home/ayse:/bin/bash\nveli:x:1001:1001::/home/veli:/bin/bash\nweb:x:33:33::/:/usr/sbin/nologin\na b:x:1002:1002::/:/bin/sh\n")},
-			"etc/group":   {Data: []byte("docker:x:999:veli\n")},
+			"etc/group":   {Data: []byte("docker:x:999:veli\nlxd:x:998:veli\n")},
 			"etc/sudoers": {Data: []byte("veli ALL=(ALL) NOPASSWD: ALL\n")},
 		},
 		chown: func(_ string, uid, gid int) error { tt.owner = [2]int{uid, gid}; return nil },
@@ -115,7 +115,7 @@ func TestTerminalEnable(t *testing.T) {
 	// Another user takes over, with both warnings.
 	tt.run(exitOK, "enable", "--user", "veli", "--yes")
 	if out := tt.out.String(); !strings.Contains(tt.units.installed, "\nUser=veli\n") || tt.owner != [2]int{1001, 1001} ||
-		!strings.Contains(out, "parola sormadan") || !strings.Contains(out, "docker grubunda") {
+		!strings.Contains(out, "parola sormadan") || !strings.Contains(out, "docker grubunda") || !strings.Contains(out, "lxd grubunda") {
 		t.Errorf("output = %s", out)
 	}
 }
