@@ -74,6 +74,7 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [M-15](M-15-info-pages.md) | Tanıtım, yardım, hakkında ve yasal sayfalar | M-14 |
 | [M-17](M-17-terminal.md) | Terminal ekranı ve yetkisi | A-9, M-15 |
 | [M-18](M-18-home-widgets.md) | Ana ekran widget'ları | M-15 |
+| [M-19](M-19-opening.md) | Açılış ekranı | M-18 |
 
 ## Proje sahibi
 | Paket | İş | Bağımlı |

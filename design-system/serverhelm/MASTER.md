@@ -139,10 +139,11 @@ Cam üstünde yalnızca `accent/bar` (seçili) ve `text/secondary` (diğer) kull
 | `Meter`, `Gauge` | Yeni değere eskisinden 500 ms'de gider. İlk değer anında çizilir, ekran açılırken sıfırdan dolmaz |
 | Alt sayfa | Yalnızca aşağıdan yukarı kayar: açılış 340 ms aynı eğri, kapanış 220 ms ease-in. Büyüme, solma ve bulanıklık yok; scrim'in opaklığı değişir |
 | Sunucu kartları (ekran 3) | Parmağı izler, bırakınca yay hareketiyle en yakın karta oturur |
+| Açılış ekranı | 820 ms: ışıklar 80 ve 230. ms'de yanmaya başlar, ad 320-620 ms arasında belirir. Ardından 240 ms'de solar. Ekran hazırsa kalanı atlanır |
 | Diyalog, bağlam menüsü, snackbar | 200 ms giriş, 150 ms çıkış, ease-out; opaklık ve en çok %4 ölçek |
 
 - Bulanıklık değeri hiçbir zaman canlandırılmaz.
 - Kullanıcı canlandırma bitmeden başka sekmeye veya bölüme dokunursa mercek ya da hap bulunduğu yerden yeni hedefe döner.
 - Tema ve ana renk değişince palet anında değişir; hareket yalnızca yeni paletin renklerini karıştırır.
-- Liste girişleri, sayılar ve ekran içerikleri canlandırılmaz: hareket kullanıcının yaptığını veya değişen değeri gösterir, süs değildir.
+- Liste girişleri, sayılar ve ekran içerikleri canlandırılmaz: hareket kullanıcının yaptığını veya değişen değeri gösterir, süs değildir. Tek istisna açılış ekranıdır (K-106).
 - "Animasyonlar" kapalıyken **veya** telefonda "animasyonları kaldır" açıkken yukarıdakilerin hepsi anında olur. Yükleniyor göstergesi döner. Bu iki ayar camı etkilemez; cam yalnızca "Cam efekti" ayarına bağlıdır.
