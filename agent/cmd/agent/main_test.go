@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -42,8 +43,12 @@ func newApp(t *testing.T, stdout, stderr *apitest.Output, env map[string]string)
 		configFile: filepath.Join(t.TempDir(), "agent.env"),
 		clock:      clock.NewFake(time.Date(2026, 1, 31, 14, 32, 0, 0, time.UTC)),
 		host: sysinfo.Host{FS: fstest.MapFS{
-			"etc/os-release": {Data: []byte("NAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\n")},
-			"proc/stat":      {Data: []byte("btime 1769817600\n")},
+			"etc/os-release":                       {Data: []byte("NAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\n")},
+			"proc/stat":                            {Data: []byte("btime 1769817600\n")},
+			"run/reboot-required":                  {},
+			"sys/class/power_supply/BAT1/type":     {Data: []byte("Battery\n")},
+			"sys/class/power_supply/BAT1/status":   {Data: []byte("Discharging\n")},
+			"sys/class/power_supply/BAT1/capacity": {Data: []byte("64\n")},
 		}},
 		docker:  func(string) docker.Engine { return dockertest.New(t) },
 		metrics: func(diskPath string) metrics.Source { return &machine{diskPath: diskPath} },
@@ -61,6 +66,7 @@ func (m *machine) Read(context.Context) (metrics.Reading, error) {
 	r := metrics.Reading{CPU: metrics.CPUTime{Total: m.uptime}, Network: map[string]metrics.Traffic{}}
 	if m.diskPath != "/" {
 		r.DiskPct = 100
+		r.Disk = &metrics.Amount{Used: 7, Total: 7}
 	}
 	return r, nil
 }
@@ -298,6 +304,26 @@ func (ag *agent) wantHeartbeat(token string) {
 	if hb.Body["version"] != "dev" || hb.Body["os_info"] != "Ubuntu 24.04" || hb.Body["booted_at"] != "2026-01-31T00:00:00Z" {
 		ag.t.Errorf("unexpected heartbeat body: %v", hb.Body)
 	}
+	power := map[string]any{"on_battery": true, "battery_pct": 64.0, "battery_health_pct": nil}
+	if s, _ := hb.Body["system"].(map[string]any); s["reboot_required"] != true || !reflect.DeepEqual(s["power"], power) {
+		ag.t.Errorf("unexpected system: %v", s)
+	}
+}
+
+// Ping and amounts are measured besides the heartbeat, so the next one has them.
+func TestHeartbeatTakesFinishedMeasurements(t *testing.T) {
+	ag := startAgent(t, "shagt_test-1")
+	ag.backend.NextHeartbeat()
+	for range 5 {
+		ag.advance(connected, 30*time.Second)
+		s, _ := ag.backend.NextHeartbeat().Body["system"].(map[string]any)
+		if s["ping_ms"] == 1.0 && s["disk_used_bytes"] == 7.0 && s["disk_total_bytes"] == 7.0 {
+			ag.finish()
+			return
+		}
+	}
+	t.Error("no heartbeat had the ping and the amounts")
+	ag.finish()
 }
 
 // finish stops the agent and checks that no credential was ever written.

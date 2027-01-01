@@ -44,6 +44,25 @@ type HeartbeatRequest struct {
 	OSInfo  string `json:"os_info"`
 	// BootedAt is nil when the boot time is unknown.
 	BootedAt *time.Time `json:"booted_at"`
+	System   HostSystem `json:"system"`
+}
+
+// HostSystem is the state of the machine. Every field is nil when unknown.
+type HostSystem struct {
+	PingMS         *int64     `json:"ping_ms"`
+	Power          *HostPower `json:"power"` // nil without a battery
+	MemUsedBytes   *int64     `json:"mem_used_bytes"`
+	MemTotalBytes  *int64     `json:"mem_total_bytes"`
+	DiskUsedBytes  *int64     `json:"disk_used_bytes"`
+	DiskTotalBytes *int64     `json:"disk_total_bytes"`
+	RebootRequired *bool      `json:"reboot_required"`
+}
+
+// HostPower is the state of the battery.
+type HostPower struct {
+	OnBattery        bool     `json:"on_battery"`
+	BatteryPct       float64  `json:"battery_pct"`
+	BatteryHealthPct *float64 `json:"battery_health_pct"`
 }
 
 // HeartbeatResponse is the answer to POST /heartbeat.

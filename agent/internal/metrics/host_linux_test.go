@@ -70,6 +70,12 @@ func TestHostReadsTheKernel(t *testing.T) {
 	if got.MemPct != 25 {
 		t.Errorf("memory = %v %%, want 25", got.MemPct)
 	}
+	if got.Memory == nil || *got.Memory != (Amount{Used: 2000000 << 10, Total: 8000000 << 10}) {
+		t.Errorf("memory = %+v, want 2000000 of 8000000 kB", got.Memory)
+	}
+	if got.Disk == nil || got.Disk.Used <= 0 || got.Disk.Used > got.Disk.Total {
+		t.Errorf("disk = %+v", got.Disk)
+	}
 	if got.DiskPct <= 0 || got.DiskPct > 100 {
 		t.Errorf("disk = %v %%", got.DiskPct)
 	}
@@ -134,7 +140,7 @@ func TestDiskThatDoesNotAnswer(t *testing.T) {
 	stopped, stop := context.WithCancel(t.Context())
 	stop()
 	for range 2 {
-		if _, err := host.readDisk(stopped); !errors.Is(err, context.Canceled) {
+		if _, _, err := host.readDisk(stopped); !errors.Is(err, context.Canceled) {
 			t.Errorf("error = %v, want canceled", err)
 		}
 		if host.disk != hanging {
@@ -142,10 +148,10 @@ func TestDiskThatDoesNotAnswer(t *testing.T) {
 		}
 	}
 	hanging <- diskResult{percent: 42}
-	if got, err := host.readDisk(t.Context()); got != 42 || err != nil {
+	if got, _, err := host.readDisk(t.Context()); got != 42 || err != nil {
 		t.Errorf("late answer = %v, %v", got, err)
 	}
-	if got, err := host.readDisk(t.Context()); got <= 0 || got == 42 || err != nil {
+	if got, _, err := host.readDisk(t.Context()); got <= 0 || got == 42 || err != nil {
 		t.Errorf("next answer = %v, %v", got, err)
 	}
 }

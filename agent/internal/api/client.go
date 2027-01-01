@@ -81,6 +81,11 @@ func New(serverURL, version string) (*Client, error) {
 	}, nil
 }
 
+// ServerURL returns the address of the backend.
+func (c *Client) ServerURL() *url.URL {
+	return c.base
+}
+
 // Agent returns a client that authenticates with token.
 func (c *Client) Agent(token Secret) *AgentClient {
 	return &AgentClient{client: c, token: token}
