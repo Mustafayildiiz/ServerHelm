@@ -69,12 +69,16 @@ class SessionManager {
 
   /// The storage does not hold the current session, because writing it failed.
   bool _isUnstored = false;
+  bool _isUnreadable = false;
 
   /// Tail of the storage queue. Writes and deletes run one after the other, so that the
   /// storage always ends up like the last change in memory.
   Future<void> _storage = Future.value();
 
   ValueListenable<SessionState> get state => _state;
+
+  /// Whether the session of the last start could not be read. Somebody may be signed in.
+  bool get isUnreadable => _isUnreadable && _current == null;
 
   /// Identifies the sign-in on this device, also in another manager. `null` when signed
   /// out.
@@ -104,7 +108,9 @@ class SessionManager {
       case _Stored(:final session):
         _setCurrent(session.withId(++_lastId));
       // An unreadable value stays: it may be readable at the next start.
-      case _Nothing() || _Unreadable():
+      case _Unreadable():
+        _isUnreadable = true;
+      case _Nothing():
     }
   });
 
