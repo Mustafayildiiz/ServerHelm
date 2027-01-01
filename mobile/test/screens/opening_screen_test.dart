@@ -8,7 +8,6 @@ import 'package:serverhelm/services/appearance_store.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
 import '../support/app.dart';
-import '../support/fake_http.dart';
 import '../support/server_http.dart';
 import '../support/test_app.dart';
 
