@@ -287,6 +287,14 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen>
           Strings.consoleValue,
           AppRoutes.console(_id),
         ),
+        if (server.terminal case final terminal?)
+          (
+            Capability.terminalOpen,
+            AppIcons.shell,
+            Strings.titleTerminal,
+            terminalLabel(terminal),
+            AppRoutes.terminal(_id),
+          ),
         (
           Capability.memberManage,
           AppIcons.users,

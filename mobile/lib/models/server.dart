@@ -21,6 +21,7 @@ class Server {
     required this.memberCount,
     required this.latestMetrics,
     required this.system,
+    required this.terminal,
     required this.createdAt,
   });
 
@@ -49,6 +50,10 @@ class Server {
     memberCount: json.integer('member_count'),
     latestMetrics: json.objectOrNull('latest_metrics', MetricSample.fromJson),
     system: json.objectOrNull('system', ServerSystem.fromJson),
+    terminal: switch (json.stringOrNull('terminal')) {
+      final code? => TerminalAvailability.parse(code),
+      null => null,
+    },
     createdAt: json.time('created_at'),
   );
 
@@ -82,6 +87,9 @@ class Server {
 
   /// Last known values like [latestMetrics]; `null` also from an older backend.
   final ServerSystem? system;
+
+  /// `null` without [Capability.terminalOpen], and from an older backend.
+  final TerminalAvailability? terminal;
   final DateTime createdAt;
 
   bool can(Capability capability) => capabilities.contains(capability);

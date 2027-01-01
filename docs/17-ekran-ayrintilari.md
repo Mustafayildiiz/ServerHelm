@@ -511,7 +511,7 @@ Uygulama ilk açıldığında, girişten önce. Üç sayfa; yana kaydırılır v
 Üst bar: geri · "Hakkında".
 
 - Marka karosu · **ServerHelm** · "Sunucularını mobilden izle, yetkiyle paylaş." · "Sürüm {sürüm}"
-- "ServerHelm, ev sunucularını telefondan izlemek ve güvenle paylaşmak için geliştirildi. Sunucuna komut satırı erişimi vermez; yalnızca paylaştığın servisleri, verdiğin yetki kadar yönetir."
+- "ServerHelm, ev sunucularını telefondan izlemek ve güvenle paylaşmak için geliştirildi. Yalnızca paylaştığın servisleri, verdiğin yetki kadar yönetir. Komut satırı erişimi, sen sunucunda ayrıca açmadıkça kapalıdır."
 - Liste grubu: Gizlilik politikası (`shield-check`) → 30 · Kullanım şartları (`file-text`) → 30 · Kaynak kodu (`github-logo`) → `https://github.com/Mustafayildiiz/ServerHelm` · Açık kaynak lisansları (`scales`) → Flutter lisans sayfası
 
 ## 30. Gizlilik politikası ve Kullanım şartları

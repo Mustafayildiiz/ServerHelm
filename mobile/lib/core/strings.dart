@@ -280,6 +280,10 @@ abstract final class Strings {
       'Ajan çevrimdışı görünüyor.',
       'Sunucunun açık ve internete bağlı olduğunu denetle. Sunucunda `sudo serverhelm-agent status` komutu bağlantı durumunu gösterir.',
     ),
+    (
+      'Terminali nasıl açarım?',
+      "Sunucunda `sudo serverhelm-agent terminal enable` komutunu çalıştır. Sonra sunucu sayfasında Terminal'e dokun ve ServerHelm parolanı yaz.",
+    ),
   ];
 
   static const introAgain = 'Tanıtımı yeniden izle';
@@ -295,7 +299,7 @@ abstract final class Strings {
   static const titleAbout = 'Hakkında';
   static const aboutLine = 'Sunucularını mobilden izle, yetkiyle paylaş.';
   static const aboutText =
-      'ServerHelm, ev sunucularını telefondan izlemek ve güvenle paylaşmak için geliştirildi. Sunucuna komut satırı erişimi vermez; yalnızca paylaştığın servisleri, verdiğin yetki kadar yönetir.';
+      'ServerHelm, ev sunucularını telefondan izlemek ve güvenle paylaşmak için geliştirildi. Yalnızca paylaştığın servisleri, verdiğin yetki kadar yönetir. Komut satırı erişimi, sen sunucunda ayrıca açmadıkça kapalıdır.';
   static String aboutVersion(String version) => 'Sürüm $version';
   static const sourceCode = 'Kaynak kodu';
   static const licenses = 'Açık kaynak lisansları';
@@ -561,6 +565,14 @@ abstract final class Strings {
   static const auditText = 'Kimin ne yaptığını görür';
   static const manageMembers = 'Üyeleri yönet';
   static const manageMembersText = 'Davet eder, çıkarır ve yetki verir';
+  static const terminalPermissionText = 'Sunucuda her komutu çalıştırabilir';
+  static String giveTerminalTitle(String name) =>
+      '$name için terminal açılsın mı?';
+  static const giveTerminalText =
+      'Sunucuda her komutu çalıştırabilir ve Linux parolanı ele geçirip tam '
+      'yönetici olabilir. Yalnızca tam güvendiğin kişiye aç. Yetkiyi sonra '
+      'kapatman, o sırada açtığı erişimi geri almaz.';
+  static const giveTerminal = 'Aç';
   static const notYours = 'Bu yetki sende yok';
   static const onlyOwnerGives = 'Yalnızca sahip verebilir';
   static const permissionsNote =
@@ -649,6 +661,54 @@ abstract final class Strings {
     required int total,
     required int highest,
   }) => '$dailyCommands, son $days gün, toplam $total, en yoğun günde $highest';
+
+  // 31. Terminal.
+  static const titleTerminal = 'Terminal';
+  static const fullAccess = 'Tam erişim';
+  static const notConnected = 'Bağlı değil';
+  static const terminalOff = 'Kapalı';
+  static const terminalFailed = 'Terminal açılamadı';
+  static const openTerminal = 'Terminali aç';
+  static String openTerminalText(String server) =>
+      '$server üzerinde tam erişim açılır. Devam etmek için ServerHelm '
+      'parolanı yaz.';
+  static const connect = 'Bağlan';
+  static const connectAgain = 'Yeniden bağlan';
+  static const paste = 'Yapıştır';
+  static const terminalOutput = 'Terminal ekranı';
+  static const closeTerminalTitle = 'Terminal kapatılsın mı?';
+  static const closeTerminalText = 'Çalışan işlem durur.';
+  static const keySlash = 'Eğik çizgi';
+  static const keyDash = 'Tire';
+  static const keyPipe = 'Dikey çizgi';
+  static const keyTilde = 'Dalga işareti';
+  static const keyLeft = 'Sol ok';
+  static const keyDown = 'Aşağı ok';
+  static const keyUp = 'Yukarı ok';
+  static const keyRight = 'Sağ ok';
+  static const terminalEnded = 'Oturum kapandı.';
+  static const terminalIdle = '10 dakika işlem yapılmadığı için kapandı.';
+  static const terminalMaxDuration = '4 saatlik süre doldu.';
+  static const terminalRevoked = 'Terminal yetkin kaldırıldı.';
+  static const terminalUnreachable = 'Sunucuya ulaşılamadı.';
+  static const terminalLost = 'Bağlantı koptu.';
+  static const terminalReplaced = 'Terminal başka bir yerde açıldı.';
+  static const terminalError = 'Terminal açılamadı.';
+  static const terminalDisabled = 'Bu sunucuda terminal kapalı';
+  static const terminalDisabledText =
+      'Terminal, telefondan SSH gibi her komutu çalıştırmanı sağlar.';
+  static const terminalRisk = 'Açmadan önce bil';
+  static const terminalRiskText =
+      'Terminale erişen kişi, seçtiğin Linux kullanıcısının yapabildiği her '
+      'şeyi yapabilir.';
+  static const enableTerminal = 'Açmak için sunucunda çalıştır';
+  static const enableTerminalCommand = 'sudo serverhelm-agent terminal enable';
+  static const terminalRefreshes = 'Açınca bu sayfa kendiliğinden yenilenir.';
+  static const terminalOffline = 'Terminal bağlı değil';
+  static const terminalOfflineText =
+      'Sunucudaki terminal programı bağlı değil.';
+  static const terminalReconnects =
+      'Bağlanınca bu sayfa kendiliğinden yenilenir.';
 
   // 26. Console.
   static const titleConsole = 'Konsol';

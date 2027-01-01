@@ -151,6 +151,28 @@ StatusBadge commandBadge(CommandStatus status) {
   return StatusBadge(kind: kind, label: commandStatusLabel(status), icon: icon);
 }
 
+String terminalLabel(TerminalAvailability terminal) => switch (terminal) {
+  TerminalAvailability.ready => Strings.fullAccess,
+  TerminalAvailability.offline => Strings.notConnected,
+  TerminalAvailability.disabled => Strings.terminalOff,
+  TerminalAvailability.unknown => noValue,
+};
+
+/// Why a terminal has ended (docs/20, 31).
+String terminalEndText(TerminalEndReason reason) => switch (reason) {
+  TerminalEndReason.exit ||
+  TerminalEndReason.closedByUser ||
+  TerminalEndReason.unknown => Strings.terminalEnded,
+  TerminalEndReason.idle => Strings.terminalIdle,
+  TerminalEndReason.maxDuration => Strings.terminalMaxDuration,
+  TerminalEndReason.accessRevoked => Strings.terminalRevoked,
+  TerminalEndReason.serverOffline ||
+  TerminalEndReason.notConnected => Strings.terminalUnreachable,
+  TerminalEndReason.connectionLost => Strings.terminalLost,
+  TerminalEndReason.replaced => Strings.terminalReplaced,
+  TerminalEndReason.serverError => Strings.terminalError,
+};
+
 String roleLabel(Role role) => switch (role) {
   Role.owner => Strings.roleOwner,
   Role.admin => Strings.roleAdmin,

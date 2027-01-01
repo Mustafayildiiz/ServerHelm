@@ -7,6 +7,7 @@ import '../../models/json.dart';
 import '../../models/models.dart';
 import '../../services/api_exception.dart';
 import '../../services/session.dart';
+import 'fake_terminal.dart';
 
 /// An API object as JSON, exactly as docs/11 describes it.
 typedef Row = Map<String, Object?>;
@@ -154,6 +155,12 @@ class FakeBackend {
   /// missing is switched off.
   final Map<(String serverId, String userId), List<PermissionGrant>> grants =
       {};
+
+  /// Who may open the terminal besides the owner.
+  final Set<(String serverId, String userId)> terminalMembers = {};
+
+  /// Every terminal that was opened, newest last.
+  final List<FakeTerminalConnection> terminals = [];
 
   /// Per user.
   final Map<String, List<Row>> notifications = {};
@@ -335,8 +342,13 @@ class FakeBackend {
       for (final grant in grantsOf(serverId, memberOf(serverId, userId)!))
         if (grant.isAll) grant.code,
       if (role == Role.owner.code) ..._onlyOwner,
+      if (mayOpenTerminal(serverId, userId)) Capability.terminalOpen.code,
     ];
   }
+
+  bool mayOpenTerminal(String serverId, String userId) =>
+      memberOf(serverId, userId)?['role'] == Role.owner.code ||
+      terminalMembers.contains((serverId, userId));
 
   /// The most that the signed-in user may give to somebody.
   List<PermissionGrant> grantableIn(String serverId) {
@@ -430,6 +442,9 @@ class FakeBackend {
       'my_role': roleIn(id),
       'capabilities': capabilitiesIn(id),
       'assignable_roles': assignableRoles(id),
+      'terminal': mayOpenTerminal(id, userId)
+          ? server['terminal'] ?? TerminalAvailability.disabled.code
+          : null,
       'open_alert_count': openAlerts,
       'service_count': services
           .where(

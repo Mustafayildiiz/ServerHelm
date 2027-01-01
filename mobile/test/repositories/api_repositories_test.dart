@@ -12,7 +12,7 @@ import '../support/api_docs.dart';
 import '../support/fake_http.dart';
 
 /// Endpoints of the user API in docs/11, with `{}` for every id. Those marked "(eski)" are
-/// for older versions of the app, and those marked "(M-17)" wait for their screen.
+/// for older versions of the app.
 Set<String> _documentedEndpoints() {
   final text = File('../docs/11-api-sozlesmesi.md').readAsStringSync();
   final userApi = text.substring(
@@ -21,7 +21,7 @@ Set<String> _documentedEndpoints() {
   );
   return {
     for (final row in RegExp(
-      r'^\| `([A-Z]+ /[^`]*)`(?! \((?:eski|M-17)\))',
+      r'^\| `([A-Z]+ /[^`]*)`(?! \(eski\))',
       multiLine: true,
     ).allMatches(userApi))
       row[1]!.replaceAll(RegExp(r'\{\w+\}'), '{}'),
@@ -59,6 +59,12 @@ final _preference = NotificationPreference.fromJson(
 );
 
 final _calls = <_Call>[
+  _call(
+    'POST /servers/{}/terminal',
+    (api) => api.terminals.open('ID', password: 'test-password'),
+    answer: {'session_id': '2', 'expires_at': '2030-01-31T14:32:00Z'},
+    body: {'password': 'test-password'},
+  ),
   _call(
     'POST /auth/register',
     (api) => api.auth.register(
@@ -489,6 +495,8 @@ void main() {
     expect({
       for (final entry in _calls) entry.endpoint,
       'POST /auth/refresh',
+      // A WebSocket, see terminal_repository_test.dart.
+      'GET /terminal/{}/stream',
       // The app saves the preset and the permissions together.
       'PATCH /servers/{}/members/{}',
     }, _documentedEndpoints());

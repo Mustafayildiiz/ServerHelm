@@ -279,6 +279,46 @@ class AppColors extends ThemeExtension<AppColors> {
       other == null || t < 0.5 ? this : other;
 }
 
+/// The colours that programs in the terminal use (docs/17, 31). Each is readable on
+/// `bg/canvas` of its theme.
+enum AnsiColors {
+  dark(
+    red: Color(0xFFFF7A70),
+    green: Color(0xFF4CD07D),
+    yellow: Color(0xFFFFB340),
+    blue: Color(0xFF6EA8FF),
+    magenta: Color(0xFFD59BFF),
+    cyan: Color(0xFF4FC3D0),
+  ),
+  light(
+    red: Color(0xFFB0251D),
+    green: Color(0xFF146843),
+    yellow: Color(0xFF7A4900),
+    blue: Color(0xFF1F49C6),
+    magenta: Color(0xFF7A2FA8),
+    cyan: Color(0xFF0A5E6B),
+  );
+
+  const AnsiColors({
+    required this.red,
+    required this.green,
+    required this.yellow,
+    required this.blue,
+    required this.magenta,
+    required this.cyan,
+  });
+
+  factory AnsiColors.of(Brightness brightness) =>
+      brightness == Brightness.dark ? dark : light;
+
+  final Color red;
+  final Color green;
+  final Color yellow;
+  final Color blue;
+  final Color magenta;
+  final Color cyan;
+}
+
 extension AppColorsContext on BuildContext {
   AppColors get colors => Theme.of(this).extension<AppColors>()!;
 }

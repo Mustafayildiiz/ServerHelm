@@ -18,6 +18,7 @@ export 'auto_refresh.dart';
 export 'card_carousel.dart';
 export 'choice_rows.dart';
 export 'code_field.dart';
+export 'command_card.dart';
 export 'confirm_buttons.dart';
 export 'console_entry.dart';
 export 'console_output.dart';
