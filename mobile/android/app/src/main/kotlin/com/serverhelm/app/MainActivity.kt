@@ -40,6 +40,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        SessionLocks.register(flutterEngine)
         // See lib/services/email_app.dart.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "serverhelm/email_app")
             .setMethodCallHandler { call, result ->

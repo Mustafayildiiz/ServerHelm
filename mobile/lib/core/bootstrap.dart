@@ -15,6 +15,7 @@ import '../services/appearance_store.dart';
 import '../services/intro_store.dart';
 import '../services/secure_store.dart';
 import '../services/session.dart';
+import '../services/session_lock.dart';
 import '../services/update_store.dart';
 import 'config.dart';
 
@@ -30,8 +31,12 @@ Future<ProviderContainer> createAppContainer(
   DateTime Function() now = DateTime.now,
   List<Override> overrides = const [],
 }) async {
+  final onDevice = store == null && !config.useFakeApi;
   store ??= config.useFakeApi ? MemorySecureStore() : const DeviceSecureStore();
-  final session = SessionManager(store);
+  final session = SessionManager(
+    store,
+    lock: onDevice ? const DeviceSessionLock() : null,
+  );
   final links = AppLinks(store);
   final (_, _, appearance, updates, intro) = await (
     session.restore(),
