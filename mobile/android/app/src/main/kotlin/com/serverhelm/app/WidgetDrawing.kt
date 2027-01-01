@@ -54,7 +54,9 @@ class WidgetDrawing(private val context: Context, private val id: Int, private v
                 setViewVisibility(R.id.widget_count, View.GONE)
                 setViewVisibility(R.id.widget_age, View.GONE)
                 setViewVisibility(R.id.widget_refresh, View.GONE)
+                setViewVisibility(R.id.widget_icon, View.VISIBLE)
                 setImageViewResource(R.id.widget_icon, icon)
+                setInt(R.id.widget_icon, "setBackgroundResource", 0)
                 texts(title, text)
                 setOnClickPendingIntent(android.R.id.background, onTap)
             }
@@ -73,6 +75,9 @@ class WidgetDrawing(private val context: Context, private val id: Int, private v
     }
 
     private fun RemoteViews.age(time: Long) {
+        // The message before may have hidden them: Android draws into the same views again.
+        setViewVisibility(R.id.widget_age, View.VISIBLE)
+        setViewVisibility(R.id.widget_refresh, View.VISIBLE)
         setTextViewText(R.id.widget_age, clock(time))
         setOnClickPendingIntent(R.id.widget_refresh, refresh())
     }

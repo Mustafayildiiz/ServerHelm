@@ -156,8 +156,11 @@ class WidgetUpdater {
       }
     }
     // The row says "Başlatılıyor…" until the new values are there.
-    await update();
-    await _widgets.endStart(serviceId, failed: hasFailed);
+    try {
+      await update();
+    } finally {
+      await _widgets.endStart(serviceId, failed: hasFailed);
+    }
   }
 
   Future<bool> _start(String serviceId, String key) async {

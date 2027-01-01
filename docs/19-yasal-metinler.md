@@ -7,7 +7,7 @@ Uygulamada gösterilen gizlilik politikası ve kullanım şartlarının **tek ka
 - Metinler hukukçu incelemesinden geçmedi; geniş kitleye açmadan önce incelenmesi önerilir.
 
 ## Gizlilik politikası
-Son güncelleme: 31 Aralık 2026
+Son güncelleme: 1 Ocak 2027
 
 **Kısaca**
 ServerHelm, sunucularını izlemen ve paylaşman için gereken verileri işler. Reklam ve kullanım izleme yoktur; verilerin satılmaz.
@@ -39,7 +39,7 @@ Hesabını açmak, sunucularını göstermek, komutları iletmek, uyarı gönder
 - Teknik günlük için sabit bir süre yoktur.
 
 **Telefonunda kalanlar**
-Oturum anahtarın şifreli olarak, görünüm ayarların ise düz olarak yalnızca telefonunda durur. Kamera yalnızca QR kodu okurken kullanılır, görüntü kaydedilmez veya gönderilmez.
+Oturum anahtarın şifreli olarak, görünüm ayarların ise düz olarak yalnızca telefonunda durur. Kamera yalnızca QR kodu okurken kullanılır, görüntü kaydedilmez veya gönderilmez. Ana ekrana widget eklersen gösterdiği son değerler de telefonunda durur; çıkış yapınca silinir.
 
 **Hakların**
 Verilerinin bir kopyasını, düzeltilmesini veya hesabınla birlikte silinmesini isteyebilir, işlenmesine itiraz edebilirsin. Adını Ayarlar'dan kendin değiştirebilirsin. Diğer istekler için {destek} adresine hesabının e-postasından yaz; istek en geç 30 gün içinde sonuçlandırılır. Yanıttan memnun kalmazsan Kişisel Verileri Koruma Kurulu'na başvurabilirsin.

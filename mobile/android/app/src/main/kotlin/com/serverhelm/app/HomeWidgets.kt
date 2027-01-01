@@ -207,17 +207,23 @@ object HomeWidgets {
         val channel = MethodChannel(engine.dartExecutor.binaryMessenger, "serverhelm/widgets")
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
-                "ready" -> result.success(WidgetWork.ready(app, engine, channel))
+                "ready" -> {
+                    WidgetWork.ready(app, engine, channel)
+                    result.success(null)
+                }
                 "list" -> result.success(list(app))
-                "save" ->
-                    result.success(
-                        save(app, call.argument<String>("sign_in_id")!!, call.argument("views")!!),
-                    )
-                "clear" -> result.success(clear(app, call.arguments as String?))
-                "endStart" ->
-                    result.success(
-                        endStart(app, call.argument<String>("service_id")!!, call.argument("failed")!!),
-                    )
+                "save" -> {
+                    save(app, call.argument<String>("sign_in_id")!!, call.argument("views")!!)
+                    result.success(null)
+                }
+                "clear" -> {
+                    clear(app, call.arguments as String?)
+                    result.success(null)
+                }
+                "endStart" -> {
+                    endStart(app, call.argument<String>("service_id")!!, call.argument("failed")!!)
+                    result.success(null)
+                }
                 "takeTarget" -> {
                     result.success(target)
                     target = null

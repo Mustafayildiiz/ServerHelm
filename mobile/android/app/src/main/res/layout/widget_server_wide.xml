@@ -10,6 +10,7 @@
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_gravity="end|top"
+        android:layout_marginTop="7dp"
         android:contentDescription="@string/widget_refresh"
         android:padding="15dp"
         android:src="@drawable/widget_refresh"/>

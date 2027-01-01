@@ -877,6 +877,7 @@ abstract final class Strings {
   static const widgetNoAlerts = 'Açık uyarı yok';
   static const widgetAllServers = 'Bütün sunucular';
   static const widgetStarting = 'Başlatılıyor…';
+  static const server = 'Sunucu';
   static const titleServicesWidget = "Servisler widget'ı";
   static const titleServerWidget = "Sunucu widget'ı";
   static const add = 'Ekle';

@@ -151,7 +151,7 @@ class _WidgetSettingsScreenState extends ConsumerState<WidgetSettingsScreen> {
                   padding: padding,
                   minColumn: _minColumn,
                   leading: [
-                    const SectionHeader(Strings.titleServer),
+                    const SectionHeader(Strings.server),
                     ListGroup(
                       children: [
                         for (final item in servers)
