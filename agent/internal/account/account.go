@@ -116,13 +116,13 @@ func lines(root fs.FS, name string) []string {
 	if err != nil {
 		return nil
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	var out []string
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 		// "#1000" at the start of a sudo rule is a uid.
-		comment := strings.HasPrefix(line, "#") && !(len(line) > 1 && line[1] >= '0' && line[1] <= '9')
+		comment := strings.HasPrefix(line, "#") && (len(line) == 1 || line[1] < '0' || line[1] > '9')
 		if line != "" && !comment {
 			out = append(out, line)
 		}

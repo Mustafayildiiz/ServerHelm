@@ -74,10 +74,10 @@ func (c *TerminalClient) Stream(ctx context.Context, id string) (*websocket.Conn
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout) // only for the handshake
 	defer cancel()
 	target := strings.TrimSuffix(c.client.base.String(), "/") + basePath + "/terminal/" + url.PathEscape(id) + "/stream"
-	conn, _, err := websocket.Dial(ctx, target, &websocket.DialOptions{
+	conn, _, err := websocket.Dial(ctx, target, &websocket.DialOptions{ //nolint:bodyclose // not needed, see Dial
 		HTTPClient: c.client.http,
 		HTTPHeader: http.Header{"Authorization": {"Bearer " + string(c.token)}, "User-Agent": {c.client.userAgent}},
-	}) //nolint:bodyclose // not needed, see Dial
+	})
 	if err != nil {
 		return nil, err
 	}

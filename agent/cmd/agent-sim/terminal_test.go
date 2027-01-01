@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"io"
 	"testing"
 )
@@ -8,7 +9,7 @@ import (
 func TestEcho(t *testing.T) {
 	t.Parallel()
 	e := newEcho(80, 24)
-	if _, err := e.Write([]byte("ls\r\x04more")); err != io.EOF {
+	if _, err := e.Write([]byte("ls\r\x04more")); !errors.Is(err, io.EOF) {
 		t.Errorf("end of input = %v", err)
 	}
 	out, err := io.ReadAll(e)

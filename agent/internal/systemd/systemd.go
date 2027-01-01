@@ -103,7 +103,7 @@ func (m Manager) with(ctx context.Context, work func(context.Context, dbus.BusOb
 	if err != nil {
 		return fmt.Errorf("connect to systemd: %w", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	return work(ctx, conn.Object(destination, managerPath))
 }
 

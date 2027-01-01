@@ -3,6 +3,7 @@
 package shell
 
 import (
+	"errors"
 	"io"
 	"os"
 	"strconv"
@@ -45,7 +46,7 @@ func readUntil(t *testing.T, s *Shell, text string) string {
 		for text == "" || !strings.Contains(out.String(), text) {
 			n, err := s.Read(buf)
 			out.Write(buf[:n])
-			if err == io.EOF {
+			if errors.Is(err, io.EOF) {
 				break
 			}
 		}
