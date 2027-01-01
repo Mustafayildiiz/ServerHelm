@@ -262,10 +262,10 @@ func (t *Terminals) deny(ctx context.Context, actor Actor, serverID uuid.UUID, n
 	return denied
 }
 
-// JoinUser connects the phone of the user who opened the session. It returns when the
-// session is over.
-func (t *Terminals) JoinUser(userID, sessionID uuid.UUID, accept func() (*websocket.Conn, error)) error {
-	return t.join(sessionID, terminal.User, func(s terminal.Info) bool { return s.UserID == userID }, accept)
+// JoinUser connects the phone that opened the session: another login of the same user has
+// not given the password. It returns when the session is over.
+func (t *Terminals) JoinUser(caller Principal, sessionID uuid.UUID, accept func() (*websocket.Conn, error)) error {
+	return t.join(sessionID, terminal.User, func(s terminal.Info) bool { return s.UserID == caller.User.ID && s.FamilyID == caller.FamilyID }, accept)
 }
 
 // JoinHost connects the program of the server that the session is for.

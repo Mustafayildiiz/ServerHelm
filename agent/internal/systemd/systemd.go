@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/godbus/dbus/v5"
@@ -114,7 +115,8 @@ func call(ctx context.Context, bus dbus.BusObject, method string, args ...any) e
 	return nil
 }
 
-// settled waits until no start or stop of the unit is going on, and returns its state.
+// settled waits until no start or stop of the unit is going on, and returns its state. A
+// unit that waits for its next restart has failed.
 func (m Manager) settled(ctx context.Context, bus dbus.BusObject, name string) (string, error) {
 	for {
 		var states [][]any
@@ -127,6 +129,9 @@ func (m Manager) settled(ctx context.Context, bus dbus.BusObject, name string) (
 			return "", errors.New("systemd ListUnitsByNames: unexpected answer")
 		}
 		state, _ := states[0][3].(string)
+		if sub, _ := states[0][4].(string); strings.HasPrefix(sub, "auto-restart") {
+			return "failed", nil
+		}
 		if job, _ := states[0][7].(uint32); job == 0 && state != "activating" && state != "deactivating" {
 			return state, nil
 		}

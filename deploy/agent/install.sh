@@ -170,14 +170,24 @@ find_binary() {
   [[ -f $SOURCE_UNIT ]] || fail "Servis dosyası bulunamadı: $SOURCE_UNIT"
 }
 
-# install_binary tests the file $1 before it replaces the installed one, $2. The rename
-# also works while the old one is running.
-install_binary() {
+copy_binary() {
   temp_file=$(mktemp "$2.XXXXXX")
   cat -- "$1" >"$temp_file"
   chmod 0755 "$temp_file"
+}
+
+# test_binary fails if the file $1 does not run in the folder of $2.
+test_binary() {
+  copy_binary "$1" "$2"
   installed_version=$("$temp_file" version 2>/dev/null) ||
     fail "Dosya bu makinede çalışmıyor: $1"
+  rm -f -- "$temp_file"
+  temp_file=
+}
+
+# install_binary replaces $2 with $1. The rename also works while the old one is running.
+install_binary() {
+  copy_binary "$1" "$2"
   mv -f -- "$temp_file" "$2"
   temp_file=
 }
@@ -295,7 +305,9 @@ install_agent() {
   local result=kuruldu
   [[ ! -e $BIN ]] || result=güncellendi
 
-  # First, because a file that does not run here must not leave anything behind.
+  # Both first, because a file that does not run here must not leave anything behind.
+  test_binary "$source_terminal" "$TERMINAL_BIN"
+  test_binary "$source_bin" "$BIN"
   install_binary "$source_terminal" "$TERMINAL_BIN"
   install_binary "$source_bin" "$BIN"
   create_user

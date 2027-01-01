@@ -104,7 +104,7 @@ func (a *API) pollTerminal(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) userTerminal(w http.ResponseWriter, r *http.Request) {
 	a.stream(w, r, func(id uuid.UUID, accept func() (*websocket.Conn, error)) error {
-		return a.terminals.JoinUser(principal(r).User.ID, id, accept)
+		return a.terminals.JoinUser(principal(r), id, accept)
 	})
 }
 

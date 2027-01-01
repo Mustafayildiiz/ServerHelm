@@ -122,18 +122,21 @@ rm "$STUBS/uname"
 mv "$SRC"/serverhelm-agent-linux-amd64 /tmp/amd64
 run --url "$URL"
 check 'binary is missing' refused 1 'Ajan dosyası bulunamadı'
+echo 'not a program' >"$SRC/serverhelm-agent-linux-amd64"
+run --url "$URL"
+check 'binary does not run' eval 'refused 1 "bu makinede çalışmıyor" && no_leftovers'
+cp "$SRC"/serverhelm-agent-linux-arm64 "$SRC/serverhelm-agent-linux-amd64"
+if ! /tmp/src/serverhelm-agent-linux-arm64 version >/dev/null 2>&1; then
+  run --url "$URL"
+  check 'binary for another processor' refused 1 'bu makinede çalışmıyor'
+fi
 mv /tmp/amd64 "$SRC/serverhelm-agent-linux-amd64"
 mv "$SRC"/serverhelm-terminal-linux-amd64 /tmp/amd64
 run --url "$URL"
 check 'terminal is missing' refused 1 'Terminal dosyası bulunamadı'
 echo 'not a program' >"$SRC/serverhelm-terminal-linux-amd64"
 run --url "$URL"
-check 'binary does not run' eval 'refused 1 "bu makinede çalışmıyor" && no_leftovers'
-cp "$SRC"/serverhelm-terminal-linux-arm64 "$SRC/serverhelm-terminal-linux-amd64"
-if ! /tmp/src/serverhelm-terminal-linux-arm64 version >/dev/null 2>&1; then
-  run --url "$URL"
-  check 'binary for another processor' refused 1 'bu makinede çalışmıyor'
-fi
+check 'terminal does not run' eval 'refused 1 "bu makinede çalışmıyor" && no_leftovers'
 mv /tmp/amd64 "$SRC/serverhelm-terminal-linux-amd64"
 
 useradd --shell /bin/bash serverhelm

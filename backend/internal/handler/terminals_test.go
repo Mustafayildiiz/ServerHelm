@@ -228,6 +228,7 @@ func TestTerminalStream(t *testing.T) {
 	user, host := "/api/v1/terminal/"+id+"/stream", "/agent/v1/terminal/"+id+"/stream"
 	for name, tt := range map[string]struct{ path, bearer string }{
 		"another user": {user, other.access}, "another server": {host, foreignKey},
+		"another login": {user, e.login("owner@serverhelm.test", testPassword).session(200).access},
 	} {
 		if _, status := dial(tt.path, tt.bearer); status != 404 {
 			t.Errorf("%s gets %d, want 404", name, status)
@@ -268,6 +269,31 @@ func TestTerminalStream(t *testing.T) {
 	}
 	if strings.Contains(e.logs.String(), typed) || e.count(`SELECT count(*) FROM audit_logs WHERE metadata::text LIKE '%' || $1 || '%'`, typed) != 0 {
 		t.Error("what was typed is stored")
+	}
+}
+
+// The program is usually waiting already, next to the agent, when somebody opens a terminal.
+func TestOpeningWakesTheProgram(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	owner := e.registerVerified("owner@serverhelm.test")
+	server := e.createServer(owner, "Ev")
+	_, key := e.terminalReady(owner, server)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	polled := make(chan response, 1)
+	go func() { polled <- e.doContext(ctx, "10.9.9.9", "GET", "/agent/v1/terminal/poll", key, nil) }()
+	if err := e.clk.AwaitTimers(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	id := e.openTerminal(owner, server)
+	select {
+	case r := <-polled:
+		if got := r.want(200).json()["sessions"]; !reflect.DeepEqual(got, list(obj{"id": id})) {
+			t.Errorf("sessions = %v", got)
+		}
+	case <-ctx.Done():
+		t.Error("the poll did not wake up")
 	}
 }
 
