@@ -3,4 +3,18 @@
     <color name="ic_launcher_background">#1C1C1E</color>
     <!-- bg/canvas of the design: what is visible before the first frame. -->
     <color name="canvas">#E6EBEF</color>
+    <!-- The widgets: same values as lib/core/theme/app_colors.dart. -->
+    <color name="widget_surface">#F5F8FA</color>
+    <color name="widget_raised">#DCE4E9</color>
+    <color name="widget_tile">#8CDCE4E9</color>
+    <color name="widget_text">#14202B</color>
+    <color name="widget_text_secondary">#465561</color>
+    <color name="widget_text_tertiary">#4F5E6A</color>
+    <color name="widget_accent">#33424E</color>
+    <color name="widget_on_accent">#F5F8FA</color>
+    <color name="widget_success">#146843</color>
+    <color name="widget_warning">#855000</color>
+    <color name="widget_error">#B0251D</color>
+    <color name="widget_success_subtle">#1F146843</color>
+    <color name="widget_error_subtle">#1FB0251D</color>
 </resources>

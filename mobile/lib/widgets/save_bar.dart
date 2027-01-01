@@ -18,11 +18,24 @@ class SaveBar extends StatelessWidget {
     required this.onSave,
     this.busy = false,
     this.wait,
-  });
+  }) : submitLabel = null;
+
+  /// Only one button, as wide as the bar. Closed without [onSubmit].
+  const SaveBar.submit({
+    super.key,
+    required String label,
+    required VoidCallback? onSubmit,
+    this.busy = false,
+  }) : submitLabel = label,
+       onSave = onSubmit,
+       onDiscard = null,
+       changes = 0,
+       wait = null;
 
   final int changes;
-  final VoidCallback onDiscard;
-  final VoidCallback onSave;
+  final VoidCallback? onDiscard;
+  final VoidCallback? onSave;
+  final String? submitLabel;
   final bool busy;
 
   /// Keeps "Kaydet" closed, with a countdown.
@@ -43,10 +56,10 @@ class SaveBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final save = SubmitButton(
-      label: Strings.save,
+      label: submitLabel ?? Strings.save,
       busy: busy,
       wait: wait,
-      expand: false,
+      expand: submitLabel != null,
       oneLine: true,
       onPressed: onSave,
     );
@@ -61,33 +74,35 @@ class SaveBar extends StatelessWidget {
           AppSpacing.s16,
           AppSpacing.s16 + MediaQuery.viewPaddingOf(context).bottom,
         ),
-        child: Row(
-          spacing: AppSpacing.s12,
-          children: [
-            // The countdown takes the place of the number.
-            if (wait == null)
-              Expanded(
-                // Smaller before it breaks: the bar has room for one line.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    Strings.changes(changes),
-                    style: AppText.footnote.copyWith(
-                      color: context.colors.textSecondary,
+        child: submitLabel != null
+            ? save
+            : Row(
+                spacing: AppSpacing.s12,
+                children: [
+                  // The countdown takes the place of the number.
+                  if (wait == null)
+                    Expanded(
+                      // Smaller before it breaks: the bar has room for one line.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          Strings.changes(changes),
+                          style: AppText.footnote.copyWith(
+                            color: context.colors.textSecondary,
+                          ),
+                        ),
+                      ),
                     ),
+                  AppButton.secondary(
+                    label: Strings.cancel,
+                    expand: false,
+                    oneLine: true,
+                    onPressed: busy ? null : onDiscard,
                   ),
-                ),
+                  wait == null ? save : Expanded(child: save),
+                ],
               ),
-            AppButton.secondary(
-              label: Strings.cancel,
-              expand: false,
-              oneLine: true,
-              onPressed: busy ? null : onDiscard,
-            ),
-            wait == null ? save : Expanded(child: save),
-          ],
-        ),
       ),
     );
   }

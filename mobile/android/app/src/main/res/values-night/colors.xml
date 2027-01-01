@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="canvas">#0B0D0F</color>
+    <!-- The widgets: same values as lib/core/theme/app_colors.dart. -->
+    <color name="widget_surface">#191D21</color>
+    <color name="widget_raised">#272D33</color>
+    <color name="widget_tile">#8C272D33</color>
+    <color name="widget_text">#EEF1F4</color>
+    <color name="widget_text_secondary">#A9B2BB</color>
+    <color name="widget_text_tertiary">#9BA5AF</color>
+    <color name="widget_accent">#D3DAE0</color>
+    <color name="widget_on_accent">#0B0D0F</color>
+    <color name="widget_success">#4CD07D</color>
+    <color name="widget_warning">#FFB340</color>
+    <color name="widget_error">#FF7A70</color>
+    <color name="widget_success_subtle">#294CD07D</color>
+    <color name="widget_error_subtle">#29FF7A70</color>
 </resources>

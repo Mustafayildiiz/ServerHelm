@@ -869,4 +869,26 @@ abstract final class Strings {
       'Kapatınca menü düz renk olur, eski telefonlarda daha akıcıdır.';
   static const animations = 'Animasyonlar';
   static const animationsText = 'Kapatınca geçişler anında olur.';
+
+  // Widgets of the home screen (docs/17, Ana ekran widget'ları). The names in the list of
+  // widgets are in strings.xml.
+  static const widgetNoAccess = 'Erişim yok';
+  static const widgetNoAccessText = 'Bu sunucunun üyesi değilsin.';
+  static const widgetNoAlerts = 'Açık uyarı yok';
+  static const widgetAllServers = 'Bütün sunucular';
+  static const widgetStarting = 'Başlatılıyor…';
+  static const server = 'Sunucu';
+  static const titleServicesWidget = "Servisler widget'ı";
+  static const titleServerWidget = "Sunucu widget'ı";
+  static const add = 'Ekle';
+  static const serverWidgetNote = 'Durum, CPU, RAM ve disk gösterilir.';
+  static String chosenOf(int count, int most) => '$count/$most seçili';
+  static String mostServices(int most) => 'En çok $most servis seçebilirsin.';
+  static const mostServicesReached = 'Başkasını seçmek için önce birini kapat.';
+  static const widgetSignIn = 'Giriş yap';
+  static const widgetSignInText =
+      'Widget eklemek için önce uygulamada giriş yap.';
+  static const widgetNoServersText =
+      'Widget eklemek için önce uygulamada bir sunucu ekle.';
+  static const openApp = 'Uygulamayı aç';
 }

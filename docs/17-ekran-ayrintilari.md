@@ -498,7 +498,7 @@ Uygulama ilk açıldığında, girişten önce. Üç sayfa; yana kaydırılır v
 
 Durumlar: <img src="ekranlar/widget-durumlar.png" width="420" alt="Geniş sunucu widget'ı ve özel durumlar"> <img src="ekranlar/widget-durumlar-acik.png" width="420" alt="Geniş sunucu widget'ı ve özel durumlar, açık tema">
 
-Tasarlandı, kodlanmadı ([M-18](isler/M-18-home-widgets.md)). Android'in telefon ana ekranına eklenir; kilit ekranında sunulmaz.
+Android'in telefon ana ekranına eklenir; kilit ekranında sunulmaz.
 
 | Widget | Boyut (hücre) | İçerik | Dokununca |
 |---|---|---|---|
@@ -536,4 +536,12 @@ Tasarlandı, kodlanmadı ([M-18](isler/M-18-home-widgets.md)). Android'in telefo
 | Seçilen servis `missing` | Durum etiketi, düğme yok | 9 |
 | Hiç yüklenmedi | "Yükleniyor…" | - |
 
-**Ayar (çizilmedi):** Servisler ve Sunucu eklenirken açılır, sonra widget'a uzun basınca değiştirilir. Sunucu seçilir (tek sunucu varsa seçili gelir), Servisler'de 1-4 servis işaretlenir; **Ekle**. Seçim yapılmadan çıkılırsa widget eklenmez. Uyarılar'ın ayarı yoktur. Bir widget'tan birden çok eklenebilir.
+**Ayar**
+
+<img src="ekranlar/widget-ayar-dikey.png" width="220" alt="Servisler widget'ının ayarı"> <img src="ekranlar/widget-ayar-acik-dikey.png" width="220" alt="Servisler widget'ının ayarı, açık tema"> <img src="ekranlar/widget-ayar-sunucu-dikey.png" width="220" alt="Sunucu widget'ının ayarı">
+
+- Servisler ve Sunucu eklenirken açılır; sonra widget'a uzun basınca eski seçimle yeniden açılır ve düğmede **Kaydet** yazar. Uyarılar'ın ayarı yoktur. Bir widget'tan birden çok eklenebilir.
+- Başlık "Servisler widget'ı" veya "Sunucu widget'ı". **Sunucu** bölümünden biri seçilir; tek sunucu varsa seçili gelir.
+- **Servisler** bölümü sunucu seçilince görünür: "3/4 seçili" ve 1-4 servis. Sunucuda en çok 4 servis varsa hepsi açık, fazlaysa hepsi kapalı gelir. 4'ten fazlaysa "En çok 4 servis seçebilirsin.", 4'ü dolunca "Başkasını seçmek için önce birini kapat." yazar ve kalan satırlar kapanır. `missing` servis listelenmez. Başka sunucu seçilince seçim baştan başlar.
+- **Ekle** dikeyde altta sabit, yatayda sağ üsttedir; seçim tamamlanmadan kapalıdır. Seçim yapılmadan çıkılırsa widget eklenmez.
+- Oturum yoksa "Giriş yap" · "Widget eklemek için önce uygulamada giriş yap.", sunucu yoksa "Henüz sunucu yok" · "Widget eklemek için önce uygulamada bir sunucu ekle."; ikisinde de **Uygulamayı aç**.

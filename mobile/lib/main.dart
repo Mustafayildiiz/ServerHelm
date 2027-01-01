@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show DartPluginRegistrant;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +14,10 @@ import 'core/router.dart';
 import 'core/routes.dart';
 import 'core/strings.dart';
 import 'core/theme/theme.dart';
+import 'home_widgets/home_widget_provider.dart';
+import 'home_widgets/home_widgets.dart';
+import 'home_widgets/widget_settings_screen.dart';
+import 'home_widgets/widget_target.dart';
 import 'providers/app_providers.dart';
 import 'providers/appearance_provider.dart';
 import 'providers/info_providers.dart';
@@ -48,6 +53,59 @@ Future<void> main() async {
   );
 }
 
+/// Work of the home screen widgets while the app is not running, see `WidgetWork.kt`.
+@pragma('vm:entry-point')
+Future<void> widgetJob() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  DartPluginRegistrant.ensureInitialized();
+  final container = await createAppContainer(AppConfig.fromEnvironment());
+  await WidgetWorker(container).serve();
+}
+
+/// Settings of one home screen widget, see `WidgetSettingsActivity.kt`.
+@pragma('vm:entry-point')
+Future<void> widgetSettings() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final container = await createAppContainer(AppConfig.fromEnvironment());
+  const widgets = HomeWidgets();
+  final edited = await widgets.edited();
+  if (edited == null) return widgets.cancel();
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: WidgetSettingsApp(widget: edited),
+    ),
+  );
+}
+
+/// The settings of a home screen widget look like the app, but have no other pages.
+class WidgetSettingsApp extends ConsumerWidget {
+  const WidgetSettingsApp({super.key, required this.widget});
+
+  final HomeWidget widget;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appearance = ref.watch(appearanceProvider);
+    return MaterialApp(
+      title: Strings.appName,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.of(Brightness.light, appearance.accent),
+      darkTheme: AppTheme.of(Brightness.dark, appearance.accent),
+      themeMode: appearance.theme,
+      locale: const Locale('tr'),
+      supportedLocales: const [Locale('tr')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => AppFrame(
+        glass: appearance.glass,
+        motion: appearance.motion,
+        child: child!,
+      ),
+      home: WidgetSettingsScreen(widget: widget),
+    );
+  }
+}
+
 /// Root widget: theme, routes and the links that open the app.
 class ServerHelmApp extends ConsumerStatefulWidget {
   const ServerHelmApp({super.key});
@@ -61,6 +119,7 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
   late final AppLinks _links = ref.read(appLinksProvider);
   late final GoRouter _router;
   late final StreamSubscription<PushEvent> _pushes;
+  late final WidgetWorker _widgets;
 
   @override
   void initState() {
@@ -86,6 +145,12 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
     ref.listenManual(pushProvider, (_, _) {});
     _pushes = ref.read(pushProvider.notifier).events.listen(_showPush);
     _checkUpdate();
+    _widgets = WidgetWorker(
+      ProviderScope.containerOf(context, listen: false),
+      onOpen: _openFromWidget,
+    );
+    unawaited(_widgets.serve());
+    _openFromWidget();
   }
 
   bool get _needsIntro =>
@@ -96,6 +161,7 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _pushes.cancel().ignore();
+    _widgets.dispose();
     _router.dispose();
     super.dispose();
   }
@@ -105,7 +171,32 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
     if (state == AppLifecycleState.resumed) {
       ref.read(pushProvider.notifier).resumed();
       _checkUpdate();
+    } else if (state == AppLifecycleState.hidden) {
+      // The user may be on the way to the home screen.
+      unawaited(ref.read(homeWidgetsProvider).request());
     }
+  }
+
+  /// A tap on a home screen widget opened the app.
+  Future<void> _openFromWidget() async {
+    final target = await ref.read(homeWidgetsProvider).takeTarget();
+    final location = target == null ? null : WidgetTarget.routeOf(target);
+    if (location == null || !mounted) return;
+    // Signed out, the login screen is the right one.
+    if (!(ref.read(currentUserProvider)?.emailVerified ?? false)) return;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        final navigator = _router.routerDelegate.navigatorKey.currentState;
+        if (!mounted || navigator == null) return;
+        _closeLayer(navigator);
+        if (_router.state.uri.path == location) return;
+        if (const {AppRoutes.servers, AppRoutes.alerts}.contains(location)) {
+          _router.go(location);
+        } else {
+          _open(location);
+        }
+      })
+      ..scheduleFrame();
   }
 
   void _checkUpdate() => ref.read(updateProvider.notifier).check().ignore();
