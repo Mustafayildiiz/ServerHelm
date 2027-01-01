@@ -168,7 +168,9 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen>
           title: Strings.pairingUnfinished,
           action: AppButton(label: Strings.pair, onPressed: pair),
         ),
-      if (server.status == ServerStatus.online) ..._system(server),
+      if (server.status == ServerStatus.online &&
+          server.can(Capability.serverView))
+        ..._system(server),
       if (server.health == ServerHealth.offline) ...[
         ..._queue(ref),
         const _Footnote(Strings.offlineText),
