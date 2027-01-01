@@ -141,9 +141,9 @@ Sunucuda yine port açılmaz: program dışarı bağlanır. WebSocket yalnızca 
 | Denetim | Cümle |
 |---|---|
 | `terminal.enabled` / `terminal.disabled` | Terminal sunucuda açıldı / kapatıldı |
-| `terminal.opened` | Terminale bağlandı |
-| `terminal.closed` | Terminal oturumu bitti ({süre}) |
-| `terminal.denied` | Terminal açmaya çalıştı: {yetkisi yok / parola hatalı} |
+| `terminal.opened` | {aktör}, terminale bağlandı |
+| `terminal.closed` | {aktör}, terminal oturumunu bitirdi ({süre}) |
+| `terminal.denied` | {aktör}, terminal açmayı denedi: {yetkisi yok / parola hatalı} |
 
 ## Mobil
 Ekranlar önce tasarlanır ve proje sahibi onaylar; aşağıdakiler davranıştır.

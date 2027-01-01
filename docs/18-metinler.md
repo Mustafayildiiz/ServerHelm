@@ -149,9 +149,9 @@ Mobil, `AuditLog`'u bu tabloya göre cümleye çevirir. `{aktör}`: `actor.displ
 | `alert.acknowledged` | {aktör}, uyarıyı onayladı: {title} |
 | `alert.resolved` | {aktör}, uyarıyı çözdü: {title} |
 | `terminal.enabled` / `terminal.disabled` | Terminal sunucuda açıldı / kapatıldı |
-| `terminal.opened` | Terminale bağlandı |
-| `terminal.closed` | Terminal oturumu bitti ({süre}) |
-| `terminal.denied` | Terminal açmaya çalıştı: {yetkisi yok / parola hatalı} |
+| `terminal.opened` | {aktör}, terminale bağlandı |
+| `terminal.closed` | {aktör}, terminal oturumunu bitirdi ({süre}) |
+| `terminal.denied` | {aktör}, terminal açmayı denedi: {yetkisi yok / parola hatalı} |
 | `account.password_changed`, `account.password_reset` | Arayüzde gösterilmez (`server_id = NULL`) |
 | bilinmeyen kod | {aktör}, bir işlem yaptı |
 

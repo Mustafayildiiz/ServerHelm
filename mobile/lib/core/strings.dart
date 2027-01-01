@@ -761,6 +761,15 @@ abstract final class Strings {
   static String auditRuleDeleted(String kind) => 'uyarı kuralını sildi: $kind';
   static String auditAcknowledged(String title) => 'uyarıyı onayladı: $title';
   static String auditResolved(String title) => 'uyarıyı çözdü: $title';
+  static const auditTerminalEnabled = 'Terminal sunucuda açıldı';
+  static const auditTerminalDisabled = 'Terminal sunucuda kapatıldı';
+  static const auditTerminalOpened = 'terminale bağlandı';
+  static String auditTerminalClosed(String time) =>
+      'terminal oturumunu bitirdi ($time)';
+  static String auditTerminalDenied(String reason) =>
+      'terminal açmayı denedi: $reason';
+  static const auditNoPermission = 'yetkisi yok';
+  static const auditWrongPassword = 'parola hatalı';
 
   // 11. Alerts and notifications.
   static const alerts = 'Uyarılar';
