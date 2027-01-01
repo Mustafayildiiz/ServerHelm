@@ -2,11 +2,12 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_tile"
     android:layout_width="0dp"
-    android:layout_height="56dp"
+    android:layout_height="wrap_content"
     android:layout_marginHorizontal="4dp"
     android:layout_weight="1"
     android:background="@drawable/widget_tile"
     android:gravity="center_vertical"
+    android:minHeight="56dp"
     android:orientation="horizontal"
     android:paddingStart="10dp"
     android:paddingEnd="4dp">

@@ -80,6 +80,9 @@ class HomeWidgets {
     return _call<void>('ready');
   }
 
+  /// Asks for an update in a job, which goes on when the app is closed.
+  Future<void> request() => _call<void>('request');
+
   Future<List<HomeWidget>> list() async => [
     for (final widget in await _call<List<Object?>>('list') ?? const [])
       HomeWidget.fromMap(widget! as Map<Object?, Object?>),

@@ -23,7 +23,7 @@
                 android:id="@+id/widget_icon"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:importantForAccessibility="no"
+                android:contentDescription="@null"
                 android:src="@drawable/widget_success"/>
 
             <LinearLayout
@@ -69,8 +69,9 @@
 
             <TextView
                 android:id="@+id/widget_label_1"
-                android:layout_width="34dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minWidth="34dp"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif"
                 android:maxLines="1"
@@ -80,6 +81,7 @@
             <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="6dp"
+                android:layout_marginHorizontal="2dp"
                 android:layout_weight="1">
 
                 <ProgressBar
@@ -118,8 +120,9 @@
 
             <TextView
                 android:id="@+id/widget_value_1"
-                android:layout_width="40dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minWidth="40dp"
                 android:gravity="end"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
@@ -137,8 +140,9 @@
 
             <TextView
                 android:id="@+id/widget_label_2"
-                android:layout_width="34dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minWidth="34dp"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif"
                 android:maxLines="1"
@@ -148,6 +152,7 @@
             <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="6dp"
+                android:layout_marginHorizontal="2dp"
                 android:layout_weight="1">
 
                 <ProgressBar
@@ -186,8 +191,9 @@
 
             <TextView
                 android:id="@+id/widget_value_2"
-                android:layout_width="40dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minWidth="40dp"
                 android:gravity="end"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
@@ -205,8 +211,9 @@
 
             <TextView
                 android:id="@+id/widget_label_3"
-                android:layout_width="34dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minWidth="34dp"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif"
                 android:maxLines="1"
@@ -216,6 +223,7 @@
             <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="6dp"
+                android:layout_marginHorizontal="2dp"
                 android:layout_weight="1">
 
                 <ProgressBar
@@ -254,8 +262,9 @@
 
             <TextView
                 android:id="@+id/widget_value_3"
-                android:layout_width="40dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minWidth="40dp"
                 android:gravity="end"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"

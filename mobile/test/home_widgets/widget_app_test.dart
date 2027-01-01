@@ -26,13 +26,15 @@ void main() {
     expect(app.path, AppRoutes.login);
   });
 
-  testWidgets('leaving the app updates, signing out clears', (tester) async {
+  testWidgets('leaving the app asks for a job, signing out clears', (
+    tester,
+  ) async {
     final phone = FakeHomeWidgets(widgets: const [alerts]);
     final app = await TestApp.start(tester, session: TestSession.verified);
     phone.calls.clear();
     await app.sleep(const Duration(minutes: 1));
     await app.settle();
-    expect(phone.names, contains('save'));
+    expect(phone.names, contains('request'));
 
     phone.calls.clear();
     final ended = app.session.signInId;

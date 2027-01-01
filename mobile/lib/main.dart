@@ -173,7 +173,7 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
       _checkUpdate();
     } else if (state == AppLifecycleState.hidden) {
       // The user may be on the way to the home screen.
-      unawaited(_widgets.update());
+      unawaited(ref.read(homeWidgetsProvider).request());
     }
   }
 

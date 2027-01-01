@@ -211,6 +211,10 @@ object HomeWidgets {
                     WidgetWork.ready(app, engine, channel)
                     result.success(null)
                 }
+                "request" -> {
+                    if (exist(app)) WidgetWork.request(app)
+                    result.success(null)
+                }
                 "list" -> result.success(list(app))
                 "save" -> {
                     save(app, call.argument<String>("sign_in_id")!!, call.argument("views")!!)

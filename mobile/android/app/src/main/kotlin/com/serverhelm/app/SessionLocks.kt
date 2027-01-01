@@ -38,6 +38,10 @@ object SessionLocks {
         )
     }
 
+    /** Whether [engine] is renewing the session. Ending it now would sign the user out. */
+    fun isRenewing(engine: FlutterEngine) =
+        owners.any { (name, owner) -> owner === engine && name.startsWith("renewal ") }
+
     private fun acquire(name: String, waiting: Waiting) {
         if (name in owners) {
             queues.getOrPut(name) { ArrayDeque() }.addLast(waiting)

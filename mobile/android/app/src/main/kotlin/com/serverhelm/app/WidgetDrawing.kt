@@ -146,9 +146,12 @@ class WidgetDrawing(private val context: Context, private val id: Int, private v
         views(if (isWide) R.layout.widget_server_wide else R.layout.widget_server).apply {
             val status = view.getString("status")
             setImageViewResource(R.id.widget_icon, icon(view.getString("icon")))
-            // The wide one has other texts.
-            if (isWide) setContentDescription(R.id.widget_icon, status)
-            texts(view.getString("title"), if (isWide) view.getString("detail") else status)
+            // Very large text needs the room of the status, which the icon shows too.
+            val isLarge = context.resources.configuration.fontScale > 1.5f
+            val text = if (isWide) view.getString("detail") else if (isLarge) "" else status
+            texts(view.getString("title"), text)
+            // Not twice.
+            setContentDescription(R.id.widget_icon, if (text == status) "" else status)
             val meters = view.getJSONArray("meters")
             for (i in 0 until meters.length()) meter(METERS[i], meters.getJSONObject(i), isWide)
             age(time)

@@ -40,11 +40,12 @@ object WidgetWork {
     /** The shortest time that Android allows. */
     private const val INTERVAL = 15 * 60_000L
 
-    /** Longer than a start is followed, with its requests. */
+    /** Longer than a start is followed, with its requests. Counted from the last call. */
     private const val LIMIT = 150_000L
+    private const val MORE_TIME = 5_000L
 
     private val handler = Handler(Looper.getMainLooper())
-    private val giveUp = Runnable { finish() }
+    private val giveUp = Runnable { giveUp() }
 
     /** The app, once it takes calls. */
     private var app: Worker? = null
@@ -90,8 +91,12 @@ object WidgetWork {
     }
 
     fun run(context: Context, onFinished: () -> Unit) {
-        val hasStarts = HomeWidgets.starts(context).isNotEmpty()
-        if (!HomeWidgets.exist(context) || (!hasStarts && !isOnline(context))) {
+        if (!HomeWidgets.exist(context)) {
+            cancel(context)
+            onFinished()
+            return
+        }
+        if (HomeWidgets.starts(context).isEmpty() && !isOnline(context)) {
             // The time of old values turns into a date.
             HomeWidgets.drawAll(context)
             onFinished()
@@ -104,8 +109,18 @@ object WidgetWork {
             return
         }
         isRunning = true
-        handler.postDelayed(giveUp, LIMIT)
+        giveUpAfter(LIMIT)
         begin(context)
+    }
+
+    private fun giveUpAfter(time: Long) {
+        handler.removeCallbacks(giveUp)
+        handler.postDelayed(giveUp, time)
+    }
+
+    private fun giveUp() {
+        val engine = headless
+        if (engine != null && SessionLocks.isRenewing(engine)) giveUpAfter(MORE_TIME) else finish()
     }
 
     private fun isOnline(context: Context) =
@@ -184,6 +199,7 @@ object WidgetWork {
 
     private fun call(worker: Worker, method: String, arguments: Any?) {
         open++
+        giveUpAfter(LIMIT)
         val done = {
             // A lost worker does not count any more.
             if (this.worker === worker) {
