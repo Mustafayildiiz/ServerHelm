@@ -10,6 +10,13 @@ Her ekranın içeriği, metinleri ve davranışı. Rota, izin ve uç listesi: [0
 - Detay ekranları: solda geri, ortada başlık. Sağdaki "daha fazla" düğmesi yalnızca **ekran 6**'da ve `server.manage` varsa görünür; diğerlerinde yeri boş kalır.
 - **Yatay (3-17, 24-26):** başlık satırı sabittir: geri · başlık · araç · düğmeler ([ölçüler](../design-system/serverhelm/BILESENLER.md#ekran-düzeni)). Araç, ekranın kendi maddesinde yazar. İçerik altında kayar. Sütun dağılımı verilmemişse kartlar soldan sağa, yukarıdan aşağıya iki sütuna dizilir.
 
+**Açılış ekranı** ([koyu](ekranlar/acilis-dikey.png) · [açık](ekranlar/acilis-acik-dikey.png) · [yatay](ekranlar/acilis-yatay.png))
+- Uygulama açılırken, tüm ekranların üstünde bir kez görünür: iki sunucunun ışıkları sırayla yanar, "ServerHelm" belirir, sonra altındaki ekran açılır. Süreler: [MASTER §7](../design-system/serverhelm/MASTER.md#7-hareket).
+- **Uygulamayı bekletmez.** Ekran altında normal yüklenir. Genel'in sunucuları geldiği veya alınamadığı anda açılış ekranı yarıda da olsa kapanır. Giriş, tanıtım ve e-posta doğrulamada beklenecek veri olmadığı için hemen kapanır. Yanıt gecikirse de kendi süresinden uzun kalmaz.
+- Telefonun ilk kareden önce gösterdiği görüntü aynı işaretin ışıkları sönük halidir, aynı boy ve yerdedir. Rengi telefonun temasını izler, çünkü uygulamanın ayarı o sırada henüz okunmamıştır.
+- Animasyonlar kapalıyken hiç görünmez. Kapanana kadar dokunuş almaz, ekran okuyucuya okunmaz, yazısı yazı boyutuyla büyümez.
+- Telefonda uygulama açık kaldıysa yeniden görünmez.
+
 **Menü:** seçili sekmeye yeniden dokunmak o sekmenin kök ekranına döner; kökteyse bir şey yapmaz. Alt sayfa, diyalog veya bağlam menüsü açıkken menü opak çizilir ([MASTER §6](../design-system/serverhelm/MASTER.md#6-cam-tarifi)).
 
 **Bölüm başlıkları** cümle düzenindedir ("Komut geçmişi"), büyük harfe çevrilmez.

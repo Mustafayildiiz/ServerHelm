@@ -122,3 +122,4 @@ Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx 
 | K-103 | Ana ekrana üç widget eklenir: Uyarılar, Servisler, Sunucu. Yalnızca **Başlat** vardır; durdurma ve yeniden başlatma yoktur | İstek. Widget onay soramaz ve kilidi açık telefonda herkes dokunabilir; başlatmanın zararı küçüktür | S |
 | K-104 | Widget uygulamanın oturumunu kullanır, yenileme ortak tek kilitle yapılır; yeni uç ve ayrı anahtar yoktur | Backend değişmez, uzun ömürlü ikinci bir anahtar oluşmaz. Gerçek telefonda oturum düşerse yalnızca widget'a ait, dar yetkili bir anahtar yeniden değerlendirilir | V |
 | K-105 | Widget'ta geçen süre değil yenileme saati yazar | Widget kendiliğinden yenilenmez; "5 dk önce" donup yanlış kalır | V |
+| K-106 | Açılışta kısa, hareketli bir açılış ekranı vardır; süs amaçlı hareket yasağının tek istisnasıdır | İstek. Boş ekran yerine uygulamanın işareti görünür; ekran hazır olunca kesildiği için süre eklemez | S |

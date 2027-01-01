@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first moment of lib/screens/opening_screen.dart: the lights are still off. 288 dp is
+     the size that Android expects, the mark itself has the 132 dp of the Dart drawing. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="558.545"
+    android:viewportHeight="558.545">
+    <group
+        android:translateX="151.273"
+        android:translateY="151.273">
+        <path
+            android:fillColor="@color/widget_surface"
+            android:pathData="M52,47H204A13,13 0 0 1 217,60V100A13,13 0 0 1 204,113H52A13,13 0 0 1 39,100V60A13,13 0 0 1 52,47Z"
+            android:strokeWidth="14"
+            android:strokeColor="@color/widget_text" />
+        <path
+            android:pathData="M68,80H128"
+            android:strokeWidth="12"
+            android:strokeColor="@color/widget_raised"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="@color/widget_text_tertiary"
+            android:pathData="M170,80A12,12 0 1 1 194,80A12,12 0 1 1 170,80Z" />
+        <path
+            android:fillColor="@color/widget_surface"
+            android:pathData="M52,143H204A13,13 0 0 1 217,156V196A13,13 0 0 1 204,209H52A13,13 0 0 1 39,196V156A13,13 0 0 1 52,143Z"
+            android:strokeWidth="14"
+            android:strokeColor="@color/widget_text" />
+        <path
+            android:pathData="M68,176H128"
+            android:strokeWidth="12"
+            android:strokeColor="@color/widget_raised"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="@color/widget_text_tertiary"
+            android:pathData="M170,176A12,12 0 1 1 194,176A12,12 0 1 1 170,176Z" />
+    </group>
+</vector>
