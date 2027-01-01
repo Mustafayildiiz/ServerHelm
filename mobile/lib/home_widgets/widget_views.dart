@@ -77,44 +77,31 @@ WidgetView serverView(Server server, DateTime now) {
   };
 }
 
-/// [failed] is a service that could not be started just now.
 WidgetView servicesView(
   Server server,
   List<ChosenService> chosen,
-  List<Service> services, {
-  String? failed,
-}) {
+  List<Service> services,
+) {
   final byId = {for (final service in services) service.id: service};
   return {
     'type': 'services',
     'title': server.name,
     'server_id': server.id,
     'rows': [
-      for (final (:id, :name) in chosen)
-        _row(server, id, name, byId[id], isFailed: id == failed),
+      for (final (:id, :name) in chosen) _row(server, id, name, byId[id]),
     ],
     'target': WidgetTarget.services(server.id),
   };
 }
 
-WidgetView _row(
-  Server server,
-  String id,
-  String name,
-  Service? service, {
-  required bool isFailed,
-}) {
+WidgetView _row(Server server, String id, String name, Service? service) {
   final status = service?.status ?? ServiceStatus.missing;
   final active = service?.activeCommand;
   final isStarting = active?.action == CommandAction.start;
   return {
     'id': id,
     'name': service?.name ?? name,
-    'label': isStarting
-        ? Strings.widgetStarting
-        : isFailed
-        ? Strings.widgetStartFailed
-        : serviceStatusLabel(status),
+    'label': isStarting ? Strings.widgetStarting : serviceStatusLabel(status),
     'icon': isStarting
         ? 'clock'
         : switch (status) {

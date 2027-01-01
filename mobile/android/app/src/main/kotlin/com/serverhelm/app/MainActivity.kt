@@ -23,6 +23,10 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Not again after a rotation or from the list of recent apps.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            HomeWidgets.takeIntent(intent)
+        }
         useHighestRefreshRate()
         // Firebase shows a push in this channel while the app is not open. Creating it again
         // keeps what the user has changed in the settings of the phone.
@@ -38,9 +42,15 @@ class MainActivity : FlutterActivity() {
         )
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        HomeWidgets.takeIntent(intent)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         SessionLocks.register(flutterEngine)
+        HomeWidgets.register(this, flutterEngine)
         // See lib/services/email_app.dart.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "serverhelm/email_app")
             .setMethodCallHandler { call, result ->

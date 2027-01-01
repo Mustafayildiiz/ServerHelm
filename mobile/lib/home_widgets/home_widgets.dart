@@ -99,8 +99,9 @@ class HomeWidgets {
   /// Removes what the widgets show and asks to sign in.
   Future<void> clear([String? signInId]) => _call<void>('clear', signInId);
 
-  /// The command of a tap on "Başlat" is over.
-  Future<void> endStart(String serviceId) => _call<void>('endStart', serviceId);
+  /// The command of a tap on "Başlat" is over. A failed one is shown until the next [save].
+  Future<void> endStart(String serviceId, {required bool failed}) =>
+      _call<void>('endStart', {'service_id': serviceId, 'failed': failed});
 
   /// Where the tap that opened the app leads to, once.
   Future<String?> takeTarget() => _call<String>('takeTarget');

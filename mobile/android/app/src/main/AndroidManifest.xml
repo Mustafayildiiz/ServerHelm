@@ -7,6 +7,8 @@
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <!-- Asked after signing in, from Android 13 on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- The widgets are not loaded without a network. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- Plain HTTP is allowed only by the debug manifest.
          No backup: the encryption key of the stored session never leaves the device,
          so a restored copy could not be read. -->
@@ -50,6 +52,62 @@
                 <data android:pathPrefix="/sifirla/"/>
             </intent-filter>
         </activity>
+        <!-- Widgets of the home screen (docs/17). Their settings have an engine of their
+             own; SessionLocks.kt keeps the session safe. -->
+        <activity
+            android:name=".WidgetSettingsActivity"
+            android:exported="true"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true">
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+            </intent-filter>
+        </activity>
+        <receiver
+            android:name=".AlertsWidget"
+            android:exported="false"
+            android:label="@string/widget_alerts">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_alerts"/>
+        </receiver>
+        <receiver
+            android:name=".ServicesWidget"
+            android:exported="false"
+            android:label="@string/widget_services">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_services"/>
+        </receiver>
+        <receiver
+            android:name=".ServerWidget"
+            android:exported="false"
+            android:label="@string/widget_server">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_server"/>
+        </receiver>
+        <receiver android:name=".WidgetTaps" android:exported="false"/>
+        <service
+            android:name=".WidgetJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
         <!-- Full-screen scanner of the QR library. The app shows its own. -->
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"

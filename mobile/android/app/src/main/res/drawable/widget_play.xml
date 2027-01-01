@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phosphor "play", as in lib/core/theme/app_icons.dart. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <path
+        android:fillColor="@color/widget_on_accent"
+        android:pathData="M930,458L353,105Q346,101 337.5,98.5Q329,96 320,96Q311,96 303,98Q295,100 288,104L288,104Q274,112 265,127Q256,142 256,159L256,865Q256,891 274.5,909.5Q293,928 320,928Q320,928 320,928Q320,928 320,928L320,928Q329,928 337.5,925.5Q346,923 354,918L353,919L930,566Q943,558 951.5,543.5Q960,529 960,512Q960,495 951.5,481Q943,467 930,458L930,458L930,458ZM320,864L320,160L895,512L320,864Z"/>
+</vector>

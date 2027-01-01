@@ -35,13 +35,13 @@ class WidgetUpdater {
 
   static Future<void> _wait(Duration time) => Future.delayed(time);
 
-  Future<void> update({String? failed}) {
-    final result = _last.then((_) => _update(failed));
+  Future<void> update() {
+    final result = _last.then((_) => _update());
     _last = result.then<void>((_) {}, onError: (_) {});
     return result;
   }
 
-  Future<void> _update(String? failed) async {
+  Future<void> _update() async {
     final widgets = await _widgets.list();
     if (widgets.isEmpty) return;
     final signInId = _session.signInId;
@@ -52,7 +52,7 @@ class WidgetUpdater {
     }
     final Map<int, WidgetView> views;
     try {
-      views = await _load(widgets, failed);
+      views = await _load(widgets);
     } on ApiException catch (error) {
       if (_session.signInId == null ||
           error.code == ApiErrorCode.emailNotVerified) {
@@ -68,10 +68,7 @@ class WidgetUpdater {
     await _widgets.save(signInId, views);
   }
 
-  Future<Map<int, WidgetView>> _load(
-    List<HomeWidget> widgets,
-    String? failed,
-  ) async {
+  Future<Map<int, WidgetView>> _load(List<HomeWidget> widgets) async {
     final repositories = _repositories();
     final hasAlerts = widgets.any(
       (widget) => widget.kind == HomeWidgetKind.alerts,
@@ -128,7 +125,6 @@ class WidgetUpdater {
                       server,
                       widget.services,
                       services,
-                      failed: failed,
                     ),
                     null => null,
                   },
@@ -159,8 +155,9 @@ class WidgetUpdater {
         hasFailed = !const {403, 404, 409}.contains(error.statusCode);
       }
     }
-    await _widgets.endStart(serviceId);
-    await update(failed: hasFailed ? serviceId : null);
+    // The row says "Başlatılıyor…" until the new values are there.
+    await update();
+    await _widgets.endStart(serviceId, failed: hasFailed);
   }
 
   Future<bool> _start(String serviceId, String key) async {

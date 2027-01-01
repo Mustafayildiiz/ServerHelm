@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widgets of the home screen. Other texts are in lib/core/strings.dart. -->
+    <string name="widget_alerts">Uyarılar</string>
+    <string name="widget_alerts_about">Bütün sunuculardaki açık uyarılar</string>
+    <string name="widget_services">Servisler</string>
+    <string name="widget_services_about">Seçtiğin en çok 4 servis; durmuş olanı başlat</string>
+    <string name="widget_server">Sunucu</string>
+    <string name="widget_server_about">Bir sunucunun durumu, CPU, RAM ve disk</string>
+    <string name="widget_loading">Yükleniyor…</string>
+    <string name="widget_sign_in">Giriş yap</string>
+    <string name="widget_sign_in_text">Görmek için uygulamada giriş yap.</string>
+    <string name="widget_refresh">Yenile</string>
+    <string name="widget_start">%1$s servisini başlat</string>
+    <string name="widget_starting">Başlatılıyor…</string>
+    <string name="widget_start_failed">Başlatılamadı</string>
+    <string name="widget_open_alerts">%1$s açık uyarı</string>
+</resources>
