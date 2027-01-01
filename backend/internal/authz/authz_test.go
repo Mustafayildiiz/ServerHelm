@@ -159,8 +159,8 @@ func (f *fixture) want(user uuid.UUID, permission authz.Permission, serviceID *u
 func TestMatrix(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
-	if len(matrix) != 15 {
-		t.Fatalf("matrix has %d permissions, want 15", len(matrix))
+	if len(matrix) != 16 {
+		t.Fatalf("matrix has %d permissions, want 16", len(matrix))
 	}
 
 	for _, row := range matrix {

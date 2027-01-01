@@ -199,6 +199,7 @@ func TestServerFields(t *testing.T) {
 		"open_alert_count": 2.0, "service_count": 2.0, "member_count": 2.0,
 		"latest_metrics": obj{"ts": "2026-01-31T12:00:00Z", "cpu_pct": 34.0, "mem_pct": 61.2, "disk_pct": 72.0, "temp_c": 54.5},
 		"system":         obj{"ping_ms": nil, "power": nil, "mem_used_bytes": nil, "mem_total_bytes": nil, "disk_used_bytes": nil, "disk_total_bytes": nil, "reboot_required": nil, "net_rx_bps": 1.0, "net_tx_bps": 1.0},
+		"terminal":       "disabled",
 		"created_at":     "2026-01-31T12:00:00Z",
 	}
 	path := "/api/v1/servers/" + id
@@ -207,7 +208,7 @@ func TestServerFields(t *testing.T) {
 	}
 
 	// Another member sees the same server through their own role.
-	want["my_role"] = "operator"
+	want["my_role"], want["terminal"] = "operator", nil
 	want["capabilities"] = list("server.view", "service.view", "alert.ack")
 	want["assignable_roles"] = list()
 	if got := e.do("GET", path, operator.access, nil).want(200).json(); !reflect.DeepEqual(got, want) {

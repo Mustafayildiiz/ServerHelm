@@ -334,16 +334,16 @@ func TestEveryChangeIsAudited(t *testing.T) {
 	}
 
 	requests["POST /api/v1/servers/{id}/terminal"] = func(server string) request {
-		e.terminalReady(owner, server)
+		e.terminalReady(server)
 		return request{body: obj{"password": testPassword}}
 	}
-	requests["POST /agent/v1/terminal/enable"] = func(server string) request { return request{bearer: e.pairedAgent(owner, server)} }
+	requests["POST /agent/v1/terminal/enable"] = func(server string) request { return request{bearer: e.storedAgent(server)} }
 	requests["POST /agent/v1/terminal/disable"] = func(server string) request {
-		key, _ := e.terminalReady(owner, server)
+		key, _ := e.terminalReady(server)
 		return request{bearer: key}
 	}
 	requests["GET /agent/v1/terminal/poll"] = func(server string) request {
-		_, key := e.terminalReady(owner, server)
+		_, key := e.terminalReady(server)
 		e.openTerminal(owner, server) // so that the poll does not wait
 		e.exec(`UPDATE agents SET terminal_last_seen_at = NULL`)
 		return request{bearer: key}

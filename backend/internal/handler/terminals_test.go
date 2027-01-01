@@ -10,16 +10,27 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/google/uuid"
 
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/handler"
+	"github.com/Mustafayildiiz/ServerHelm/backend/internal/token"
 )
 
 func isStream(rt handler.Route) bool { return strings.HasSuffix(rt.Path, "/stream") }
 
-// terminalReady enables the terminal of a server and lets its program poll once.
-func (e *env) terminalReady(owner session, server string) (agentKey, terminalKey string) {
+// storedAgent gives a server a paired agent without the limits of pairing.
+func (e *env) storedAgent(server string) string {
 	e.t.Helper()
-	agentKey = e.pairedAgent(owner, server)
+	key := "shagt_" + uuid.NewString()
+	e.exec(`INSERT INTO agents (server_id, token_hash, pairing_secret_hash, pairing_expires_at, paired_at) VALUES ($1, $2, $2, $3, $3)`,
+		server, token.Hash(key), e.clk.Now())
+	return key
+}
+
+// terminalReady enables the terminal of a server and lets its program poll once.
+func (e *env) terminalReady(server string) (agentKey, terminalKey string) {
+	e.t.Helper()
+	agentKey = e.storedAgent(server)
 	terminalKey, _ = e.do("POST", "/agent/v1/terminal/enable", agentKey, nil).want(201).json()["terminal_token"].(string)
 	e.pollTerminal(terminalKey)
 	return agentKey, terminalKey
@@ -114,7 +125,7 @@ func TestTerminalPassword(t *testing.T) {
 	e := newEnv(t)
 	owner := e.registerVerified("owner@serverhelm.test")
 	server := e.createServer(owner, "Ev")
-	_, key := e.terminalReady(owner, server)
+	_, key := e.terminalReady(server)
 	path := "/api/v1/servers/" + server + "/terminal"
 	for range 5 {
 		if got := e.do("POST", path, owner.access, obj{"password": "wrong password"}).wantError(401, "invalid_credentials")["message"]; got != "Parola hatalı." {
@@ -142,7 +153,7 @@ func TestTerminalPermission(t *testing.T) {
 	server := e.createServer(owner, "Ev")
 	e.addMember(server, admin, "admin")
 	e.addMember(server, second, "operator")
-	e.terminalReady(owner, server)
+	e.terminalReady(server)
 	path := "/api/v1/servers/" + server + "/members/" + admin.userID + "/permissions"
 	read := func() obj { return e.do("GET", path, owner.access, nil).want(200).json() }
 	put := func(role string, grants any, extra obj) response {
@@ -203,8 +214,8 @@ func TestTerminalStream(t *testing.T) {
 	e := newEnv(t)
 	owner, other := e.registerVerified("owner@serverhelm.test"), e.registerVerified("other@serverhelm.test")
 	server, foreign := e.createServer(owner, "Ev"), e.createServer(owner, "Yazlık")
-	_, key := e.terminalReady(owner, server)
-	_, foreignKey := e.terminalReady(owner, foreign)
+	_, key := e.terminalReady(server)
+	_, foreignKey := e.terminalReady(foreign)
 	srv := httptest.NewServer(e.server)
 	defer srv.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -278,7 +289,7 @@ func TestOpeningWakesTheProgram(t *testing.T) {
 	e := newEnv(t)
 	owner := e.registerVerified("owner@serverhelm.test")
 	server := e.createServer(owner, "Ev")
-	_, key := e.terminalReady(owner, server)
+	_, key := e.terminalReady(server)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	polled := make(chan response, 1)
@@ -302,7 +313,7 @@ func TestTerminalOutlivesItsServer(t *testing.T) {
 	e := newEnv(t)
 	owner := e.registerVerified("owner@serverhelm.test")
 	server := e.createServer(owner, "Ev")
-	e.terminalReady(owner, server)
+	e.terminalReady(server)
 	e.openTerminal(owner, server)
 	e.do("DELETE", "/api/v1/servers/"+server, owner.access, nil).want(204)
 	e.terminals.Close()

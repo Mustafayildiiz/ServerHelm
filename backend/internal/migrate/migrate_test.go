@@ -140,7 +140,7 @@ func TestRolesAndPermissionsMatrix(t *testing.T) {
 		"ai.summary", "alert.ack", "alert.manage", "audit.read",
 		"backup.run", "command.history", "logs.read", "member.manage",
 		"report.view", "server.manage", "server.view", "service.restart",
-		"service.start", "service.stop", "service.view",
+		"service.start", "service.stop", "service.view", "terminal.open",
 	}
 	gotPermCodes := make([]string, len(perms))
 	for i, p := range perms {

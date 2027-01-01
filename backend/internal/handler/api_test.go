@@ -569,7 +569,7 @@ func TestRoutePermissions(t *testing.T) {
 		}
 		server := e.createServer(users["owner"], "Ev Sunucusu")
 		if rule.permission == authz.TerminalOpen {
-			e.terminalReady(users["owner"], server)
+			e.terminalReady(server)
 		}
 		path := e.routePath(rt, server)
 		body := rule.body
