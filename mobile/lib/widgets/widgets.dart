@@ -58,6 +58,7 @@ export 'segment.dart';
 export 'server_card.dart';
 export 'service_compact_row.dart';
 export 'service_row.dart';
+export 'system_card.dart';
 export 'setting_row.dart';
 export 'stat_card.dart';
 export 'status_badge.dart';

@@ -89,6 +89,124 @@ void main() {
       );
     });
 
+    group('system', () {
+      Future<List<(String, String, bool)>> cells(
+        WidgetTester tester, {
+        Map<String, Object?>? system,
+        num? temperature = 63,
+        String health = 'ok',
+      }) async {
+        final sample = documentedExample('Server')['latest_metrics']! as Map;
+        await startWith(
+          tester,
+          ServerHttp(
+            servers: [
+              serverJson(
+                's1',
+                health: health,
+                values: {
+                  'system': system,
+                  'latest_metrics': {...sample, 'temp_c': temperature},
+                },
+              ),
+            ],
+          ),
+        );
+        return [
+          for (final card in tester.widgetList<SystemCard>(
+            find.byType(SystemCard),
+          ))
+            for (final cell in card.values)
+              (cell.label, cell.value, cell.warning),
+        ];
+      }
+
+      final example = documentedExample('ServerSystem');
+
+      testWidgets('of a laptop', (tester) async {
+        expect(await cells(tester, system: example), [
+          ('Ping', '42 ms', false),
+          ('Güç', 'Prizde, %100', false),
+          ('İndirme', '1,2 MB/sn', false),
+          ('Yükleme', '0,3 MB/sn', false),
+          ('RAM', '4,2 / 13,5 GB', false),
+          ('Disk', '23 / 466 GB', false),
+          ('Sıcaklık', '63 °C', false),
+          ('Pil sağlığı', '%73', false),
+        ]);
+        expect(find.byType(InfoBanner), findsNothing);
+      });
+
+      testWidgets('on battery, and with an update that waits', (tester) async {
+        final values = await cells(
+          tester,
+          system: {
+            ...example,
+            'reboot_required': true,
+            'power': {
+              'on_battery': true,
+              'battery_pct': 64.4,
+              'battery_health_pct': null,
+            },
+          },
+        );
+        expect(values[1], ('Güç', 'Pilde, %64', true));
+        expect(values.last.$1, 'Sıcaklık');
+        expect(
+          [
+            for (final banner in tester.widgetList<InfoBanner>(
+              find.byType(InfoBanner),
+            ))
+              (banner.title, banner.message),
+          ],
+          [
+            (
+              'Sunucu pille çalışıyor',
+              '%64 kaldı. Fişi veya elektriği kontrol et.',
+            ),
+            (
+              'Yeniden başlatma gerekiyor',
+              'Sistem güncellemesi yeniden başlatınca tamamlanır.',
+            ),
+          ],
+        );
+      });
+
+      testWidgets('without a battery: the temperature moves up', (
+        tester,
+      ) async {
+        final values = await cells(tester, system: {...example, 'power': null});
+        expect(
+          [for (final (label, _, _) in values) label],
+          ['Ping', 'Sıcaklık', 'İndirme', 'Yükleme', 'RAM', 'Disk'],
+        );
+      });
+
+      testWidgets('of an old agent or backend', (tester) async {
+        expect(await cells(tester), [('Sıcaklık', '63 °C', false)]);
+      });
+
+      testWidgets('is left out without any value', (tester) async {
+        expect(await cells(tester, temperature: null), isEmpty);
+        expect(find.text('Sistem'), findsNothing);
+      });
+
+      testWidgets('is left out while the server is offline', (tester) async {
+        final system = {
+          ...example,
+          'reboot_required': true,
+          'power': {
+            'on_battery': true,
+            'battery_pct': 64,
+            'battery_health_pct': null,
+          },
+        };
+        expect(await cells(tester, system: system, health: 'offline'), isEmpty);
+        expect(find.text('Sunucu pille çalışıyor'), findsNothing);
+        expect(find.text('Yeniden başlatma gerekiyor'), findsNothing);
+      });
+    });
+
     testWidgets('leaves out what is not known', (tester) async {
       await startWith(
         tester,

@@ -85,7 +85,11 @@ final _files =
 void main() {
   for (final entry in _files) {
     test('${entry.file}.json is a documented ${entry.object}', () {
-      final documented = documentedExample(entry.object);
+      final documented = {
+        ...documentedExample(entry.object),
+        if (entry.object == 'Server')
+          'system': documentedExample('ServerSystem'),
+      };
       final values = entry.single ? [_fake(entry.file)] : _items(entry.file);
 
       expect(values, isNotEmpty);

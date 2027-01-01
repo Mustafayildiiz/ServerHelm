@@ -70,6 +70,7 @@ Gerçek sunucu ve Docker olmadan ajan gibi davranır; Windows'ta da çalışır.
 |---|---|
 | `--url` | Backend adresi. Varsayılan `http://localhost:8080` |
 | `--cpu 95` | CPU'yu bu yüzdede sabit tutar (0-100); eşik uyarısını denemek için. Verilmezse bütün metrikler varsayılan uyarı eşiklerinin altında dalgalanır |
+| `--battery 64` | Fişi çekilmiş, %64 şarjlı bir laptop gibi davranır; verilmezse pil yoktur |
 | `--fail-rate 0.3` | Komutların bu oranı `failed` döner (0-1; `1` hepsi) ve servis değişmez |
 | `--offline-after 2m` | Bağlandıktan bu süre sonra çevrimdışı olur: istek göndermeyi keser ve kapanır. Yeniden başlatılınca aynı anahtarla bağlanır |
 | `--state-dir` | Anahtarın klasörü. Varsayılan Windows'ta `%AppData%\serverhelm`, Linux'ta `~/.config/serverhelm` |

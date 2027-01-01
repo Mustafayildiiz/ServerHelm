@@ -67,6 +67,22 @@ void main() {
     expect(formatMemory(16 * mb), '0,1 GB');
   });
 
+  test('ping, speed and amounts of a server', () {
+    const gb = 1 << 30;
+    expect(formatPing(42), '42 ms');
+    expect(formatPing(0), '1 ms');
+    expect(formatSpeed(9600000), '1,2 MB/sn');
+    expect(formatSpeed(0), '0,0 MB/sn');
+    expect(
+      formatAmount((4.2 * gb).round(), (13.5 * gb).round()),
+      '4,2 / 13,5 GB',
+    );
+    expect(formatAmount((99.96 * gb).round(), 466 * gb), '100 / 466 GB');
+    expect(formatAmount((334.6 * gb).round(), 999 * gb), '335 / 999 GB');
+    expect(formatAmount(1434 * gb, 4096 * gb), '1,4 / 4 TB');
+    expect(formatAmount(500 * gb, 1000 * gb), '0,5 / 1 TB');
+  });
+
   test('chart times are in the zone of the phone', () {
     final time = DateTime(2030, 12, 6, 4, 5);
     expect(formatClock(time.toUtc()), '04:05');

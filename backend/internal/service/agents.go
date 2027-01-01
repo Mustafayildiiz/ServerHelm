@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -344,13 +345,18 @@ type Heartbeat struct {
 	Version  string
 	OSInfo   string
 	BootedAt *time.Time
+	System   json.RawMessage // a HostSystem, not validated yet
 }
 
 // Heartbeat records a sign of life, brings the server online if it was not, and
 // returns the server time.
 func (a *Agents) Heartbeat(ctx context.Context, agent AgentPrincipal, hb Heartbeat) (time.Time, error) {
+	system, err := encodeHostSystem(parseHostSystem(hb.System))
+	if err != nil {
+		return time.Time{}, err
+	}
 	var now time.Time
-	err := a.store.InTx(ctx, func(q *repository.Queries) error {
+	err = a.store.InTx(ctx, func(q *repository.Queries) error {
 		server, err := lockAgentServer(ctx, q, agent)
 		if err != nil {
 			return err
@@ -362,7 +368,7 @@ func (a *Agents) Heartbeat(ctx context.Context, agent AgentPrincipal, hb Heartbe
 			return fmt.Errorf("update agent: %w", err)
 		}
 		if err := q.SetServerHeartbeat(ctx, repository.SetServerHeartbeatParams{
-			ID: server.ID, BootedAt: hb.BootedAt, OsInfo: cleanText(hb.OSInfo, maxAgentText), Now: now,
+			ID: server.ID, BootedAt: hb.BootedAt, OsInfo: cleanText(hb.OSInfo, maxAgentText), SystemInfo: system, Now: now,
 		}); err != nil {
 			return fmt.Errorf("update server: %w", err)
 		}

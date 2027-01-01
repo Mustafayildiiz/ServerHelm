@@ -256,6 +256,7 @@ type Server struct {
 	BootedAt    *time.Time
 	OsInfo      pgtype.Text
 	CreatedAt   time.Time
+	SystemInfo  []byte
 }
 
 type ServerMember struct {

@@ -375,6 +375,20 @@ abstract final class Strings {
   // 7. Metrics.
   static const disk = 'Disk';
   static const temperature = 'Sıcaklık';
+  static const systemSection = 'Sistem';
+  static const ping = 'Ping';
+  static const power = 'Güç';
+  static const download = 'İndirme';
+  static const upload = 'Yükleme';
+  static const batteryHealth = 'Pil sağlığı';
+  static String pluggedIn(String percent) => 'Prizde, $percent';
+  static String onBattery(String percent) => 'Pilde, $percent';
+  static const onBatteryTitle = 'Sunucu pille çalışıyor';
+  static String onBatteryText(String percent) =>
+      '$percent kaldı. Fişi veya elektriği kontrol et.';
+  static const rebootTitle = 'Yeniden başlatma gerekiyor';
+  static const rebootText =
+      'Sistem güncellemesi yeniden başlatınca tamamlanır.';
   static const metricsFailed = 'Metrikler yüklenemedi';
   static const noMetrics = 'Henüz metrik yok';
   static const noMetricsText = 'Ajan veri gönderince grafikler burada görünür.';

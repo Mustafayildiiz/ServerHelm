@@ -45,7 +45,16 @@ type serverResponse struct {
 	ServiceCount    int64              `json:"service_count"`
 	MemberCount     int64              `json:"member_count"`
 	LatestMetrics   *metricsResponse   `json:"latest_metrics"`
+	System          *systemResponse    `json:"system"`
 	CreatedAt       time.Time          `json:"created_at"`
+}
+
+// systemResponse adds the network speed of the latest sample to what the last
+// heartbeat reported.
+type systemResponse struct {
+	service.HostSystem
+	NetRxBps *int64 `json:"net_rx_bps"`
+	NetTxBps *int64 `json:"net_tx_bps"`
 }
 
 // metricsResponse keeps float32: 61.2 widened to float64 would print as 61.20000076.
@@ -86,6 +95,15 @@ func newServerResponse(s service.ServerDetails) serverResponse {
 		}
 		if s.TempC.Valid {
 			res.LatestMetrics.TempC = &s.TempC.Float32
+		}
+	}
+	if s.System != nil || s.MetricsTs != nil {
+		res.System = &systemResponse{}
+		if s.System != nil {
+			res.System.HostSystem = *s.System
+		}
+		if s.MetricsTs != nil {
+			res.System.NetRxBps, res.System.NetTxBps = &s.NetRxBps.Int64, &s.NetTxBps.Int64
 		}
 	}
 	return res

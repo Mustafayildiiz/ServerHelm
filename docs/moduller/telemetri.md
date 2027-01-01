@@ -23,9 +23,9 @@ Ajan heartbeat ile `HostSystem` gönderir. Yalnızca son değer saklanır: grafi
 | `power.battery_pct` | `capacity`; birden çok pilde ortalama |
 | `power.battery_health_pct` | `energy_full / energy_full_design`, yoksa `charge_full / charge_full_design`; birden çok pilde en düşüğü; 100'ü aşarsa 100 |
 | `mem_*`, `disk_*` | Yüzdelerle aynı kaynak ve aynı `DISK_PATH`. Kök kullanıcıya ayrılan alan yüzünden disk yüzdesi bu iki sayının oranından biraz farklı olabilir |
-| `reboot_required` | `/run/reboot-required` varsa `true`. Dosya Debian ve Ubuntu'ya özgüdür; diğer dağıtımlarda `null` |
+| `reboot_required` | `/run/reboot-required` varsa `true`. Debian ve Ubuntu'da dosya yoksa `false`; diğer dağıtımlar bu dosyayı yazmadığı için `null` |
 
-- Ping ölçümü heartbeat'i geciktirmez: ayrı çalışır, heartbeat biten son ölçümü taşır. Son ölçüm başarısızsa `null` gider.
+- Ping ölçümü heartbeat'i geciktirmez: ayrı çalışır, heartbeat biten son ölçümü taşır. Son ölçüm başarısızsa `null` gider. Her heartbeat bir sonraki ölçümü başlatır; ilk heartbeat'te ping yoktur.
 - Okunamayan alan `null` olur, diğerleri gönderilir. Ajan root yetkisi almaz ve program çalıştırmaz.
 - **Doğrulama (backend, alan başına):** yüzde 0-100 dışında, `ping_ms` 1-3000 dışında, toplam 0 veya altında, kullanılan negatif ya da toplamdan büyük ise o alan (miktarlarda çift) `null` saklanır. Heartbeat yine 200 döner, sunucu çevrimiçi kalır.
 - Fan hızı okunmaz, fan denetlenmez (K-108).

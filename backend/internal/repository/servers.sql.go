@@ -16,7 +16,7 @@ import (
 const createServer = `-- name: CreateServer :one
 INSERT INTO servers (name, description, owner_id, created_at)
 VALUES ($1, $2, $3, $4)
-RETURNING id, name, description, owner_id, status, last_seen_at, booted_at, os_info, created_at
+RETURNING id, name, description, owner_id, status, last_seen_at, booted_at, os_info, created_at, system_info
 `
 
 type CreateServerParams struct {
@@ -44,6 +44,7 @@ func (q *Queries) CreateServer(ctx context.Context, arg CreateServerParams) (Ser
 		&i.BootedAt,
 		&i.OsInfo,
 		&i.CreatedAt,
+		&i.SystemInfo,
 	)
 	return i, err
 }
@@ -59,12 +60,12 @@ func (q *Queries) DeleteServer(ctx context.Context, id uuid.UUID) error {
 }
 
 const listServerDetails = `-- name: ListServerDetails :many
-SELECT s.id, s.name, s.description, s.status, s.last_seen_at, s.booted_at, s.os_info, s.created_at,
+SELECT s.id, s.name, s.description, s.status, s.last_seen_at, s.booted_at, s.os_info, s.system_info, s.created_at,
        a.version AS agent_version, (a.token_hash IS NOT NULL)::boolean AS agent_paired,
        (SELECT count(*) FROM alerts al WHERE al.server_id = s.id AND al.status IN ('open', 'acknowledged')) AS open_alert_count,
        (SELECT count(*) FROM services sv WHERE sv.server_id = s.id AND sv.status <> 'missing') AS service_count,
        (SELECT count(*) FROM server_members sm WHERE sm.server_id = s.id) AS member_count,
-       ms.ts AS metrics_ts, ms.cpu_pct, ms.mem_pct, ms.disk_pct, ms.temp_c
+       ms.ts AS metrics_ts, ms.cpu_pct, ms.mem_pct, ms.disk_pct, ms.temp_c, ms.net_rx_bps, ms.net_tx_bps
 FROM servers s
 LEFT JOIN agents a ON a.server_id = s.id AND a.revoked_at IS NULL
 LEFT JOIN metric_samples ms ON ms.server_id = s.id
@@ -88,6 +89,7 @@ type ListServerDetailsRow struct {
 	LastSeenAt     *time.Time
 	BootedAt       *time.Time
 	OsInfo         pgtype.Text
+	SystemInfo     []byte
 	CreatedAt      time.Time
 	AgentVersion   pgtype.Text
 	AgentPaired    bool
@@ -99,6 +101,8 @@ type ListServerDetailsRow struct {
 	MemPct         pgtype.Float4
 	DiskPct        pgtype.Float4
 	TempC          pgtype.Float4
+	NetRxBps       pgtype.Int8
+	NetTxBps       pgtype.Int8
 }
 
 // Callers pass only ids the Authorizer allowed. The name search ignores case and
@@ -120,6 +124,7 @@ func (q *Queries) ListServerDetails(ctx context.Context, arg ListServerDetailsPa
 			&i.LastSeenAt,
 			&i.BootedAt,
 			&i.OsInfo,
+			&i.SystemInfo,
 			&i.CreatedAt,
 			&i.AgentVersion,
 			&i.AgentPaired,
@@ -131,6 +136,8 @@ func (q *Queries) ListServerDetails(ctx context.Context, arg ListServerDetailsPa
 			&i.MemPct,
 			&i.DiskPct,
 			&i.TempC,
+			&i.NetRxBps,
+			&i.NetTxBps,
 		); err != nil {
 			return nil, err
 		}
@@ -143,7 +150,7 @@ func (q *Queries) ListServerDetails(ctx context.Context, arg ListServerDetailsPa
 }
 
 const lockServer = `-- name: LockServer :one
-SELECT id, name, description, owner_id, status, last_seen_at, booted_at, os_info, created_at
+SELECT id, name, description, owner_id, status, last_seen_at, booted_at, os_info, created_at, system_info
 FROM servers
 WHERE id = $1
 FOR UPDATE
@@ -163,6 +170,7 @@ func (q *Queries) LockServer(ctx context.Context, id uuid.UUID) (Server, error) 
 		&i.BootedAt,
 		&i.OsInfo,
 		&i.CreatedAt,
+		&i.SystemInfo,
 	)
 	return i, err
 }
@@ -191,15 +199,17 @@ func (q *Queries) MarkSilentServersOffline(ctx context.Context, lastSeenBefore t
 
 const setServerHeartbeat = `-- name: SetServerHeartbeat :exec
 UPDATE servers
-SET status = 'online', last_seen_at = $1::timestamptz, booted_at = $2, os_info = $3
-WHERE id = $4
+SET status = 'online', last_seen_at = $1::timestamptz, booted_at = $2, os_info = $3,
+    system_info = $4
+WHERE id = $5
 `
 
 type SetServerHeartbeatParams struct {
-	Now      time.Time
-	BootedAt *time.Time
-	OsInfo   pgtype.Text
-	ID       uuid.UUID
+	Now        time.Time
+	BootedAt   *time.Time
+	OsInfo     pgtype.Text
+	SystemInfo []byte
+	ID         uuid.UUID
 }
 
 func (q *Queries) SetServerHeartbeat(ctx context.Context, arg SetServerHeartbeatParams) error {
@@ -207,6 +217,7 @@ func (q *Queries) SetServerHeartbeat(ctx context.Context, arg SetServerHeartbeat
 		arg.Now,
 		arg.BootedAt,
 		arg.OsInfo,
+		arg.SystemInfo,
 		arg.ID,
 	)
 	return err

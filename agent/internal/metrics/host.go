@@ -45,6 +45,7 @@ type Host struct {
 
 type diskResult struct {
 	percent float64
+	amount  *Amount
 	err     error
 }
 
@@ -53,8 +54,8 @@ func (h *Host) Read(ctx context.Context) (Reading, error) {
 	var r Reading
 	var cpuErr, memErr, diskErr, netErr error
 	r.CPU, cpuErr = readCPU(ctx)
-	r.MemPct, memErr = readMemory(ctx)
-	r.DiskPct, diskErr = h.readDisk(ctx)
+	r.MemPct, r.Memory, memErr = readMemory(ctx)
+	r.DiskPct, r.Disk, diskErr = h.readDisk(ctx)
 	r.Network, netErr = h.readNetwork(ctx)
 	// The error can come with values, because some sensors work and some do not.
 	// Without any the temperature is unknown, which is normal.
@@ -77,20 +78,20 @@ func readCPU(ctx context.Context) (CPUTime, error) {
 	return CPUTime{Busy: busy, Total: busy + t.Idle + t.Iowait}, nil
 }
 
-func readMemory(ctx context.Context) (float64, error) {
+func readMemory(ctx context.Context) (float64, *Amount, error) {
 	memory, err := mem.VirtualMemoryWithContext(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("read memory: %w", err)
+		return 0, nil, fmt.Errorf("read memory: %w", err)
 	}
 	if memory.Total == 0 {
-		return 0, errors.New("read memory: no values")
+		return 0, nil, errors.New("read memory: no values")
 	}
-	return memory.UsedPercent, nil
+	return memory.UsedPercent, newAmount(memory.Used, memory.Total), nil
 }
 
 // readDisk gives up after a while, but the request itself cannot be canceled.
 // The next call waits for the same one instead of adding another.
-func (h *Host) readDisk(ctx context.Context) (float64, error) {
+func (h *Host) readDisk(ctx context.Context) (float64, *Amount, error) {
 	ctx, cancel := context.WithTimeout(ctx, diskTimeout)
 	defer cancel()
 	if h.disk == nil {
@@ -104,19 +105,19 @@ func (h *Host) readDisk(ctx context.Context) (float64, error) {
 			case usage.Total == 0:
 				result <- diskResult{err: errors.New("the file system has no size")}
 			default:
-				result <- diskResult{percent: usage.UsedPercent}
+				result <- diskResult{percent: usage.UsedPercent, amount: newAmount(usage.Used, usage.Total)}
 			}
 		}()
 	}
 	select {
 	case <-ctx.Done():
-		return 0, fmt.Errorf("read disk %s: %w", h.DiskPath, ctx.Err())
+		return 0, nil, fmt.Errorf("read disk %s: %w", h.DiskPath, ctx.Err())
 	case result := <-h.disk:
 		h.disk = nil
 		if result.err != nil {
-			return 0, fmt.Errorf("read disk %s: %w", h.DiskPath, result.err)
+			return 0, nil, fmt.Errorf("read disk %s: %w", h.DiskPath, result.err)
 		}
-		return result.percent, nil
+		return result.percent, result.amount, nil
 	}
 }
 

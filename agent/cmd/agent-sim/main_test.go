@@ -172,6 +172,12 @@ func TestPairCommandResult(t *testing.T) {
 	if b := heartbeat.Body; b["version"] != "sim" || b["os_info"] != osInfo || b["booted_at"] != "2026-01-31T14:32:00Z" {
 		t.Errorf("heartbeat = %v", b)
 	}
+	if system, _ := heartbeat.Body["system"].(map[string]any); system["power"] != nil || system["ping_ms"] == nil || system["mem_used_bytes"] == nil {
+		t.Errorf("system = %v", system)
+	}
+	if power := system(s.clock.Now(), 64).Power; power == nil || !power.OnBattery || power.BatteryPct != 64 {
+		t.Errorf("--battery 64: power = %+v", power)
+	}
 	// The sample data of docs/12-kurulum-ve-yayin.md.
 	want := []map[string]any{
 		{"external_ref": "minecraft", "name": "minecraft", "kind": "game_server", "image": "itzg/minecraft-server", "mem_limit_bytes": 2147483648.0, "status": "running"},

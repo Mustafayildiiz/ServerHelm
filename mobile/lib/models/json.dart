@@ -18,6 +18,7 @@ extension type const Json._(Map<String, Object?> _values) {
   String string(String key) => _read(key);
   String? stringOrNull(String key) => _read(key);
   bool boolean(String key) => _read(key);
+  bool? booleanOrNull(String key) => _read(key);
   int integer(String key) => _read<num>(key).toInt();
   int? integerOrNull(String key) => _read<num?>(key)?.toInt();
 

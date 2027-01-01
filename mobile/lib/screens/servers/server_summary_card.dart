@@ -22,7 +22,7 @@ class ServerSummaryCard extends ConsumerStatefulWidget {
 
   final Server server;
 
-  /// Screen 3: gauges, and temperature and alerts below them. The screen itself says what
+  /// Screen 3: gauges, and temperature, ping, battery and alerts below them. The screen itself says what
   /// an offline agent means.
   final bool isOverview;
   final VoidCallback? onTap;
@@ -49,6 +49,8 @@ class _ServerSummaryCardState extends ConsumerState<ServerSummaryCard> {
     };
     final managed = server.can(Capability.serverManage);
     final metrics = server.latestMetrics;
+    // Old values would mislead here: the power may be back.
+    final system = server.health == ServerHealth.offline ? null : server.system;
     return Keep(
       // Without the time of the metrics, which changes with every refresh.
       value: (
@@ -70,7 +72,15 @@ class _ServerSummaryCardState extends ConsumerState<ServerSummaryCard> {
           _ => null,
         },
         overview: widget.isOverview
-            ? (temperature: metrics?.tempC, alerts: server.openAlertCount)
+            ? (
+                temperature: metrics?.tempC,
+                ping: system?.pingMs,
+                battery: switch (system?.power) {
+                  ServerPower(onBattery: true, :final batteryPct) => batteryPct,
+                  _ => null,
+                },
+                alerts: server.openAlertCount,
+              )
             : null,
         managed: managed,
         opens: widget.onTap != null,
@@ -112,6 +122,10 @@ class _ServerSummaryCardState extends ConsumerState<ServerSummaryCard> {
               if (paired) ...[
                 if (overview.temperature case final celsius?)
                   (Strings.temperature, formatTemperature(celsius)),
+                if (overview.ping case final ms?)
+                  (Strings.ping, formatPing(ms)),
+                if (overview.battery case final percent?)
+                  (null, Strings.onBattery(formatPercent(percent))),
                 if (overview.alerts > 0)
                   (null, Strings.openAlerts(overview.alerts)),
               ],
