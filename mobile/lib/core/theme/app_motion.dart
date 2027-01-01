@@ -30,6 +30,10 @@ abstract final class AppMotion {
   static const sheetEnter = Duration(milliseconds: 340);
   static const sheetExit = Duration(milliseconds: 220);
 
+  // The opening. It never holds back an app that is ready.
+  static const opening = Duration(milliseconds: 820);
+  static const openingExit = Duration(milliseconds: 240);
+
   // Dialog, context menu and snackbar.
   static const enterDuration = Duration(milliseconds: 200);
   static const exitDuration = Duration(milliseconds: 150);

@@ -27,6 +27,10 @@ class MainActivity : FlutterActivity() {
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             HomeWidgets.takeIntent(intent)
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // The app goes on with the same picture, so it must not fade out first.
+            splashScreen.setOnExitAnimationListener { it.remove() }
+        }
         useHighestRefreshRate()
         // Firebase shows a push in this channel while the app is not open. Creating it again
         // keeps what the user has changed in the settings of the phone.

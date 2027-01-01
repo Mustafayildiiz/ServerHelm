@@ -23,6 +23,7 @@ import 'providers/appearance_provider.dart';
 import 'providers/info_providers.dart';
 import 'providers/push_provider.dart';
 import 'providers/update_provider.dart';
+import 'screens/opening_screen.dart';
 import 'screens/update_row.dart';
 import 'services/app_links.dart';
 import 'services/firebase_push_service.dart';
@@ -48,7 +49,7 @@ Future<void> main() async {
   runApp(
     UncontrolledProviderScope(
       container: container,
-      child: const ServerHelmApp(),
+      child: const ServerHelmApp(opening: true),
     ),
   );
 }
@@ -108,7 +109,10 @@ class WidgetSettingsApp extends ConsumerWidget {
 
 /// Root widget: theme, routes and the links that open the app.
 class ServerHelmApp extends ConsumerStatefulWidget {
-  const ServerHelmApp({super.key});
+  const ServerHelmApp({super.key, this.opening = false});
+
+  /// Whether the opening covers the start of the app.
+  final bool opening;
 
   @override
   ConsumerState<ServerHelmApp> createState() => _ServerHelmAppState();
@@ -296,7 +300,7 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
       builder: (context, child) => AppFrame(
         glass: appearance.glass,
         motion: appearance.motion,
-        child: child!,
+        child: widget.opening ? OpeningScreen(child: child!) : child!,
       ),
       routerConfig: _router,
     );

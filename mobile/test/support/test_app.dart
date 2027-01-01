@@ -63,6 +63,7 @@ class TestApp {
     Releases? releases,
     String? supportEmail,
     bool intro = false,
+    bool opening = false,
     Size size = portrait,
     Map<String, Object>? preferences = const {},
   }) async {
@@ -118,11 +119,12 @@ class TestApp {
       UncontrolledProviderScope(
         container: container,
         // For tool/screens.dart.
-        child: const RepaintBoundary(child: ServerHelmApp()),
+        child: RepaintBoundary(child: ServerHelmApp(opening: opening)),
       ),
     );
     final app = TestApp._(tester, container, store, clock);
-    await app.settle();
+    // The tests of the opening look at its single moments.
+    if (!opening) await app.settle();
     return app;
   }
 
