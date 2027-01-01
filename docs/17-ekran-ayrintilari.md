@@ -86,6 +86,8 @@ Uyarı yok, çevrimdışı, izleyici ve eşleşme bekleyen: <img src="ekranlar/d
 
 Üçten fazla sunucu ve cam efekti kapalı: <img src="ekranlar/durum-genel-cok-sunucu.png" width="190" alt="Genel, üçten fazla sunucu"> <img src="ekranlar/durum-genel-cam-kapali.png" width="190" alt="Genel, cam efekti kapalı">
 
+Ping ve pil (M-20 çizimi; kartın bilgi satırı geçerlidir, kalan bölümler yukarıdaki gibidir): <img src="ekranlar/sistem-genel.png" width="190" alt="Genel kartında ping"> <img src="ekranlar/sistem-genel-pil.png" width="190" alt="Genel kartında ping ve pil">
+
 Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunucu kartları · (çevrimdışıysa) bilgi kutusu · Servisler · Son 24 saat · Son işlemler. Uyarı satırı **bütün** sunuculara, kartların altındaki bölümler **görünen karttaki** sunucuya aittir.
 
 - **Yeni sürüm satırı** (`Row/Setting`, ikon `download-simple`; çizilmedi): yalnızca telefondakinden yüksek bir sürüm varken, sunucu olmasa da en üstte. Metin [18](18-metinler.md#yeni-sürüm)'de. Dokununca APK'nın adresi tarayıcıda açılır. Kapatma düğmesi yoktur; sürüm kurulunca kalkar. Yatayda sağ sütunun başındadır. Yeni sürüm bildirimine dokununca Genel açılır ve aynı adres kendiliğinden açılır; oturum yoksa yalnızca adres açılır. Uygulama açıkken gelen bildirim snackbar göstermez, satır belirir.
@@ -99,7 +101,7 @@ Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunuc
   - Yenilemede satır yerinden oynamaz. Sıra değişse, başka bir sunucu silinse veya telefon çevrilse de görünen sunucu aynı kalır; o sunucu silinirse yerine gelen görünür.
 - **Kartın içeriği:** başlık satırı aşağıdaki kurallarla aynıdır.
   - Üç kadran (`Gauge`): CPU, RAM, Disk. Yayın rengi değerin düzeyinden gelir (aşağıda); sunucunun durumunu başlıktaki ikon verir.
-  - Altında bilgi satırı: Sıcaklık (`temp_c` `null` değilse) · "{n} açık uyarı" (`open_alert_count` 0'dan büyükse).
+  - Altında bilgi satırı: Sıcaklık (`temp_c` `null` değilse) · Ping (`system.ping_ms` `null` değilse) · "Pilde, %{battery_pct}" (yalnızca `on_battery = true`) · "{n} açık uyarı" (`open_alert_count` 0'dan büyükse). Sığmayan bilgi alt satıra geçer. Sunucu çevrimdışıyken Ping ve pil yazılmaz.
   - Eşleşme bekleyen kartta kadran ve bilgi satırı yerine ortada ikon ve not vardır: eşleştirebilen kişide `qr-code`, diğerlerinde saat.
   - Dokununca 6. Ekran okuyucu kartı tek cümle okur: "Ev Sunucusu, Çevrimiçi, CPU yüzde 34, RAM yüzde 61, Disk yüzde 72", ardından kartta yazan diğer bilgiler; değer yoksa "bilinmiyor". Kalem düğmesi ayrı okunur.
 - **Görünen sunucunun bölümleri:** kart yerine oturunca o sunucuya geçer; kaydırırken aradaki sunucular için istek gönderilmez. Her bölüm kendi yükleniyor ve hata durumunu gösterir, biri yüklenemezse diğerleri kalır. Sunucu `pending` ise hiçbiri görünmez.
@@ -143,6 +145,23 @@ Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunuc
 <img src="ekranlar/06-dikey.png" width="220" alt="Sunucu detayı ve düzenleme sayfası dikey"> <img src="ekranlar/06-yatay.png" width="420" alt="Sunucu detayı yatay"> <img src="ekranlar/durum-sunucu-duzenle-acik.png" width="220" alt="Sunucuyu düzenle açık tema"> <img src="ekranlar/durum-ajan-cevrimdisi.png" width="220" alt="Ajan çevrimdışı durumu">
 
 - `Card/Server`; altında varsa açıklama ve "{os_info} · ajan {agent_version}" (Footnote)
+- **Kutular** (`online` iken, açıklama satırının altında, bu sırayla; kapatma düğmesi yoktur, durum düzelince kalkar):
+  - `power.on_battery = true`: uyarı, "Sunucu pille çalışıyor" / "%{battery_pct} kaldı. Fişi veya elektriği kontrol et."
+  - `reboot_required = true`: bilgi, "Yeniden başlatma gerekiyor" / "Sistem güncellemesi yeniden başlatınca tamamlanır." Uygulama sunucuyu yeniden başlatmaz.
+- **Sistem** (`Card/System`, `server.view`; yalnızca `online` iken): iki sütun, yazı ölçeği 1,5'i aşınca tek sütun. Değerler 30 sn'de bir ekranla birlikte yenilenir. Kart dokunulmaz.
+
+| Sıra | Etiket | Değer ([biçim](18-metinler.md#biçimler)) |
+|---|---|---|
+| 1 | Ping | `ping_ms` |
+| 2 | Güç | "Prizde, %{battery_pct}" · "Pilde, %{battery_pct}" (başında `warning` 16) |
+| 3, 4 | İndirme, Yükleme | `net_rx_bps`, `net_tx_bps` |
+| 5, 6 | RAM, Disk | kullanılan / toplam |
+| 7 | Sıcaklık | `latest_metrics.temp_c` |
+| 8 | Pil sağlığı | `battery_health_pct` |
+
+  Değeri `null` olan hücre çizilmez, sonrakiler yerini doldurur; Güç yoksa yerine Sıcaklık gelir. Hiç değer yoksa bölüm görünmez. Ekran okuyucu etiket ve değeri birlikte okur.
+
+  Çizimler (M-20; değerler ve çalışma süresi metni örnektir): <img src="ekranlar/sistem-detay.png" width="190" alt="Sistem bölümü, laptop prizde"> <img src="ekranlar/sistem-detay-pil.png" width="190" alt="Sunucu pille çalışıyor"> <img src="ekranlar/sistem-detay-masaustu.png" width="190" alt="Pilsiz sunucu, yeniden başlatma gerekiyor"> <img src="ekranlar/sistem-detay-acik.png" width="190" alt="Sistem bölümü, açık tema"> <img src="ekranlar/sistem-detay-yatay.png" width="420" alt="Sistem bölümü yatay">
 - **İzleme** grubu:
 
 | Satır (ikon) | Değer | Görünürlük |
@@ -156,7 +175,7 @@ Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunuc
 
 - **Yönetim (yalnızca sahip)** grubu, `server.manage`: Sunucuyu düzenle (`pencil-simple`) → alt sayfa · Sunucuyu sil (`trash`, `status/error`) → onay. "Daha fazla" menüsü aynı eylemlere ek olarak "Ajan anahtarını iptal et" (`key`) içerir.
 - **Alt sayfa "Sunucuyu düzenle":** Sunucu adı · Açıklama · **Kaydet** · Ajan anahtarını iptal et (Secondary; `agent_paired = false` iken gizli, "Daha fazla" menüsünde de) · Sunucuyu sil (Danger quiet). Klavye açılınca alt sayfa yukarı çıkar, arkadaki ekran yeniden yerleşmez.
-- **Yatay:** sol sütun kart ve Yönetim, sağ sütun İzleme.
+- **Yatay:** sol sütun kart, kutular, Sistem ve Yönetim; sağ sütun İzleme.
 - **`pending`, `agent_paired = false`:** bilgi kutusu "Eşleştirme tamamlanmadı" + **Eşleştir** → 5 adım 2.
 - **`pending`, `agent_paired = true`:** eşleştirme kutusu yok, karta dokunmak eşleştirmeyi açmaz; kart notu (3 ve 4'te de) "Eşleştirildi. Ajan bağlanıyor…". Ajan hiç bağlanmazsa çıkış yolu anahtarı iptal edip yeniden eşleştirmektir.
 - Kaydettikten sonra snackbar "Sunucu güncellendi"; anahtar iptalinden sonra "Ajan anahtarı iptal edildi".

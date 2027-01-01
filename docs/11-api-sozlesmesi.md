@@ -70,6 +70,22 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 - `open_alert_count`: `open` + `acknowledged` uyarılar. `service_count`: `missing` olanlar hariç.
 - `latest_metrics`: son bilinen örnek; sunucu çevrimdışıyken de döner, hiç örnek yoksa `null`.
 - "12 gün çalışıyor" metni `booted_at`'ten hesaplanır.
+- Yukarıdaki alanlara ek olarak `system`: `ServerSystem`; hiçbir değeri yoksa `null`. B-15'ten önceki backend bu alanı göndermez, mobil bunu `null` sayar.
+
+**ServerSystem**
+```json
+{
+  "ping_ms": 42,
+  "power": { "on_battery": false, "battery_pct": 100, "battery_health_pct": 73 },
+  "mem_used_bytes": 4509715661, "mem_total_bytes": 14495514624,
+  "disk_used_bytes": 24696061952, "disk_total_bytes": 500363689984,
+  "net_rx_bps": 9600000, "net_tx_bps": 2400000,
+  "reboot_required": false
+}
+```
+- Son bilinen değerlerdir; sunucu çevrimdışıyken de döner. Her alan tek başına `null` olabilir: okunamadı veya ajan eski.
+- `power`: pili olmayan makinede `null`. `battery_health_pct` ayrıca `null` olabilir.
+- `net_*`: son örnekten, **bit/sn** (`Sample` ile aynı). Diğerleri son heartbeat'ten.
 
 ### Service
 ```json
@@ -328,7 +344,7 @@ Davet hataları: 404 `invite_not_found`; 410 `invite_expired`, `invite_revoked`,
 |---|---|---|---|
 | `POST /pair/start` | yok | `{version, os_info}` | 201 `{code: "K7F2-9QXM", pairing_secret, expires_at}` |
 | `GET /pair/status` | `Bearer <pairing_secret>` | - | 25 sn'ye kadar bekler; aşağıya bakın |
-| `POST /heartbeat` | ajan | `{version, os_info, booted_at}` | 200 `{server_time}` |
+| `POST /heartbeat` | ajan | `{version, os_info, booted_at, system?: HostSystem\|null}` | 200 `{server_time}` |
 | `POST /metrics` | ajan | `{samples: Sample[]}` (en çok 120) | 200 `{accepted, dropped}` |
 | `PUT /services` | ajan | `{services: AgentService[]}` (**tam liste**) | 204 |
 | `GET /commands/poll` | ajan | - | 25 sn'ye kadar bekler; 200 `{commands: AgentCommand[]}` (boş olabilir) |
@@ -342,6 +358,8 @@ Davet hataları: 404 `invite_not_found`; 410 `invite_expired`, `invite_revoked`,
 { "status": "expired" }
 ```
 `agent_token` yalnızca **bir kez** döner. Sonraki istek 401 alır.
+
+**HostSystem**: `{ping_ms|null, power: {on_battery, battery_pct, battery_health_pct|null}|null, mem_used_bytes|null, mem_total_bytes|null, disk_used_bytes|null, disk_total_bytes|null, reboot_required|null}`. Geçersiz değer heartbeat'i reddettirmez, yalnızca o alan `null` saklanır ([kurallar](moduller/telemetri.md#sistem-bilgisi)).
 
 **Sample**: `{ts, cpu_pct, mem_pct, disk_pct, temp_c|null, net_rx_bps, net_tx_bps}`
 

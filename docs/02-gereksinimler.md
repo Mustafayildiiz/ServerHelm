@@ -34,6 +34,7 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 | FR-22 | Ham metrik saatlik özete çevrilir; ham veri 7 gün, özet 1 yıl saklanır | S |
 | FR-23 | Sunucu raporu (7/30/90 gün): çalışma süresi %, çevrimdışı süre, komut sayısı, reddedilen komut, açılan/çözülen uyarı, günlük komut grafiği | M |
 | FR-24 | İnternet kesintisinde ajan en fazla son 1 saatlik metriği tamponlar ve bağlantı gelince gönderir | S |
+| FR-25 | Sunucunun ping süresi, güç ve pil durumu, ağ hızı, RAM ve disk miktarı ve yeniden başlatma gereği gösterilir; okunamayan değer gösterilmez | S |
 
 ## Servisler ve komutlar
 | ID | Gereksinim | Ö |
