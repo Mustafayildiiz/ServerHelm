@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
-/// Paths of the 31 screens (docs/05).
+/// Paths of the 35 screens (docs/05).
 abstract final class AppRoutes {
   /// Not a screen: leads to the right one for the session.
   static const start = '/';
@@ -41,6 +41,11 @@ abstract final class AppRoutes {
   static const alertRules = '/alert-rules';
 
   static const settings = '/settings';
+  static const homeSettings = '/settings/home';
+  static String pinnedServices(String serverId) =>
+      '/settings/home/services/$serverId';
+  static const serverOrder = '/settings/servers';
+  static const terminalSettings = '/settings/terminal';
 
   // With and without a session.
   static const welcome = '/welcome';

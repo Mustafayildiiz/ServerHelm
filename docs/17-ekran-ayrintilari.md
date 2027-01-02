@@ -88,7 +88,9 @@ Uyarı yok, çevrimdışı, izleyici ve eşleşme bekleyen: <img src="ekranlar/d
 
 Sunucu pille çalışırken: <img src="ekranlar/sistem-genel-pil.png" width="190" alt="Genel kartında ping ve pil">
 
-Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunucu kartları · (çevrimdışıysa) bilgi kutusu · Servisler · Son 24 saat · Son işlemler. Uyarı satırı **bütün** sunuculara, kartların altındaki bölümler **görünen karttaki** sunucuya aittir.
+Kişiselleştirilmiş: <img src="ekranlar/durum-genel-cubuk.png" width="190" alt="Genel, çubuklu kart ve değişen sıra"> <img src="ekranlar/durum-genel-sayi.png" width="190" alt="Genel, sayılı kart, koyu gri zemin"> <img src="ekranlar/durum-genel-bolumsuz.png" width="190" alt="Genel, bütün bölümler gizli">
+
+Varsayılan sıra, yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunucu kartları · (çevrimdışıysa) bilgi kutusu · Servisler · Son 24 saat · Son işlemler. Uyarı satırı **bütün** sunuculara, kartların altındaki bölümler **görünen karttaki** sunucuya aittir.
 
 - **Yeni sürüm satırı** (`Row/Setting`, ikon `download-simple`; çizilmedi): yalnızca telefondakinden yüksek bir sürüm varken, sunucu olmasa da en üstte. Metin [18](18-metinler.md#yeni-sürüm)'de. Dokununca APK'nın adresi tarayıcıda açılır. Kapatma düğmesi yoktur; sürüm kurulunca kalkar. Yatayda sağ sütunun başındadır. Yeni sürüm bildirimine dokununca Genel açılır ve aynı adres kendiliğinden açılır; oturum yoksa yalnızca adres açılır. Uygulama açıkken gelen bildirim snackbar göstermez, satır belirir.
 - **Uyarı satırı** (`Row/Alert`): n = sunucuların `open_alert_count` toplamı; 0 ise satır yoktur.
@@ -100,7 +102,7 @@ Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunuc
   - Bütün kartlar en yüksek kart kadar yüksektir.
   - Yenilemede satır yerinden oynamaz. Sıra değişse, başka bir sunucu silinse veya telefon çevrilse de görünen sunucu aynı kalır; o sunucu silinirse yerine gelen görünür.
 - **Kartın içeriği:** başlık satırı aşağıdaki kurallarla aynıdır.
-  - Üç kadran (`Gauge`): CPU, RAM, Disk. Yayın rengi değerin düzeyinden gelir (aşağıda); sunucunun durumunu başlıktaki ikon verir.
+  - Üç kadran (`Gauge`): CPU, RAM, Disk; [32](#32-genel-ekranı-ayarı)'de seçilirse çubuk veya sayı. Yayın rengi değerin düzeyinden gelir (aşağıda); sunucunun durumunu başlıktaki ikon verir.
   - Altında bilgi satırı: Sıcaklık (`temp_c` `null` değilse) · Ping (`system.ping_ms` `null` değilse) · "Pilde, %{battery_pct}" (yalnızca `on_battery = true`) · "{n} açık uyarı" (`open_alert_count` 0'dan büyükse). Sığmayan bilgi alt satıra geçer. Sunucu çevrimdışıyken Ping ve pil yazılmaz.
   - Eşleşme bekleyen kartta kadran ve bilgi satırı yerine ortada ikon ve not vardır: eşleştirebilen kişide `qr-code`, diğerlerinde saat.
   - Dokununca 6. Ekran okuyucu kartı tek cümle okur: "Ev Sunucusu, Çevrimiçi, CPU yüzde 34, RAM yüzde 61, Disk yüzde 72", ardından kartta yazan diğer bilgiler; değer yoksa "bilinmiyor". Kalem düğmesi ayrı okunur.
@@ -111,10 +113,13 @@ Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunuc
     - Onay, komut akışı ve snackbar'lar ekran 9 ile aynıdır. Etkin komut varken düğme kapalıdır, alt metin "{Eylem} · {komut durumu}" olur. 403'te snackbar gösterilir ve servisler yenilenir; kalıcı kutu yoktur.
   - **Son 24 saat** (`Card/Metric`, Overview): "CPU, son 24 saat" · "En yüksek %{en büyük cpu_max}" · grafik (`cpu_avg`; eksen, boşluk ve ekran okuyucu metni [ekran 7](#7-metrik-grafikleri) gibi). Çizgi her zaman ana renktedir. Dokununca 7. Hiç nokta yoksa kart görünmez.
   - **Son işlemler:** `GET servers/{id}/commands?limit=20` yanıtındaki ilk 3 komut, log istekleri (`logs_tail`) hariç. `Row/Command`: ikon komut durumundan · "{servis} · {Eylem}" · "{ad}, {geçen zaman}"; sonuç `succeeded` değilse başına durum etiketi: "Başarısız, {ad}, dün". Satır dokunulmaz. `audit.read` varsa başlığın sağında "Tümü" → 16. `command.history` yoksa yalnızca kişinin kendi komutları gelir. Komut yoksa bölüm görünmez.
+- **Düzenleme ([32](#32-genel-ekranı-ayarı)):** Servisler, Son 24 saat ve Son işlemler kullanıcının sırasındadır. Gizlenen bölüm için istek gönderilmez. Üçü de gizliyse yerlerinde "Genel ekranını düzenle" bağlantısı → 32. Yeni sürüm, uyarı satırı ve çevrimdışı kutusu gizlenemez.
+- **Sabit servisler ([33](#33-sabit-servisler)):** sıra: Sağlıksız olanlar, sonra seçilenler kendi sırasıyla, sonra diğerleri yukarıdaki kuralla 4'e tamamlanana kadar. Seçilenlerin hepsi ve sağlıksızların hepsi görünür. Dört servis seçiliyken seçilmemiş **durmuş** servis görünmez, yalnızca başlıktaki sayıdan anlaşılır. Silinmiş servis yer tutmaz.
 - Hiç sunucu yoksa yeni sürüm satırı dışında hepsinin yerine boş durum görünür.
-- **Yatay:** sol sütun sunucu kartları (sütunda bir kart, uç görünmez) ve Son 24 saat; sağ sütun uyarı satırı, çevrimdışı kutusu, Servisler ve Son işlemler. Sağ sütun boşsa ve sol sütunda yalnızca kartlar varsa (eşleşme bekleyen sunucu, uyarı yok) kart satırı bütün genişliği kullanır. Bir sütuna 240 px (yazı ölçeğiyle çarpılır) düşmüyorsa bölümler yatayda da dikeydeki sırayla alt alta gelir.
+- **Yatay:** sol sütun sunucu kartları (sütunda bir kart, uç görünmez) ve Son 24 saat; sağ sütun uyarı satırı, çevrimdışı kutusu, Servisler ve Son işlemler. Kullanıcının sırası sağ sütunu etkiler, grafik hep kartın altındadır. Sağ sütun boşsa ve sol sütunda yalnızca kartlar varsa (eşleşme bekleyen sunucu, uyarı yok) kart satırı bütün genişliği kullanır. Bir sütuna 240 px (yazı ölçeğiyle çarpılır) düşmüyorsa bölümler yatayda da dikeydeki sırayla alt alta gelir.
 
 **`Card/Server` kuralları (3, 4, 6)**
+- Sunucuya simge seçildiyse ([34](#34-sunucu-sırası-ve-simgeler)) başlıkta durum ikonunun yerine `ServerMark` durur; durum ikonu onun köşesindedir.
 - Durum ikonu ve rengi `health`'ten ([18](18-metinler.md#durum-etiketleri)); ekran okuyucu durum etiketini okur.
 - Alt metin çevrimiçiyken çalışma süresi, çevrimdışıyken "{geçen zaman} görüldü".
 - Gösterge ve kadran düzeyi: < 80 Normal, 80-90 Warning, > 90 Error. `latest_metrics = null` ise değer "-", dolgu ve yay yok.
@@ -126,6 +131,7 @@ Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunuc
 <img src="ekranlar/04-dikey.png" width="220" alt="Sunucu listesi dikey"> <img src="ekranlar/04-yatay.png" width="420" alt="Sunucu listesi yatay">
 
 - **Sunucular** · arama "Sunucu ara" (300 ms gecikmeli `q`; huni düğmesi **yok**, çipler yeterli). Kartta CPU, RAM ve Disk. Yatayda araç: arama; `+` başlık satırında
+- Sıra [34](#34-sunucu-sırası-ve-simgeler)'te seçilen sıradır, arama ve süzgeç sonucunda da. Sırada olmayan (yeni) sunucular sonda, sunucudan geldiği gibi.
 - Çipler: Tümü · Çevrimiçi (`ok`) · Uyarı (`warning`) · Çevrimdışı (`offline`) · Bekleyen (`pending`, yalnızca varsa)
 - **+** düğmesi bağlam menüsü açar (çizilmedi): "Sunucu ekle" (`hard-drives`) → 5 · "Davet koduyla katıl" (`user-plus`) → 25
 
@@ -325,20 +331,22 @@ Veri: `GET …/permissions`. Dikeyde alt menü yoktur. Yatayda sol sütun üye, 
 ## 17. Ayarlar ve profil
 <img src="ekranlar/17-dikey.png" width="220" alt="Ayarlar dikey"> <img src="ekranlar/17-dikey-alt.png" width="220" alt="Ayarlar dikey, aşağı kaydırılmış"> <img src="ekranlar/17-dikey-acik.png" width="220" alt="Ayarlar dikey açık tema"> <img src="ekranlar/17-yatay.png" width="420" alt="Ayarlar yatay"> <img src="ekranlar/17-yatay-acik.png" width="420" alt="Ayarlar yatay açık tema">
 
-Ana renk örnekleri: <img src="ekranlar/durum-ayarlar-turkuaz.png" width="190" alt="Ana renk Turkuaz"> <img src="ekranlar/durum-ayarlar-mor-acik.png" width="190" alt="Ana renk Mor, açık tema">
+Ana renk örnekleri: <img src="ekranlar/durum-ayarlar-turkuaz.png" width="190" alt="Ana renk Turkuaz"> <img src="ekranlar/durum-ayarlar-mor-acik.png" width="190" alt="Ana renk Mor, açık tema"> <img src="ekranlar/durum-ayarlar-koyu-gri.png" width="190" alt="Koyu gri zemin, ana renk Limon">
 
 - Profil satırı (ad, e-posta; rol rozeti yok)
 - **Görünüm** (aşağıdaki tablo)
+- **Kişiselleştirme:** Genel ekranı (`house`) → 32 · Sunucu sırası ve simgeler (`hard-drives`) → 34 · Terminal görünümü (`terminal`) → 35. Altında: "Bu ayarlar yalnızca bu telefonda geçerlidir."
 - **Bildirimler:** Uyarı bildirimleri (anahtar = `push_enabled`) · Sessiz saatler {23:00-07:00} (anahtar) · Bildirim tercihleri (`bell`) → alt sayfa
 - **Hesap:** Profili düzenle (`user`, değer "Ad") · Parolayı değiştir (`lock`) · Hesabı sil (`trash`, `status/error`) → alt sayfa
 - **Bilgi:** Yardım ve destek (`question`) → 28 · Hakkında (`info`) → 29
 - **Çıkış yap** (Secondary) → onay · yeni sürüm varsa üstünde aynı davranışla "Yeni sürüm" satırı · en altta sürüm: "ServerHelm {sürüm}"
-- **Yatay:** sol sütun profil ve Görünüm, sağ sütun Bildirimler, Hesap, Bilgi ve çıkış.
+- **Yatay:** sol sütun profil, Görünüm ve Kişiselleştirme, sağ sütun Bildirimler, Hesap, Bilgi ve çıkış.
 
 | Görünüm ayarı | Bileşen | Seçenekler (varsayılan kalın) | Açıklama metni |
 |---|---|---|---|
 | Tema | `Row/Theme` | **Sistem** · Açık · Koyu | - |
-| Ana renk | `Row/Accent` | **Grafit** · Mavi · Turkuaz · Mor | sağda seçilenin adı |
+| Koyu tema zemini | `Row/Segment` | **Siyah** · Koyu gri | yalnızca tema Sistem veya Koyu iken görünür |
+| Ana renk | `Row/Accent` | **Grafit** · Mavi · Turkuaz · Mor · Limon · Pembe · Kum | sağda seçilenin adı |
 | Cam efekti | `Row/Toggle` | **açık** · kapalı | Kapatınca menü düz renk olur, eski telefonlarda daha akıcıdır. |
 | Animasyonlar | `Row/Toggle` | **açık** · kapalı | Kapatınca geçişler anında olur. |
 
@@ -541,11 +549,11 @@ Davranış, sınırlar ve kapanma nedenlerinin metinleri: [20](20-terminal.md#31
 
 **Terminal**
 - Üst bar: geri · sunucu adı, altında "Terminal" · Yapıştır (`clipboard-text`). Ayrı bir Kapat düğmesi yoktur, geri aynı işi yapar. Yatayda klavye açıkken üst bar gizlenir.
-- Çıktı: JetBrains Mono, 12 dp; iki parmakla 8-24 dp. Telefonun yazı boyutu ayarını izlemez, çünkü sütun sayısı azalırdı. Dokunmak klavyeyi açar. Uzun basmak sözcük seçer, seçim varken sağ üstte **Kopyala** çıkar.
+- Çıktı: JetBrains Mono, 12 dp ([35](#35-terminal-görünümü)'te 10 veya 15 seçilebilir); iki parmakla 8-24 dp. Telefonun yazı boyutu ayarını izlemez, çünkü sütun sayısı azalırdı. Dokunmak klavyeyi açar. Uzun basmak sözcük seçer, seçim varken sağ üstte **Kopyala** çıkar.
 - Tuşlar, dikeyde iki satır: `Esc / - | ↑ ~` ve `Tab Ctrl ^C ← ↓ →`. Yatayda tek satır: `Esc Tab Ctrl ^C / - | ~ ← ↓ ↑ →`. Dokunma alanı en az 48 dp yüksektir. Ctrl dolu `accent` olunca sonraki tuşla birlikte gider, sonra kendiliğinden söner. `^C` tek dokunuşta Ctrl+C'dir. Tuşlar klavyeyi kapatmaz.
 - Sunucudaki programlar telefonun panosuna yazamaz.
 
-**Renkler:** arka plan `bg/canvas`, yazı `text/primary`. Siyah arka planla, beyaz yazıyla aynıdır; parlak siyah `text/tertiary`, diğer parlak renkler normalleriyle aynıdır.
+**Renkler** (35'te "Uygulamayla aynı" seçiliyken): arka plan `bg/canvas`, yazı `text/primary`. Siyah arka planla, beyaz yazıyla aynıdır; parlak siyah `text/tertiary`, diğer parlak renkler normalleriyle aynıdır.
 
 | | Kırmızı | Yeşil | Sarı | Mavi | Mor | Camgöbeği |
 |---|---|---|---|---|---|---|
@@ -565,6 +573,46 @@ Davranış, sınırlar ve kapanma nedenlerinin metinleri: [20](20-terminal.md#31
 **Program bağlı değilse (`offline`):** uyarı kutusu "Terminal bağlı değil" · "Sunucudaki terminal programına ulaşılamıyor. Sunucunun açık olduğunu denetle." Not: "Bağlanınca bu sayfa kendiliğinden yenilenir."
 
 **İzin yoksa:** 403 alan ekranla aynıdır.
+
+## 32. Genel ekranı ayarı
+<img src="ekranlar/32-dikey.png" width="220" alt="Genel ekranı ayarı dikey"> <img src="ekranlar/32-dikey-acik.png" width="220" alt="Genel ekranı ayarı, sayı görünümü, açık tema"> <img src="ekranlar/32-yatay.png" width="420" alt="Genel ekranı ayarı yatay">
+
+32 - 35 Ayarlar'dan açılır, kendi sayfalarıdır ve dikeyde alt menüleri yoktur. Değişiklik hemen uygulanır, kaydet düğmesi yoktur (simge sayfası dışında). Saklama kuralları Görünüm ayarlarıyla aynıdır: yalnızca telefonda, çıkıştan sonra da kalır; okunamayan bir değer yalnızca kendi ayarını varsayılana döndürür.
+
+- **Sunucu kartı:** örnek verili kart, altında `Segment`: **Kadran** · Çubuk · Sayı. Yalnızca Genel'deki kartı değiştirir.
+- **Bölümler:** Servisler, "CPU, son 24 saat", Son işlemler. Tutamaç (`dots-six-vertical`) sürüklenince sıra, anahtarla görünürlük değişir. Ekran okuyucu satırda "Yukarı taşı" ve "Aşağı taşı" eylemlerini sunar. Not: "Sırayı değiştirmek için tutamacı sürükle. Uyarılar ve çevrimdışı bilgisi gizlenemez."
+- **Sabit servisler:** `service.view` olan ve eşleşmiş her sunucu için satır; değer "Otomatik" veya "{n} servis" → 33. Böyle bir sunucu yoksa bölüm görünmez.
+
+## 33. Sabit servisler
+<img src="ekranlar/33-dikey.png" width="220" alt="Sabit servisler dikey"> <img src="ekranlar/33-yatay.png" width="420" alt="Sabit servisler yatay, açık tema">
+
+- Üst barda sunucunun adı. Başlık "Genel'de hep görünenler" ve "{n}/4"; seçilenler sürüklenerek sıralanır, anahtarla çıkarılır. Hiçbiri seçili değilse: "Servis seçmezsen sırayı uygulama belirler."
+- Not: "Sağlıksız bir servis, sabit olmasa da en üstte görünür."
+- **Diğer servisler:** anahtarla eklenir. Dört servis doluysa kalanlar soluklaşır ve widget ayarındaki aynı not görünür. `missing` servis listelenmez.
+
+## 34. Sunucu sırası ve simgeler
+<img src="ekranlar/34-dikey.png" width="220" alt="Sunucu sırası dikey"> <img src="ekranlar/durum-sunucu-simge.png" width="190" alt="Simge seçme alt sayfası"> <img src="ekranlar/34-yatay.png" width="420" alt="Sunucu sırası yatay, açık tema">
+
+- Başlık "Sunucular". Not: "Genel ve Sunucular sekmesi bu sırayı kullanır. Simgeyi değiştirmek için sunucuya dokun."
+- Satır: tutamaç · simge · ad · "{simge}, {renk}" veya "Simge seçilmedi" · ok. Yatayda da tek sütundur.
+- "Ada göre sırala": Türk alfabesine göre, bir kez uygulanır.
+- **Simge alt sayfası:** 12 simge (Sunucu, Laptop, Masaüstü, Ev, Oyun kolu, Film, Fotoğraf, Bulut, Veritabanı, Dünya, Kod, Robot) · yedi ana renk · "Yalnızca bu telefonda görünür; sunucunun adı ve diğer üyeler etkilenmez." · **Kaydet** (simge seçilmeden kapalı) · Simgeyi kaldır (yalnızca simge varken). `server.manage` gerekmez.
+
+## 35. Terminal görünümü
+<img src="ekranlar/35-dikey.png" width="220" alt="Terminal görünümü dikey, Yeşil ekran"> <img src="ekranlar/35-yatay.png" width="420" alt="Terminal görünümü yatay, açık tema">
+
+- Başlık "Terminal". Üstte seçime göre değişen örnek çıktı.
+- **Yazı boyutu:** Küçük (10) · **Orta** (12) · Büyük (15). "Terminal bu boyutla açılır. İçindeyken iki parmakla yine büyütebilirsin."
+- **Renkler:**
+
+| Seçenek | Açıklama | Zemin | Yazı | Parlak siyah |
+|---|---|---|---|---|
+| **Uygulamayla aynı** | Açık ve koyu temayı izler | `bg/canvas` | `text/primary` | `text/tertiary` |
+| Hep siyah | Açık temada da koyu kalır | `#000000` | `#F2F2F2` | `#A3A3A3` |
+| Yeşil ekran | Eski monitörler gibi tek renk | `#001A08` | `#7DF29A`, parlak `#C4FFD2` | `#4FA868` |
+| Kâğıt | Krem zemin, koyu yazı | `#F6EFDF` | `#3A3226` | `#6B5F4C` |
+
+Hep siyah, 31'deki koyu renkleri kullanır. Kâğıt: kırmızı `#A3271B`, yeşil `#3F6212`, sarı `#7A4900`, mavi `#1F4E9E`, mor `#7A2F8A`, camgöbeği `#0A5E6B`.
 
 ## Ana ekran widget'ları
 <img src="ekranlar/widget-ana-ekran.png" width="220" alt="Üç widget ana ekranda"> <img src="ekranlar/widget-ana-ekran-acik.png" width="220" alt="Üç widget ana ekranda, açık tema">

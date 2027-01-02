@@ -52,6 +52,7 @@ Gereksinim → modül → uç → tablo → ekran → iş paketi. [İş paketler
 | FR-56 | - ([12](12-kurulum-ve-yayin.md#yeni-sürüm-bildirimi)) | FCM konusu `app-updates` | - | 3 | M-14 |
 | FR-57 | - ([12](12-kurulum-ve-yayin.md#yeni-sürüm-bildirimi)) | GitHub `releases/latest` | - | 3, 17 | M-14 |
 | FR-58 | uyarilar-ve-bildirimler, komut-kuyrugu | `GET servers`, `servers/{id}/services`, `GET alerts`, `services/{id}/commands`, `GET commands/{id}` | - | widget'lar | M-18 |
+| FR-59 | - (yalnızca telefonda) | - | - | 3, 4, 17, 31 - 35 | M-21 |
 | FR-60 | denetim-kaydi | tüm değiştirici uçlar | audit_logs | 16 | B-4 ve sonrası |
 | FR-61 | denetim-kaydi | `servers/{id}/audit-logs` | audit_logs | 16 | B-10, M-8 |
 | FR-62 | denetim-kaydi | `services/{id}/commands`, `logs` | audit_logs | 16 | B-7, M-8 |

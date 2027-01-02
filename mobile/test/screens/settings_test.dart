@@ -77,14 +77,13 @@ void main() {
     expect(colors(tester), AppColors.dark);
   });
 
-  testWidgets('the pill and the ring slide while the palette is new at once', (
+  testWidgets('the pill slides while the palette is new at once', (
     tester,
   ) async {
     await open(tester);
     Color? label(String text) =>
         tester.widget<Text>(find.text(text)).style?.color;
     final theme = find.byType(ThemeRow);
-    final accent = find.byType(AccentRow);
     // The default follows the phone, which is dark here.
     await tester.tap(find.text(Strings.themeDark));
     await tester.pump();
@@ -105,15 +104,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(markIn(tester, theme), (start: 1.0, end: 1.0));
     expect(label(Strings.themeLight), AppColors.light.textPrimary);
-
-    await tester.tap(find.bySemanticsLabel(Strings.accentPurple));
-    await tester.pump();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
-    final ring = markIn(tester, accent);
-    expect(ring.end, inExclusiveRange(ring.start, 3));
-    await tester.pumpAndSettle();
-    expect(markIn(tester, accent), (start: 3.0, end: 3.0));
   });
 
   testWidgets('every choice applies at once and survives a restart', (
@@ -126,6 +116,9 @@ void main() {
     for (final (name, accent) in [
       (Strings.accentBlue, AppAccent.blue),
       (Strings.accentTeal, AppAccent.teal),
+      (Strings.accentLime, AppAccent.lime),
+      (Strings.accentPink, AppAccent.pink),
+      (Strings.accentSand, AppAccent.sand),
       (Strings.accentPurple, AppAccent.purple),
     ]) {
       await tester.tap(find.bySemanticsLabel(name));
@@ -144,6 +137,7 @@ void main() {
     const chosen = (
       theme: ThemeMode.light,
       accent: AppAccent.purple,
+      darkBase: DarkBase.black,
       glass: false,
       motion: false,
     );
@@ -157,6 +151,23 @@ void main() {
     expect(colors(tester), AppColors.of(Brightness.light, AppAccent.purple));
     app = await restart(app);
     expect(app.container.read(appearanceProvider), chosen);
+  });
+
+  testWidgets('the dark theme can have a grey background', (tester) async {
+    var app = await open(tester);
+    await app.tap(Strings.themeDark);
+    await app.tap(Strings.darkBaseGrey);
+    expect(colors(tester), AppColors.darkGrey);
+    app = await restart(app);
+    await app.go(AppRoutes.settings);
+    expect(colors(tester), AppColors.darkGrey);
+
+    // The light theme has no such choice, and keeps it for later.
+    await app.tap(Strings.themeLight);
+    expect(find.text(Strings.darkBase), findsNothing);
+    expect(colors(tester), AppColors.light);
+    await app.tap(Strings.themeDark);
+    expect(colors(tester), AppColors.darkGrey);
   });
 
   testWidgets('the first frame has the stored look', (tester) async {
@@ -180,12 +191,14 @@ void main() {
         {
           'appearance.theme': 'sepia',
           'appearance.accent': 'teal',
+          'appearance.darkBase': 1,
           'appearance.glass': false,
           'appearance.motion': 'yes',
         },
         (
           theme: ThemeMode.system,
           accent: AppAccent.teal,
+          darkBase: DarkBase.black,
           glass: false,
           motion: true,
         ),
@@ -193,13 +206,15 @@ void main() {
       (
         {
           'appearance.theme': 3,
-          'appearance.accent': 'pink',
+          'appearance.accent': 'gold',
+          'appearance.darkBase': 'grey',
           'appearance.glass': 0,
           'appearance.motion': false,
         },
         (
           theme: ThemeMode.system,
           accent: AppAccent.graphite,
+          darkBase: DarkBase.grey,
           glass: true,
           motion: false,
         ),

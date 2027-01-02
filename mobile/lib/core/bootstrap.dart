@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../providers/app_providers.dart';
 import '../providers/appearance_provider.dart';
+import '../providers/customization_provider.dart';
 import '../providers/info_providers.dart';
 import '../providers/update_provider.dart';
 import '../repositories/fake/fake_backend.dart';
@@ -12,6 +13,7 @@ import '../repositories/repositories.dart';
 import '../services/api_client.dart';
 import '../services/app_links.dart';
 import '../services/appearance_store.dart';
+import '../services/customization_store.dart';
 import '../services/intro_store.dart';
 import '../services/secure_store.dart';
 import '../services/session.dart';
@@ -38,10 +40,11 @@ Future<ProviderContainer> createAppContainer(
     lock: onDevice ? const DeviceSessionLock() : null,
   );
   final links = AppLinks(store);
-  final (_, _, appearance, updates, intro) = await (
+  final (_, _, appearance, customization, updates, intro) = await (
     session.restore(),
     links.restore(),
     AppearanceStore.open(),
+    CustomizationStore.open(),
     UpdateStore.open(),
     IntroStore.open(),
   ).wait;
@@ -72,6 +75,7 @@ Future<ProviderContainer> createAppContainer(
       appLinksProvider.overrideWithValue(links),
       clockProvider.overrideWithValue(now),
       appearanceStoreProvider.overrideWithValue(appearance),
+      customizationStoreProvider.overrideWithValue(customization),
       introStoreProvider.overrideWithValue(intro),
       supportEmailProvider.overrideWithValue(config.supportEmail),
       updateStoreProvider.overrideWithValue(updates),

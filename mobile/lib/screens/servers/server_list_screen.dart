@@ -9,6 +9,7 @@ import '../../core/routes.dart';
 import '../../core/strings.dart';
 import '../../core/theme/theme.dart';
 import '../../models/models.dart';
+import '../../providers/customization_provider.dart';
 import '../../providers/server_providers.dart';
 import '../../widgets/widgets.dart';
 import '../root_top_bar.dart';
@@ -143,6 +144,7 @@ class _ServerListScreenState extends ConsumerState<ServerListScreen>
         child: Consumer(
           builder: (context, ref, _) {
             // The filters depend on every server, not only on the ones that were found.
+            final custom = ref.watch(customizationProvider);
             final all =
                 ref.watch(serversProvider(allServers)).value ?? const [];
             final header = [
@@ -161,7 +163,8 @@ class _ServerListScreenState extends ConsumerState<ServerListScreen>
               onRetry: () => ref.invalidate(serversProvider(_query)),
               loadingCards: 3,
               frame: page,
-              builder: (context, servers) {
+              builder: (context, found) {
+                final servers = custom.ordered(found, (server) => server.id);
                 final shown = [
                   for (final server in servers)
                     if (_health == null || server.health == _health) server,

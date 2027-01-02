@@ -8,6 +8,7 @@ import '../core/strings.dart';
 import '../core/theme/theme.dart';
 import '../models/models.dart';
 import '../providers/app_providers.dart';
+import '../providers/customization_provider.dart';
 import '../providers/server_providers.dart';
 import '../providers/service_providers.dart';
 import '../widgets/widgets.dart';
@@ -58,7 +59,8 @@ class HomeAlerts extends ConsumerWidget {
   }
 }
 
-/// Up to four services of [server], those that need attention first.
+/// The services of [server] that the user pinned, or up to four of them, those that need
+/// attention first.
 class HomeServices extends ConsumerWidget implements StartsWithHeading {
   const HomeServices(this.server, {super.key});
 
@@ -78,22 +80,44 @@ class HomeServices extends ConsumerWidget implements StartsWithHeading {
     return order != 0 ? order : a.name.compareTo(b.name);
   }
 
-  /// The first ones of [services], and always those with a command that was sent here:
-  /// their row tells how it ended.
-  static List<Service> _choose(WidgetRef ref, List<Service> services) {
-    final followed = {
+  /// [services] with the pinned ones in front, but behind what is unhealthy.
+  static List<Service> _arrange(List<Service> services, List<String> pins) {
+    int rank(Service service) => switch (pins.indexOf(service.id)) {
+      _ when service.status == ServiceStatus.unhealthy => -1,
+      -1 => pins.length,
+      final place => place,
+    };
+    return [
+      for (var i = -1; i <= pins.length; i++)
+        ...services.where((service) => rank(service) == i),
+    ];
+  }
+
+  /// The first ones of [services], and always those that are pinned and those with a
+  /// command that was sent here: their row tells how it ended. With pins, nothing that is
+  /// unhealthy is left out either.
+  static List<Service> _choose(
+    WidgetRef ref,
+    List<Service> services,
+    List<String> pins,
+  ) {
+    final hasPins = services.any((service) => pins.contains(service.id));
+    final always = {
       for (final service in services)
-        if (_isFollowed(ref, service)) service.id,
+        // Listens to each of them, whatever the others say.
+        if (_isFollowed(ref, service) ||
+            pins.contains(service.id) ||
+            hasPins && service.status == ServiceStatus.unhealthy)
+          service.id,
     };
     final others = services
-        .where((service) => !followed.contains(service.id))
-        .take(_most - followed.length.clamp(0, _most))
+        .where((service) => !always.contains(service.id))
+        .take(_most - always.length.clamp(0, _most))
         .map((service) => service.id)
         .toSet();
     return [
       for (final service in services)
-        if (followed.contains(service.id) || others.contains(service.id))
-          service,
+        if (always.contains(service.id) || others.contains(service.id)) service,
     ];
   }
 
@@ -114,6 +138,11 @@ class HomeServices extends ConsumerWidget implements StartsWithHeading {
       serverId: server.id,
       query: allServices,
     ));
+    final pins =
+        ref.watch(
+          customizationProvider.select((custom) => custom.pins[server.id]),
+        ) ??
+        const <String>[];
     return DataView(
       value: ref.watch(provider),
       list: null,
@@ -141,7 +170,11 @@ class HomeServices extends ConsumerWidget implements StartsWithHeading {
               ? ServiceListScreen.noServicesState
               : ListGroup(
                   children: [
-                    for (final service in _choose(ref, services))
+                    for (final service in _choose(
+                      ref,
+                      _arrange(services, pins),
+                      pins,
+                    ))
                       ServiceCard.compact(
                         key: ValueKey(service.id),
                         service: service,

@@ -26,7 +26,11 @@ import '../screens/servers/server_detail_screen.dart';
 import '../screens/servers/server_list_screen.dart';
 import '../screens/services/service_detail_screen.dart';
 import '../screens/services/service_list_screen.dart';
+import '../screens/settings/home_settings_screen.dart';
+import '../screens/settings/pinned_services_screen.dart';
+import '../screens/settings/server_order_screen.dart';
 import '../screens/settings/settings_screen.dart';
+import '../screens/settings/terminal_settings_screen.dart';
 import '../screens/sharing/accept_invite_screen.dart';
 import '../screens/sharing/create_invite_screen.dart';
 import '../screens/sharing/members_screen.dart';
@@ -250,7 +254,28 @@ GoRouter createRouter({
           ],
         ),
         StatefulShellBranch(
-          routes: [_page(AppRoutes.settings, (_) => const SettingsScreen())],
+          routes: [
+            _page(
+              AppRoutes.settings,
+              (_) => const SettingsScreen(),
+              routes: [
+                _page(
+                  'home',
+                  (_) => const HomeSettingsScreen(),
+                  routes: [
+                    _page(
+                      'services/:id',
+                      (state) => PinnedServicesScreen(
+                        serverId: state.pathParameters['id']!,
+                      ),
+                    ),
+                  ],
+                ),
+                _page('servers', (_) => const ServerOrderScreen()),
+                _page('terminal', (_) => const TerminalSettingsScreen()),
+              ],
+            ),
+          ],
         ),
       ],
     ),

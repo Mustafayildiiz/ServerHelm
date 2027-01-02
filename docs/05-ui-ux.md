@@ -10,7 +10,7 @@
 - Kullanıcı yetkisi olmayan eylemi **görmez**; görünürlük yalnızca `capabilities`'ten gelir. Asıl koruma backend'dedir.
 - Tehlikeli eylem onay diyaloğu ister: durdur, yeniden başlat, üyeyi çıkar, sunucuyu sil, ajan anahtarını iptal et, daveti iptal et, kuralı sil. Hesap silme onay yerine parola ister. Konsolda (26) aynı soru diyalog yerine alt panelde sorulur.
 - Tek elle kullanım, dikey ve yatay yön, metin ölçeği 1.0-1.3. Temel çerçeve 360×800.
-- Görünüm kullanıcınındır: tema (Sistem, Açık, Koyu), ana renk (Grafit, Mavi, Turkuaz, Mor), cam efekti ve animasyonlar Ayarlar'dan değişir ([ekran 17](17-ekran-ayrintilari.md#17-ayarlar-ve-profil)). Renkler yalnızca token'dan gelir.
+- Görünüm kullanıcınındır: tema (Sistem, Açık, Koyu), koyu tema zemini, ana renk, cam efekti ve animasyonlar Ayarlar'dan değişir ([ekran 17](17-ekran-ayrintilari.md#17-ayarlar-ve-profil)); Genel ekranı, sunucu sırası ve terminal de düzenlenir (32 - 35). Renkler yalnızca token'dan gelir.
 - Cam efekti **yalnızca menüdedir**; diğer her şey opaktır. "Cam efekti" kapalıyken menü de opak olur.
 - Durum rengi tek başına anlam taşımaz: renk + ikon + metin. Kartta ve uyarı satırında metnin yerini duruma özgü ikon tutar; ekran okuyucu durumu okur ([MASTER §2](../design-system/serverhelm/MASTER.md#durumun-anlatımı)).
 - Akıcılık bir özelliktir: hareketler yalnızca konum ve opaklık değiştirir, ekranda en çok bir bulanıklık katmanı bulunur ([MASTER §7](../design-system/serverhelm/MASTER.md#7-hareket)).
@@ -23,7 +23,7 @@ Yatayda sayfanın başlığı, ana aracı (arama, dönem veya ana düğme) ve ü
 
 **Açılış yönlendirmesi:** oturum yok ve tanıtım hiç görülmedi → Tanıtım · oturum yok → Giriş · e-posta doğrulanmamış → E-posta doğrulama · aksi → Genel. Davet linki oturumsuz açılırsa kod saklanır; giriş/kayıt/doğrulama bitince davet ekranı açılır.
 
-## Ekranlar (30)
+## Ekranlar (35)
 `:id` sunucu, `:sid` servis, `:uid` kullanıcı kimliğidir. Figma sütunu: dikey / yatay düğüm kimliği. Düğüm bağlantısı: `https://www.figma.com/design/HO6KAaGIDyMeHg2buz5Tcj?node-id=9-2` (`:` yerine `-`).
 
 | # | Ekran | Rota | Görebilen | Figma | Uçlar |
@@ -59,6 +59,10 @@ Yatayda sayfanın başlığı, ana aracı (arama, dönem veya ana düğme) ve ü
 | 29 | Hakkında | `/about` | herkes, oturumsuz da | yok | - |
 | 30 | Gizlilik politikası / Kullanım şartları | `/legal/privacy`, `/legal/terms` | herkes, oturumsuz da | yok | - |
 | 31 | Terminal | `/servers/:id/terminal` | `terminal.open` | yok | `GET servers/:id`, `POST servers/:id/terminal`, `GET terminal/:session_id/stream` (WebSocket) |
+| 32 | Genel ekranı ayarı | `/settings/home` | herkes | yok | `GET servers` |
+| 33 | Sabit servisler | `/settings/home/services/:id` | `service.view` | yok | `GET servers/:id/services` |
+| 34 | Sunucu sırası ve simgeler | `/settings/servers` | herkes | yok | `GET servers` |
+| 35 | Terminal görünümü | `/settings/terminal` | herkes | yok | - |
 
 Derin bağlantılar: `https://<alan-adı>/davet/{kod}` → 25, `https://<alan-adı>/sifirla/{token}` → 20.
 
@@ -74,11 +78,12 @@ Derin bağlantılar: `https://<alan-adı>/davet/{kod}` → 25, `https://<alan-ad
 - **12:** Üyeye dokununca yetkileri açılır (13); `can_edit = false` ise nedeni söylenir.
 - **13:** Ön ayar seçilir, her yetki ayrıca değiştirilir, hepsi tek seferde kaydedilir. Kişinin veremeyeceği yetkiler kilitli görünür.
 - **14:** Oluşan link ve kod yalnızca bir kez gösterilir (kopyala / paylaş). Altta etkin davetler ve iptal vardır.
-- **17:** Alt sayfalar: profili düzenle (ad), parolayı değiştir, hesabı sil, bildirim tercihleri (genel + sunucu bazlı: tür seçimi, sessiz saat). Görünüm ayarları yalnızca cihazda saklanır.
+- **17:** Alt sayfalar: profili düzenle (ad), parolayı değiştir, hesabı sil, bildirim tercihleri (genel + sunucu bazlı: tür seçimi, sessiz saat). Görünüm ve kişiselleştirme ayarları yalnızca cihazda saklanır.
 - **20:** Oturum açıkken link gelirse de çalışır; başarıda yerel oturum silinir.
 - **25:** Kod alanı → önizleme (sunucu adı, rol, davet eden) → **Katıl**. `already_member` ise "Zaten üyesin" ve sunucuya git düğmesi.
 - **26:** Yalnızca ekran 9'daki eylemler; kabuk değildir. Öneriler `capabilities` ∩ servis durumu. Servis adları sunucunun listesinden gelir, hiçbir oyuna özel komut yoktur.
 - **31:** Gerçek kabuktur ve 26'dan ayrıdır. Her açılışta parola istenir, hiçbir şey cihaza yazılmaz, ekran görüntüsü alınamaz. Kurallar: [20](20-terminal.md).
+- **32 - 35:** Ayarlar > Kişiselleştirme. Yalnızca telefonda saklanır, hiçbir şey sunucuya yazılmaz.
 
 ## Durumlar
 Görüntüleri [17](17-ekran-ayrintilari.md) ve [18](18-metinler.md)'de; aşağıdakiler Figma düğüm kimlikleridir.

@@ -80,6 +80,7 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [M-18](M-18-home-widgets.md) | Ana ekran widget'ları | M-15 |
 | [M-19](M-19-opening.md) | Açılış ekranı | M-18 |
 | [M-20](M-20-system-info.md) | Ping, pil ve Sistem bölümü | B-15, M-19 |
+| [M-21](M-21-customization.md) | Arayüzü kişiselleştirme | M-17, M-20 |
 
 ## Proje sahibi
 | Paket | İş | Bağımlı |

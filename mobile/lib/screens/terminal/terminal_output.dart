@@ -21,12 +21,18 @@ class TerminalOutputView extends StatefulWidget {
     required this.focusNode,
     required this.isRunning,
     required this.padding,
+    required this.fontSize,
+    required this.colors,
   });
 
   final Terminal terminal;
   final FocusNode focusNode;
   final bool isRunning;
   final EdgeInsets padding;
+
+  /// At first.
+  final double fontSize;
+  final TerminalColors colors;
 
   @override
   State<TerminalOutputView> createState() => _TerminalOutputViewState();
@@ -37,7 +43,7 @@ class _TerminalOutputViewState extends State<TerminalOutputView> {
   static const _maxSize = 24.0;
 
   final _controller = TerminalController();
-  double _fontSize = 12;
+  late double _fontSize = widget.fontSize;
 
   /// Where each finger is.
   final Map<int, Offset> _fingers = {};
@@ -141,35 +147,46 @@ class _TerminalOutputViewState extends State<TerminalOutputView> {
   );
 
   TerminalTheme _theme(BuildContext context) {
-    final colors = context.colors;
-    final ansi = AnsiColors.of(Theme.brightnessOf(context));
+    final app = context.colors;
+    final TerminalPalette(
+      :background,
+      :foreground,
+      :dim,
+      :selection,
+      :ansi,
+      :bright,
+    ) = TerminalPalette.of(
+      widget.colors,
+      app,
+      Theme.brightnessOf(context),
+    );
     return TerminalTheme(
-      cursor: colors.textPrimary,
-      selection: colors.accent.withValues(alpha: 0.35),
-      foreground: colors.textPrimary,
-      background: colors.canvas,
+      cursor: foreground,
+      selection: selection,
+      foreground: foreground,
+      background: background,
       // Programs put "black" on a colour and "white" on the background, so both follow
-      // the theme.
-      black: colors.canvas,
-      white: colors.textPrimary,
+      // the palette.
+      black: background,
+      white: foreground,
       red: ansi.red,
       green: ansi.green,
       yellow: ansi.yellow,
       blue: ansi.blue,
       magenta: ansi.magenta,
       cyan: ansi.cyan,
-      brightBlack: colors.textTertiary,
-      brightWhite: colors.textPrimary,
-      brightRed: ansi.red,
-      brightGreen: ansi.green,
-      brightYellow: ansi.yellow,
-      brightBlue: ansi.blue,
-      brightMagenta: ansi.magenta,
-      brightCyan: ansi.cyan,
+      brightBlack: dim,
+      brightWhite: bright ?? foreground,
+      brightRed: bright ?? ansi.red,
+      brightGreen: bright ?? ansi.green,
+      brightYellow: bright ?? ansi.yellow,
+      brightBlue: bright ?? ansi.blue,
+      brightMagenta: bright ?? ansi.magenta,
+      brightCyan: bright ?? ansi.cyan,
       // There is no search.
-      searchHitBackground: colors.accent,
-      searchHitBackgroundCurrent: colors.accent,
-      searchHitForeground: colors.onAccent,
+      searchHitBackground: app.accent,
+      searchHitBackgroundCurrent: app.accent,
+      searchHitForeground: app.onAccent,
     );
   }
 }

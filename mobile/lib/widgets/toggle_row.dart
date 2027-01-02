@@ -13,12 +13,14 @@ class ToggleRow extends StatelessWidget {
     this.description,
     required this.value,
     required this.onChanged,
+    this.start = AppSpacing.s16,
   }) : _isLocked = false;
 
   /// With a lock instead of the switch. [description] says why.
   const ToggleRow.locked({super.key, required this.label, this.description})
     : value = false,
       onChanged = null,
+      start = AppSpacing.s16,
       _isLocked = true;
 
   final String label;
@@ -27,6 +29,9 @@ class ToggleRow extends StatelessWidget {
 
   /// `null` disables the row.
   final ValueChanged<bool>? onChanged;
+
+  /// Space before the label. None behind the handle of a `ReorderRow`.
+  final double start;
   final bool _isLocked;
 
   @override
@@ -38,7 +43,7 @@ class ToggleRow extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: AppSizes.row),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+            padding: EdgeInsets.only(left: start, right: AppSpacing.s16),
             child: Row(
               spacing: AppSpacing.s12,
               children: [
