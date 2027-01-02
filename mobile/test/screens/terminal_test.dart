@@ -330,6 +330,10 @@ void main() {
     });
 
     testWidgets('also while the phone is awake', (tester) async {
+      final background = calls(
+        tester,
+        const MethodChannel('serverhelm/background_connection'),
+      );
       final app = await start(tester);
       await app.connectTerminal();
       for (final state in [
@@ -338,7 +342,9 @@ void main() {
       ]) {
         tester.binding.handleAppLifecycleStateChanged(state);
       }
+      expect(background.map((call) => call.arguments), [true]);
       await tester.pump(const Duration(seconds: 121));
+      expect(background.map((call) => call.arguments), [true, false]);
       expect(app.connection.isClosed, isTrue);
       for (final state in [
         AppLifecycleState.inactive,

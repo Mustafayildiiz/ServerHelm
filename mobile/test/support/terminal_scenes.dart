@@ -76,40 +76,40 @@ Future<TestApp> _start(WidgetTester tester, Size size) =>
 
 /// States of screen 31, for the layout test and the screenshots.
 final Map<String, Scene> terminalScenes = {
-  'terminal password': (tester, size) async {
+  '31-terminal-parola': (tester, size) async {
     final app = await _start(tester, size);
     await app.openTerminal();
     return app;
   },
-  'terminal wrong password': (tester, size) async {
+  '31-terminal-hatali': (tester, size) async {
     final app = await _start(tester, size);
     await app.openTerminal();
     await app.enterPassword('short');
     return app;
   },
-  'terminal running': (tester, size) async {
+  '31-terminal': (tester, size) async {
     final app = await _start(tester, size);
     await app.connectTerminal();
     return app;
   },
-  'terminal ended': (tester, size) async {
+  '31-terminal-bitti': (tester, size) async {
     final app = await _start(tester, size);
     await app.connectTerminal();
     await app.endTerminal(TerminalEndReason.idle);
     return app;
   },
-  'terminal close question': (tester, size) async {
+  '31-terminal-onay': (tester, size) async {
     final app = await _start(tester, size);
     await app.connectTerminal();
     await app.back();
     return app;
   },
-  'terminal disabled': (tester, size) async {
+  '31-terminal-kapali': (tester, size) async {
     final app = await _start(tester, size);
     await app.openTerminal(workshopServer);
     return app;
   },
-  'terminal offline': (tester, size) async {
+  '31-terminal-cevrimdisi': (tester, size) async {
     final app = await _start(tester, size);
     await app.openTerminal(nasServer);
     return app;

@@ -155,7 +155,7 @@ Aşağıdakiler davranıştır; yerleşim ve metinler [17](17-ekran-ayrintilari.
 - **Terminal:** tam ekran, alt menü yok. Üst bar: geri (kapatır) · sunucu adı · Yapıştır. Seçim varken Kopyala. Altta tuşlar: Esc, Tab, Ctrl (sonraki tuşa kadar basılı kalır), Ctrl+C, oklar, `/`, `-`, `|`, `~`. Yazı boyutu iki parmakla değişir. Klavyede öneri, düzeltme ve öğrenme kapalıdır.
 - **Renk:** arka plan ve yazı temadan; 16 ANSI rengi açık ve koyu temada okunur kontrastta.
 - **Çıkış:** geri tuşu "Terminal kapatılsın mı?" · "Çalışan işlem durur." diye sorar.
-- **Arka plan:** 2 dk açık kalır, sonra kapanır. Son uygulamalar görüntüsünde içerik gizlenir ve ekran görüntüsü alınamaz.
+- **Arka plan:** 2 dk açık kalır, sonra kapanır. Bu sürede "Terminal açık" · "2 dakika içinde dönmezsen kapanır." bildirimi durur; Android yoksa interneti birkaç saniyede keser. Son uygulamalar görüntüsünde içerik gizlenir ve ekran görüntüsü alınamaz.
 - **Bitince:** son çıktı yerinde kalır, altında neden ve **Yeniden bağlan** (parola yine istenir). Ekrandan çıkınca bellekten silinir; geçmiş en çok 5.000 satırdır.
 
 | `reason` | Metin |

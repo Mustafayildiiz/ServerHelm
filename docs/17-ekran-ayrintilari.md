@@ -274,7 +274,7 @@ Snackbar: kaydedince "Kural kaydedildi", silince "Kural silindi". Listedeki açm
 ## 13. Üye yetkileri
 <img src="ekranlar/13-dikey.png" width="220" alt="Üye yetkileri dikey"> <img src="ekranlar/13-dikey-acik.png" width="220" alt="Üye yetkileri dikey açık tema"> <img src="ekranlar/13-yatay.png" width="420" alt="Üye yetkileri yatay"> <img src="ekranlar/13-yatay-acik.png" width="420" alt="Üye yetkileri yatay açık tema">
 
-Durumlar: <img src="ekranlar/durum-yetki-degisiklik.png" width="190" alt="Kaydedilmemiş değişiklik"> <img src="ekranlar/durum-yetki-servis.png" width="190" alt="Servis seçimi"> <img src="ekranlar/durum-yetki-sinirli.png" width="190" alt="Sınırlı yönetici: kilitli satırlar"> <img src="ekranlar/durum-yetki-servis-sinirli.png" width="190" alt="Sınırlı yönetici: servis seçimi"> <img src="ekranlar/durum-onay-uye-cikar.png" width="190" alt="Üye çıkarma onayı">
+Durumlar: <img src="ekranlar/durum-yetki-degisiklik.png" width="190" alt="Kaydedilmemiş değişiklik"> <img src="ekranlar/durum-yetki-servis.png" width="190" alt="Servis seçimi"> <img src="ekranlar/durum-yetki-sinirli.png" width="190" alt="Sınırlı yönetici: kilitli satırlar"> <img src="ekranlar/durum-yetki-servis-sinirli.png" width="190" alt="Sınırlı yönetici: servis seçimi"> <img src="ekranlar/durum-yetki-terminal.png" width="190" alt="Terminal yetkisi onayı"> <img src="ekranlar/durum-onay-uye-cikar.png" width="190" alt="Üye çıkarma onayı">
 
 Veri: `GET …/permissions`. Dikeyde alt menü yoktur. Yatayda sol sütun üye, ön ayar ve servisler; sağ sütun diğer yetkilerdir.
 

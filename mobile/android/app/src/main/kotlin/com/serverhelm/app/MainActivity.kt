@@ -117,6 +117,17 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // See lib/services/background_connection.dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "serverhelm/background_connection")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "set" -> {
+                        TerminalService.set(this, call.arguments as Boolean)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         // See lib/services/share_sheet.dart.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "serverhelm/share")
             .setMethodCallHandler { call, result ->

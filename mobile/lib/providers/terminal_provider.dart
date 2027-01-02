@@ -10,6 +10,7 @@ import 'package:xterm2/xterm.dart'
 import '../models/models.dart';
 import '../repositories/repositories.dart';
 import '../services/api_exception.dart';
+import '../services/background_connection.dart';
 import 'app_providers.dart';
 import 'form_notifier.dart';
 
@@ -223,6 +224,7 @@ class TerminalSession extends Notifier<TerminalStatus> {
     if (!state.isRunning) return;
     _hiddenAt = ref.read(clockProvider)();
     _hidden = Timer(maxHidden, close);
+    const BackgroundConnection().set(keep: true).ignore();
   }
 
   void _show() {
@@ -230,11 +232,15 @@ class TerminalSession extends Notifier<TerminalStatus> {
     // The phone may have slept, and no timer runs then.
     final since = _hiddenAt;
     _hiddenAt = null;
+    if (since != null) _endBackground();
     if (since != null &&
         ref.read(clockProvider)().difference(since) >= maxHidden) {
       close();
     }
   }
+
+  void _endBackground() =>
+      const BackgroundConnection().set(keep: false).ignore();
 
   void _change({TerminalPhase? phase, bool? ctrl}) => state = TerminalStatus(
     terminal: state.terminal,
@@ -254,6 +260,7 @@ class TerminalSession extends Notifier<TerminalStatus> {
 
   void _disconnect() {
     _resize?.cancel();
+    if (_hiddenAt != null) _endBackground();
     final connection = _connection;
     _connection = null;
     _output = null;
