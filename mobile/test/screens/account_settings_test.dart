@@ -468,6 +468,23 @@ void main() {
       expect(app.path, AppRoutes.servers);
     });
 
+    testWidgets('the way to the servers is visible on a low screen', (
+      tester,
+    ) async {
+      final (app, _) = await openSheet(
+        tester,
+        (_) => errorAnswer(409, 'owned_servers_exist'),
+      );
+      tester.view.physicalSize = landscape * tester.view.devicePixelRatio;
+      await app.settle();
+      await app.deleteAccount('test-password-1');
+      expect(
+        find.text(Strings.ownedServersTitle).hitTestable(),
+        findsOneWidget,
+      );
+      expect(find.text(Strings.toServers).hitTestable(), findsOneWidget);
+    });
+
     testWidgets('too many tries close the button for a while', (tester) async {
       final (app, _) = await openSheet(
         tester,

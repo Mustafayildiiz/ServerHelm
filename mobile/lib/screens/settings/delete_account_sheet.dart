@@ -73,15 +73,34 @@ class _DeleteAccount extends ConsumerStatefulWidget {
 }
 
 class _DeleteAccountState extends ConsumerState<_DeleteAccount> {
+  final _ownedServers = GlobalKey();
+
   @override
   void dispose() {
     widget.password.dispose();
     super.dispose();
   }
 
+  /// On a low screen the box would appear outside the visible part.
+  void _showOwnedServers() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_ownedServers.currentContext case final box? when mounted) {
+      Scrollable.ensureVisible(
+        box,
+        alignment: 0.5,
+        duration: AppMotion.of(context, AppMotion.enterDuration),
+        curve: AppMotion.curve,
+      );
+    }
+  });
+
   @override
   Widget build(BuildContext context) {
     final form = ref.watch(deleteAccountProvider);
+    ref.listen(deleteAccountProvider, (_, form) {
+      if (form.errors.containsKey(AccountDeleter.ownedServers)) {
+        _showOwnedServers();
+      }
+    });
     final secondary = AppText.callout.copyWith(
       color: context.colors.textSecondary,
     );
@@ -99,6 +118,7 @@ class _DeleteAccountState extends ConsumerState<_DeleteAccount> {
         ),
         if (form.errors.containsKey(AccountDeleter.ownedServers))
           InfoBanner(
+            key: _ownedServers,
             kind: BannerKind.warning,
             title: Strings.ownedServersTitle,
             message: Strings.ownedServersText,
