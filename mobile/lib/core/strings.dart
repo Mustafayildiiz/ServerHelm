@@ -78,6 +78,7 @@ abstract final class Strings {
   // Why the session ended (docs/18, `refresh_invalid` and `account_disabled`).
   static const sessionExpired = 'Oturumun sona erdi. Yeniden giriş yap.';
   static const accountDisabled = 'Bu hesap devre dışı bırakılmış.';
+  static const accountDeleted = 'Hesabın silindi.';
 
   // Fields checked before sending (docs/18, Alan doğrulama).
   static const errorDisplayName = 'Ad 1-80 karakter olmalı.';
@@ -283,6 +284,10 @@ abstract final class Strings {
     (
       'Terminali nasıl açarım?',
       "Sunucunda `sudo serverhelm-agent terminal enable` komutunu çalıştır. Sonra sunucu sayfasında Terminal'e dokun ve ServerHelm parolanı yaz.",
+    ),
+    (
+      'Hesabımı nasıl silerim?',
+      'Ayarlar\'da "Hesabı sil"e dokun ve parolanı yaz. Sahibi olduğun sunucuları önce silmen gerekir.',
     ),
   ];
 
@@ -806,6 +811,8 @@ abstract final class Strings {
   /// Without the user.
   static String auditJoined(String member, String role) =>
       '$member sunucuya katıldı ($role)';
+  static String auditAccountDeleted(String role) =>
+      'Bir üye hesabını sildi ($role)';
   static String auditRemoved(String member) => 'üyeyi çıkardı: $member';
   static String auditRoleChanged(String member, String from, String to) =>
       'rol değiştirdi: $member, $from → $to';
@@ -934,6 +941,18 @@ abstract final class Strings {
   static const confirmNewPassword = 'Yeni parolayı doğrula';
   static const passwordChanged =
       'Parolan güncellendi. Diğer oturumlar kapatıldı.';
+  static const deleteAccount = 'Hesabı sil';
+  static const deleteAccountText =
+      'Hesabın kalıcı olarak silinir, geri alınamaz.';
+  static const deleteAccountEffects = [
+    'Adın, e-posta adresin, oturumların ve bildirimlerin silinir.',
+    "Paylaşılan sunuculara erişimin biter. Geçmişteki işlemlerin 'Silinmiş kullanıcı' adıyla kalır.",
+    'Sahibi olduğun sunucuları önce silmen gerekir.',
+  ];
+  static const ownedServersTitle = 'Önce sunucularını sil';
+  static const ownedServersText =
+      'Sahibi olduğun sunucuları sildikten sonra hesabını silebilirsin.';
+  static const toServers = 'Sunuculara git';
   static String version(String version) => '$appName $version';
   static const information = 'Bilgi';
 

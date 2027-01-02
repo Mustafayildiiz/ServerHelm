@@ -231,6 +231,34 @@ class ResetPasswordNotifier extends FormNotifier<String> {
       ref.read(resetTokenProvider) == null;
 }
 
+// 17 and 22. Delete the account.
+
+final deleteAccountProvider =
+    NotifierProvider.autoDispose<AccountDeleter, FormStatus>(
+      AccountDeleter.new,
+    );
+
+class AccountDeleter extends FormNotifier<String> {
+  /// Not a field: the sheet shows a box with a way to the servers instead.
+  static const ownedServers = 'owned_servers';
+
+  @override
+  Set<String> get fields => const {AuthFields.password};
+
+  @override
+  Future<void> send(String values) =>
+      ref.read(authServiceProvider).deleteAccount(values);
+
+  /// Every message stays in the sheet: a snackbar would be behind it.
+  @override
+  Map<String, String> fieldErrors(ApiException error) => {
+    error.code == ApiErrorCode.ownedServersExist
+            ? ownedServers
+            : AuthFields.password:
+        error.message,
+  };
+}
+
 // 22. Verify the address.
 
 final verifyEmailProvider =

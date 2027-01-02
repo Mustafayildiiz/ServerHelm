@@ -26,3 +26,7 @@ WHERE user_id = @user_id AND family_id <> @keep_family_id AND revoked_at IS NULL
 UPDATE refresh_tokens
 SET revoked_at = @now::timestamptz
 WHERE user_id = @user_id AND revoked_at IS NULL;
+
+-- name: DeleteUserRefreshTokens :exec
+DELETE FROM refresh_tokens
+WHERE user_id = $1;

@@ -276,6 +276,7 @@ String auditSentence(AuditLog log) {
       CommandAction.unknown => unknown,
     },
     'member.joined' => Strings.auditJoined(text('member_name'), role('role')),
+    'member.account_deleted' => Strings.auditAccountDeleted(role('role')),
     'member.removed' => by(Strings.auditRemoved(text('member_name'))),
     'member.role_changed' => by(
       Strings.auditRoleChanged(

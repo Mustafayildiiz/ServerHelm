@@ -8,8 +8,9 @@ import '../../providers/auth_providers.dart';
 import '../../providers/notification_providers.dart';
 import '../../widgets/widgets.dart';
 import '../auth/auth_fields.dart';
+import 'delete_account_sheet.dart';
 
-/// "Hesap" on screen 17, with the sheets for the name and the password.
+/// "Hesap" on screen 17, with the sheets for the name, the password and the end of the account.
 class AccountSection extends ConsumerStatefulWidget {
   const AccountSection({super.key});
 
@@ -50,6 +51,12 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
         icon: AppIcons.lock,
         label: Strings.changePassword,
         onTap: _changePassword,
+      ),
+      SettingRow(
+        icon: AppIcons.trash,
+        label: Strings.deleteAccount,
+        danger: true,
+        onTap: () => showDeleteAccount(context),
       ),
     ],
   );

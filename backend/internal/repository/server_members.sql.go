@@ -103,6 +103,41 @@ func (q *Queries) ListServerMembers(ctx context.Context, arg ListServerMembersPa
 	return items, nil
 }
 
+const listUserMemberships = `-- name: ListUserMemberships :many
+SELECT sm.id, sm.server_id, r.name AS role
+FROM server_members sm
+JOIN roles r ON r.id = sm.role_id
+WHERE sm.user_id = $1
+ORDER BY sm.server_id
+`
+
+type ListUserMembershipsRow struct {
+	ID       uuid.UUID
+	ServerID uuid.UUID
+	Role     string
+}
+
+// In the order in which the servers have to be locked.
+func (q *Queries) ListUserMemberships(ctx context.Context, userID uuid.UUID) ([]ListUserMembershipsRow, error) {
+	rows, err := q.db.Query(ctx, listUserMemberships, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUserMembershipsRow{}
+	for rows.Next() {
+		var i ListUserMembershipsRow
+		if err := rows.Scan(&i.ID, &i.ServerID, &i.Role); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setServerMemberRole = `-- name: SetServerMemberRole :exec
 UPDATE server_members sm
 SET role_id = r.id

@@ -1,13 +1,9 @@
 name: release-apk
 
 # Publishes a signed APK as a GitHub release (docs/12, APK yayını).
+# Started by hand, for several finished changes at once: gh workflow run release-apk
 # Never runs for pull requests: it reads the signing key.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "mobile/**"
-      - ".github/workflows/release-apk.yml"
   workflow_dispatch:
 
 permissions:

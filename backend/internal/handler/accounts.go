@@ -29,6 +29,7 @@ func (a *API) accountRoutes() []Route {
 		{Method: http.MethodPatch, Path: "/api/v1/me", Access: AccessVerified, Handler: a.updateMe},
 		{Method: http.MethodPatch, Path: "/api/v1/me/email", Access: AccessSignedIn, Handler: a.changeEmail},
 		{Method: http.MethodPost, Path: "/api/v1/me/password", Access: AccessVerified, Handler: a.changePassword},
+		{Method: http.MethodPost, Path: "/api/v1/me/delete", Access: AccessSignedIn, Handler: a.deleteAccount},
 	}
 }
 
@@ -273,6 +274,21 @@ func (a *API) changePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := a.accounts.ChangePassword(r.Context(), principal(r), req.CurrentPassword, req.NewPassword, a.clientAddr(r)); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	httpx.NoContent(w)
+}
+
+func (a *API) deleteAccount(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Password string `json:"password"`
+	}
+	if err := httpx.DecodeJSON(w, r, &req); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	if err := a.accounts.DeleteAccount(r.Context(), principal(r), req.Password); err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}

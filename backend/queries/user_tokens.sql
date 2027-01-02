@@ -23,3 +23,7 @@ WHERE purpose = $1 AND token_hash = $2;
 UPDATE user_tokens
 SET attempts = attempts + 1
 WHERE id = $1;
+
+-- name: DeleteUserTokens :exec
+DELETE FROM user_tokens
+WHERE user_id = $1;

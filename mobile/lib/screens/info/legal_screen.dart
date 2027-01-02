@@ -118,19 +118,7 @@ class _LegalScreenState extends ConsumerState<LegalScreen> {
     );
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s8),
-      child: isItem
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.s8,
-              children: [
-                Text(
-                  '•',
-                  style: AppText.callout.copyWith(color: colors.textTertiary),
-                ),
-                Expanded(child: text),
-              ],
-            )
-          : text,
+      child: isItem ? BulletItem(child: text) : text,
     );
   }
 }

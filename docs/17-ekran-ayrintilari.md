@@ -346,10 +346,10 @@ Ana renk örnekleri: <img src="ekranlar/durum-ayarlar-turkuaz.png" width="190" a
 - Ayarlar ilk kare çizilmeden okunur; açılışta yanlış tema görünmez. Durum çubuğu ikonlarının rengi telefonun değil, uygulamanın temasını izler.
 - Telefonda "animasyonları kaldır" açıksa "Animasyonlar" anahtarı ne olursa olsun hareket yoktur; anahtar kullanıcının seçimini göstermeye devam eder.
 
-**Alt sayfalar (çizilmedi)**
+**Alt sayfalar** ("Hesabı sil" dışındakiler çizilmedi)
 - *Profili düzenle:* Ad soyad · E-posta (salt okunur, "E-posta değiştirilemez.") · **Kaydet**. Başarı: snackbar "Ad güncellendi".
 - *Parolayı değiştir:* Mevcut parola · Yeni parola · Yeni parolayı doğrula · kural listesi (ekran 20'deki gibi) · **Parolayı güncelle**. Başarı: "Parolan güncellendi. Diğer oturumlar kapatıldı."
-- *Hesabı sil:*
+- *Hesabı sil:* <img src="ekranlar/durum-hesap-sil.png" width="190" alt="Hesabı sil alt sayfası"> <img src="ekranlar/durum-hesap-sil-sunucu.png" width="190" alt="Önce sunucularını sil uyarısı">
   - "Hesabın kalıcı olarak silinir, geri alınamaz." · maddeler: "Adın, e-posta adresin, oturumların ve bildirimlerin silinir." · "Paylaşılan sunuculara erişimin biter. Geçmişteki işlemlerin 'Silinmiş kullanıcı' adıyla kalır." · "Sahibi olduğun sunucuları önce silmen gerekir." · Parola (göster/gizle) · **Hesabı sil** (Danger quiet; parola boşken kapalı). Parola onay yerine geçer, ayrıca diyalog açılmaz.
   - `invalid_credentials` parola alanının altında: "Parola hatalı."
   - `owned_servers_exist`: uyarı kutusu "Önce sunucularını sil" / "Sahibi olduğun sunucuları sildikten sonra hesabını silebilirsin." + "Sunuculara git" → 4. Mobil sahipliği kendisi hesaplamaz.
@@ -384,7 +384,7 @@ Ana renk örnekleri: <img src="ekranlar/durum-ayarlar-turkuaz.png" width="190" a
 ## 22. E-posta doğrulama
 <img src="ekranlar/22-dikey.png" width="220" alt="E-posta doğrulama dikey"> <img src="ekranlar/22-yatay.png" width="420" alt="E-posta doğrulama yatay"> <img src="ekranlar/durum-kod-hatali.png" width="190" alt="Hatalı kod durumu">
 
-- **E-postanı doğrula** · "{e-posta} adresine 6 haneli bir kod gönderdik. Kodu aşağıya gir." · 6 hane (tek klavye alanı; yapıştırma ve otomatik doldurma çalışır; 6. hanede kendiliğinden gönderir) · "Kodu tekrar gönder · {00:59}" · **Doğrula** · "E-posta adresini değiştir" · "Hesabı sil" (çizilmedi) → ekran 17'deki alt sayfa
+- **E-postanı doğrula** · "{e-posta} adresine 6 haneli bir kod gönderdik. Kodu aşağıya gir." · 6 hane (tek klavye alanı; yapıştırma ve otomatik doldurma çalışır; 6. hanede kendiliğinden gönderir) · "Kodu tekrar gönder · {00:59}" · **Doğrula** · "E-posta adresini değiştir" · "Hesabı sil" → ekran 17'deki alt sayfa
 - Hatalı kod: haneler Error, "Kod hatalı. Kontrol edip tekrar dene.", ilk değişiklikte temizlenir. `code_expired`: aynı görünüm, "Kodun süresi doldu." + "Yeni kod iste".
 - "E-posta adresini değiştir" alt sayfası (çizilmedi): E-posta · **Kaydet** → `PATCH me/email`, snackbar "Yeni kod gönderildi".
 - Geri düğmesi çıkış onayı açar (oturum açık olduğu için).

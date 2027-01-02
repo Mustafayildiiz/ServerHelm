@@ -29,3 +29,21 @@ SELECT count(*)
 FROM audit_logs
 WHERE server_id = @server_id::uuid AND action = 'command.denied' AND metadata->>'action' <> 'logs_tail'
   AND created_at BETWEEN @since AND @until;
+
+-- name: DeleteServerlessAuditLogs :exec
+-- What a user did to their account and to servers that are gone.
+DELETE FROM audit_logs
+WHERE actor_user_id = @user_id::uuid AND server_id IS NULL;
+
+-- name: ClearAuditIPs :exec
+UPDATE audit_logs
+SET ip = NULL
+WHERE actor_user_id = @user_id::uuid AND ip IS NOT NULL;
+
+-- name: ReplaceAuditMemberName :exec
+-- Old service_permission.updated records do not say who the member is, only their name.
+UPDATE audit_logs
+SET metadata = jsonb_set(metadata, '{member_name}', to_jsonb(@new_name::text))
+WHERE metadata->>'member_name' IS NOT NULL
+  AND ((target_type = 'member' AND target_id = @user_id::uuid)
+       OR (action = 'service_permission.updated' AND metadata->>'member_name' = @old_name::text));

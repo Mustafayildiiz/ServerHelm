@@ -55,7 +55,7 @@ Verilerinin bir kopyasını, düzeltilmesini veya silinmesini isteyebilir, işle
 Bu metin değişirse yeni hâli uygulamanın yeni sürümüyle gelir.
 
 ## Kullanım şartları
-Son güncelleme: 31 Aralık 2026
+Son güncelleme: 2 Ocak 2027
 
 **Hizmet**
 ServerHelm, sunucularını telefondan izlemeni, servislerini yönetmeni ve başkalarıyla yetki vererek paylaşmanı sağlar. Hesap açarak bu şartları kabul edersin. 18 yaşından küçüksen velinin izni gerekir.

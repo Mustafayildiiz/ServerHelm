@@ -186,6 +186,30 @@ class FakeAccountRepository implements AccountRepository {
       );
     }
   });
+
+  @override
+  Future<void> delete(String password) =>
+      _backend.call(access: FakeAccess.signedIn, () {
+        if (password.length < 10) {
+          throw _backend.error(
+            ApiErrorCode.invalidCredentials,
+            message: 'Parola hatalı.',
+          );
+        }
+        if (_backend.members.values.any(
+          (members) => members.any(
+            (member) =>
+                member['user_id'] == _backend.userId &&
+                member['role'] == Role.owner.code,
+          ),
+        )) {
+          throw _backend.error(ApiErrorCode.ownedServersExist);
+        }
+        for (final members in _backend.members.values) {
+          members.removeWhere((member) => member['user_id'] == _backend.userId);
+        }
+        _backend.users.remove(_backend.user);
+      });
 }
 
 class FakeServerRepository implements ServerRepository {

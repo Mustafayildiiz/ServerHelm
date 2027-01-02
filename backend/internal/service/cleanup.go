@@ -47,6 +47,8 @@ func (c *Cleanup) Run(ctx context.Context) error {
 		{"refresh tokens", 7 * day, inBatches(q.DeleteOldRefreshTokens)},
 		{"unpaired agents", time.Hour, inBatches(q.DeleteUnpairedAgents)},
 		{"notifications", 90 * day, inBatches(q.DeleteOldNotifications)},
+		{"audit log addresses", 90 * day, inBatches(q.ClearOldAuditIPs)},
+		{"audit logs", 365 * day, inBatches(q.DeleteOldAuditLogs)},
 	} {
 		for more := true; more; {
 			n, err := data.clean(ctx, now.Add(-data.keep), c.batchSize)

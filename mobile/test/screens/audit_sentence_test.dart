@@ -113,6 +113,9 @@ const _expected =
           'Akif sunucuya katıldı (İzleyici)',
         ),
       ],
+      'member.account_deleted': [
+        ({'role': 'operator'}, 'success', 'Bir üye hesabını sildi (Operatör)'),
+      ],
       'member.removed': [
         (
           {'member_name': 'Akif', 'role': 'viewer'},
@@ -201,6 +204,7 @@ const _expected =
       ],
       'account.password_changed': [(<String, Object?>{}, 'success', _general)],
       'account.password_reset': [(<String, Object?>{}, 'success', _general)],
+      'account.deleted': [(<String, Object?>{}, 'success', _general)],
       'server.teleported': [
         ({'name': 'Depo'}, 'success', _general),
       ],

@@ -90,6 +90,16 @@ func (q *Queries) DeleteServerNotifications(ctx context.Context, arg DeleteServe
 	return err
 }
 
+const deleteUserNotifications = `-- name: DeleteUserNotifications :exec
+DELETE FROM notifications
+WHERE user_id = $1
+`
+
+func (q *Queries) DeleteUserNotifications(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUserNotifications, userID)
+	return err
+}
+
 const listAlertRecipients = `-- name: ListAlertRecipients :many
 SELECT sm.user_id, (p.id IS NOT NULL)::boolean AS has_preference,
        coalesce(p.push_enabled, true) AS push_enabled, coalesce(p.alert_kinds, '{}') AS alert_kinds,

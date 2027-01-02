@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Mustafayildiiz/ServerHelm/backend/internal/clock"
@@ -49,7 +50,7 @@ const (
 	restartGrace = 90 * time.Second
 )
 
-const usageText = "usage: server <serve|migrate up|migrate down [steps]|seed>"
+const usageText = "usage: server <serve|migrate up|migrate down [steps]|seed|delete-account <user id>>"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stderr))
@@ -87,6 +88,17 @@ func run(args []string, stderr io.Writer) int {
 			return 2
 		}
 		err = runSeed(ctx, logger)
+	case "delete-account":
+		if len(args) != 2 {
+			fmt.Fprintln(stderr, usageText)
+			return 2
+		}
+		userID, parseErr := uuid.Parse(args[1])
+		if parseErr != nil {
+			fmt.Fprintln(stderr, usageText)
+			return 2
+		}
+		err = runDeleteAccount(ctx, userID, logger)
 	default:
 		fmt.Fprintln(stderr, usageText)
 		return 2
@@ -171,6 +183,33 @@ func runSeed(ctx context.Context, logger *slog.Logger) error {
 		return fmt.Errorf("run seed: %w", err)
 	}
 	logger.Info("development seed applied")
+	return nil
+}
+
+// runDeleteAccount deletes an account that an old backup brought back.
+func runDeleteAccount(ctx context.Context, userID uuid.UUID, logger *slog.Logger) error {
+	cfg, err := config.Load()
+	if err != nil {
+		return fmt.Errorf("load config: %w", err)
+	}
+	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return fmt.Errorf("create database pool: %w", err)
+	}
+	defer pool.Close()
+
+	codes, err := token.NewCodeHasher(cfg.TokenPepper)
+	if err != nil {
+		return fmt.Errorf("set up code hashing: %w", err)
+	}
+	accounts, err := newAccounts(cfg, repository.NewStore(pool), codes, nil)
+	if err != nil {
+		return fmt.Errorf("set up accounts: %w", err)
+	}
+	if err := accounts.DeleteAccountAsOperator(ctx, userID); err != nil {
+		return fmt.Errorf("delete account: %w", err)
+	}
+	logger.Info("account deleted", "user_id", userID)
 	return nil
 }
 

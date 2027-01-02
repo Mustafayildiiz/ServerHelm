@@ -9,6 +9,7 @@ import '../../core/theme/theme.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_providers.dart';
 import '../../widgets/widgets.dart';
+import '../settings/delete_account_sheet.dart';
 import 'auth_fields.dart';
 import 'identity_page.dart';
 import 'sign_out.dart';
@@ -171,6 +172,10 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
               label: Strings.requestNewCode,
               onPressed: busy ? null : _resend,
             ),
+          AppLink.small(
+            label: Strings.deleteAccount,
+            onPressed: busy ? null : () => showDeleteAccount(context),
+          ),
         ],
       ),
     );

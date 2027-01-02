@@ -96,6 +96,9 @@ func (a *Accounts) ResetPassword(ctx context.Context, rawToken, newPassword stri
 			return fmt.Errorf("lock user: %w", err)
 		}
 		current, err := q.GetUserTokenByHash(ctx, lookup)
+		if errors.Is(err, pgx.ErrNoRows) { // the account was deleted meanwhile
+			return invalid
+		}
 		if err != nil {
 			return fmt.Errorf("reload reset token: %w", err)
 		}

@@ -27,9 +27,10 @@ WHERE id = @id
 RETURNING id, email, password_hash, display_name, status, email_verified_at, created_at, last_login_at;
 
 -- name: SetUserDisplayName :one
+-- Changes no row when the account was deleted meanwhile.
 UPDATE users
 SET display_name = @display_name
-WHERE id = @id
+WHERE id = @id AND status = 'active'
 RETURNING id, email, password_hash, display_name, status, email_verified_at, created_at, last_login_at;
 
 -- name: SetUserEmail :one
@@ -48,3 +49,16 @@ RETURNING id, email, password_hash, display_name, status, email_verified_at, cre
 UPDATE users
 SET password_hash = @password_hash
 WHERE id = @id;
+
+-- name: AnonymizeUser :exec
+-- What is left of a deleted account: a row that the history of other people's servers
+-- refers to.
+UPDATE users
+SET status = 'disabled', display_name = @display_name, email = @email, password_hash = @password_hash,
+    email_verified_at = NULL, last_login_at = NULL
+WHERE id = @id;
+
+-- name: CountOwnedServers :one
+SELECT count(*)
+FROM servers
+WHERE owner_id = $1;

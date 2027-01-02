@@ -36,6 +36,16 @@ func (q *Queries) CreateUserToken(ctx context.Context, arg CreateUserTokenParams
 	return err
 }
 
+const deleteUserTokens = `-- name: DeleteUserTokens :exec
+DELETE FROM user_tokens
+WHERE user_id = $1
+`
+
+func (q *Queries) DeleteUserTokens(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUserTokens, userID)
+	return err
+}
+
 const getActiveUserToken = `-- name: GetActiveUserToken :one
 SELECT id, user_id, purpose, token_hash, attempts, expires_at, used_at, created_at
 FROM user_tokens

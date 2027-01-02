@@ -27,14 +27,20 @@ Hesabını açmak, sunucularını göstermek, komutları iletmek, uyarı gönder
 - Ayrıntılı ölçümler 7 gün, saatlik özetler 1 yıl.
 - İstenen log çıktısı 24 saat.
 - Bildirimler 90 gün.
-- Hesap, komut, uyarı ve denetim kayıtları için sabit bir süre yoktur. Bir sunucu silinince ölçümleri, servisleri, komutları ve uyarıları da silinir; denetim kaydı kalır.
+- Denetim kaydı 1 yıl, içindeki IP adresi 90 gün.
+- Hesabın, sen silene kadar. Komut ve uyarı kayıtları, ait oldukları sunucu silinene kadar.
+- Bir sunucu silinince ölçümleri, servisleri, komutları ve uyarıları da silinir; denetim kaydı süresi dolana kadar kalır.
+- Veritabanı yedeklerindeki bilgiler, o yedek silinene kadar.
 - Teknik günlük için sabit bir süre yoktur.
+
+**Hesabını silersen**
+Adın, e-posta adresin, parolanın özeti, oturumların, cihaz anahtarların ve bildirimlerin hemen silinir; denetim kaydındaki IP adreslerin de. Üyesi olduğun sunuculardaki işlemlerin, o sunucuların geçmişi olduğu için adın yerine "Silinmiş kullanıcı" yazılarak kalır. Silme işleminin yapıldığı, adın ve adresin olmadan kaydedilir. Silme geri alınamaz.
 
 **Telefonunda kalanlar**
 Oturum anahtarın şifreli olarak, görünüm ayarların ise düz olarak yalnızca telefonunda durur. Kamera yalnızca QR kodu okurken kullanılır, görüntü kaydedilmez veya gönderilmez. Ana ekrana widget eklersen gösterdiği son değerler de telefonunda durur; çıkış yapınca silinir.
 
 **Hakların**
-Verilerinin bir kopyasını, düzeltilmesini veya hesabınla birlikte silinmesini isteyebilir, işlenmesine itiraz edebilirsin. Adını Ayarlar'dan kendin değiştirebilirsin. Diğer istekler için {destek} adresine hesabının e-postasından yaz; istek en geç 30 gün içinde sonuçlandırılır. Yanıttan memnun kalmazsan Kişisel Verileri Koruma Kurulu'na başvurabilirsin.
+Verilerinin bir kopyasını, düzeltilmesini veya silinmesini isteyebilir, işlenmesine itiraz edebilirsin. Adını Ayarlar'dan kendin değiştirebilir, hesabını oradan silebilirsin. Diğer istekler için {destek} adresine hesabının e-postasından yaz; istek en geç 30 gün içinde sonuçlandırılır. Yanıttan memnun kalmazsan Kişisel Verileri Koruma Kurulu'na başvurabilirsin.
 
 **Değişiklikler**
 Bu metin değişirse yeni hâli uygulamanın yeni sürümüyle gelir.
