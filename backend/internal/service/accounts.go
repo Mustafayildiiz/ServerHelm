@@ -33,6 +33,8 @@ const (
 	resetRequestWindow          = time.Hour
 	codeSendInterval            = time.Minute
 	codeSendHourlyLimit         = 5
+	deleteFailureLimit          = 5
+	deleteFailureWindow         = 15 * time.Minute
 	statusDisabled              = "disabled"
 	purposeEmailVerify          = "email_verify"
 	purposePasswordReset        = "password_reset"
@@ -74,6 +76,7 @@ type Accounts struct {
 	resetRequests  *httpx.RateLimiter
 	codeSends      *httpx.RateLimiter
 	codeSendsHours *httpx.RateLimiter
+	deleteFailures *httpx.RateLimiter
 }
 
 // NewAccounts validates cfg and returns an Accounts service.
@@ -108,6 +111,7 @@ func NewAccounts(cfg AccountsConfig) (*Accounts, error) {
 		resetRequests:  httpx.NewRateLimiter(cfg.Clock, resetRequestLimit, resetRequestWindow),
 		codeSends:      httpx.NewRateLimiter(cfg.Clock, 1, codeSendInterval),
 		codeSendsHours: httpx.NewRateLimiter(cfg.Clock, codeSendHourlyLimit, time.Hour),
+		deleteFailures: httpx.NewRateLimiter(cfg.Clock, deleteFailureLimit, deleteFailureWindow),
 	}, nil
 }
 
@@ -148,6 +152,9 @@ func (a *Accounts) Authenticate(ctx context.Context, accessToken string) (Princi
 // UpdateDisplayName changes the caller's display name.
 func (a *Accounts) UpdateDisplayName(ctx context.Context, userID uuid.UUID, name string) (repository.User, error) {
 	user, err := a.store.SetUserDisplayName(ctx, repository.SetUserDisplayNameParams{ID: userID, DisplayName: name})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return repository.User{}, apperr.New(apperr.CodeAccountDisabled)
+	}
 	if err != nil {
 		return repository.User{}, fmt.Errorf("update display name: %w", err)
 	}
@@ -254,8 +261,8 @@ func (a *Accounts) renewVerification(
 	var code string
 	err = a.store.InTx(ctx, func(q *repository.Queries) error {
 		var err error
-		if user, err = q.LockUser(ctx, userID); err != nil {
-			return fmt.Errorf("lock user: %w", err)
+		if user, err = lockActiveUser(ctx, q, userID); err != nil {
+			return err
 		}
 		if user.EmailVerifiedAt != nil {
 			return apperr.New(apperr.CodeEmailAlreadyVerified)

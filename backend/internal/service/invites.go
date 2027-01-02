@@ -83,7 +83,7 @@ func (m *Members) CreateInvite(ctx context.Context, actor Actor, serverID uuid.U
 			return errors.New("the new invite is not usable")
 		}
 		created = invites[0]
-		return m.recordInvite(ctx, q, actor, serverID, id, auditInviteCreated, map[string]any{
+		return recordInvite(ctx, q, m.audit, actor, serverID, id, auditInviteCreated, map[string]any{
 			"role": created.Role, "expires_at": created.ExpiresAt.UTC(), "max_uses": created.MaxUses,
 		})
 	})
@@ -116,12 +116,16 @@ func (m *Members) revokeInvitesOf(ctx context.Context, q *repository.Queries, ac
 
 func (m *Members) revokeInvites(ctx context.Context, q *repository.Queries, actor Actor, arg repository.RevokeInvitesParams) error {
 	arg.Now = m.clk.Now()
+	return revokeInvites(ctx, q, m.audit, actor, arg)
+}
+
+func revokeInvites(ctx context.Context, q *repository.Queries, audit *Audit, actor Actor, arg repository.RevokeInvitesParams) error {
 	revoked, err := q.RevokeInvites(ctx, arg)
 	if err != nil {
 		return fmt.Errorf("revoke invites: %w", err)
 	}
 	for _, invite := range revoked {
-		if err := m.recordInvite(ctx, q, actor, arg.ServerID, invite.ID, auditInviteRevoked, map[string]any{
+		if err := recordInvite(ctx, q, audit, actor, arg.ServerID, invite.ID, auditInviteRevoked, map[string]any{
 			"role": invite.Role, "used_count": invite.UsedCount, "max_uses": invite.MaxUses,
 		}); err != nil {
 			return err
@@ -160,6 +164,9 @@ func (m *Members) AcceptInvite(ctx context.Context, actor Actor, code string) (S
 		if _, err := lockServer(ctx, q, found.ServerID); errors.Is(err, apperr.ErrNotFound) {
 			return apperr.New(apperr.CodeInviteNotFound)
 		} else if err != nil {
+			return err
+		}
+		if _, err := lockActiveUser(ctx, q, actor.UserID); err != nil {
 			return err
 		}
 		invite, err := q.LockInvite(ctx, repository.LockInviteParams{ID: found.ID, ServerID: found.ServerID})
@@ -245,8 +252,8 @@ func isMember(ctx context.Context, auth *authz.Authorizer, userID, serverID uuid
 	return err == nil, err
 }
 
-func (m *Members) recordInvite(ctx context.Context, q *repository.Queries, actor Actor, serverID, inviteID uuid.UUID, action string, metadata map[string]any) error {
-	return m.audit.Record(ctx, q, AuditSuccess, AuditEntry{
+func recordInvite(ctx context.Context, q *repository.Queries, audit *Audit, actor Actor, serverID, inviteID uuid.UUID, action string, metadata map[string]any) error {
+	return audit.Record(ctx, q, AuditSuccess, AuditEntry{
 		Actor: &actor, ServerID: &serverID, Action: action,
 		TargetType: auditTargetInvite, TargetID: &inviteID, Metadata: metadata,
 	})

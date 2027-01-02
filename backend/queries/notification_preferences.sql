@@ -18,3 +18,7 @@ SET push_enabled = excluded.push_enabled, alert_kinds = excluded.alert_kinds, qu
 -- name: DeleteServerNotificationPreference :exec
 DELETE FROM notification_preferences
 WHERE user_id = @user_id AND server_id = @server_id::uuid;
+
+-- name: DeleteUserNotificationPreferences :exec
+DELETE FROM notification_preferences
+WHERE user_id = $1;

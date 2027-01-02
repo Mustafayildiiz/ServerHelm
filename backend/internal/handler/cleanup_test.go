@@ -136,7 +136,6 @@ func TestCleanupKeepsTheRest(t *testing.T) {
 	e.exec(`UPDATE command_results SET finished_at = '2016-01-01'`)
 	e.exec(`UPDATE commands SET created_at = '2016-01-01', finished_at = '2016-01-01', expires_at = '2016-01-01'`)
 	e.exec(`UPDATE alerts SET opened_at = '2016-01-01', resolved_at = '2016-01-01', condition_cleared_at = '2016-01-01'`)
-	e.exec(`UPDATE audit_logs SET created_at = '2016-01-01'`)
 	e.exec(`UPDATE service_events SET occurred_at = '2016-01-01'`)
 	e.exec(`UPDATE agents SET pairing_expires_at = '2016-01-01'`)
 	// Not valid any more, but not expired either: a revoked token that is used again
@@ -144,7 +143,7 @@ func TestCleanupKeepsTheRest(t *testing.T) {
 	e.exec(`UPDATE refresh_tokens SET revoked_at = '2016-01-01', created_at = '2016-01-01'`)
 	e.exec(`UPDATE user_tokens SET used_at = '2016-01-01', created_at = '2016-01-01'`)
 
-	tables := []string{"commands", "command_results", "alerts", "audit_logs", "service_events", "agents", "refresh_tokens", "user_tokens",
+	tables := []string{"commands", "command_results", "alerts", "service_events", "agents", "refresh_tokens", "user_tokens",
 		"users", "servers", "services", "server_members", "alert_rules"}
 	before := map[string]int{}
 	for _, table := range tables {
@@ -162,6 +161,31 @@ func TestCleanupKeepsTheRest(t *testing.T) {
 		t.Error("only the output of an old command goes away")
 	}
 	e.heartbeat(key).want(200)
+}
+
+func TestCleanupOfTheAuditLog(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	owner := e.registerVerified("a@serverhelm.test")
+	id := e.createServer(owner, "Ev")
+	e.exec(`DELETE FROM audit_logs`)
+	const day = 24 * time.Hour
+	for action, age := range map[string]time.Duration{
+		"new.record": 90*day - time.Millisecond, "no.address": 90 * day, "nearly.old": 365*day - time.Millisecond,
+		"old.one": 365 * day, "old.two": 400 * day, "old.three": 500 * day, "account.deleted": 900 * day,
+	} {
+		e.storedAudit(id, owner.userID, action, "success", obj{}, e.clk.Now().Add(-age))
+	}
+	e.cleanUp()
+	var left, withAddress []string
+	e.query(&left, `SELECT array_agg(action ORDER BY action) FROM audit_logs`)
+	e.query(&withAddress, `SELECT array_agg(action) FROM audit_logs WHERE ip IS NOT NULL`)
+	if want := []string{"account.deleted", "nearly.old", "new.record", "no.address"}; !reflect.DeepEqual(left, want) {
+		t.Errorf("left = %v, want %v", left, want)
+	}
+	if want := []string{"new.record"}; !reflect.DeepEqual(withAddress, want) {
+		t.Errorf("with an address = %v, want %v", withAddress, want)
+	}
 }
 
 func TestCleanupKeepsTheNewestStatusEvent(t *testing.T) {

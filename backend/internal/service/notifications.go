@@ -210,7 +210,13 @@ func (n *Notifications) SavePreference(ctx context.Context, userID uuid.UUID, p 
 	if err != nil {
 		return NotificationPreference{}, err
 	}
-	return p, savePreference(ctx, n.store.Queries, userID, nil, p)
+	err = n.store.InTx(ctx, func(q *repository.Queries) error {
+		if _, err := lockActiveUser(ctx, q, userID); err != nil {
+			return err
+		}
+		return savePreference(ctx, q, userID, nil, p)
+	})
+	return p, err
 }
 
 // SaveServerPreference replaces the user's preference for one server and returns it as
@@ -251,10 +257,15 @@ func (n *Notifications) DeleteServerPreference(ctx context.Context, userID, serv
 // SaveDevice sends the user's pushes to this phone, and no longer those of whoever used
 // it before.
 func (n *Notifications) SaveDevice(ctx context.Context, userID uuid.UUID, fcmToken, platform string) error {
-	if err := n.store.SaveDeviceToken(ctx, repository.SaveDeviceTokenParams{
-		UserID: userID, FcmToken: fcmToken, Platform: platform, Now: n.clk.Now(),
-	}); err != nil {
-		return fmt.Errorf("save device token: %w", err)
-	}
-	return nil
+	return n.store.InTx(ctx, func(q *repository.Queries) error {
+		if _, err := lockActiveUser(ctx, q, userID); err != nil {
+			return err
+		}
+		if err := q.SaveDeviceToken(ctx, repository.SaveDeviceTokenParams{
+			UserID: userID, FcmToken: fcmToken, Platform: platform, Now: n.clk.Now(),
+		}); err != nil {
+			return fmt.Errorf("save device token: %w", err)
+		}
+		return nil
+	})
 }

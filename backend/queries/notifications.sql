@@ -83,3 +83,7 @@ WHERE id = @id AND push_status = 'pending' AND push_attempts = @attempts;
 UPDATE notifications
 SET push_status = @push_status
 WHERE id = @id AND push_status = 'pending';
+
+-- name: DeleteUserNotifications :exec
+DELETE FROM notifications
+WHERE user_id = $1;

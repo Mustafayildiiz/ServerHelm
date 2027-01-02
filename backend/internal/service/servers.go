@@ -146,6 +146,9 @@ func (s *Servers) Get(ctx context.Context, userID, serverID uuid.UUID) (ServerDe
 func (s *Servers) Create(ctx context.Context, actor Actor, name, description string) (ServerDetails, error) {
 	var created ServerDetails
 	err := s.store.InTx(ctx, func(q *repository.Queries) error {
+		if _, err := lockActiveUser(ctx, q, actor.UserID); err != nil {
+			return err
+		}
 		now := s.clk.Now()
 		server, err := q.CreateServer(ctx, repository.CreateServerParams{
 			Name: name, Description: optionalText(description), OwnerID: actor.UserID, CreatedAt: now,
@@ -281,9 +284,10 @@ func changeServer(ctx context.Context, store *repository.Store, actor Actor, ser
 // lockServer reads a server for update. It may have been deleted since the caller
 // was authorized.
 //
-// To avoid deadlocks, a transaction locks rows in this order: server, agent, members and
-// invites, services, commands, alert rules, alerts, notifications. Whoever changes
-// something that belongs to a server locks the server first, and only one server.
+// To avoid deadlocks, a transaction locks rows in this order: server, user, agent, members
+// and invites, services, commands, alert rules, alerts, notifications. Whoever changes
+// something that belongs to a server locks the server first. Only the deletion of an
+// account locks several servers, in the order of their IDs.
 func lockServer(ctx context.Context, q *repository.Queries, serverID uuid.UUID) (repository.Server, error) {
 	server, err := q.LockServer(ctx, serverID)
 	if errors.Is(err, pgx.ErrNoRows) {

@@ -392,6 +392,7 @@ var expectedAccess = map[string]routeRule{
 	"PATCH /api/v1/me":                      {access: handler.AccessVerified},
 	"PATCH /api/v1/me/email":                {access: handler.AccessSignedIn},
 	"POST /api/v1/me/password":              {access: handler.AccessVerified},
+	"POST /api/v1/me/delete":                {access: handler.AccessSignedIn},
 
 	"GET /api/v1/servers":         {access: handler.AccessVerified},
 	"POST /api/v1/servers":        {access: handler.AccessVerified},

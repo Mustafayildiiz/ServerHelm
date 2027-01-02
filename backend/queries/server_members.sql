@@ -24,3 +24,11 @@ WHERE sm.id = @id AND r.name = @role;
 -- Takes the member's permissions along.
 DELETE FROM server_members
 WHERE id = $1;
+
+-- name: ListUserMemberships :many
+-- In the order in which the servers have to be locked.
+SELECT sm.id, sm.server_id, r.name AS role
+FROM server_members sm
+JOIN roles r ON r.id = sm.role_id
+WHERE sm.user_id = $1
+ORDER BY sm.server_id;

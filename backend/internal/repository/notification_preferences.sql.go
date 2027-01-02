@@ -27,6 +27,16 @@ func (q *Queries) DeleteServerNotificationPreference(ctx context.Context, arg De
 	return err
 }
 
+const deleteUserNotificationPreferences = `-- name: DeleteUserNotificationPreferences :exec
+DELETE FROM notification_preferences
+WHERE user_id = $1
+`
+
+func (q *Queries) DeleteUserNotificationPreferences(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUserNotificationPreferences, userID)
+	return err
+}
+
 const listNotificationPreferences = `-- name: ListNotificationPreferences :many
 SELECT p.server_id, s.name AS server_name, p.push_enabled, p.alert_kinds, p.quiet_start, p.quiet_end, p.timezone
 FROM notification_preferences p

@@ -14,6 +14,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const clearAuditIPs = `-- name: ClearAuditIPs :exec
+UPDATE audit_logs
+SET ip = NULL
+WHERE actor_user_id = $1::uuid AND ip IS NOT NULL
+`
+
+func (q *Queries) ClearAuditIPs(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearAuditIPs, userID)
+	return err
+}
+
 const countDeniedCommands = `-- name: CountDeniedCommands :one
 SELECT count(*)
 FROM audit_logs
@@ -64,6 +75,17 @@ func (q *Queries) CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) 
 		arg.Metadata,
 		arg.CreatedAt,
 	)
+	return err
+}
+
+const deleteServerlessAuditLogs = `-- name: DeleteServerlessAuditLogs :exec
+DELETE FROM audit_logs
+WHERE actor_user_id = $1::uuid AND server_id IS NULL
+`
+
+// What a user did to their account and to servers that are gone.
+func (q *Queries) DeleteServerlessAuditLogs(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteServerlessAuditLogs, userID)
 	return err
 }
 
@@ -153,4 +175,24 @@ func (q *Queries) ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const replaceAuditMemberName = `-- name: ReplaceAuditMemberName :exec
+UPDATE audit_logs
+SET metadata = jsonb_set(metadata, '{member_name}', to_jsonb($1::text))
+WHERE metadata->>'member_name' IS NOT NULL
+  AND ((target_type = 'member' AND target_id = $2::uuid)
+       OR (action = 'service_permission.updated' AND metadata->>'member_name' = $3::text))
+`
+
+type ReplaceAuditMemberNameParams struct {
+	NewName string
+	UserID  uuid.UUID
+	OldName string
+}
+
+// Old service_permission.updated records do not say who the member is, only their name.
+func (q *Queries) ReplaceAuditMemberName(ctx context.Context, arg ReplaceAuditMemberNameParams) error {
+	_, err := q.db.Exec(ctx, replaceAuditMemberName, arg.NewName, arg.UserID, arg.OldName)
+	return err
 }

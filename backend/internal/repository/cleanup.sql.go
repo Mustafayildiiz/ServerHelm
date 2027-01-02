@@ -10,6 +10,31 @@ import (
 	"time"
 )
 
+const clearOldAuditIPs = `-- name: ClearOldAuditIPs :execrows
+WITH expired AS (
+    SELECT old.id FROM audit_logs old
+    WHERE old.created_at <= $1 AND old.ip IS NOT NULL
+    LIMIT $2 FOR UPDATE SKIP LOCKED
+)
+UPDATE audit_logs l
+SET ip = NULL
+FROM expired
+WHERE l.id = expired.id
+`
+
+type ClearOldAuditIPsParams struct {
+	Until   time.Time
+	MaxRows int32
+}
+
+func (q *Queries) ClearOldAuditIPs(ctx context.Context, arg ClearOldAuditIPsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, clearOldAuditIPs, arg.Until, arg.MaxRows)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const clearOldCommandOutput = `-- name: ClearOldCommandOutput :execrows
 WITH expired AS (
     SELECT old.id FROM command_results old
@@ -29,6 +54,31 @@ type ClearOldCommandOutputParams struct {
 
 func (q *Queries) ClearOldCommandOutput(ctx context.Context, arg ClearOldCommandOutputParams) (int64, error) {
 	result, err := q.db.Exec(ctx, clearOldCommandOutput, arg.Until, arg.MaxRows)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteOldAuditLogs = `-- name: DeleteOldAuditLogs :execrows
+WITH expired AS (
+    SELECT old.id FROM audit_logs old
+    WHERE old.created_at <= $1 AND old.action <> 'account.deleted'
+    LIMIT $2 FOR UPDATE SKIP LOCKED
+)
+DELETE FROM audit_logs l
+USING expired
+WHERE l.id = expired.id
+`
+
+type DeleteOldAuditLogsParams struct {
+	Until   time.Time
+	MaxRows int32
+}
+
+// The deletion of an account stays on record. It names nobody.
+func (q *Queries) DeleteOldAuditLogs(ctx context.Context, arg DeleteOldAuditLogsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldAuditLogs, arg.Until, arg.MaxRows)
 	if err != nil {
 		return 0, err
 	}

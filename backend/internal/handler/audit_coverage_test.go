@@ -39,6 +39,7 @@ var expectedAudit = map[string]auditRule{
 	"PATCH /api/v1/me":                      {nothing: "the profile belongs to no server"},
 	"PATCH /api/v1/me/email":                {nothing: "only possible before the account has a server"},
 	"POST /api/v1/me/password":              {action: "account.password_changed"},
+	"POST /api/v1/me/delete":                {action: "account.deleted"},
 
 	"POST /api/v1/servers":                   {action: "server.created"},
 	"PATCH /api/v1/servers/{id}":             {action: "server.updated"},
@@ -264,6 +265,10 @@ func TestEveryChangeIsAudited(t *testing.T) {
 			s := e.registerVerified("careful@serverhelm.test")
 			return request{bearer: s.access, body: obj{"current_password": testPassword, "new_password": "another long password"}}
 		},
+		"POST /api/v1/me/delete": func(string) request {
+			s := e.registerVerified("leaving@serverhelm.test")
+			return request{bearer: s.access, body: obj{"password": testPassword}}
+		},
 		"POST /api/v1/servers": func(string) request { return request{body: obj{"name": "Yazlık"}} },
 		"POST /api/v1/servers/{id}/agent/revoke": func(server string) request {
 			agentOf(server)
@@ -405,10 +410,13 @@ func TestEveryChangeIsAudited(t *testing.T) {
 		}
 	}
 
-	// A denied command is recorded too.
+	// A denied command is recorded too, and the servers of a deleted account.
 	server := e.createServer(owner, "Ev")
 	e.addMember(server, guest, "viewer")
+	member := e.registerVerified("member@serverhelm.test")
+	e.addMember(server, member, "viewer")
 	e.exec(`DELETE FROM audit_logs`)
+	e.do("POST", "/api/v1/me/delete", member.access, obj{"password": testPassword}).want(204)
 	e.command(guest, e.service(server, "minecraft", "running"), "stop").wantError(403, "forbidden")
 	e.do("POST", "/api/v1/servers/"+server+"/terminal", guest.access, obj{"password": testPassword}).wantError(403, "forbidden")
 	e.terminals.Close() // ends the terminals from above

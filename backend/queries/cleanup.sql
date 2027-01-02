@@ -85,3 +85,25 @@ WITH expired AS (
 DELETE FROM notifications n
 USING expired
 WHERE n.id = expired.id;
+
+-- name: ClearOldAuditIPs :execrows
+WITH expired AS (
+    SELECT old.id FROM audit_logs old
+    WHERE old.created_at <= @until AND old.ip IS NOT NULL
+    LIMIT @max_rows FOR UPDATE SKIP LOCKED
+)
+UPDATE audit_logs l
+SET ip = NULL
+FROM expired
+WHERE l.id = expired.id;
+
+-- name: DeleteOldAuditLogs :execrows
+-- The deletion of an account stays on record. It names nobody.
+WITH expired AS (
+    SELECT old.id FROM audit_logs old
+    WHERE old.created_at <= @until AND old.action <> 'account.deleted'
+    LIMIT @max_rows FOR UPDATE SKIP LOCKED
+)
+DELETE FROM audit_logs l
+USING expired
+WHERE l.id = expired.id;

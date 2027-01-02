@@ -12,6 +12,45 @@ import (
 	"github.com/google/uuid"
 )
 
+const anonymizeUser = `-- name: AnonymizeUser :exec
+UPDATE users
+SET status = 'disabled', display_name = $1, email = $2, password_hash = $3,
+    email_verified_at = NULL, last_login_at = NULL
+WHERE id = $4
+`
+
+type AnonymizeUserParams struct {
+	DisplayName  string
+	Email        string
+	PasswordHash string
+	ID           uuid.UUID
+}
+
+// What is left of a deleted account: a row that the history of other people's servers
+// refers to.
+func (q *Queries) AnonymizeUser(ctx context.Context, arg AnonymizeUserParams) error {
+	_, err := q.db.Exec(ctx, anonymizeUser,
+		arg.DisplayName,
+		arg.Email,
+		arg.PasswordHash,
+		arg.ID,
+	)
+	return err
+}
+
+const countOwnedServers = `-- name: CountOwnedServers :one
+SELECT count(*)
+FROM servers
+WHERE owner_id = $1
+`
+
+func (q *Queries) CountOwnedServers(ctx context.Context, ownerID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countOwnedServers, ownerID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (email, password_hash, display_name, created_at, last_login_at)
 VALUES ($1, $2, $3, $4, $4)
@@ -117,7 +156,7 @@ func (q *Queries) LockUser(ctx context.Context, id uuid.UUID) (User, error) {
 const setUserDisplayName = `-- name: SetUserDisplayName :one
 UPDATE users
 SET display_name = $1
-WHERE id = $2
+WHERE id = $2 AND status = 'active'
 RETURNING id, email, password_hash, display_name, status, email_verified_at, created_at, last_login_at
 `
 
@@ -126,6 +165,7 @@ type SetUserDisplayNameParams struct {
 	ID          uuid.UUID
 }
 
+// Changes no row when the account was deleted meanwhile.
 func (q *Queries) SetUserDisplayName(ctx context.Context, arg SetUserDisplayNameParams) (User, error) {
 	row := q.db.QueryRow(ctx, setUserDisplayName, arg.DisplayName, arg.ID)
 	var i User

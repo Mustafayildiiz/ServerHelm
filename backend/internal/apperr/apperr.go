@@ -47,6 +47,7 @@ const (
 	CodeTerminalDisabled     Code = "terminal_disabled"
 	CodeTerminalOffline      Code = "terminal_offline"
 	CodeTerminalLimit        Code = "terminal_limit"
+	CodeOwnedServersExist    Code = "owned_servers_exist"
 
 	CodeCodeExpired      Code = "code_expired"
 	CodeResetLinkInvalid Code = "reset_link_invalid"
@@ -100,6 +101,7 @@ var registry = map[Code]spec{
 	CodeTerminalDisabled:     {http.StatusConflict, "Bu sunucuda terminal açılmamış."},
 	CodeTerminalOffline:      {http.StatusConflict, "Sunucudaki terminal programı bağlı değil."},
 	CodeTerminalLimit:        {http.StatusConflict, "Bu sunucuda en çok 3 terminal açık olabilir."},
+	CodeOwnedServersExist:    {http.StatusConflict, "Hesabını silmeden önce sahibi olduğun sunucuları sil."},
 
 	CodeCodeExpired:      {http.StatusGone, "Kodun süresi doldu. Yeni kod iste."},
 	CodeResetLinkInvalid: {http.StatusGone, "Bu sıfırlama bağlantısı artık geçerli değil."},
