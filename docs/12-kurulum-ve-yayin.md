@@ -164,7 +164,7 @@ sudo docker compose --env-file .env.production -f deploy/docker-compose.yml up -
 
 Gizli değerler bir kez girilir (depo → Settings → Secrets and variables → Actions): `API_BASE_URL`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `GOOGLE_SERVICES_BASE64` (iki dosya base64 metni olarak). Biri eksikse iş akışı APK yayınlamadan geçer. Elle çalıştırma: `gh workflow run release-apk`.
 
-- **Yapı numarası** iş akışının sıra numarasından üretilir; **sürüm numarası** `mobile/pubspec.yaml`'dadır (`1.1.0`). Elle derlenen APK'nın numarası daha küçüktür; yayınlanmış sürümün üstüne kurulmaz.
+- **Yapı numarası** iş akışının sıra numarasından üretilir; **sürüm numarası** `mobile/pubspec.yaml`'dadır (`1.2.0`). Elle derlenen APK'nın numarası daha küçüktür; yayınlanmış sürümün üstüne kurulmaz.
 
 **Destek adresi:** `SUPPORT_EMAIL` gizli değeri derlemeye `--dart-define=SUPPORT_EMAIL=…` ile verilir ve uygulamada herkese görünür; kişisel adres yerine ayrı bir adres önerilir. Yasal metinler bu adresi içerdiği için M-15'ten sonra bu değer olmadan APK yayınlanmaz.
 

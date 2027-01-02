@@ -4,7 +4,7 @@ const repositoryAddress = 'https://github.com/Mustafayildiiz/ServerHelm';
 const issuesAddress = '$repositoryAddress/issues';
 
 /// Shown at the end of the settings. The same as in pubspec.yaml, which a test checks.
-const appVersion = '1.1.0';
+const appVersion = '1.2.0';
 
 /// Settings given at build time with `--dart-define` (docs/12).
 class AppConfig {
