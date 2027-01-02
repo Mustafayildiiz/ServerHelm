@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/customization.dart';
 import '../../core/routes.dart';
 import '../../core/strings.dart';
-import '../../core/theme/theme.dart';
 import '../../models/models.dart';
 import '../../providers/customization_provider.dart';
 import '../../providers/server_providers.dart';

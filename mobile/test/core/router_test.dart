@@ -48,17 +48,23 @@ final _screens = <(int, String, String)>[
   (29, AppRoutes.about, Strings.titleAbout),
   (30, AppRoutes.privacy, Strings.titlePrivacy),
   (30, AppRoutes.terms, Strings.titleTerms),
+  (32, AppRoutes.homeSettings, Strings.titleHomeSettings),
+  (33, AppRoutes.pinnedServices(homeServer), Strings.pinnedServices),
+  (34, AppRoutes.serverOrder, Strings.titleServerOrder),
+  (35, AppRoutes.terminalSettings, Strings.titleTerminal),
 ];
 
 /// Screens without navigation (docs/05).
 const _identity = {1, 2, 18, 19, 20, 21, 22, 23, 27, 28, 29, 30};
 
+/// Screens that arrange the app. They have no navigation either.
+const _arranging = {32, 33, 34, 35};
+
 void main() {
-  test('the table holds all 30 screens', () {
-    expect(
-      {for (final (number, _, _) in _screens) number},
-      {for (var i = 1; i <= 30; i++) i},
-    );
+  test('the table holds every screen but the terminal', () {
+    expect({
+      for (final (number, _, _) in _screens) number,
+    }, {for (var i = 1; i <= 35; i++) i}..remove(31));
   });
 
   for (final (number, route, title) in _screens) {
@@ -81,7 +87,10 @@ void main() {
       expect(
         find.byType(GlassTabBar),
         // The console has its command line there, the permissions their save bar.
-        _identity.contains(number) || number == 13 || number == 26
+        _identity.contains(number) ||
+                _arranging.contains(number) ||
+                number == 13 ||
+                number == 26
             ? findsNothing
             : findsOneWidget,
       );

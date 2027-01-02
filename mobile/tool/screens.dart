@@ -11,6 +11,7 @@ import '../test/support/alert_scenes.dart';
 import '../test/support/app.dart';
 import '../test/support/auth_scenes.dart';
 import '../test/support/console_scenes.dart';
+import '../test/support/customization_scenes.dart';
 import '../test/support/fonts.dart';
 import '../test/support/history_scenes.dart';
 import '../test/support/info_scenes.dart';
@@ -32,6 +33,7 @@ void main() {
     ...consoleScenes,
     ...terminalScenes,
     ...settingsScenes,
+    ...customizationScenes,
     ...sharingScenes,
     ...alertScenes,
     ...historyScenes,

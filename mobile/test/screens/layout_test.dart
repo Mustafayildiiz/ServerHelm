@@ -9,6 +9,7 @@ import '../support/app.dart';
 import '../support/auth_scenes.dart';
 import '../support/auth_steps.dart';
 import '../support/console_scenes.dart';
+import '../support/customization_scenes.dart';
 import '../support/fake_api.dart';
 import '../support/history_scenes.dart';
 import '../support/layout_checks.dart';
@@ -32,6 +33,7 @@ void main() {
     ...consoleScenes,
     ...terminalScenes,
     ...settingsScenes,
+    ...customizationScenes,
     ...sharingScenes,
     ...alertScenes,
     ...historyScenes,

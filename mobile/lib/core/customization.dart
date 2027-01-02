@@ -147,6 +147,8 @@ List<String> idsByName<T>(
 ];
 
 /// [items] after the one at [from] was moved to [to].
-List<T> moved<T>(List<T> items, int from, int to) => [...items]
-  ..insert(to, items[from])
-  ..removeAt(to <= from ? from + 1 : from);
+List<T> moved<T>(List<T> items, int from, int to) {
+  final result = [...items];
+  final item = result.removeAt(from);
+  return result..insert(to, item);
+}
