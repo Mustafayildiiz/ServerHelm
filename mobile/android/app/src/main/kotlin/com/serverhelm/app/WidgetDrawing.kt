@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
+import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -98,6 +99,27 @@ class WidgetDrawing(private val context: Context, private val id: Int, private v
 
     private fun services(view: JSONObject, time: Long): RemoteViews {
         val rows = view.getJSONArray("rows")
+        val tallHeight = TALL_HEADER + rows.length() * TALL_ROW
+        return sized(
+            Sized(MIN_SIZE, MIN_SIZE, servicesInPairs(view, rows, time)),
+            Sized(MIN_SIZE, tallHeight, servicesInList(view, rows, time)),
+        )
+    }
+
+    /** One below the other. They share the height, so a big widget has no hole. */
+    private fun servicesInList(view: JSONObject, rows: JSONArray, time: Long) =
+        views(R.layout.widget_services_tall).apply {
+            setTextViewText(R.id.widget_title, view.getString("title"))
+            age(time)
+            removeAllViews(R.id.widget_row_1)
+            for (i in 0 until rows.length()) {
+                val row = service(R.layout.widget_service_tall, view.getString("server_id"), rows.getJSONObject(i))
+                addView(R.id.widget_row_1, row)
+            }
+            setOnClickPendingIntent(android.R.id.background, open(view.getString("target")))
+        }
+
+    private fun servicesInPairs(view: JSONObject, rows: JSONArray, time: Long): RemoteViews {
         val isShort = rows.length() <= 2
         return views(if (isShort) R.layout.widget_services_short else R.layout.widget_services).apply {
             setTextViewText(R.id.widget_title, view.getString("title"))
@@ -106,14 +128,14 @@ class WidgetDrawing(private val context: Context, private val id: Int, private v
             if (!isShort) removeAllViews(R.id.widget_row_2)
             for (i in 0 until rows.length()) {
                 val line = if (i < 2) R.id.widget_row_1 else R.id.widget_row_2
-                addView(line, service(view.getString("server_id"), rows.getJSONObject(i)))
+                addView(line, service(R.layout.widget_service, view.getString("server_id"), rows.getJSONObject(i)))
             }
             setOnClickPendingIntent(android.R.id.background, open(view.getString("target")))
         }
     }
 
-    private fun service(serverId: String, row: JSONObject) =
-        views(R.layout.widget_service).apply {
+    private fun service(layout: Int, serverId: String, row: JSONObject) =
+        views(layout).apply {
             val name = row.getString("name")
             setImageViewResource(R.id.widget_icon, icon(row.getString("icon")))
             texts(name, row.getString("label"))
@@ -126,43 +148,79 @@ class WidgetDrawing(private val context: Context, private val id: Int, private v
             setOnClickPendingIntent(R.id.widget_tile, open(row.getString("target")))
         }
 
-    /** The widget is drawn for both sizes, so a resize needs no new values. */
-    private fun server(view: JSONObject, time: Long): RemoteViews {
-        val small = server(view, time, isWide = false)
-        val wide = server(view, time, isWide = true)
+    private class Sized(val width: Float, val height: Float, val views: RemoteViews)
+
+    /**
+     * The widget is drawn for every size, so a resize needs no new values. Android takes the
+     * one that fits best; before version 12 it is the last one that fits.
+     */
+    private fun sized(vararg sizes: Sized): RemoteViews {
+        // Large text needs more height.
+        val scale = maxOf(1f, context.resources.configuration.fontScale)
+        fun Sized.minHeight() = if (height > WIDE_HEIGHT) height * scale else height
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            return RemoteViews(
-                mapOf(SizeF(MIN_SIZE, MIN_SIZE) to small, SizeF(WIDE_WIDTH, WIDE_HEIGHT) to wide),
-            )
+            return RemoteViews(sizes.associate { SizeF(it.width, it.minHeight()) to it.views })
         }
         val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
-        val isWide =
-            options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) >= WIDE_WIDTH &&
-                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) >= WIDE_HEIGHT
-        return if (isWide) wide else small
+        val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+        val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+        return (sizes.lastOrNull { width >= it.width && height >= it.minHeight() } ?: sizes.first()).views
     }
 
-    private fun server(view: JSONObject, time: Long, isWide: Boolean) =
-        views(if (isWide) R.layout.widget_server_wide else R.layout.widget_server).apply {
+    private fun server(view: JSONObject, time: Long): RemoteViews =
+        sized(
+            Sized(MIN_SIZE, MIN_SIZE, server(R.layout.widget_server, view, time)),
+            Sized(WIDE_WIDTH, WIDE_HEIGHT, server(R.layout.widget_server_wide, view, time)),
+            Sized(TALL_WIDTH, TALL_HEIGHT, server(R.layout.widget_server_tall, view, time, isNarrow = true)),
+            // Android takes the nearest size, which would be the wide one without this.
+            Sized(WIDE_WIDTH, TALL_HEIGHT, server(R.layout.widget_server_tall, view, time)),
+        )
+
+    private fun server(layout: Int, view: JSONObject, time: Long, isNarrow: Boolean = false) =
+        views(layout).apply {
             val status = view.getString("status")
             setImageViewResource(R.id.widget_icon, icon(view.getString("icon")))
             // Very large text needs the room of the status, which the icon shows too.
             val isLarge = context.resources.configuration.fontScale > 1.5f
-            val text = if (isWide) view.getString("detail") else if (isLarge) "" else status
+            val text =
+                when {
+                    // The time moves here, so the name has more room.
+                    isNarrow -> "$status, ${clock(time)}"
+                    layout != R.layout.widget_server -> view.getString("detail")
+                    isLarge -> ""
+                    else -> status
+                }
             texts(view.getString("title"), text)
             // Not twice.
-            setContentDescription(R.id.widget_icon, if (text == status) "" else status)
+            setContentDescription(R.id.widget_icon, if (text.startsWith(status)) "" else status)
             val meters = view.getJSONArray("meters")
-            for (i in 0 until meters.length()) meter(METERS[i], meters.getJSONObject(i), isWide)
+            for (i in 0 until meters.length()) meter(METERS[i], meters.getJSONObject(i), isRing = layout == R.layout.widget_server_wide)
+            if (layout == R.layout.widget_server_tall) facts(view.optJSONArray("facts"))
             age(time)
+            if (isNarrow) {
+                setViewVisibility(R.id.widget_age, View.GONE)
+                // Only as much as the refresh icon needs.
+                val end = (18 * context.resources.displayMetrics.density).toInt()
+                for (line in listOf(R.id.widget_title, R.id.widget_text)) setViewPadding(line, 0, 0, end, 0)
+            }
             setOnClickPendingIntent(android.R.id.background, open(view.getString("target")))
         }
 
-    private fun RemoteViews.meter(ids: Meter, meter: JSONObject, isWide: Boolean) {
+    /** [facts] is missing in values that were stored before version 1.3.0. */
+    private fun RemoteViews.facts(facts: JSONArray?) {
+        removeAllViews(R.id.widget_facts)
+        for (i in 0 until (facts?.length() ?: 0)) {
+            val fact = facts!!.getJSONObject(i)
+            val row = views(R.layout.widget_fact).apply { texts(fact.getString("label"), fact.getString("value")) }
+            addView(R.id.widget_facts, row)
+        }
+    }
+
+    private fun RemoteViews.meter(ids: Meter, meter: JSONObject, isRing: Boolean) {
         setTextViewText(ids.label, meter.getString("label"))
         setTextViewText(ids.value, meter.getString("value"))
         // A ring is open at the bottom: it ends after three quarters.
-        val share = if (isWide) 3 else 4
+        val share = if (isRing) 3 else 4
         for ((level, bar) in ids.bars) {
             val isShown = level == meter.getString("level")
             setViewVisibility(bar, if (isShown) View.VISIBLE else View.GONE)
@@ -239,6 +297,12 @@ class WidgetDrawing(private val context: Context, private val id: Int, private v
         private const val MIN_SIZE = 100f
         private const val WIDE_WIDTH = 250f
         private const val WIDE_HEIGHT = 140f
+        private const val TALL_WIDTH = 150f
+        private const val TALL_HEIGHT = 290f
+
+        // Of the list of services: the header with the padding, and a row with its gap.
+        private const val TALL_HEADER = 48f
+        private const val TALL_ROW = 64f
 
         private val METERS =
             listOf(

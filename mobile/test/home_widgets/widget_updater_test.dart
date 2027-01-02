@@ -198,6 +198,24 @@ void main() {
     expect(row(0)['can_start'], isFalse);
   });
 
+  test('a tall widget also shows ping and power, if they are known', () async {
+    await updater.update();
+    expect(phone.views![2]!['facts'], isEmpty);
+    const system = {
+      'ping_ms': 42,
+      'power': {'on_battery': true, 'battery_pct': 64},
+    };
+    serve({...serverJson('s1'), 'system': system});
+    await updater.update();
+    expect(phone.views![2]!['facts'], [
+      {'label': Strings.ping, 'value': '42 ms'},
+      {'label': Strings.power, 'value': Strings.onBattery('%64')},
+    ]);
+    serve({...serverJson('s1', health: 'offline'), 'system': system});
+    await updater.update();
+    expect(phone.views![2]!['facts'], isEmpty);
+  });
+
   test('a pending server shows its state', () async {
     serve(serverJson('s1', health: 'pending'));
     await updater.update();

@@ -73,6 +73,20 @@ WidgetView serverView(Server server, DateTime now) {
           'level': MeterLevel.fromPercent(percent).name,
         },
     ],
+    // Only a tall widget has room for these.
+    'facts': [
+      if (isOnline) ...[
+        if (server.system?.pingMs case final ms?)
+          {'label': Strings.ping, 'value': formatPing(ms)},
+        if (server.system?.power case final power?)
+          {
+            'label': Strings.power,
+            'value': (power.onBattery ? Strings.onBattery : Strings.pluggedIn)(
+              formatPercent(power.batteryPct),
+            ),
+          },
+      ],
+    ],
     'target': WidgetTarget.server(server.id),
   };
 }
