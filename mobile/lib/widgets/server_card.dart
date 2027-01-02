@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/customization.dart';
 import '../core/format.dart';
 import '../core/strings.dart';
 import '../core/theme/theme.dart';
@@ -7,6 +8,7 @@ import 'app_icon_button.dart';
 import 'gauge.dart';
 import 'list_group.dart';
 import 'meter.dart';
+import 'server_mark.dart';
 import 'status_badge.dart';
 
 /// `Card/Server`: status icon, name, optional edit button, meters and a note.
@@ -16,6 +18,7 @@ class ServerCard extends StatelessWidget {
     required this.name,
     this.subtitle,
     required this.status,
+    this.mark,
     this.meters = const [],
     this.isOffline = false,
     this.note,
@@ -24,9 +27,10 @@ class ServerCard extends StatelessWidget {
     this.onTap,
   }) : details = const [],
        noteIcon = null,
+       look = CardLook.gauge,
        _isOverview = false;
 
-  /// The card of the overview: gauges instead of meters, and [details] below them. In a
+  /// The card of the overview: its values in the [look] of the user, and [details] below them. In a
   /// higher box these are in the middle of the space that is left. A screen reader gets
   /// one sentence.
   const ServerCard.overview({
@@ -34,11 +38,13 @@ class ServerCard extends StatelessWidget {
     required this.name,
     this.subtitle,
     required this.status,
+    this.mark,
     this.meters = const [],
     this.isOffline = false,
     this.details = const [],
     this.note,
     this.noteIcon,
+    this.look = CardLook.gauge,
     this.editLabel,
     this.onEdit,
     this.onTap,
@@ -51,6 +57,9 @@ class ServerCard extends StatelessWidget {
 
   /// Only its icon is drawn; a screen reader says the label.
   final StatusBadge status;
+
+  /// Icon of the user, with the status at its edge.
+  final ServerLook? mark;
 
   /// Label and percentage; an unknown value is shown as "-". Empty for a server whose
   /// agent never reported.
@@ -70,6 +79,7 @@ class ServerCard extends StatelessWidget {
   final String? editLabel;
   final VoidCallback? onEdit;
   final VoidCallback? onTap;
+  final CardLook look;
   final bool _isOverview;
 
   @override
@@ -85,7 +95,10 @@ class ServerCard extends StatelessWidget {
             Row(
               spacing: AppSpacing.s12,
               children: [
-                StatusIcon(status),
+                if (mark case final mark?)
+                  ServerMark(mark, status: status)
+                else
+                  StatusIcon(status),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,18 +122,34 @@ class ServerCard extends StatelessWidget {
       ],
     );
     final level = isOffline ? MeterLevel.offline : null;
-    final values = Row(
+    Widget side(
+      double spacing,
+      Widget Function(String label, double? percent) build,
+    ) => Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: _isOverview ? AppSpacing.s4 : AppSpacing.s16,
+      spacing: spacing,
       children: [
         for (final (label, percent) in meters)
-          Expanded(
-            child: _isOverview
-                ? Gauge(label: label, percent: percent, level: level)
-                : _LabelledMeter(label: label, percent: percent, level: level),
-          ),
+          Expanded(child: build(label, percent)),
       ],
     );
+    final values = switch (look) {
+      _ when !_isOverview => side(
+        AppSpacing.s16,
+        (label, percent) =>
+            _LabelledMeter(label: label, percent: percent, level: level),
+      ),
+      CardLook.gauge => side(
+        AppSpacing.s4,
+        (label, percent) => Gauge(label: label, percent: percent, level: level),
+      ),
+      CardLook.number => side(
+        AppSpacing.s8,
+        (label, percent) =>
+            _Number(label: label, percent: percent, level: level),
+      ),
+      CardLook.bar => _Bars(meters, level: level),
+    };
     final noteText = switch (note) {
       final note? => Text(note, style: secondary),
       null => null,
@@ -247,6 +276,111 @@ class _Details extends StatelessWidget {
             ),
             style: AppText.footnoteStrong.tabular,
           ),
+      ],
+    );
+  }
+}
+
+/// The values of [CardLook.bar]: one line each.
+class _Bars extends StatelessWidget {
+  const _Bars(this.meters, {required this.level});
+
+  final List<(String, double?)> meters;
+  final MeterLevel? level;
+
+  @override
+  Widget build(BuildContext context) => Table(
+    columnWidths: const {
+      0: IntrinsicColumnWidth(),
+      1: FlexColumnWidth(),
+      2: IntrinsicColumnWidth(),
+    },
+    defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+    children: [
+      for (final (index, (label, percent)) in meters.indexed)
+        TableRow(
+          children: [
+            Padding(
+              padding: EdgeInsets.only(top: index == 0 ? 0 : AppSpacing.s8),
+              child: Text(
+                label,
+                style: AppText.footnote.copyWith(
+                  color: context.colors.textSecondary,
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.s12,
+                index == 0 ? 0 : AppSpacing.s8,
+                AppSpacing.s12,
+                0,
+              ),
+              child: Meter(percent: percent, level: level),
+            ),
+            Padding(
+              padding: EdgeInsets.only(top: index == 0 ? 0 : AppSpacing.s8),
+              child: Text(
+                formatPercent(percent),
+                textAlign: TextAlign.end,
+                style: AppText.footnoteStrong.tabular,
+              ),
+            ),
+          ],
+        ),
+    ],
+  );
+}
+
+/// One value of [CardLook.number]. A high one has the colour of its level and an icon.
+class _Number extends StatelessWidget {
+  const _Number({
+    required this.label,
+    required this.percent,
+    required this.level,
+  });
+
+  final String label;
+  final double? percent;
+  final MeterLevel? level;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final level = this.level ?? MeterLevel.fromPercent(percent);
+    final isHigh = level == MeterLevel.warning || level == MeterLevel.error;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: AppText.footnote.copyWith(color: colors.textSecondary),
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            spacing: AppSpacing.s4,
+            children: [
+              Text(
+                formatPercent(percent),
+                style: AppText.gauge.tabular.copyWith(
+                  color: switch (level) {
+                    MeterLevel.offline => colors.textSecondary,
+                    _ when isHigh => level.color(colors),
+                    _ => colors.textPrimary,
+                  },
+                ),
+              ),
+              if (isHigh)
+                Icon(
+                  AppIcons.warning,
+                  size: AppSizes.iconSmall,
+                  color: level.color(colors),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }

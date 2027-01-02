@@ -186,9 +186,7 @@ class MarkPainter extends CustomPainter {
     required this.color,
     required this.count,
     this.gap = 0,
-    this.extent,
     this.inset = EdgeInsets.zero,
-    this.stroke,
   });
 
   final MarkEdges mark;
@@ -197,20 +195,14 @@ class MarkPainter extends CustomPainter {
   /// Number of equal options.
   final int count;
 
-  /// Space between options that share the width.
+  /// Space between the options.
   final double gap;
-
-  /// Width of options that do not. They are spread over the width instead of the [gap].
-  final double? extent;
   final EdgeInsets inset;
-
-  /// Width of the line; `null` fills the pill.
-  final double? stroke;
 
   @override
   void paint(Canvas canvas, Size size) {
     final area = inset.deflateRect(Offset.zero & size);
-    final width = extent ?? (area.width - gap * (count - 1)) / count;
+    final width = (area.width - gap * (count - 1)) / count;
     final stride = (area.width - width) / (count - 1);
     final pill = Rect.fromLTRB(
       area.left + mark.start * stride,
@@ -218,17 +210,9 @@ class MarkPainter extends CustomPainter {
       area.left + mark.end * stride + width,
       area.bottom,
     );
-    final paint = Paint()..color = color;
-    final line = stroke;
-    if (line != null) {
-      paint
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = line;
-    }
-    final shape = line == null ? pill : pill.deflate(line / 2);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(shape, Radius.circular(shape.shortestSide / 2)),
-      paint,
+      RRect.fromRectAndRadius(pill, Radius.circular(pill.shortestSide / 2)),
+      Paint()..color = color,
     );
   }
 
@@ -238,9 +222,7 @@ class MarkPainter extends CustomPainter {
       color != oldDelegate.color ||
       count != oldDelegate.count ||
       gap != oldDelegate.gap ||
-      extent != oldDelegate.extent ||
-      inset != oldDelegate.inset ||
-      stroke != oldDelegate.stroke;
+      inset != oldDelegate.inset;
 }
 
 /// Builds something that is selected or not, and gives the way between both as a number

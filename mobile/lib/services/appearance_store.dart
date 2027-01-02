@@ -8,6 +8,7 @@ import '../core/theme/app_colors.dart';
 typedef Appearance = ({
   ThemeMode theme,
   AppAccent accent,
+  DarkBase darkBase,
   bool glass,
   bool motion,
 });
@@ -30,12 +31,14 @@ class AppearanceStore {
   static const defaults = (
     theme: ThemeMode.system,
     accent: AppAccent.graphite,
+    darkBase: DarkBase.black,
     glass: true,
     motion: true,
   );
 
   static const themeKey = 'appearance.theme';
   static const accentKey = 'appearance.accent';
+  static const darkBaseKey = 'appearance.darkBase';
   static const glassKey = 'appearance.glass';
   static const motionKey = 'appearance.motion';
 
@@ -46,6 +49,7 @@ class AppearanceStore {
   Appearance read() => (
     theme: _enum(themeKey, ThemeMode.values, defaults.theme),
     accent: _enum(accentKey, AppAccent.values, defaults.accent),
+    darkBase: _enum(darkBaseKey, DarkBase.values, defaults.darkBase),
     glass: _bool(glassKey, defaults.glass),
     motion: _bool(motionKey, defaults.motion),
   );
@@ -56,6 +60,7 @@ class AppearanceStore {
     try {
       await preferences.setString(themeKey, value.theme.name);
       await preferences.setString(accentKey, value.accent.name);
+      await preferences.setString(darkBaseKey, value.darkBase.name);
       await preferences.setBool(glassKey, value.glass);
       await preferences.setBool(motionKey, value.motion);
     } on PlatformException {

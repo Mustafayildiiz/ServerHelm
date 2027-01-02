@@ -6,11 +6,12 @@ import '../../core/strings.dart';
 import '../../core/theme/theme.dart';
 import '../../models/models.dart';
 import '../../providers/app_providers.dart';
+import '../../providers/customization_provider.dart';
 import '../../providers/server_providers.dart';
 import '../../widgets/widgets.dart';
 import '../labels.dart';
 
-/// `Card/Server` of a [server], on screens 4 and 6, and with gauges on screen 3 (docs/17, 3).
+/// `Card/Server` of a [server], on screens 4 and 6, and larger on screen 3 (docs/17, 3).
 class ServerSummaryCard extends ConsumerStatefulWidget {
   const ServerSummaryCard({
     super.key,
@@ -49,12 +50,19 @@ class _ServerSummaryCardState extends ConsumerState<ServerSummaryCard> {
     };
     final managed = server.can(Capability.serverManage);
     final metrics = server.latestMetrics;
+    final (mark, look) = ref.watch(
+      customizationProvider.select(
+        (custom) => (custom.looks[server.id], custom.cardLook),
+      ),
+    );
     // Old values would mislead here: the power may be back.
     final system = server.health == ServerHealth.offline ? null : server.system;
     return Keep(
       // Without the time of the metrics, which changes with every refresh.
       value: (
         name: server.name,
+        mark: mark,
+        look: look,
         subtitle: switch (server.health) {
           ServerHealth.offline || ServerHealth.pending => lastSeen,
           _ => formatUptime(server.bootedAt, now),
@@ -103,6 +111,7 @@ class _ServerSummaryCardState extends ConsumerState<ServerSummaryCard> {
         return switch (shown.overview) {
           null => ServerCard(
             name: shown.name,
+            mark: shown.mark,
             subtitle: shown.subtitle,
             status: status,
             isOffline: isOffline,
@@ -114,6 +123,8 @@ class _ServerSummaryCardState extends ConsumerState<ServerSummaryCard> {
           ),
           final overview => ServerCard.overview(
             name: shown.name,
+            mark: shown.mark,
+            look: shown.look,
             subtitle: shown.subtitle,
             status: status,
             isOffline: isOffline,

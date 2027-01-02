@@ -12,13 +12,17 @@ abstract final class AppTheme {
   static ThemeData get light => of(Brightness.light, AppAccent.graphite);
 
   /// The theme with the main colour of the user. Built once per combination.
-  static ThemeData of(Brightness brightness, AppAccent accent) =>
-      _built[(brightness, accent)] ??= _build(
-        brightness,
-        AppColors.of(brightness, accent),
-      );
+  static ThemeData of(
+    Brightness brightness,
+    AppAccent accent, [
+    DarkBase darkBase = DarkBase.black,
+  ]) {
+    final colors = AppColors.of(brightness, accent, darkBase);
+    return _built[colors] ??= _build(brightness, colors);
+  }
 
-  static final Map<(Brightness, AppAccent), ThemeData> _built = {};
+  // The palettes are compared as objects: there is one for each combination.
+  static final Map<AppColors, ThemeData> _built = {};
 
   /// [theme] with pages that change at once.
   static ThemeData withoutPageTransitions(ThemeData theme) =>

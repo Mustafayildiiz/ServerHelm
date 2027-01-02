@@ -10,6 +10,7 @@ import '../providers/app_providers.dart';
 import '../providers/server_providers.dart';
 import '../providers/service_providers.dart';
 import '../screens/labels.dart';
+import '../screens/services/service_toggle_row.dart';
 import '../widgets/widgets.dart';
 import 'home_widget_provider.dart';
 import 'home_widgets.dart';
@@ -207,7 +208,7 @@ class _WidgetSettingsScreenState extends ConsumerState<WidgetSettingsScreen> {
             : ListGroup(
                 children: [
                   for (final service in services)
-                    _ServiceRow(
+                    ServiceToggleRow(
                       service,
                       isChosen: chosen.contains(service.id),
                       isLocked: isFull && !chosen.contains(service.id),
@@ -275,32 +276,4 @@ class _ServerRow extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ServiceRow extends StatelessWidget {
-  const _ServiceRow(
-    this.service, {
-    required this.isChosen,
-    required this.isLocked,
-    required this.onChanged,
-  });
-
-  /// The colour of a switch does not change when it is disabled.
-  static const _lockedOpacity = 0.45;
-
-  final Service service;
-  final bool isChosen;
-  final bool isLocked;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) => Opacity(
-    opacity: isLocked ? _lockedOpacity : 1,
-    child: ToggleRow(
-      label: service.name,
-      description: serviceStatusLabel(service.status),
-      value: isChosen,
-      onChanged: isLocked ? null : onChanged,
-    ),
-  );
 }

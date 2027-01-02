@@ -4,8 +4,7 @@ import '../core/theme/theme.dart';
 import 'sliding_mark.dart';
 import 'tappable.dart';
 
-/// `Swatch`: one main colour to choose. The selected one has a check, and the ring of the
-/// row around it.
+/// `Swatch`: one main colour to choose. The selected one has a check and a ring.
 class ColorSwatchButton extends StatelessWidget {
   const ColorSwatchButton({
     super.key,
@@ -30,9 +29,19 @@ class ColorSwatchButton extends StatelessWidget {
       semanticLabel: label,
       selected: selected,
       inGroup: true,
-      child: SizedBox.square(
-        dimension: AppSizes.touch,
-        child: Center(
+      child: SelectionFade(
+        selected: selected,
+        builder: (_, amount) => Container(
+          width: AppSizes.touch,
+          height: AppSizes.touch,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              width: AppSizes.focusBorder,
+              color: colors.accent.withValues(alpha: amount),
+            ),
+          ),
           child: Container(
             width: AppSizes.swatch,
             height: AppSizes.swatch,
@@ -40,16 +49,13 @@ class ColorSwatchButton extends StatelessWidget {
               shape: BoxShape.circle,
               color: colors.accent,
             ),
-            child: SelectionFade(
-              selected: selected,
-              builder: (_, amount) => amount > 0
-                  ? Icon(
-                      AppIcons.check,
-                      size: AppSizes.swatchCheck,
-                      color: colors.onAccent.withValues(alpha: amount),
-                    )
-                  : const SizedBox.shrink(),
-            ),
+            child: amount > 0
+                ? Icon(
+                    AppIcons.check,
+                    size: AppSizes.swatchCheck,
+                    color: colors.onAccent.withValues(alpha: amount),
+                  )
+                : null,
           ),
         ),
       ),

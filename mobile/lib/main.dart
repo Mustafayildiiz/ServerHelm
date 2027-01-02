@@ -92,7 +92,11 @@ class WidgetSettingsApp extends ConsumerWidget {
       title: Strings.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.of(Brightness.light, appearance.accent),
-      darkTheme: AppTheme.of(Brightness.dark, appearance.accent),
+      darkTheme: AppTheme.of(
+        Brightness.dark,
+        appearance.accent,
+        appearance.darkBase,
+      ),
       themeMode: appearance.theme,
       locale: const Locale('tr'),
       supportedLocales: const [Locale('tr')],
@@ -290,7 +294,11 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
       title: Strings.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.of(Brightness.light, appearance.accent),
-      darkTheme: AppTheme.of(Brightness.dark, appearance.accent),
+      darkTheme: AppTheme.of(
+        Brightness.dark,
+        appearance.accent,
+        appearance.darkBase,
+      ),
       themeMode: appearance.theme,
       // The palettes do not blend, see `AppColors.lerp`.
       themeAnimationStyle: AnimationStyle.noAnimation,

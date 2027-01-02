@@ -20,36 +20,30 @@ class AppearanceNotifier extends Notifier<Appearance> {
   @override
   Appearance build() => ref.watch(appearanceStoreProvider).read();
 
-  void setTheme(ThemeMode theme) => _set((
-    theme: theme,
-    accent: state.accent,
-    glass: state.glass,
-    motion: state.motion,
-  ));
+  void setTheme(ThemeMode theme) => _change(theme: theme);
 
-  void setAccent(AppAccent accent) => _set((
-    theme: state.theme,
-    accent: accent,
-    glass: state.glass,
-    motion: state.motion,
-  ));
+  void setAccent(AppAccent accent) => _change(accent: accent);
 
-  void setGlass(bool glass) => _set((
-    theme: state.theme,
-    accent: state.accent,
-    glass: glass,
-    motion: state.motion,
-  ));
+  void setDarkBase(DarkBase darkBase) => _change(darkBase: darkBase);
 
-  void setMotion(bool motion) => _set((
-    theme: state.theme,
-    accent: state.accent,
-    glass: state.glass,
-    motion: motion,
-  ));
+  void setGlass(bool glass) => _change(glass: glass);
 
-  void _set(Appearance value) {
-    state = value;
-    unawaited(ref.read(appearanceStoreProvider).write(value));
+  void setMotion(bool motion) => _change(motion: motion);
+
+  void _change({
+    ThemeMode? theme,
+    AppAccent? accent,
+    DarkBase? darkBase,
+    bool? glass,
+    bool? motion,
+  }) {
+    state = (
+      theme: theme ?? state.theme,
+      accent: accent ?? state.accent,
+      darkBase: darkBase ?? state.darkBase,
+      glass: glass ?? state.glass,
+      motion: motion ?? state.motion,
+    );
+    unawaited(ref.read(appearanceStoreProvider).write(state));
   }
 }

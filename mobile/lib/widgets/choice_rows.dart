@@ -2,11 +2,47 @@ import 'package:flutter/material.dart';
 
 import '../core/strings.dart';
 import '../core/theme/theme.dart';
+import 'page_note.dart';
 import 'segment.dart';
-import 'sliding_mark.dart';
 import 'swatch.dart';
 
-/// `Row/Theme`, for use inside a `ListGroup`: a label above a `Segment`.
+/// `Row/Segment`, for use inside a `ListGroup`: a label above a `Segment`.
+class SegmentRow<T> extends StatelessWidget {
+  const SegmentRow({
+    super.key,
+    required this.label,
+    this.description,
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final String label;
+
+  /// Below the label.
+  final String? description;
+
+  /// See [Segment.options].
+  final Map<T, String> options;
+  final T selected;
+  final ValueChanged<T>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: _padding,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s8,
+      children: [
+        Text(label, style: AppText.body),
+        if (description case final description?) PageNote(description),
+        Segment(options: options, selected: selected, onChanged: onChanged),
+      ],
+    ),
+  );
+}
+
+/// `Row/Theme`, for use inside a `ListGroup`.
 class ThemeRow extends StatelessWidget {
   const ThemeRow({super.key, required this.selected, required this.onChanged});
 
@@ -14,61 +50,54 @@ class ThemeRow extends StatelessWidget {
   final ValueChanged<ThemeMode>? onChanged;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: _padding,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.s8,
-      children: [
-        const Text(Strings.theme, style: AppText.body),
-        Segment(
-          options: const {
-            ThemeMode.system: Strings.themeSystem,
-            ThemeMode.light: Strings.themeLight,
-            ThemeMode.dark: Strings.themeDark,
-          },
-          selected: selected,
-          onChanged: onChanged,
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => SegmentRow(
+    label: Strings.theme,
+    options: const {
+      ThemeMode.system: Strings.themeSystem,
+      ThemeMode.light: Strings.themeLight,
+      ThemeMode.dark: Strings.themeDark,
+    },
+    selected: selected,
+    onChanged: onChanged,
   );
 }
 
-/// `Row/Accent`, for use inside a `ListGroup`: the four main colours and the name of
-/// the selected one.
+/// `Row/Accent`, for use inside a `ListGroup`: the main colours, on as many lines as they
+/// need, and the name of the selected one.
 class AccentRow extends StatelessWidget {
-  const AccentRow({super.key, required this.selected, required this.onChanged});
+  const AccentRow({
+    super.key,
+    this.label = Strings.accent,
+    required this.selected,
+    required this.onChanged,
+  }) : _onSheet = false;
 
+  /// Without the space around it, for use on a sheet.
+  const AccentRow.onSheet({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onChanged,
+  }) : _onSheet = true;
+
+  final String label;
   final AppAccent selected;
   final ValueChanged<AppAccent>? onChanged;
+  final bool _onSheet;
 
   static String nameOf(AppAccent accent) => switch (accent) {
     AppAccent.graphite => Strings.accentGraphite,
     AppAccent.blue => Strings.accentBlue,
     AppAccent.teal => Strings.accentTeal,
     AppAccent.purple => Strings.accentPurple,
+    AppAccent.lime => Strings.accentLime,
+    AppAccent.pink => Strings.accentPink,
+    AppAccent.sand => Strings.accentSand,
   };
-
-  static final double _width =
-      AppAccent.values.length * (AppSizes.touch + AppSpacing.s12) -
-      AppSpacing.s12;
-
-  /// The ring takes on the colours that it passes.
-  static Color _ringColor(Brightness brightness, MarkEdges mark) {
-    final middle = (mark.start + mark.end) / 2;
-    Color at(int index) =>
-        AppColors.of(brightness, AppAccent.values[index]).accent;
-    return Color.lerp(
-      at(middle.floor()),
-      at(middle.ceil()),
-      middle - middle.floor(),
-    )!;
-  }
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: _padding,
+    padding: _onSheet ? EdgeInsets.zero : _padding,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.s8,
@@ -76,7 +105,7 @@ class AccentRow extends StatelessWidget {
         Row(
           spacing: AppSpacing.s12,
           children: [
-            const Expanded(child: Text(Strings.accent, style: AppText.body)),
+            Expanded(child: Text(label, style: AppText.body)),
             // The selected swatch says the same.
             ExcludeSemantics(
               child: Text(
@@ -88,36 +117,18 @@ class AccentRow extends StatelessWidget {
             ),
           ],
         ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: ConstrainedBox(
-            // A narrow column in landscape moves them closer together.
-            constraints: BoxConstraints(maxWidth: _width),
-            child: SlidingMark(
-              index: selected.index,
-              painter: (mark) => MarkPainter(
-                mark: mark,
-                color: _ringColor(Theme.of(context).brightness, mark),
-                count: AppAccent.values.length,
-                extent: AppSizes.touch,
-                stroke: AppSizes.focusBorder,
+        Wrap(
+          spacing: AppSpacing.s12,
+          runSpacing: AppSpacing.s4,
+          children: [
+            for (final accent in AppAccent.values)
+              ColorSwatchButton(
+                accent: accent,
+                label: nameOf(accent),
+                selected: accent == selected,
+                onTap: onChanged == null ? null : () => onChanged!(accent),
               ),
-              builder: (context, _) => Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  for (final accent in AppAccent.values)
-                    ColorSwatchButton(
-                      accent: accent,
-                      label: nameOf(accent),
-                      selected: accent == selected,
-                      onTap: onChanged == null
-                          ? null
-                          : () => onChanged!(accent),
-                    ),
-                ],
-              ),
-            ),
-          ),
+          ],
         ),
       ],
     ),

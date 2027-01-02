@@ -967,11 +967,90 @@ abstract final class Strings {
   static const accentBlue = 'Mavi';
   static const accentTeal = 'Turkuaz';
   static const accentPurple = 'Mor';
+  static const accentLime = 'Limon';
+  static const accentPink = 'Pembe';
+  static const accentSand = 'Kum';
+  static const darkBase = 'Koyu tema zemini';
+  static const darkBaseBlack = 'Siyah';
+  static const darkBaseGrey = 'Koyu gri';
   static const glassEffect = 'Cam efekti';
   static const glassEffectText =
       'Kapatınca menü düz renk olur, eski telefonlarda daha akıcıdır.';
   static const animations = 'Animasyonlar';
   static const animationsText = 'Kapatınca geçişler anında olur.';
+
+  // 17. Settings, Kişiselleştirme.
+  static const customization = 'Kişiselleştirme';
+  static const customizationNote =
+      'Bu ayarlar yalnızca bu telefonda geçerlidir.';
+  static const serverOrderAndIcons = 'Sunucu sırası ve simgeler';
+  static const terminalLook = 'Terminal görünümü';
+
+  // 32. Genel ekranı.
+  static const titleHomeSettings = 'Genel ekranı';
+  static const serverCard = 'Sunucu kartı';
+  static const lookGauge = 'Kadran';
+  static const lookBar = 'Çubuk';
+  static const lookNumber = 'Sayı';
+  static const sections = 'Bölümler';
+  static const sectionsNote =
+      'Sırayı değiştirmek için tutamacı sürükle. Uyarılar ve çevrimdışı bilgisi '
+      'gizlenemez.';
+  static const pinnedServices = 'Sabit servisler';
+  static const automatic = 'Otomatik';
+  static const editHome = 'Genel ekranını düzenle';
+
+  // 33. Sabit servisler.
+  static const pinned = "Genel'de hep görünenler";
+  static String pinnedOf(int count, int most) => '$count/$most';
+  static const nothingPinned = 'Servis seçmezsen sırayı uygulama belirler.';
+  static const pinnedNote =
+      'Sağlıksız bir servis, sabit olmasa da en üstte görünür.';
+  static const otherServices = 'Diğer servisler';
+
+  // 34. Sunucu sırası ve simgeler.
+  static const titleServerOrder = 'Sunucular';
+  static const serverOrderNote =
+      'Genel ve Sunucular sekmesi bu sırayı kullanır. Simgeyi değiştirmek için '
+      'sunucuya dokun.';
+  static const noIcon = 'Simge seçilmedi';
+  static String serverLook(String icon, String tint) =>
+      '$icon, ${tint.toLowerCase()}';
+  static const sortByName = 'Ada göre sırala';
+  static const icon = 'Simge';
+  static const color = 'Renk';
+  static const iconNote =
+      'Yalnızca bu telefonda görünür; sunucunun adı ve diğer üyeler etkilenmez.';
+  static const removeIcon = 'Simgeyi kaldır';
+  static const iconHardDrives = 'Sunucu';
+  static const iconLaptop = 'Laptop';
+  static const iconDesktopTower = 'Masaüstü';
+  static const iconHouse = 'Ev';
+  static const iconGameController = 'Oyun kolu';
+  static const iconFilmStrip = 'Film';
+  static const iconImage = 'Fotoğraf';
+  static const iconCloud = 'Bulut';
+  static const iconDatabase = 'Veritabanı';
+  static const iconGlobe = 'Dünya';
+  static const iconCode = 'Kod';
+  static const iconRobot = 'Robot';
+
+  // 35. Terminal görünümü.
+  static const fontSize = 'Yazı boyutu';
+  static const fontSizeText =
+      'Terminal bu boyutla açılır. İçindeyken iki parmakla yine büyütebilirsin.';
+  static const sizeSmall = 'Küçük';
+  static const sizeMedium = 'Orta';
+  static const sizeLarge = 'Büyük';
+  static const terminalColors = 'Renkler';
+  static const terminalColorsApp = 'Uygulamayla aynı';
+  static const terminalColorsAppText = 'Açık ve koyu temayı izler';
+  static const terminalColorsBlack = 'Hep siyah';
+  static const terminalColorsBlackText = 'Açık temada da koyu kalır';
+  static const terminalColorsGreen = 'Yeşil ekran';
+  static const terminalColorsGreenText = 'Eski monitörler gibi tek renk';
+  static const terminalColorsPaper = 'Kâğıt';
+  static const terminalColorsPaperText = 'Krem zemin, koyu yazı';
 
   // Widgets of the home screen (docs/17, Ana ekran widget'ları). The names in the list of
   // widgets are in strings.xml.

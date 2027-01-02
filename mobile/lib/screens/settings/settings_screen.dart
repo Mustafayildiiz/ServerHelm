@@ -45,6 +45,9 @@ class SettingsScreen extends ConsumerWidget {
           _Profile(),
           SectionHeader(Strings.appearance),
           AppearanceSection(),
+          SectionHeader(Strings.customization),
+          _CustomizationSection(),
+          PageNote(Strings.customizationNote),
         ],
         trailing: [
           const SectionHeader(Strings.notifications),
@@ -94,6 +97,27 @@ class _Profile extends ConsumerWidget {
   }
 }
 
+/// The pages that arrange the app on this phone.
+class _CustomizationSection extends StatelessWidget {
+  const _CustomizationSection();
+
+  @override
+  Widget build(BuildContext context) => ListGroup(
+    children: [
+      for (final (icon, label, route) in const [
+        (AppIcons.house, Strings.titleHomeSettings, AppRoutes.homeSettings),
+        (
+          AppIcons.hardDrives,
+          Strings.serverOrderAndIcons,
+          AppRoutes.serverOrder,
+        ),
+        (AppIcons.terminal, Strings.terminalLook, AppRoutes.terminalSettings),
+      ])
+        SettingRow(icon: icon, label: label, onTap: () => context.push(route)),
+    ],
+  );
+}
+
 /// The look of the app on this phone. Every choice applies at once.
 class AppearanceSection extends ConsumerWidget {
   const AppearanceSection({super.key});
@@ -105,6 +129,16 @@ class AppearanceSection extends ConsumerWidget {
     return ListGroup(
       children: [
         ThemeRow(selected: appearance.theme, onChanged: notifier.setTheme),
+        if (appearance.theme != ThemeMode.light)
+          SegmentRow(
+            label: Strings.darkBase,
+            options: const {
+              DarkBase.black: Strings.darkBaseBlack,
+              DarkBase.grey: Strings.darkBaseGrey,
+            },
+            selected: appearance.darkBase,
+            onChanged: notifier.setDarkBase,
+          ),
         AccentRow(selected: appearance.accent, onChanged: notifier.setAccent),
         ToggleRow(
           label: Strings.glassEffect,

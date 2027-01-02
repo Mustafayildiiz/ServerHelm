@@ -8,6 +8,7 @@ import '../../core/routes.dart';
 import '../../core/strings.dart';
 import '../../core/theme/theme.dart';
 import '../../models/models.dart';
+import '../../providers/customization_provider.dart';
 import '../../providers/server_providers.dart';
 import '../../providers/terminal_provider.dart';
 import '../../services/api_exception.dart';
@@ -249,6 +250,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> {
     // Hardly any line would be left beside the top bar.
     final isCramped = isLandscape && hasKeyboard;
     final session = ref.read(terminalProvider(_id).notifier);
+    final custom = ref.watch(customizationProvider);
     // The keyboard covers the system bar.
     final below = hasKeyboard ? 0.0 : system.bottom;
 
@@ -283,6 +285,8 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> {
                   terminal: status.terminal!,
                   focusNode: _focus,
                   isRunning: status.isRunning,
+                  fontSize: custom.terminalSize.fontSize,
+                  colors: custom.terminalColors,
                   padding: EdgeInsets.fromLTRB(
                     AppSpacing.s12 + system.left,
                     isCramped ? 0 : AppSpacing.s8,
