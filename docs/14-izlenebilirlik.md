@@ -13,6 +13,7 @@ Gereksinim → modül → uç → tablo → ekran → iş paketi. [İş paketler
 | FR-07 | hesap-ve-kimlik | `me/password` | users, refresh_tokens | 17 | B-3, M-7 |
 | FR-08 | hesap-ve-kimlik | - | - | 27 | M-15 |
 | FR-09 | hesap-ve-kimlik | - | - | 2, 17, 28, 29, 30 | M-15 |
+| FR-90 | hesap-ve-kimlik | `POST me/delete` | users, refresh_tokens, user_tokens, device_tokens, notifications, notification_preferences, server_members, invite_links, audit_logs | 17, 22 | B-13, M-16 |
 | FR-10 | cihaz-eslestirme | `POST servers`, `pair/start` | servers, agents | 5 | B-4, B-5, A-1, M-4 |
 | FR-11 | cihaz-eslestirme | `servers/{id}/pair`, `pair/status` | agents | 5 | B-5, A-1, M-4 |
 | FR-12 | cihaz-eslestirme | `heartbeat` | servers, server_status_events | 3, 4, 6 | B-5, A-1, M-4 |
@@ -54,6 +55,7 @@ Gereksinim → modül → uç → tablo → ekran → iş paketi. [İş paketler
 | FR-60 | denetim-kaydi | tüm değiştirici uçlar | audit_logs | 16 | B-4 ve sonrası |
 | FR-61 | denetim-kaydi | `servers/{id}/audit-logs` | audit_logs | 16 | B-10, M-8 |
 | FR-62 | denetim-kaydi | `services/{id}/commands`, `logs` | audit_logs | 16 | B-7, M-8 |
+| FR-63 | denetim-kaydi | - (arka plan işi) | audit_logs | - | B-13 |
 | FR-80 | - | `servers`, `services`, `audit-logs` sorguları | - | 4, 8, 16 | B-4, B-7, B-10, M-4, M-5, M-8 |
 
 V2: FR-35, FR-70, FR-71 (iş paketi yoktur).

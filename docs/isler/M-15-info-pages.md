@@ -28,7 +28,7 @@
 - [ ] Önce ekran görüntüleri üretilir, proje sahibi onaylar, `docs/ekranlar`'a eklenir.
 
 ## Kapsam dışı
-- Uygulamadan hesap silme (ayrı backend işi), kabul kaydı, web sayfaları, canlı destek.
+- Uygulamadan hesap silme ([M-16](M-16-account-deletion.md)), kabul kaydı, web sayfaları, canlı destek.
 
 ## Bitti ölçütü
 - [ ] İlk açılış, ikinci açılış, açık oturum, davet ve sıfırlama bağlantısı: tanıtım yalnızca ilkinde görünür (test).

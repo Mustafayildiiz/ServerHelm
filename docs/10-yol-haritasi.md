@@ -33,6 +33,7 @@ Bir kulvarda aynı anda tek agent çalışır. Kulvarlar arası tek bağ [API s�
 | B-9 | Uyarı kuralları, motor, bildirim, FCM, tercihler | B-7, B-8 | uyarilar-ve-bildirimler |
 | B-10 | Denetim listeleme, raporlar | B-6, B-7, B-9 | denetim-kaydi, raporlar |
 | B-12 | Üye bazlı yetkiler: ön ayarlar, yetki kaydı, geçiş | B-11 | 06, rol-yonetimi |
+| B-13 | Hesap silme, denetim kaydının saklama süresi | B-12 | 04, 06, hesap-ve-kimlik |
 | B-14 | Terminal: yetki, oturum ve canlı akış | B-12 | 20 |
 | B-15 | Sistem bilgisi: heartbeat alanı, saklama ve `Server.system` | B-8 | telemetri, 11 |
 
@@ -65,6 +66,7 @@ Ajan paketleri backend'i beklemez: testler `httptest` ile sözleşmeye göre yaz
 | M-10 | Konsol | E-1 | 26 |
 | M-12 | Üye bazlı yetkiler: üyeler ve üye yetkileri ekranları | B-12 | 12-14, 25 |
 | M-13 | Genel ekranında servisler, son 24 saat ve son işlemler | M-12 | 3 |
+| M-16 | Hesap silme | B-13, M-15 | 17, 22, 28, 30 |
 | M-17 | Terminal | A-9, M-15 | 6, 13, 28, 31 |
 | M-18 | Ana ekran widget'ları | M-15 | 17'nin widget bölümü |
 | M-19 | Açılış ekranı | M-18 | 17'nin ortak kuralları |

@@ -29,7 +29,7 @@ Backend, ajan ve mobil **bu dosyaya göre** paralel geliştirilir. Değişiklik 
 | 401 | `unauthorized`, `token_expired`, `invalid_credentials`, `refresh_invalid`, `account_disabled`, `agent_revoked` |
 | 403 | `forbidden`, `email_not_verified`, `role_ceiling`, `permission_ceiling` |
 | 404 | `not_found`, `pairing_code_invalid`, `invite_not_found` |
-| 409 | `email_taken`, `email_already_verified`, `server_already_paired`, `already_member`, `owner_protected`, `not_operator`, `command_in_progress`, `service_missing`, `idempotency_conflict`, `command_finished`, `alert_already_resolved`, `terminal_disabled`, `terminal_offline`, `terminal_limit` |
+| 409 | `email_taken`, `email_already_verified`, `server_already_paired`, `already_member`, `owner_protected`, `not_operator`, `command_in_progress`, `service_missing`, `idempotency_conflict`, `command_finished`, `alert_already_resolved`, `terminal_disabled`, `terminal_offline`, `terminal_limit`, `owned_servers_exist` |
 | 410 | `code_expired`, `reset_link_invalid`, `invite_expired`, `invite_revoked`, `invite_exhausted` |
 | 422 | `validation_failed`, `code_incorrect` |
 | 429 | `rate_limited` (+ `Retry-After` başlığı, saniye) |
@@ -221,6 +221,7 @@ Eski uygulama sürümü içindir ([uçlar](#üye-ve-davet-uçları)).
 | `PATCH /me` | `{display_name}` | 200 `User` |
 | `PATCH /me/email` **D** | `{email}` | 200 `User`, yeni kod gönderilir · 409 `email_already_verified` / `email_taken` |
 | `POST /me/password` | `{current_password, new_password}` | 204; diğer oturumlar kapanır · 401 `invalid_credentials` |
+| `POST /me/delete` **D** | `{password}` | 204; hesap [silinir](06-kimlik-ve-yetki.md#hesap-silme), tüm oturumlar ve cihaz token'ları gider · 401 `invalid_credentials` · 409 `owned_servers_exist` · 429 |
 | `GET /me/notification-preferences` | - | 200 `{general: NotificationPreference, servers: [{server_id, server_name, ...NotificationPreference}]}` |
 | `PUT /me/notification-preferences` | `NotificationPreference` | 200 (genel tercih) |
 | `PUT /me/notification-preferences/servers/{server_id}` | `NotificationPreference` | 200 |

@@ -9,6 +9,7 @@ Model, yetki kodları, ön ayarlar ve yetki verme sınırı: [06](../06-kimlik-v
 - Ön ayar değişince üyenin bütün yetkileri yeni ön ayarın içeriği olur; eski özelleştirme saklanmaz.
 - Sahip çıkarılamaz ve yetkileri değiştirilemez → 409 `owner_protected`.
 - Üye çıkınca üyelik, yetkileri, o sunucuya ait bildirim tercihi ve oluşturduğu etkin davetler geçersiz olur; o sunucuya ait bildirimleri silinir. Kuyruktaki komutları çalışmaya devam eder (verildiği anda yetkiliydi).
+- Hesabını silen üye için de aynısı geçerlidir; denetime `member.removed` yerine `member.account_deleted` yazılır. Sahip, sunucusu dururken hesabını silemez.
 
 ## Yetki kaydı
 - Ekran 13, ön ayarı ve on ayarlanabilir yetkiyi **tek seferde** kaydeder (`PUT …/permissions`). Üye, ön ayar ve yetkiler aynı transaction'da, sunucu kilidi altında değişir.
