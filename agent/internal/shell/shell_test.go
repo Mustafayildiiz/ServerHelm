@@ -128,6 +128,14 @@ func TestEverythingEndsWithTheShell(t *testing.T) {
 	}
 }
 
+func TestDeletingTakesAWholeLetter(t *testing.T) {
+	s := open(t)
+	send(t, s, "stty -a; echo en''d\n")
+	if out := readUntil(t, s, "end"); !strings.Contains(out, " iutf8") || strings.Contains(out, "-iutf8") {
+		t.Errorf("iutf8 is off:\n%s", out)
+	}
+}
+
 func TestMissingShell(t *testing.T) {
 	if _, err := Open(clock.System{}, account.User{Shell: "/does/not/exist", Home: "/"}, "", 80, 24); err == nil {
 		t.Error("started")

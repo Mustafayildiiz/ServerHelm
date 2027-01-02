@@ -169,6 +169,7 @@ Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunuc
 | Metrikler (`chart-line`) → 7 | "CPU, RAM, Disk" | `server.view` |
 | Servisler (`hard-drives`) → 8 | `service_count` | `service.view` |
 | Konsol (`terminal-window`) → 26 | "Komut ve log" | `service.view` |
+| Terminal (`terminal`) → 31 | "Tam erişim" · "Bağlı değil" · "Kapalı" | `terminal.open` |
 | Üyeler (`users`) → 12 | `member_count` | `member.manage` |
 | Raporlar (`file-text`) → 15 | - | `report.view` |
 | Denetim kaydı (`shield-check`) → 16 | - | `audit.read` |
@@ -287,7 +288,9 @@ Veri: `GET …/permissions`. Dikeyde alt menü yoktur. Yatayda sol sütun üye, 
   - **Tamam** sayfayı kapatır, kaydetmez. Hiç servis seçilmediyse değer "Kapalı" olur. Alt sayfa kapatılırsa seçim korunur; "Değişiklikler silinsin mi?" burada sorulmaz.
 - **Uyarılar:** Onayla ve çöz ("Açık uyarıları kapatabilir") · Kuralları düzenle ("Hangi durumda uyarı çıkacağını seçer")
 - **Kayıtlar:** Tüm komut geçmişi ("Kapalıyken yalnızca kendi komutlarını görür") · Raporlar ("Çalışma süresi ve kullanım özetleri") · Denetim kaydı ("Kimin ne yaptığını görür")
-- **Üyeler:** Üyeleri yönet ("Davet eder, çıkarır ve yetki verir")
+- **Üyeler:** Üyeleri yönet ("Davet eder, çıkarır ve yetki verir") · Terminal ("Sunucuda her komutu çalıştırabilir")
+  - Terminal hiçbir ön ayarda yoktur. Üyeleri yönet kapalıyken kapalı ve soluktur; o yeniden açılınca kendiliğinden açılmaz. Sahip olmayan yönetici kilitli görür: "Yalnızca sahip verebilir".
+  - Açarken onay: "{ad} için terminal açılsın mı?" · "Sunucuda her komutu çalıştırabilir ve Linux parolanı ele geçirip tam yönetici olabilir. Yalnızca tam güvendiğin kişiye aç. Yetkiyi sonra kapatman, o sırada açtığı erişimi geri almaz." · Vazgeç / Aç (Danger). Kayıt yine **Kaydet** ile yapılır.
 - Not: "Her üye sunucuyu, servisleri ve uyarıları görür. Sunucuyu düzenleme, silme ve ajan eşleştirme yalnızca sahiptedir."
 - **Üyeyi çıkar** (Danger quiet) → onay → 12, snackbar "Üye çıkarıldı"
 
@@ -499,6 +502,7 @@ Uygulama ilk açıldığında, girişten önce. Üç sayfa; yana kaydırılır v
 | Davet koduyla nasıl katılırım? | Sunucular'da + düğmesine dokun, "Davet koduyla katıl"ı seç ve kodu gir. |
 | Bildirim gelmiyor, ne yapmalıyım? | Telefonun ayarlarında ServerHelm bildirimlerine izin ver. Ayarlar'da uyarı bildirimlerinin açık, sessiz saatin kapalı olduğunu denetle. |
 | Ajan çevrimdışı görünüyor. | Sunucunun açık ve internete bağlı olduğunu denetle. Sunucunda `sudo serverhelm-agent status` komutu bağlantı durumunu gösterir. |
+| Terminali nasıl açarım? | Sunucunda `sudo serverhelm-agent terminal enable` komutunu çalıştır. Sonra sunucu sayfasında Terminal'e dokun ve ServerHelm parolanı yaz. |
 
 - Altında satır "Tanıtımı yeniden izle" → 27
 - **Destek:** E-posta gönder (`envelope-simple`; alıcı `{destek}`, konu "ServerHelm destek", gövdede yalnızca uygulama sürümü ve Android sürümü; adres verilmemiş derlemede satır yok) · Hata bildir (`bug`; `https://github.com/Mustafayildiiz/ServerHelm/issues`)
@@ -518,6 +522,42 @@ Uygulama ilk açıldığında, girişten önce. Üç sayfa; yana kaydırılır v
 <img src="ekranlar/30-dikey.png" width="220" alt="Gizlilik politikası dikey"> <img src="ekranlar/30-dikey-acik.png" width="220" alt="Kullanım şartları dikey açık tema"> <img src="ekranlar/30-yatay.png" width="420" alt="Gizlilik politikası yatay">
 
 Üst bar: geri · sayfanın adı. İçerik [19](19-yasal-metinler.md)'daki metnin aynısıdır: "Son güncelleme" (Footnote) · bölüm başlıkları · paragraflar ve maddeler. Metin seçilebilir; `{destek}` adresine dokununca e-posta uygulaması açılır. Yatayda tek sütundur, satır en çok 640 genişliktedir.
+
+## 31. Terminal
+<img src="ekranlar/31-dikey.png" width="220" alt="Terminal dikey"> <img src="ekranlar/31-dikey-acik.png" width="220" alt="Terminal dikey açık tema"> <img src="ekranlar/31-yatay.png" width="420" alt="Terminal yatay"> <img src="ekranlar/31-yatay-acik.png" width="420" alt="Terminal yatay açık tema">
+
+Durumlar: <img src="ekranlar/durum-terminal-parola.png" width="190" alt="Parola sayfası"> <img src="ekranlar/durum-terminal-bitti.png" width="190" alt="Bitmiş oturum"> <img src="ekranlar/durum-terminal-kapali.png" width="190" alt="Sunucuda açılmamış terminal"> <img src="ekranlar/durum-terminal-cevrimdisi.png" width="190" alt="Terminal programı bağlı değil">
+
+Davranış, sınırlar ve kapanma nedenlerinin metinleri: [20](20-terminal.md#31-terminal-serversidterminal). Burada yerleşim vardır. Kendi sayfasıdır, alt ve yan menü yoktur.
+
+**Parola sayfası:** ekran açılınca alt sayfa kendiliğinden gelir: "Terminali aç" · "{sunucu} üzerinde tam erişim açılır. Devam etmek için ServerHelm parolanı yaz." · Parola · **Bağlan**. Bütün hatalar alanın altında yazar. Bağlanmadan kapatılırsa ekrandan çıkılır. Alan her kapanışta boşaltılır.
+
+**Terminal**
+- Üst bar: geri · sunucu adı, altında "Terminal" · Yapıştır (`clipboard-text`). Ayrı bir Kapat düğmesi yoktur, geri aynı işi yapar. Yatayda klavye açıkken üst bar gizlenir.
+- Çıktı: JetBrains Mono, 12 dp; iki parmakla 8-24 dp. Telefonun yazı boyutu ayarını izlemez, çünkü sütun sayısı azalırdı. Dokunmak klavyeyi açar. Uzun basmak sözcük seçer, seçim varken sağ üstte **Kopyala** çıkar.
+- Tuşlar, dikeyde iki satır: `Esc / - | ↑ ~` ve `Tab Ctrl ^C ← ↓ →`. Yatayda tek satır: `Esc Tab Ctrl ^C / - | ~ ← ↓ ↑ →`. Dokunma alanı en az 48 dp yüksektir. Ctrl dolu `accent` olunca sonraki tuşla birlikte gider, sonra kendiliğinden söner. `^C` tek dokunuşta Ctrl+C'dir. Tuşlar klavyeyi kapatmaz.
+- Sunucudaki programlar telefonun panosuna yazamaz.
+
+**Renkler:** arka plan `bg/canvas`, yazı `text/primary`. Siyah arka planla, beyaz yazıyla aynıdır; parlak siyah `text/tertiary`, diğer parlak renkler normalleriyle aynıdır.
+
+| | Kırmızı | Yeşil | Sarı | Mavi | Mor | Camgöbeği |
+|---|---|---|---|---|---|---|
+| Koyu | `#FF7A70` | `#4CD07D` | `#FFB340` | `#6EA8FF` | `#D59BFF` | `#4FC3D0` |
+| Açık | `#B0251D` | `#146843` | `#7A4900` | `#1F49C6` | `#7A2FA8` | `#0A5E6B` |
+
+**Çıkış onayı:** "Terminal kapatılsın mı?" · "Çalışan işlem durur." · Vazgeç / Kapat. Bitmiş oturumda sorulmaz.
+
+**Bitince:** çıktı kalır ve seçilebilir, tuşların yerine neden ve **Yeniden bağlan** gelir. Yeni oturum boş ekranla başlar.
+
+**Sunucuda açılmamışsa (`disabled`):** başlık "Terminal"
+- Bilgi kutusu: "Bu sunucuda terminal kapalı" · "Terminal, telefondan SSH gibi her komutu çalıştırmanı sağlar."
+- Uyarı kutusu: "Açmadan önce bil" · "Terminale erişen kişi, seçtiğin Linux kullanıcısının yapabildiği her şeyi yapabilir."
+- "Açmak için sunucunda çalıştır": `sudo serverhelm-agent terminal enable`, kopyala düğmesiyle
+- Not: "Açınca bu sayfa kendiliğinden yenilenir."
+
+**Program bağlı değilse (`offline`):** uyarı kutusu "Terminal bağlı değil" · "Sunucudaki terminal programına ulaşılamıyor. Sunucunun açık olduğunu denetle." Not: "Bağlanınca bu sayfa kendiliğinden yenilenir."
+
+**İzin yoksa:** 403 alan ekranla aynıdır.
 
 ## Ana ekran widget'ları
 <img src="ekranlar/widget-ana-ekran.png" width="220" alt="Üç widget ana ekranda"> <img src="ekranlar/widget-ana-ekran-acik.png" width="220" alt="Üç widget ana ekranda, açık tema">

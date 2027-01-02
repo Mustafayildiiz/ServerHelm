@@ -706,7 +706,8 @@ abstract final class Strings {
   static const terminalRefreshes = 'Açınca bu sayfa kendiliğinden yenilenir.';
   static const terminalOffline = 'Terminal bağlı değil';
   static const terminalOfflineText =
-      'Sunucudaki terminal programı bağlı değil.';
+      'Sunucudaki terminal programına ulaşılamıyor. Sunucunun açık olduğunu '
+      'denetle.';
   static const terminalReconnects =
       'Bağlanınca bu sayfa kendiliğinden yenilenir.';
 

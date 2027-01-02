@@ -91,6 +91,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> {
                 label: Strings.password,
                 hint: null,
                 controller: _password,
+                autofocus: true,
                 enabled: !form.busy,
                 error: form.errors[TerminalOpener.password],
                 textInputAction: TextInputAction.done,
@@ -245,6 +246,8 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> {
     final hasKeyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     final isLandscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
+    // Hardly any line would be left beside the top bar.
+    final isCramped = isLandscape && hasKeyboard;
     final session = ref.read(terminalProvider(_id).notifier);
     // The keyboard covers the system bar.
     final below = hasKeyboard ? 0.0 : system.bottom;
@@ -256,8 +259,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> {
       },
       child: _frame(
         name,
-        // Hardly any line would be left.
-        showsTopBar: !(isLandscape && hasKeyboard),
+        showsTopBar: !isCramped,
         button: status.isRunning
             ? (
                 icon: AppIcons.clipboard,
@@ -267,18 +269,26 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> {
             : null,
         children: [
           Expanded(
-            child: ClipRect(
-              child: TerminalOutputView(
-                // A new one begins with its own selection.
-                key: ObjectKey(status.terminal),
-                terminal: status.terminal!,
-                focusNode: _focus,
-                isRunning: status.isRunning,
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.s12 + system.left,
-                  AppSpacing.s8,
-                  AppSpacing.s12 + system.right,
-                  AppSpacing.s8,
+            // The package adds the insets of the phone again.
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              removeBottom: true,
+              removeLeft: true,
+              removeRight: true,
+              child: ClipRect(
+                child: TerminalOutputView(
+                  // A new one begins with its own selection.
+                  key: ObjectKey(status.terminal),
+                  terminal: status.terminal!,
+                  focusNode: _focus,
+                  isRunning: status.isRunning,
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.s12 + system.left,
+                    isCramped ? 0 : AppSpacing.s8,
+                    AppSpacing.s12 + system.right,
+                    isCramped ? 0 : AppSpacing.s8,
+                  ),
                 ),
               ),
             ),

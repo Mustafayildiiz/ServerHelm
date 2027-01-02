@@ -116,6 +116,8 @@ class _TerminalOutputViewState extends State<TerminalOutputView> {
               textScaler: TextScaler.noScaling,
               // Without it most keyboards of phones delete nothing.
               deleteDetection: true,
+              // With any other, Android keeps suggesting words.
+              keyboardType: TextInputType.visiblePassword,
               cursorBlink: false,
             ),
           ),

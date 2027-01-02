@@ -9,35 +9,35 @@ Platform: Android 10+, Flutter, 360x800 dikey / 800x360 yatay. Arayüz dili Tür
 Kaptan köşkü: her sunucunun kendi kartı vardır; durumu ikondan, yükü üç kadrandan (CPU, RAM, Disk) okunur, ayrıntı altındadır. Sakin, dar ve okunaklı başlıklar, yuvarlak köşeli opak kartlar, nötr bir ana renk. Doygun renk yalnızca durum anlatır.
 - **Cam tek yerdedir: menü** (dikeyde alt bar, yatayda ray). Aynı anda ekranda en çok **bir** bulanıklık katmanı olur; "Cam efekti" kapalıyken hiç olmaz.
 - Kart, liste, grafik, log, form, üst bar düğmeleri, FAB, bağlam menüsü, snackbar, alt sayfa ve diyalog **opaktır**.
-- Neon, parıltı, gradyan, süs illüstrasyonu ve emoji yoktur. Saf siyah ve saf beyaz zemin kullanılmaz.
+- Neon, parıltı, gradyan, süs illüstrasyonu ve emoji yoktur. Koyu tema siyah ve nötr gridir, mavi ton taşımaz. Saf beyaz zemin kullanılmaz.
 
 ## 2. Renk (iki mod, tek token seti)
 Tüm bileşen ve ekranlar değişkene bağlanır, ham hex yok. Kontrast oranları betikle hesaplandı.
 
 | Token | Koyu | Açık | Kullanım |
 |---|---|---|---|
-| bg/canvas | #0B0D0F | #E6EBEF | Ekran zemini |
-| bg/surface | #191D21 | #F5F8FA | Kart, liste, grafik, form |
-| bg/raised | #272D33 | #DCE4E9 | İç içe yüzey, girdi zemini, ikincil düğme, gösterge yolu |
-| border/separator | #2C3339 | #D2DBE1 | Yalnızca satır ayracı (kartlarda kenarlık yok) |
-| text/primary | #EEF1F4 | #14202B | Başlık, gövde |
-| text/secondary | #A9B2BB | #465561 | Yardımcı metin |
-| text/tertiary | #9BA5AF | #4F5E6A | İpucu, eksen, ok işareti (cam üstünde kullanılmaz) |
+| bg/canvas | #000000 | #E6EBEF | Ekran zemini |
+| bg/surface | #1C1C1E | #F5F8FA | Kart, liste, grafik, form |
+| bg/raised | #2C2C2E | #DCE4E9 | İç içe yüzey, girdi zemini, ikincil düğme, gösterge yolu |
+| border/separator | #38383A | #D2DBE1 | Yalnızca satır ayracı (kartlarda kenarlık yok) |
+| text/primary | #F2F2F2 | #14202B | Başlık, gövde |
+| text/secondary | #B2B2B2 | #465561 | Yardımcı metin |
+| text/tertiary | #A3A3A3 | #4F5E6A | İpucu, eksen, ok işareti (cam üstünde kullanılmaz) |
 | accent/default, accent/subtle, accent/bar | ana renkten | ana renkten | Aşağıdaki tablo |
-| accent/on | #0B0D0F | #F5F8FA | Ana renk ve hata dolgusu üstündeki metin |
+| accent/on | #000000 | #F5F8FA | Ana renk ve hata dolgusu üstündeki metin |
 | status/success | #4CD07D | #146843 | Çevrimiçi, başarılı |
 | status/warning | #FFB340 | #855000 | Uyarı |
 | status/error | #FF7A70 | #B0251D | Hata, tehlikeli eylem, kritik uyarı |
-| status/neutral | #A9B2BB | #465561 | Çevrimdışı, bilinmiyor, beklemede |
+| status/neutral | #B2B2B2 | #465561 | Çevrimdışı, bilinmiyor, beklemede |
 
-Yardımcı token'lar (koyu / açık): `status/*-bg` durum renginin %16 / %12'si · `overlay/scrim` #000000 %60 / #14202B %40 · `chart/grid` beyaz %8 / #14202B %10 · `control/thumb` #191D21 / #F5F8FA.
+Yardımcı token'lar (koyu / açık): `status/*-bg` durum renginin %16 / %12'si · `overlay/scrim` #000000 %60 / #14202B %40 · `chart/grid` beyaz %8 / #14202B %10 · `control/thumb` #1C1C1E / #F5F8FA.
 
 ### Ana renk (kullanıcı seçer)
 Ayarlar > Görünüm'den değişir. **Varsayılan Grafit.** Ana renk; birincil düğme, odak çizgisi, açık anahtar, gösterge ve grafik çizgisi, bağlantı ve seçili sekmede kullanılır. Durum renkleri ana renkten etkilenmez; bu yüzden yeşil, turuncu ve kırmızı seçenek yoktur.
 
 | Ana renk | `accent/default` koyu | `accent/bar` koyu | `accent/default` açık | `accent/bar` açık |
 |---|---|---|---|---|
-| **Grafit** (varsayılan) | #D3DAE0 | #EEF1F4 | #33424E | #14202B |
+| **Grafit** (varsayılan) | #DADADA | #F2F2F2 | #33424E | #14202B |
 | Mavi | #6EA8FF | #A9CCFF | #1F49C6 | #1F49C6 |
 | Turkuaz | #4FC3D0 | #A2E4EB | #0A5E6B | #0A5E6B |
 | Mor | #B7A2FF | #D6CAFF | #5B3BC2 | #5B3BC2 |
@@ -47,13 +47,13 @@ Ayarlar > Görünüm'den değişir. **Varsayılan Grafit.** Ana renk; birincil d
 ### Kontrast
 | Ölçülen | Koyu | Açık |
 |---|---|---|
-| Metin / `bg/canvas` (primary · secondary · tertiary) | 17.2 · 9.1 · 7.8 | 13.8 · 6.4 · 5.6 |
-| Metin / `bg/surface` | 15.0 · 7.9 · 6.8 | 15.5 · 7.2 · 6.3 |
-| Metin / `bg/raised` | 12.3 · 6.5 · 5.6 | 12.8 · 6.0 · 5.2 |
+| Metin / `bg/canvas` (primary · secondary · tertiary) | 18.8 · 9.9 · 8.3 | 13.8 · 6.4 · 5.6 |
+| Metin / `bg/surface` | 15.2 · 8.0 · 6.7 | 15.5 · 7.2 · 6.3 |
+| Metin / `bg/raised` | 12.4 · 6.6 · 5.5 | 12.8 · 6.0 · 5.2 |
 | Durum rengi / `bg/surface` (en düşük) | 6.7 | 6.3 |
 | Durum rengi / kendi rozet zemini (en düşük) | 5.2 | 5.2 |
 | Ana renk / en zor zemin (en düşük: Mavi koyu, Mor açık) | 5.8 | 5.7 |
-| Ana renk düğmesinin yazısı (en düşük) | 8.1 | 6.9 |
+| Ana renk düğmesinin yazısı (en düşük) | 8.7 | 6.9 |
 | Seçili sekme, cam menü üstünde (en düşük) | 4.9 | 5.3 |
 
 Hepsi ≥ 4.5.
@@ -109,7 +109,7 @@ Yalnızca `Glass/TabBar` ve `Glass/NavRail`. Arka plan bulanıklığı + yarı s
 | Katman | Koyu | Açık |
 |---|---|---|
 | Bulanıklık (Figma "radius") | 30 | 30 |
-| `glass/bar/fill` | #30363D %56 | #F0F5F8 %62 |
+| `glass/bar/fill` | #363638 %56 | #F0F5F8 %62 |
 | `glass/edge` (1 px kenar) | beyaz %20 | #FAFCFD %95 |
 | `glass/highlight` (iç gölge 0 1 1) | beyaz %34 | #FAFCFD |
 | Alt iç gölge (0 -2 3) | hafif | hafif |
@@ -119,7 +119,7 @@ Yalnızca `Glass/TabBar` ve `Glass/NavRail`. Arka plan bulanıklığı + yarı s
 
 Flutter `ImageFilter.blur` sigma ister: sigma = 30 / 2 ile başlanır, cihazda gözle ayarlanır.
 
-**Opak karşılık:** dolgu #20262B / #F5F8FA, kenar #2C3339 / #D2DBE1 (1 px), mercek #353E46 / #DCE4E9, aynı dış gölge, bulanıklık yok. Kullanıldığı yerler:
+**Opak karşılık:** dolgu #242426 / #F5F8FA, kenar #38383A / #D2DBE1 (1 px), mercek #404042 / #DCE4E9, aynı dış gölge, bulanıklık yok. Kullanıldığı yerler:
 - "Cam efekti" kapalıyken menü.
 - Menünün üstünü alt sayfa, diyalog veya bağlam menüsü örttüğünde menü (altta kalan bulanıklık her karede yeniden hesaplanmasın diye).
 - Her zaman: üst bar düğmeleri, FAB, snackbar, bağlam menüsü.
