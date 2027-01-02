@@ -134,3 +134,7 @@ Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx 
 | K-109 | Sistem bilgisi heartbeat ile gelir, yalnızca son değeri saklanır | Grafiği istenmedi; metrik tablosu ve özetler büyümez. Gerekirse sonradan örneğe eklenir | V |
 | K-110 | Koyu tema siyah zemin ve nötr gri yüzeylerdir; mavi ton yoktur | İstek: mavimsi griler telefonda lacivert görünüyordu. Açık tema değişmez. Belgelerdeki eski ekran görselleri önceki tonla kalır | S |
 | K-111 | APK her mobil birleştirmede değil, birkaç iş bitince elle başlatılan iş akışıyla yayınlanır; o sırada sürüm numarası da yükselir | İstek: her işten sonra yeni APK gerekmiyor. Toplu yayın tek kurulum ve tek bildirim demektir. K-78'in otomatik yayın kısmının yerine geçer | S |
+| K-112 | Kişiselleştirme ayarları yalnızca telefonda saklanır, hesapla eşitlenmez | Backend ve diğer üyeler etkilenmez; sunucuyu düzenleme yetkisi olmayan üye de kendi sırasını ve simgesini seçer. Bedeli: telefon değişince yeniden seçilir | V |
+| K-113 | Yeni ana renkler Limon, Pembe ve Kum'dur; yeşil, turuncu ve serbest renk seçici yoktur | Yeşil "çalışıyor", turuncu "uyarı" rengiyle karışır. Seçici okunmayan yazı üretebilir | S |
+| K-114 | Genel'de bölümler gizlenebilir; uyarı satırı, çevrimdışı kutusu ve yeni sürüm satırı gizlenemez. Sağlıksız servis, sabit servislerin de önünde durur | Kişiselleştirme bir sorunu saklamamalı | V |
+| K-115 | Koyu temaya Koyu gri zemin seçeneği eklendi; varsayılan siyahtır (K-110) | İstek. İki zemin de nötr gridir | S |

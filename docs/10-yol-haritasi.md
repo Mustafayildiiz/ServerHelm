@@ -71,6 +71,7 @@ Ajan paketleri backend'i beklemez: testler `httptest` ile sözleşmeye göre yaz
 | M-18 | Ana ekran widget'ları | M-15 | 17'nin widget bölümü |
 | M-19 | Açılış ekranı | M-18 | 17'nin ortak kuralları |
 | M-20 | Genel kartında ping ve pil, sunucu detayında Sistem bölümü | B-15, M-19 | 3, 6 |
+| M-21 | Arayüzü kişiselleştirme | M-17, M-20 | 3, 4, 17, 31 - 35 |
 
 M-9, M-6'dan **önce** yapılır; numarası sonradan eklendiği için büyüktür. M-10, E-1 ile E-2 arasında yapılır. Mobil paketleri `USE_FAKE_API` ile backend'i beklemeden biter.
 

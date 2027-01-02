@@ -32,6 +32,9 @@ Tüm bileşen ve ekranlar değişkene bağlanır, ham hex yok. Kontrast oranlar�
 
 Yardımcı token'lar (koyu / açık): `status/*-bg` durum renginin %16 / %12'si · `overlay/scrim` #000000 %60 / #14202B %40 · `chart/grid` beyaz %8 / #14202B %10 · `control/thumb` #1C1C1E / #F5F8FA.
 
+### Koyu gri zemin (kullanıcı seçer)
+Ayarlar > Görünüm > Koyu tema zemini: **Siyah** (yukarıdaki sütun) veya Koyu gri. Koyu gride yalnızca şunlar değişir: `bg/canvas` #171717 · `bg/surface` #252525 · `bg/raised` #363636 · `border/separator` #444444 · `text/tertiary` #ABABAB. Android'in ilk karesi ve widget'lar siyah kalır.
+
 ### Ana renk (kullanıcı seçer)
 Ayarlar > Görünüm'den değişir. **Varsayılan Grafit.** Ana renk; birincil düğme, odak çizgisi, açık anahtar, gösterge ve grafik çizgisi, bağlantı ve seçili sekmede kullanılır. Durum renkleri ana renkten etkilenmez; bu yüzden yeşil, turuncu ve kırmızı seçenek yoktur.
 
@@ -41,6 +44,9 @@ Ayarlar > Görünüm'den değişir. **Varsayılan Grafit.** Ana renk; birincil d
 | Mavi | #6EA8FF | #A9CCFF | #1F49C6 | #1F49C6 |
 | Turkuaz | #4FC3D0 | #A2E4EB | #0A5E6B | #0A5E6B |
 | Mor | #B7A2FF | #D6CAFF | #5B3BC2 | #5B3BC2 |
+| Limon | #C9E265 | #E2F2A6 | #4A5C00 | #4A5C00 |
+| Pembe | #FF9AD5 | #FFC9E8 | #9C1F74 | #9C1F74 |
+| Kum | #D9C2A0 | #EFE0C8 | #6A5535 | #6A5535 |
 
 `accent/subtle` = `accent/default` rengi, koyuda %12, açıkta %8. `accent/bar` yalnızca menüdeki seçili sekmenin ikonu ve adıdır. Grafit'te bağlantılar metin rengine yakındır; bu yüzden bağlantı her zaman kalın (Footnote Strong veya Button) yazılır, renge güvenilmez.
 
@@ -52,9 +58,11 @@ Ayarlar > Görünüm'den değişir. **Varsayılan Grafit.** Ana renk; birincil d
 | Metin / `bg/raised` | 12.4 · 6.6 · 5.5 | 12.8 · 6.0 · 5.2 |
 | Durum rengi / `bg/surface` (en düşük) | 6.7 | 6.3 |
 | Durum rengi / kendi rozet zemini (en düşük) | 5.2 | 5.2 |
-| Ana renk / en zor zemin (en düşük: Mavi koyu, Mor açık) | 5.8 | 5.7 |
-| Ana renk düğmesinin yazısı (en düşük) | 8.7 | 6.9 |
+| Ana renk / en zor zemin (en düşük: Mavi koyu, Kum açık) | 5.8 | 5.5 |
+| Ana renk düğmesinin yazısı (en düşük) | 8.7 | 6.6 |
 | Seçili sekme, cam menü üstünde (en düşük) | 4.9 | 5.3 |
+
+Koyu gri zeminde: metin / `bg/raised` 10.8 · 5.7 · 5.3, durum rengi / kendi rozet zemini 4.6, ana renk / en zor zemin 5.0.
 
 Hepsi ≥ 4.5.
 
@@ -133,7 +141,7 @@ Cam üstünde yalnızca `accent/bar` (seçili) ve `text/secondary` (diğer) kull
 |---|---|
 | Menü merceği | Gittiği yöndeki kenar 240 ms, arkadaki kenar 500 ms; `cubic-bezier(.32, .72, 0, 1)`. Böylece mercek damla gibi uzayıp toplanır |
 | Sekmenin genişlemesi ve adının açılması | 420 ms, aynı eğri; ad ayrıca 200 ms'de belirir |
-| Seçim hapı (`Segment`) ve ana renk halkası | Yeni seçeneğe kayar: öndeki kenar 240 ms, arkadaki 440 ms, aynı eğri. Yazının rengi hapın altında kalan kısma göre değişir; halka geçtiği rengi alır. `Segment`'in hapı parmakla da çekilir ve bırakınca en yakın bölüme oturur |
+| Seçim hapı (`Segment`) | Yeni seçeneğe kayar: öndeki kenar 240 ms, arkadaki 440 ms, aynı eğri. Yazının rengi hapın altında kalan kısma göre değişir. Hap parmakla da çekilir ve bırakınca en yakın bölüme oturur |
 | Filtre çipi, kart noktaları | Dolgu, tik ve genişlik yerinde 200 ms'de değişir, ease-out. Çipler arasında hap kaymaz |
 | Basma | Özel denetimler %92'ye, `Button` %98'e küçülür: 100 ms basış, 180 ms bırakış, ease-out |
 | `Meter`, `Gauge` | Yeni değere eskisinden 500 ms'de gider. İlk değer anında çizilir, ekran açılırken sıfırdan dolmaz |
