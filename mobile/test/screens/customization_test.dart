@@ -117,7 +117,10 @@ void main() {
       await app.tap(Strings.editHome);
       expect(app.path, AppRoutes.homeSettings);
       await app.tapCentered(find.widgetWithText(ToggleRow, Strings.cpuLastDay));
+      final before = calls(http, 'metrics');
       await app.back();
+      // Loaded when it appears, and not before.
+      expect(before, 0);
       expect(find.byType(MetricCard), findsOneWidget);
       expect(find.byType(ServiceCompactRow), findsNothing);
       expect(find.text(Strings.editHome), findsNothing);
@@ -154,6 +157,56 @@ void main() {
       findsNWidgets(3),
     );
   });
+
+  for (final look in ['bar', 'number']) {
+    testWidgets('$look: unknown and last known values', (tester) async {
+      Map<String, Object?> serverWith(
+        String id,
+        String health,
+        Object? metrics,
+      ) => serverJson(
+        id,
+        name: id,
+        health: health,
+        values: {
+          'capabilities': every,
+          'open_alert_count': 0,
+          'latest_metrics': metrics,
+        },
+      );
+      final metrics = {
+        ...serverJson('x')['latest_metrics']! as Map<String, Object?>,
+        'cpu_pct': 95.0,
+      };
+      final preferences = {'custom.cardLook': look};
+      await startWith(
+        tester,
+        ServerHttp(servers: [serverWith('a', 'ok', null)]),
+        preferences: preferences,
+      );
+      Finder inCard(Finder target) =>
+          find.descendant(of: find.byType(ServerCard), matching: target);
+      expect(inCard(find.text('-')), findsNWidgets(3));
+
+      await tester.pumpWidget(const SizedBox());
+      await startWith(
+        tester,
+        ServerHttp(servers: [serverWith('a', 'offline', metrics)]),
+        preferences: preferences,
+      );
+      if (look == 'bar') {
+        expect(
+          tester
+              .widgetList<Meter>(inCard(find.byType(Meter)))
+              .map((meter) => meter.level),
+          everyElement(MeterLevel.offline),
+        );
+      } else {
+        final value = tester.widget<Text>(inCard(find.text('%95')));
+        expect(value.style?.color, AppColors.light.neutral);
+      }
+    });
+  }
 
   group('pinned services', () {
     testWidgets('are first, in the chosen order', (tester) async {
@@ -211,6 +264,20 @@ void main() {
         preferences: {'custom.pins': '{"s1":["gone","f","b","c"]}'},
       );
       expect(names(tester), ['z', 'f', 'b', 'c']);
+    });
+
+    testWidgets('never push out what is unhealthy', (tester) async {
+      final http = oneServer();
+      http.services = [
+        ...http.services,
+        serviceJson('z', name: 'z', status: 'unhealthy'),
+      ];
+      await startWith(
+        tester,
+        http,
+        preferences: {'custom.pins': '{"s1":["f","b","c","d"]}'},
+      );
+      expect(names(tester), ['z', 'f', 'b', 'c', 'd']);
     });
 
     testWidgets('leave a stopped one out when they are four', (tester) async {
@@ -315,6 +382,27 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('a screen reader still reads the status next to an icon', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final app = await startWith(
+        tester,
+        three(),
+        preferences: {'custom.looks': '{"1":["laptop","teal"]}'},
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('^Şato, ${Strings.healthOk}')),
+        findsOneWidget,
+      );
+      await app.go(AppRoutes.servers);
+      expect(
+        find.bySemanticsLabel(RegExp('${Strings.healthOk}[^]*Şato')),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
     testWidgets('get an icon, also without the right to manage them', (
       tester,
     ) async {
@@ -358,6 +446,47 @@ void main() {
     final view = tester.widget<TerminalView>(find.byType(TerminalView));
     expect(view.textStyle.fontSize, 15);
     expect(view.theme.background, const Color(0xFFF6EFDF));
+  });
+
+  testWidgets('what the user arranged is there after a restart', (
+    tester,
+  ) async {
+    final app = await startWith(tester, oneServer());
+    await app.push(AppRoutes.homeSettings);
+    await app.dragRow(Strings.titleServices, 1);
+    await app.tapCentered(find.widgetWithText(ToggleRow, Strings.cpuLastDay));
+    await app.tap(Strings.lookBar);
+    await app.push(AppRoutes.pinnedServices('s1'));
+    await app.tapCentered(find.widgetWithText(ToggleRow, 'f'));
+    await app.go(AppRoutes.serverOrder);
+    await app.tap(Strings.sortByName);
+    await app.tap('s1');
+    await tester.tap(find.bySemanticsLabel(Strings.iconRobot));
+    await tester.pump();
+    await app.tapButton(Strings.save);
+    await app.go(AppRoutes.terminalSettings);
+    await app.tap(Strings.sizeSmall);
+    await app.tap(Strings.terminalColorsGreen);
+
+    await tester.pumpWidget(const SizedBox());
+    final again = await TestApp.start(
+      tester,
+      session: TestSession.verified,
+      http: oneServer(),
+      // What is stored stays.
+      preferences: null,
+    );
+    final custom = customOf(again);
+    expect(custom.sections.first, HomeSection.chart);
+    expect(custom.hidden, {HomeSection.chart});
+    expect(custom.cardLook, CardLook.bar);
+    expect(custom.pins, {
+      's1': ['f'],
+    });
+    expect(custom.serverOrder, ['s1']);
+    expect(custom.looks['s1']?.icon, ServerIcon.robot);
+    expect(custom.terminalSize, TerminalSize.small);
+    expect(custom.terminalColors, TerminalColors.green);
   });
 
   testWidgets('everything survives a sign-out', (tester) async {

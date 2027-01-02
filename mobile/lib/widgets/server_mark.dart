@@ -44,6 +44,7 @@ class ServerMark extends StatelessWidget {
               status.icon ?? status.kind.icon,
               size: AppSizes.iconCaret,
               color: status.kind.color(colors),
+              semanticLabel: status.label,
             ),
           ),
         ),
