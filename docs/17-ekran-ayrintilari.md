@@ -627,6 +627,12 @@ Android'in telefon ana ekranına eklenir; kilit ekranında sunulmaz.
 | **Servisler** | 4×2, 1-2 serviste daha kısa | Bir sunucudan seçilen en çok 4 servis: ikon, ad, [durum etiketi](18-metinler.md#durum-etiketleri) | Servis → 9; başlık → 8; **Başlat** (aşağıda) |
 | **Sunucu** | 2×2 veya 4×2 | Bir sunucunun durumu, CPU, RAM, disk. 2×2'de çubuk; 4×2'de kadran, çalışma süresi ve sıcaklık | 6 |
 
+**Büyütülünce** içerik alanı doldurur, ortada boşluk kalmaz:
+- **Servisler:** Kutular yüksekliği paylaşır. Her servise bir satır sığacak kadar uzunsa servisler alt alta tam genişlikte dizilir.
+- **Sunucu:** Yaklaşık 3 hücre ve üstünde CPU, RAM, disk büyük satırlar olur; altında biliniyorsa ping ve güç yazar. Dar boyda ada yer açmak için saat, durumun yanına geçer. Çevrimdışıyken ping ve güç yazmaz.
+
+<img src="ekranlar/widget-buyuk.png" width="420" alt="Büyütülmüş Servisler ve Sunucu widget'ları">
+
 **Görünüm**
 - Renkler telefonun koyu/açık temasını izler; uygulamadaki tema ve ana renk seçimi uygulanmaz. Yazı tipi telefonunkidir, uygulamanın yazı tipi widget'ta güvenilir çalışmaz. Yüzde renkleri uygulamadakiyle aynı eşiklerdedir.
 - Ad sığmazsa sonu "…" olur. Dokunma alanları en az 48 dp'dir; ikon ve kadranların ekran okuyucu metni vardır.
