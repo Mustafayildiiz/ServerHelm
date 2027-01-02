@@ -10,6 +10,7 @@
       "booted_at": "2026-01-19T11:32:00Z",
       "os_info": "Ubuntu 24.04",
       "agent_version": "0.1.0",
+      "terminal": "ready",
       "agent_paired": true,
       "my_role": "owner",
       "capabilities": [
@@ -71,6 +72,7 @@
       "booted_at": "2026-01-30T17:32:00Z",
       "os_info": "Debian 13",
       "agent_version": "0.1.0",
+      "terminal": "disabled",
       "agent_paired": true,
       "my_role": "owner",
       "capabilities": [
@@ -128,6 +130,7 @@
       "booted_at": "2025-12-14T14:32:00Z",
       "os_info": "Debian 13",
       "agent_version": "0.1.0",
+      "terminal": "offline",
       "agent_paired": true,
       "my_role": "owner",
       "capabilities": [

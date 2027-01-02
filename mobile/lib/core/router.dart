@@ -31,6 +31,7 @@ import '../screens/sharing/accept_invite_screen.dart';
 import '../screens/sharing/create_invite_screen.dart';
 import '../screens/sharing/members_screen.dart';
 import '../screens/sharing/member_permissions_screen.dart';
+import '../screens/terminal/terminal_screen.dart';
 import '../services/app_links.dart';
 import '../services/session.dart';
 import '../widgets/widgets.dart';
@@ -110,6 +111,12 @@ GoRouter createRouter({
         ComponentGalleryScreen.route,
         (_) => const ComponentGalleryScreen(),
       ),
+
+    // Covers the menu, and comes before `/servers/:id` below.
+    _page(
+      AppRoutes.terminal(':id'),
+      (state) => TerminalScreen(serverId: state.pathParameters['id']!),
+    ),
 
     StatefulShellRoute.indexedStack(
       pageBuilder: (_, state, shell) => MaterialPage(

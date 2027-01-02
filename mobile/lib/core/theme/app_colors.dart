@@ -117,38 +117,38 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color dialogShadow;
 
   static const dark = AppColors(
-    canvas: Color(0xFF0B0D0F),
-    surface: Color(0xFF191D21),
-    raised: Color(0xFF272D33),
-    separator: Color(0xFF2C3339),
-    textPrimary: Color(0xFFEEF1F4),
-    textSecondary: Color(0xFFA9B2BB),
-    textTertiary: Color(0xFF9BA5AF),
-    accent: Color(0xFFD3DAE0),
-    onAccent: Color(0xFF0B0D0F),
-    accentSubtle: Color(0x1FD3DAE0), // 12%
-    accentBar: Color(0xFFEEF1F4),
+    canvas: Color(0xFF000000),
+    surface: Color(0xFF1C1C1E),
+    raised: Color(0xFF2C2C2E),
+    separator: Color(0xFF38383A),
+    textPrimary: Color(0xFFF2F2F2),
+    textSecondary: Color(0xFFB2B2B2),
+    textTertiary: Color(0xFFA3A3A3),
+    accent: Color(0xFFDADADA),
+    onAccent: Color(0xFF000000),
+    accentSubtle: Color(0x1FDADADA), // 12%
+    accentBar: Color(0xFFF2F2F2),
     success: Color(0xFF4CD07D),
     warning: Color(0xFFFFB340),
     error: Color(0xFFFF7A70),
-    neutral: Color(0xFFA9B2BB),
+    neutral: Color(0xFFB2B2B2),
     successBg: Color(0x294CD07D), // 16%
     warningBg: Color(0x29FFB340),
     errorBg: Color(0x29FF7A70),
-    neutralBg: Color(0x29A9B2BB),
+    neutralBg: Color(0x29B2B2B2),
     scrim: Color(0x99000000), // 60%
     chartGrid: Color(0x14FFFFFF), // 8%
-    controlThumb: Color(0xFF191D21),
-    glassBar: Color(0x8F30363D), // 56%
+    controlThumb: Color(0xFF1C1C1E),
+    glassBar: Color(0x8F363638), // 56%
     glassEdge: Color(0x33FFFFFF), // 20%
     glassHighlight: Color(0x57FFFFFF), // 34%
     glassLowlight: Color(0x33000000), // 20%
     glassHairline: Color(0x00000000), // none
     glassActive: Color(0x26FFFFFF), // 15%
     glassActiveEdge: Color(0x42FFFFFF), // 26%
-    opaqueBar: Color(0xFF20262B),
-    opaqueEdge: Color(0xFF2C3339),
-    opaqueActive: Color(0xFF353E46),
+    opaqueBar: Color(0xFF242426),
+    opaqueEdge: Color(0xFF38383A),
+    opaqueActive: Color(0xFF404042),
     barShadow: Color(0x80000000), // 50%
     sheetShadow: Color(0x66000000), // 40%
     dialogShadow: Color(0x73000000), // 45%
@@ -277,6 +277,46 @@ class AppColors extends ThemeExtension<AppColors> {
   @override
   AppColors lerp(AppColors? other, double t) =>
       other == null || t < 0.5 ? this : other;
+}
+
+/// The colours that programs in the terminal use (docs/17, 31). Each is readable on
+/// `bg/canvas` of its theme.
+enum AnsiColors {
+  dark(
+    red: Color(0xFFFF7A70),
+    green: Color(0xFF4CD07D),
+    yellow: Color(0xFFFFB340),
+    blue: Color(0xFF6EA8FF),
+    magenta: Color(0xFFD59BFF),
+    cyan: Color(0xFF4FC3D0),
+  ),
+  light(
+    red: Color(0xFFB0251D),
+    green: Color(0xFF146843),
+    yellow: Color(0xFF7A4900),
+    blue: Color(0xFF1F49C6),
+    magenta: Color(0xFF7A2FA8),
+    cyan: Color(0xFF0A5E6B),
+  );
+
+  const AnsiColors({
+    required this.red,
+    required this.green,
+    required this.yellow,
+    required this.blue,
+    required this.magenta,
+    required this.cyan,
+  });
+
+  factory AnsiColors.of(Brightness brightness) =>
+      brightness == Brightness.dark ? dark : light;
+
+  final Color red;
+  final Color green;
+  final Color yellow;
+  final Color blue;
+  final Color magenta;
+  final Color cyan;
 }
 
 extension AppColorsContext on BuildContext {

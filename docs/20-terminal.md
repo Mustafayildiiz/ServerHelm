@@ -1,11 +1,11 @@
 # 20 - Terminal
 
-**Durum:** backend ve sunucu programı kodlandı, mobil ekran bekliyor. Paketler: [B-14](isler/B-14-terminal.md) → [A-9](isler/A-9-terminal.md) → [M-17](isler/M-17-terminal.md).
+**Durum:** kodlandı. Gerçek sunucu ve telefon denemesi bekliyor. Paketler: [B-14](isler/B-14-terminal.md) → [A-9](isler/A-9-terminal.md) → [M-17](isler/M-17-terminal.md).
 **Gereksinim:** FR-39 · **Kararlar:** [K-98 - K-102](13-karar-kaydi.md)
 
 Sunucuda gerçek bir kabuk açar: `sudo`, `nano`, `htop` ve parola soran programlar SSH'taki gibi çalışır. [Konsol (26)](17-ekran-ayrintilari.md#26-konsol) değişmez; terminal yetkisi olmayan üyeler onu kullanır.
 
-> **Bu belge neden ayrı?** Testler [11](11-api-sozlesmesi.md), [19](19-yasal-metinler.md) ve [denetim tablosunu](moduller/denetim-kaydi.md) kodla karşılaştırır; kod yokken oraya yazılan satır `main`'i kırar. Terminalin sözleşmesi bu yüzden buradadır. Aşağıdaki satırlar, onları uygulayan paketin PR'ında **olduğu gibi** 04, 06, 11, 18, 19 ve denetim tablosuna taşınır. Bu taşıma onaylıdır; içeriği değiştirmek yine ayrı belge PR'ı ister.
+> Sözleşme satırları 04, 06, 11, 18, 19 ve denetim tablosuna da taşındı; çelişirse oradaki geçerlidir. Ekranın yerleşimi [17](17-ekran-ayrintilari.md#31-terminal)'dedir.
 
 ## Kurallar
 1. **Sunucuda açılmadan çalışmaz.** Sunucuya root erişimi olan kişi `sudo serverhelm-agent terminal enable` çalıştırır. Uygulamadan veya backend'den açılamaz.
@@ -22,7 +22,7 @@ Sunucuda gerçek bir kabuk açar: `sudo`, `nano`, `htop` ve parola soran program
 | Yönetici yetkisini kötüye kullanır | Yetkiyi yalnızca sahip verir, açılış ve kapanış denetime yazılır | Linux parolasını da bilen yöneticiye **sınır konamaz**: dosya silebilir, ServerHelm'i kaldırabilir, kendine kalıcı erişim açabilir. Yetkisi sonradan kapatılsa da açtığı erişim kalır |
 | Terminali olan iki kişi aynı Linux kullanıcısını kullanır | Yetkiyi yalnızca sahip verir | Biri, kullanıcının `~/.bashrc` gibi dosyalarını değiştirip diğerinin yazacağı `sudo` parolasını ele geçirebilir. Terminal verilen kişi, parola söylenmese de root olabilecek biri sayılmalıdır |
 | Backend ele geçirilir | Terminal her sunucuda ayrıca açılır, root parolası backend'de durmaz | Saldırgan, terminali açık sunuculara seçilen kullanıcıyla ulaşır ve akıştan geçen `sudo` parolasını görebilir. Akış uçtan uca şifreli değildir |
-| Seçilen kullanıcı parolasız root olabilir | `enable`, parolasız `sudo` kuralını ve `docker` grubu üyeliğini bulursa uyarır, ayrıca onay ister | Onaylanırsa `sudo` parolası koruma sağlamaz: `docker` grubundaki kullanıcı konteyner üzerinden root olabilir |
+| Seçilen kullanıcı parolasız root olabilir | `enable`, parolasız `sudo` kuralını ve `docker`, `lxd`, `incus-admin` grubu üyeliğini bulursa uyarır, ayrıca onay ister | Onaylanırsa `sudo` parolası koruma sağlamaz: `docker` grubundaki kullanıcı konteyner üzerinden root olabilir |
 
 ## Sunucu tarafı (ajan kulvarı)
 ### Komutlar
@@ -42,7 +42,7 @@ Sunucuda gerçek bir kabuk açar: `sudo`, `nano`, `htop` ve parola soran program
 ### Servis
 `/etc/systemd/system/serverhelm-terminal.service`, `User=` seçilen kullanıcıdır. Anahtar `StateDirectory=serverhelm-terminal` içinde, o kullanıcıya ait `0600` dosyadadır. `NoNewPrivileges` **kullanılamaz** (`sudo` çalışmaz); ajanınkinde kalır.
 
-- Kabuk, kullanıcının `passwd` kaydındaki programdır; giriş kabuğu olarak, ev klasöründe, `TERM=xterm-256color` ile ve gerçek bir PTY'de açılır. Ortam değişkenlerine anahtar ve servis ayarı geçmez.
+- Kabuk, kullanıcının `passwd` kaydındaki programdır; giriş kabuğu olarak, ev klasöründe, `TERM=xterm-256color` ile ve gerçek bir PTY'de açılır. PTY'de `iutf8` açıktır; yoksa silme tuşu Türkçe harfin yarısını silerdi. Ortam değişkenlerine anahtar ve servis ayarı geçmez.
 - Oturum bitince kabuğun bütün süreç grubu kapatılır (önce `SIGHUP`, 5 sn sonra `SIGKILL`). `sudo` ile root olan süreçler `SIGKILL` almaz; `SIGHUP`'ı PTY kapanınca çekirdekten alırlar.
 - Süreç başlatma yalnızca `agent/cmd/terminal` ve `agent/internal/shell` içinde serbesttir. Politika testi başka yerde, ayrıca `cmd/agent` bağımlılıklarında bulursa düşer.
 
@@ -146,16 +146,16 @@ Sunucuda yine port açılmaz: program dışarı bağlanır. WebSocket yalnızca 
 | `terminal.denied` | {aktör}, terminal açmayı denedi: {yetkisi yok / parola hatalı} |
 
 ## Mobil
-Ekranlar önce tasarlanır ve proje sahibi onaylar; aşağıdakiler davranıştır.
+Aşağıdakiler davranıştır; yerleşim ve metinler [17](17-ekran-ayrintilari.md#31-terminal)'dedir.
 
 ### 31. Terminal, `/servers/:id/terminal`
 - **Giriş:** ekran 6'da Konsol'un altında "Terminal" satırı; yalnızca `terminal.open` varsa. Değer: `ready` "Tam erişim" · `offline` "Bağlı değil" · `disabled` "Kapalı".
 - **`disabled`:** ne işe yaradığı, riskin tek cümlesi ve kopyalanabilir komut: `sudo serverhelm-agent terminal enable`. Uygulamada açma düğmesi yoktur.
-- **Parola sayfası:** "Terminali aç" · "{sunucu} üzerinde tam erişim açılır." · Parola · **Bağlan**. Parola saklanmaz; biyometrik kısayol yoktur.
-- **Terminal:** tam ekran, alt menü yok. Üst bar: geri · sunucu adı · Kopyala / Yapıştır · Kapat. Altta tuş satırı: Esc, Tab, Ctrl (basılı kalır), oklar, `/`, `-`, `|`, `~`. Yazı boyutu iki parmakla değişir. Klavyede öneri, düzeltme ve öğrenme kapalıdır.
+- **Parola sayfası:** "Terminali aç" · "{sunucu} üzerinde tam erişim açılır. Devam etmek için ServerHelm parolanı yaz." · Parola · **Bağlan**. Parola saklanmaz; biyometrik kısayol yoktur.
+- **Terminal:** tam ekran, alt menü yok. Üst bar: geri (kapatır) · sunucu adı · Yapıştır. Seçim varken Kopyala. Altta tuşlar: Esc, Tab, Ctrl (sonraki tuşa kadar basılı kalır), Ctrl+C, oklar, `/`, `-`, `|`, `~`. Yazı boyutu iki parmakla değişir. Klavyede öneri, düzeltme ve öğrenme kapalıdır.
 - **Renk:** arka plan ve yazı temadan; 16 ANSI rengi açık ve koyu temada okunur kontrastta.
 - **Çıkış:** geri tuşu "Terminal kapatılsın mı?" · "Çalışan işlem durur." diye sorar.
-- **Arka plan:** 2 dk açık kalır, sonra kapanır. Son uygulamalar görüntüsünde içerik gizlenir ve ekran görüntüsü alınamaz.
+- **Arka plan:** 2 dk açık kalır, sonra kapanır. Bu sürede "Terminal açık" · "2 dakika içinde dönmezsen kapanır." bildirimi durur (uygulama bildirimleri kapalıysa görünmez, bağlantı yine korunur); Android yoksa interneti birkaç saniyede keser. Son uygulamalar görüntüsünde içerik gizlenir ve ekran görüntüsü alınamaz.
 - **Bitince:** son çıktı yerinde kalır, altında neden ve **Yeniden bağlan** (parola yine istenir). Ekrandan çıkınca bellekten silinir; geçmiş en çok 5.000 satırdır.
 
 | `reason` | Metin |
@@ -170,7 +170,7 @@ Ekranlar önce tasarlanır ve proje sahibi onaylar; aşağıdakiler davranışt�
 | `server_error` | Terminal açılamadı. |
 
 ### 13. Üye yetkileri
-"Üyeler" grubunda, "Üyeleri yönet"in altında **Terminal** ("Sunucuda her komutu çalıştırabilir"). `member.manage` kapalıyken kapalı ve soluktur. `can_change = false` ise kilitli, "Yalnızca sahip verebilir". Açarken onay: "{ad} için terminal açılsın mı?" · "Linux parolasını da bilirse sunucuda her şeyi yapabilir. Yetkiyi sonra kapatman, o sırada açtığı erişimi geri almaz." · Vazgeç / Aç (Danger). Kayıt yine **Kaydet** ile yapılır.
+"Üyeler" grubunda, "Üyeleri yönet"in altında **Terminal** ("Sunucuda her komutu çalıştırabilir"). `member.manage` kapalıyken kapalı ve soluktur. `can_change = false` ise kilitli, "Yalnızca sahip verebilir". Açarken onay: "{ad} için terminal açılsın mı?" · "Sunucuda her komutu çalıştırabilir ve Linux parolanı ele geçirip tam yönetici olabilir. Yalnızca tam güvendiğin kişiye aç. Yetkiyi sonra kapatman, o sırada açtığı erişimi geri almaz." · Vazgeç / Aç (Danger). Kayıt yine **Kaydet** ile yapılır.
 
 ### 28 ve 30
 - Yardım'a soru: "Terminali nasıl açarım?" · "Sunucunda `sudo serverhelm-agent terminal enable` komutunu çalıştır. Sonra sunucu sayfasında Terminal'e dokun ve ServerHelm parolanı yaz."

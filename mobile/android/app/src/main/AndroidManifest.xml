@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- The widgets are not loaded without a network. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- An open terminal survives a short look at another app. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <!-- Plain HTTP is allowed only by the debug manifest.
          No backup: the encryption key of the stored session never leaves the device,
          so a restored copy could not be read. -->
@@ -108,6 +110,10 @@
             android:name=".WidgetJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <service
+            android:name=".TerminalService"
+            android:exported="false"
+            android:foregroundServiceType="shortService"/>
         <!-- Full-screen scanner of the QR library. The app shows its own. -->
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"

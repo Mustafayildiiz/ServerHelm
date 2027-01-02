@@ -7,12 +7,13 @@ abstract interface class MemberRepository {
   Future<MemberPermissions> permissions(String serverId, String userId);
 
   /// Replaces the preset and all permissions: a code that is not in [grants] is switched
-  /// off.
+  /// off. [terminal] stays as it is when it is `null`.
   Future<MemberPermissions> updatePermissions(
     String serverId,
     String userId, {
     required Role role,
     required List<PermissionGrant> grants,
+    bool? terminal,
   });
 }
 
@@ -46,6 +47,7 @@ class ApiMemberRepository implements MemberRepository {
     String userId, {
     required Role role,
     required List<PermissionGrant> grants,
+    bool? terminal,
   }) => _client.request(
     'PUT',
     '/servers/$serverId/members/$userId/permissions',
@@ -53,6 +55,7 @@ class ApiMemberRepository implements MemberRepository {
     body: {
       'role': role.code,
       'grants': [for (final grant in grants) grant.toJson()],
+      'terminal': ?terminal,
     },
   );
 }

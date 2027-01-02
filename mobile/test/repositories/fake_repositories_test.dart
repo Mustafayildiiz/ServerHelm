@@ -247,6 +247,46 @@ void main() {
       expect((await repositories.notifications.notifications()).items, isEmpty);
     });
 
+    test('only the owner gives the terminal', () async {
+      await api.signIn(ownerEmail);
+      const manage = [PermissionGrant.all('member.manage')];
+      Future<MemberPermissions> save(
+        List<PermissionGrant> grants, {
+        bool? terminal,
+      }) => repositories.members.updatePermissions(
+        homeServer,
+        adminId,
+        role: Role.admin,
+        grants: grants,
+        terminal: terminal,
+      );
+      Future<bool> mayOpen() async {
+        await api.signIn(adminEmail);
+        final server = await repositories.servers.server(homeServer);
+        await api.signIn(ownerEmail);
+        expect(server.terminal != null, server.can(Capability.terminalOpen));
+        return server.can(Capability.terminalOpen);
+      }
+
+      expect(await mayOpen(), isFalse);
+      await expectLater(
+        save(const [], terminal: true),
+        throwsCode(ApiErrorCode.validationFailed),
+      );
+      expect((await save(manage, terminal: true)).terminal!.allowed, isTrue);
+      expect(await mayOpen(), isTrue);
+      await save(manage);
+      expect(await mayOpen(), isTrue);
+      await save(const []);
+      expect(await mayOpen(), isFalse);
+
+      await api.signIn(adminEmail);
+      await expectLater(
+        repositories.terminals.open(homeServer, password: testPassword),
+        throwsCode(ApiErrorCode.forbidden),
+      );
+    });
+
     test('nobody gives more than they have', () async {
       await api.signIn(adminEmail);
       final server = await serverNamed('Ev Sunucusu');

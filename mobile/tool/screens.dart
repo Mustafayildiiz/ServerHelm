@@ -18,6 +18,7 @@ import '../test/support/server_scenes.dart';
 import '../test/support/service_scenes.dart';
 import '../test/support/settings_scenes.dart';
 import '../test/support/sharing_scenes.dart';
+import '../test/support/terminal_scenes.dart';
 import 'save_screenshot.dart';
 
 void main() {
@@ -29,6 +30,7 @@ void main() {
     ...serverScenes,
     ...serviceScenes,
     ...consoleScenes,
+    ...terminalScenes,
     ...settingsScenes,
     ...sharingScenes,
     ...alertScenes,

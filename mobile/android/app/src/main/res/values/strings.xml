@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Notification of an open terminal. -->
+    <string name="terminal_channel">Açık terminal</string>
+    <string name="terminal_open">Terminal açık</string>
+    <string name="terminal_open_text">2 dakika içinde dönmezsen kapanır.</string>
     <!-- Widgets of the home screen. Other texts are in lib/core/strings.dart. -->
     <string name="widget_alerts">Uyarılar</string>
     <string name="widget_alerts_about">Bütün sunuculardaki açık uyarılar</string>

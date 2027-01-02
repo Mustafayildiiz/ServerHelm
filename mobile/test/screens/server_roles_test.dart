@@ -51,7 +51,12 @@ void main() {
         final app = await start(tester);
         await app.go(AppRoutes.server(homeServer));
         expect(rows(tester), [
-          ..._monitoring.take(role.monitoring),
+          for (final row in _monitoring.take(role.monitoring)) ...[
+            row,
+            // Only the owner has it from the beginning.
+            if (row == Strings.titleConsole && role.manages)
+              Strings.titleTerminal,
+          ],
           if (role.manages) ...[Strings.editServer, Strings.deleteServer],
         ]);
         expect(

@@ -242,7 +242,7 @@ sudo serverhelm-agent terminal enable              # sudo'yu çalıştıran kull
 serverhelm-agent terminal status
 sudo serverhelm-agent terminal disable
 ```
-- `enable`, seçilen kullanıcı `sudo`'yu parolasız kullanabiliyorsa veya `docker` grubundaysa uyarır ve onay ister. Onay sorulamayan yerde `--yes` gerekir.
+- `enable`, seçilen kullanıcı `sudo`'yu parolasız kullanabiliyorsa veya `docker`, `lxd`, `incus-admin` gruplarından birindeyse uyarır ve onay ister. Onay sorulamayan yerde `--yes` gerekir.
 - Açıkken `/etc/systemd/system/serverhelm-terminal.service` ve `/var/lib/serverhelm-terminal` oluşur; `disable` ve `--uninstall` ikisini de siler. Loglar: `sudo journalctl -u serverhelm-terminal` (yazılanlar loga girmez).
 - Güncelleme açık terminali korur ve yeniden başlatır; o anki oturumlar kapanır, `tmux` içindeki işler sürer. Ajan yeniden eşleştirilirse terminal de yeniden açılır.
 - `agent.env` içinde adres `SERVERHELM_URL=…` biçiminde olmalıdır; systemd, ajanın kabul ettiği `export SERVERHELM_URL=…` satırını okumaz.

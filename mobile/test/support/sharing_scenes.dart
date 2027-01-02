@@ -76,6 +76,16 @@ final sharingScenes = <String, Scene>{
     await app.pick(Strings.scopeSome);
     return app;
   },
+  '13-yetkiler-terminal': (tester, size) async {
+    final app = await TestApp.start(
+      tester,
+      session: TestSession.verified,
+      size: size,
+    );
+    await app.go(AppRoutes.memberPermissions(homeServer, adminId));
+    await app.flip(Strings.titleTerminal);
+    return app;
+  },
   '13-yetkiler-sinirli': (tester, size) => _restricted(tester, size),
   '13-yetkiler-sinirli-alt': (tester, size) async {
     final app = await _restricted(tester, size);

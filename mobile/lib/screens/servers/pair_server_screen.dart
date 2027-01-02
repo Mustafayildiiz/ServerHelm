@@ -97,7 +97,10 @@ class _PairServerScreenState extends ConsumerState<PairServerScreen> {
       builder: (context, padding) => AppPageColumns(
         padding: padding,
         leading: [
-          const _PairCommand(),
+          const CommandCard(
+            text: Strings.pairCommandText,
+            command: Strings.pairCommand,
+          ),
           QrViewfinder(onRead: _read),
         ],
         trailing: [
@@ -129,54 +132,6 @@ class _PairServerScreenState extends ConsumerState<PairServerScreen> {
             busy: form.busy,
             wait: form.wait,
             onPressed: _complete ? _pair : null,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The command that makes the agent show a code, with a button that copies it.
-class _PairCommand extends StatefulWidget {
-  const _PairCommand();
-
-  @override
-  State<_PairCommand> createState() => _PairCommandState();
-}
-
-class _PairCommandState extends State<_PairCommand> {
-  bool _copied = false;
-
-  Future<void> _copy() async {
-    await Clipboard.setData(const ClipboardData(text: Strings.pairCommand));
-    if (mounted) setState(() => _copied = true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SurfaceCard(
-      child: Row(
-        spacing: AppSpacing.s12,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.s4,
-              children: [
-                Text(
-                  Strings.pairCommandText,
-                  style: AppText.callout.copyWith(
-                    color: context.colors.textSecondary,
-                  ),
-                ),
-                const Text(Strings.pairCommand, style: AppText.code),
-              ],
-            ),
-          ),
-          AppIconButton(
-            icon: _copied ? AppIcons.check : AppIcons.copy,
-            label: Strings.copy,
-            onPressed: _copy,
           ),
         ],
       ),

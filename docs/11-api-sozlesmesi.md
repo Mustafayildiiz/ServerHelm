@@ -237,8 +237,8 @@ Eski uygulama sürümü içindir ([uçlar](#üye-ve-davet-uçları)).
 | `DELETE /servers/{id}` | `server.manage` | - | 204 |
 | `POST /servers/{id}/pair` | `server.manage` | `{code}` | 200 `Server` · 404 `pairing_code_invalid` · 409 `server_already_paired` |
 | `POST /servers/{id}/agent/revoke` | `server.manage` | - | 200 `Server` (`pending`) |
-| `POST /servers/{id}/terminal` (M-17) | `terminal.open` | `{password}` | 201 `{session_id, expires_at}` · 401 `invalid_credentials` · 409 `terminal_disabled`, `terminal_offline`, `terminal_limit` · 429 |
-| `GET /terminal/{session_id}/stream` (M-17) | oturumu açan | WebSocket | 101 · 404 `not_found` (başkasının veya bitmiş oturum) |
+| `POST /servers/{id}/terminal` | `terminal.open` | `{password}` | 201 `{session_id, expires_at}` · 401 `invalid_credentials` · 409 `terminal_disabled`, `terminal_offline`, `terminal_limit` · 429 |
+| `GET /terminal/{session_id}/stream` | oturumu açan | WebSocket | 101 · 404 `not_found` (başkasının veya bitmiş oturum) |
 | `GET /servers/{id}/metrics` | `server.view` | `range=1h\|24h\|7d` | 200 `Metrics` |
 | `GET /servers/{id}/reports` | `report.view` | `days=7\|30\|90` | 200 `Report` |
 

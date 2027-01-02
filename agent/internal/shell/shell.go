@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/creack/pty"
+	"golang.org/x/sys/unix"
 
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/account"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/clock"
@@ -58,7 +59,7 @@ func Open(clk clock.Clock, user account.User, lang string, cols, rows int) (*She
 	if info, err := os.Stat(user.Home); err != nil || !info.IsDir() {
 		cmd.Dir = "/"
 	}
-	f, err := pty.StartWithSize(cmd, size(cols, rows)) // in a session of its own
+	f, err := start(cmd, cols, rows)
 	if err != nil {
 		return nil, fmt.Errorf("start shell: %w", err)
 	}
@@ -70,6 +71,36 @@ func Open(clk clock.Clock, user account.User, lang string, cols, rows int) (*She
 		s.end()
 	}()
 	return s, nil
+}
+
+// start runs cmd on a new pseudo terminal, in a session of its own.
+func start(cmd *exec.Cmd, cols, rows int) (_ *os.File, err error) {
+	f, tty, err := pty.Open()
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		_ = tty.Close()
+		if err != nil {
+			_ = f.Close()
+		}
+	}()
+	if err := pty.Setsize(f, size(cols, rows)); err != nil {
+		return nil, err
+	}
+	// As SSH does: without it, deleting takes only half of a letter such as "ş". Before the
+	// shell starts, since it keeps the settings it finds.
+	settings, err := unix.IoctlGetTermios(int(tty.Fd()), unix.TCGETS)
+	if err != nil {
+		return nil, err
+	}
+	settings.Iflag |= unix.IUTF8
+	if err := unix.IoctlSetTermios(int(tty.Fd()), unix.TCSETS, settings); err != nil {
+		return nil, err
+	}
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = tty, tty, tty
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
+	return f, cmd.Start()
 }
 
 // environment is complete: nothing of the service gets into the shell.

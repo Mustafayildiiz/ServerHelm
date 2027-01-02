@@ -101,12 +101,15 @@ class StoredPermissions extends AsyncNotifier<MemberPermissions> {
 /// loading those again does not undo it.
 @immutable
 class PermissionChanges {
-  const PermissionChanges({this.role, this.grants = const {}});
+  const PermissionChanges({this.role, this.grants = const {}, this.terminal});
 
   final Role? role;
 
   /// By code.
   final Map<String, PermissionGrant> grants;
+
+  /// `null` as long as it was not changed.
+  final bool? terminal;
 }
 
 final permissionDraftProvider = NotifierProvider.autoDispose
@@ -121,6 +124,17 @@ class PermissionDraft extends Notifier<PermissionChanges> {
   void set(PermissionGrant grant) => state = PermissionChanges(
     role: state.role,
     grants: {...state.grants, grant.code: grant},
+    // The backend closes the terminal with it. Switching it on again does not bring the
+    // terminal back.
+    terminal: grant.code == Capability.memberManage.code && grant.isOff
+        ? false
+        : state.terminal,
+  );
+
+  void setTerminal({required bool allowed}) => state = PermissionChanges(
+    role: state.role,
+    grants: state.grants,
+    terminal: allowed,
   );
 
   /// Gives the member exactly what [preset] holds.
@@ -128,6 +142,7 @@ class PermissionDraft extends Notifier<PermissionChanges> {
       state = PermissionChanges(
         role: preset.role,
         grants: {for (final code in codes) code: preset.grantOf(code)},
+        terminal: false,
       );
 
   void clear() => state = const PermissionChanges();
@@ -136,7 +151,12 @@ class PermissionDraft extends Notifier<PermissionChanges> {
 /// What screen 13 shows and "Kaydet" sends: the stored permissions with the draft on top.
 @immutable
 class EditedPermissions {
-  const EditedPermissions._(this.stored, this.role, this.grants);
+  const EditedPermissions._(
+    this.stored,
+    this.role,
+    this.grants,
+    this._wantsTerminal,
+  );
 
   /// A change that the user may not make any more, after the stored values were loaded
   /// again, is left out. Nothing on the screen could take it back.
@@ -157,12 +177,29 @@ class EditedPermissions {
             _ => grant,
           },
       ],
+      switch (stored.terminal) {
+        null => false,
+        TerminalGrant(:final canChange, :final allowed) =>
+          canChange ? draft.terminal ?? allowed : allowed,
+      },
     );
   }
 
   final MemberPermissions stored;
   final Role role;
   final List<PermissionGrant> grants;
+  final bool _wantsTerminal;
+
+  /// Only who manages members may have it.
+  bool get terminal => _wantsTerminal && grant(Capability.memberManage).isAll;
+
+  bool get _changesTerminal => terminal != (stored.terminal?.allowed ?? false);
+
+  /// For the request, `null` when there is nothing to change or the user may not.
+  bool? get newTerminal =>
+      _changesTerminal && (stored.terminal?.canChange ?? false)
+      ? terminal
+      : null;
 
   static PermissionGrant _find(List<PermissionGrant> grants, String code) =>
       grants.firstWhere(
@@ -194,6 +231,7 @@ class EditedPermissions {
     for (final (index, grant) in grants.indexed) {
       if (grant != stored.grants[index]) count++;
     }
+    if (newTerminal != null) count++;
     return count == 0 && role != stored.member.role ? 1 : count;
   }
 }
@@ -231,6 +269,7 @@ class PermissionSaver extends FormNotifier<EditedPermissions> {
           _key.userId,
           role: values.role,
           grants: values.grants,
+          terminal: values.newTerminal,
         );
     if (!ref.mounted) return;
     ref.read(memberPermissionsProvider(_key).notifier).put(saved);

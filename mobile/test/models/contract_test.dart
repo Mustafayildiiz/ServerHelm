@@ -87,8 +87,10 @@ void main() {
     test('${entry.file}.json is a documented ${entry.object}', () {
       final documented = {
         ...documentedExample(entry.object),
-        if (entry.object == 'Server')
+        if (entry.object == 'Server') ...{
           'system': documentedExample('ServerSystem'),
+          'terminal': 'ready',
+        },
       };
       final values = entry.single ? [_fake(entry.file)] : _items(entry.file);
 
