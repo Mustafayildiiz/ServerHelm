@@ -229,6 +229,7 @@ class FakeServerRepository implements ServerRepository {
             'os_info',
             'agent_version',
             'latest_metrics',
+            'system',
           ])
             key: null,
           'created_at': now,
@@ -559,6 +560,10 @@ class FakeMemberRepository implements MemberRepository {
               name: service['name']! as String,
             ),
       ]..sort((a, b) => a.name.compareTo(b.name)),
+      terminal: TerminalGrant(
+        allowed: _backend.mayOpenTerminal(serverId, view.userId),
+        canChange: _backend.roleIn(serverId) == Role.owner.code,
+      ),
     );
   }
 
@@ -584,6 +589,7 @@ class FakeMemberRepository implements MemberRepository {
   Future<void> remove(String serverId, String userId) => _backend.call(() {
     _backend.members[serverId]!.remove(_findEditable(serverId, userId));
     _backend.grants.remove((serverId, userId));
+    _backend.terminalMembers.remove((serverId, userId));
     _revokeInvitesOf(serverId, userId);
   });
 
@@ -603,6 +609,7 @@ class FakeMemberRepository implements MemberRepository {
     String userId, {
     required Role role,
     required List<PermissionGrant> grants,
+    bool? terminal,
   }) => _backend.call(() {
     final row = _findEditable(serverId, userId);
     if (row['role'] != role.code &&
@@ -612,13 +619,22 @@ class FakeMemberRepository implements MemberRepository {
     if (!FakeBackend.isWithin(grants, _backend.grantableIn(serverId))) {
       throw _backend.error(ApiErrorCode.permissionCeiling);
     }
-    row['role'] = role.code;
-    _backend.grants[(serverId, userId)] = grants;
-    if (!grants.any(
+    final manages = grants.any(
       (grant) => grant.code == Capability.memberManage.code && grant.isAll,
-    )) {
-      _revokeInvitesOf(serverId, userId);
+    );
+    final key = (serverId, userId);
+    if (terminal ?? false) {
+      if (_backend.roleIn(serverId) != Role.owner.code) {
+        throw _backend.error(ApiErrorCode.permissionCeiling);
+      }
+      if (!manages) throw _backend.error(ApiErrorCode.validationFailed);
+      _backend.terminalMembers.add(key);
+    } else if (terminal == false || !manages || row['role'] != role.code) {
+      _backend.terminalMembers.remove(key);
     }
+    row['role'] = role.code;
+    _backend.grants[key] = grants;
+    if (!manages) _revokeInvitesOf(serverId, userId);
     return _permissions(serverId, row);
   });
 }

@@ -44,15 +44,19 @@ void main() {
     Map<String, Object>? grantable,
     Set<String> assignable = const {'admin', 'operator', 'viewer'},
     Map<String, Object?> member = const {},
+    Map<String, Object?>? terminal,
   }) => ServerHttp(
     servers: [serverJson('s1')],
     members: [memberJson('m1', values: member)],
-    permissions: permissionsJson(
-      memberJson('m1', values: member),
-      grants: grants,
-      grantable: grantable,
-      assignable: assignable,
-    ),
+    permissions: {
+      ...permissionsJson(
+        memberJson('m1', values: member),
+        grants: grants,
+        grantable: grantable,
+        assignable: assignable,
+      ),
+      'terminal': ?terminal,
+    },
   );
 
   Future<TestApp> openWith(
@@ -83,6 +87,8 @@ void main() {
         ...api.permissions!,
         'member': member,
         'grants': sent['grants'],
+        if (sent['terminal'] case final bool allowed)
+          'terminal': {'allowed': allowed, 'can_change': true},
       };
     return jsonAnswer(200, api.permissions);
   };
@@ -318,6 +324,82 @@ void main() {
       await app.pick(Strings.roleViewer);
       expect(selected(tester), Role.operator);
       expect(app.button(Strings.removeMember).onPressed, isNull);
+    });
+  });
+
+  group('the terminal', () {
+    const manager = {'member.manage': true};
+    Map<String, Object?> terminal({bool allowed = false, bool owner = true}) =>
+        {'allowed': allowed, 'can_change': owner};
+
+    testWidgets('is given by the owner after a question', (tester) async {
+      final api = http(grants: manager, terminal: terminal());
+      echo(api);
+      final app = await openWith(tester, api);
+
+      await app.flip(Strings.titleTerminal);
+      expect(find.text(Strings.giveTerminalText), findsOneWidget);
+      await app.tap(Strings.cancel);
+      expect(app.isOn(Strings.titleTerminal), isFalse);
+      expect(showsSaveBar(tester), isFalse);
+
+      await app.flip(Strings.titleTerminal);
+      await app.tap(Strings.giveTerminal);
+      expect(find.text('1 değişiklik'), findsOneWidget);
+      await app.tap(Strings.save);
+      expect(api.bodies(_put).single['terminal'], isTrue);
+      expect(app.isOn(Strings.titleTerminal), isTrue);
+
+      // Taking it back needs no question.
+      await app.flip(Strings.titleTerminal);
+      await app.tap(Strings.save);
+      expect(api.bodies(_put).last['terminal'], isFalse);
+    });
+
+    testWidgets('goes with managing members and does not come back', (
+      tester,
+    ) async {
+      final api = http(grants: manager, terminal: terminal(allowed: true));
+      echo(api);
+      final app = await openWith(tester, api);
+
+      await app.flip(Strings.manageMembers);
+      expect(app.isOn(Strings.titleTerminal), isFalse);
+      expect(app.canFlip(Strings.titleTerminal), isFalse);
+      await app.flip(Strings.manageMembers);
+      expect(app.isOn(Strings.titleTerminal), isFalse);
+      expect(app.canFlip(Strings.titleTerminal), isTrue);
+      expect(find.text('1 değişiklik'), findsOneWidget);
+    });
+
+    testWidgets('no preset has it', (tester) async {
+      final api = http(grants: manager, terminal: terminal(allowed: true));
+      echo(api);
+      final app = await openWith(tester, api);
+      await app.pick(Strings.roleAdmin);
+      expect(app.isOn(Strings.titleTerminal), isFalse);
+      await app.tap(Strings.save);
+      expect(api.bodies(_put).single['terminal'], isFalse);
+    });
+
+    testWidgets('is locked for everybody else', (tester) async {
+      final api = http(terminal: terminal(owner: false));
+      echo(api);
+      final app = await openWith(tester, api);
+      expect(app.canFlip(Strings.titleTerminal), isFalse);
+      expect(find.text(Strings.onlyOwnerGives), findsOneWidget);
+
+      await app.flip(Strings.titleReports);
+      await app.tap(Strings.save);
+      expect(api.bodies(_put).single, isNot(contains('terminal')));
+    });
+
+    testWidgets('is not shown by an older backend', (tester) async {
+      await openWith(tester, http());
+      expect(
+        find.text(Strings.titleTerminal, skipOffstage: false),
+        findsNothing,
+      );
     });
   });
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/format.dart';
 import '../../core/routes.dart';
 import '../../core/strings.dart';
 import '../../core/theme/theme.dart';
@@ -167,12 +168,73 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen>
           title: Strings.pairingUnfinished,
           action: AppButton(label: Strings.pair, onPressed: pair),
         ),
+      if (server.status == ServerStatus.online &&
+          server.can(Capability.serverView))
+        ..._system(server),
       if (server.health == ServerHealth.offline) ...[
         ..._queue(ref),
         const _Footnote(Strings.offlineText),
       ],
     ];
   }
+
+  /// Power and restart notices, and "Sistem". What is unknown is left out.
+  List<Widget> _system(Server server) {
+    final system = server.system;
+    final power = system?.power;
+    final temperature = switch (server.latestMetrics?.tempC) {
+      final celsius? => _value(Strings.temperature, formatTemperature(celsius)),
+      null => null,
+    };
+    final values = [
+      if (system?.pingMs case final ms?) _value(Strings.ping, formatPing(ms)),
+      if (power != null)
+        _value(
+          Strings.power,
+          (power.onBattery ? Strings.onBattery : Strings.pluggedIn)(
+            formatPercent(power.batteryPct),
+          ),
+          warning: power.onBattery,
+        )
+      else
+        ?temperature,
+      if (system?.downloadBps case final bps?)
+        _value(Strings.download, formatSpeed(bps)),
+      if (system?.uploadBps case final bps?)
+        _value(Strings.upload, formatSpeed(bps)),
+      if (system?.memory case (:final used, :final total)?)
+        _value(Strings.ram, formatAmount(used, total)),
+      if (system?.disk case (:final used, :final total)?)
+        _value(Strings.disk, formatAmount(used, total)),
+      if (power != null) ?temperature,
+      if (power?.healthPct case final percent?)
+        _value(Strings.batteryHealth, formatPercent(percent)),
+    ];
+    return [
+      if (power != null && power.onBattery)
+        InfoBanner(
+          kind: BannerKind.warning,
+          title: Strings.onBatteryTitle,
+          message: Strings.onBatteryText(formatPercent(power.batteryPct)),
+        ),
+      if (system?.rebootRequired ?? false)
+        const InfoBanner(
+          kind: BannerKind.info,
+          title: Strings.rebootTitle,
+          message: Strings.rebootText,
+        ),
+      if (values.isNotEmpty) ...[
+        const SectionHeader(Strings.systemSection),
+        SystemCard(values),
+      ],
+    ];
+  }
+
+  static SystemValue _value(
+    String label,
+    String value, {
+    bool warning = false,
+  }) => (label: label, value: value, warning: warning);
 
   /// What waits for the agent. Left out while it is unknown.
   List<Widget> _queue(WidgetRef ref) {
@@ -225,6 +287,14 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen>
           Strings.consoleValue,
           AppRoutes.console(_id),
         ),
+        if (server.terminal case final terminal?)
+          (
+            Capability.terminalOpen,
+            AppIcons.shell,
+            Strings.titleTerminal,
+            terminalLabel(terminal),
+            AppRoutes.terminal(_id),
+          ),
         (
           Capability.memberManage,
           AppIcons.users,

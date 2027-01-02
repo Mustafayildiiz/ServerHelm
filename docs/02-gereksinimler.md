@@ -35,6 +35,7 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 | FR-22 | Ham metrik saatlik özete çevrilir; ham veri 7 gün, özet 1 yıl saklanır | S |
 | FR-23 | Sunucu raporu (7/30/90 gün): çalışma süresi %, çevrimdışı süre, komut sayısı, reddedilen komut, açılan/çözülen uyarı, günlük komut grafiği | M |
 | FR-24 | İnternet kesintisinde ajan en fazla son 1 saatlik metriği tamponlar ve bağlantı gelince gönderir | S |
+| FR-25 | Sunucunun ping süresi, güç ve pil durumu, ağ hızı, RAM ve disk miktarı ve yeniden başlatma gereği gösterilir; okunamayan değer gösterilmez | S |
 
 ## Servisler ve komutlar
 | ID | Gereksinim | Ö |
@@ -47,6 +48,7 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 | FR-36 | Komut geçmişi yönetici ve sahibe gösterilir | S |
 | FR-37 | Kullanıcı, izinli olduğu servis komutlarını ve logu konsol ekranında yazarak veya öneriye dokunarak kullanır; konsol FR-31 ve FR-34 dışında bir eylem sunmaz | S |
 | FR-38 | Servisler Compose projesine göre gruplu gösterilir; kullanıcı gruptaki izinli ve durmuş servisleri tek düğmeyle sırayla başlatır | S |
+| FR-39 | Sahip ve sahibin izin verdiği yönetici, sunucuda ayrıca açılmış olmak koşuluyla uygulamadan gerçek bir terminal açar; `sudo` Linux parolasını sorar. İçerik saklanmaz, açılış ve kapanış denetlenir ([20](20-terminal.md)) | S |
 | FR-35 | Oyun sunucusu için oyuncu sayısı gösterilir | V2 |
 
 ## Rol ve yetki
@@ -72,6 +74,7 @@ Her gereksinimin uç, tablo, ekran ve test karşılığı [14 - İzlenebilirlik]
 | FR-55 | Push'a dokununca ilgili uyarının detayı açılır | M |
 | FR-56 | Sürüm numarası yükselen bir APK yayınlanınca oturumu açık telefonlara bildirim gider; dokununca indirme başlar | S |
 | FR-57 | Uygulama yeni sürümü kendisi de denetler ve Genel ile Ayarlar'da gösterir | S |
+| FR-58 | Telefonun ana ekranına uyarı, servis ve sunucu widget'ı eklenir; izinli kullanıcı durmuş servisi widget'tan başlatır ([17](17-ekran-ayrintilari.md#ana-ekran-widgetları)) | S |
 
 ## Denetim
 | ID | Gereksinim | Ö |

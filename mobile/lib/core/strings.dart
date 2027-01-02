@@ -160,6 +160,8 @@ abstract final class Strings {
   static const toRegister = 'Hesabın yok mu? Kayıt ol';
 
   // 2. Register.
+  static const registerTerms =
+      "Hesap oluşturarak Kullanım şartları'nı kabul edersin. Verilerinin nasıl işlendiği Gizlilik politikası'nda yazar.";
   static const registerText =
       'Ev ve ekip sunucularını yetki bazlı paylaşmak için hesap aç.';
   static const register = 'Hesap oluştur';
@@ -208,6 +210,103 @@ abstract final class Strings {
   // 23. Address verified.
   static const verifyEmailDoneText =
       'Hesabın hazır. Şimdi ilk sunucunu ekleyebilirsin.';
+
+  // A new version of the app, on 3 and 17.
+  static String newVersion(String version) => 'Yeni sürüm: $version';
+  static const newVersionText = 'İndirmek için dokun';
+  static String newVersionSetting(String version) => 'Yeni sürüm · $version';
+  static const downloadFailed = 'İndirme sayfası açılamadı.';
+
+  // 27. The introduction.
+  static const introPages = [
+    (
+      'Sunucuların cebinde',
+      'CPU, RAM, disk ve servislerin durumunu telefonundan gör.',
+    ),
+    (
+      'Sorunu ilk sen bil',
+      'Bir servis durunca veya sınır aşılınca telefonuna bildirim gelir.',
+    ),
+    (
+      'Yetki vererek paylaş',
+      'Arkadaşlarını davet et, kimin neyi yapabileceğini sen seç.',
+    ),
+  ];
+  static const introSkip = 'Atla';
+  static const introNext = 'Devam et';
+  static const introStart = 'Başla';
+
+  // The sample values there. No server, service or person is meant.
+  static const sampleServer = 'Ev Sunucusu';
+  static const sampleUptime = '12 gün çalışıyor';
+  static const sampleTemperature = '54 °C';
+  static const sampleAlerts = [
+    ('nextcloud durdu', 'Ev Sunucusu, az önce'),
+    ('Disk %88', 'Ev Sunucusu, 4 dk önce'),
+  ];
+  static const sampleMembers = [
+    ('Derya Aksoy', 'Bütün yetkiler', roleOwner),
+    ('Kerem Demir', 'Servisleri yönetir', roleOperator),
+    ('Selin Kaya', 'Yalnızca durumu görür', roleViewer),
+  ];
+
+  // 28. Help.
+  static const titleHelp = 'Yardım ve destek';
+  static const guide = 'Rehber';
+
+  /// Text between backticks is a command.
+  static const helpGuide = [
+    (
+      'Sunucumu nasıl eklerim?',
+      "Önce sunucuna ServerHelm ajanını kur. Sonra Sunucular'da + düğmesine dokun, sunucuya ad ver. Sunucunda `sudo serverhelm-agent pair` komutunu çalıştır ve çıkan QR kodu okut ya da kodu yaz.",
+    ),
+    (
+      'Servislerim neden görünmüyor?',
+      'Ajan yalnızca paylaştığın konteynerleri gösterir. Sunucunda `sudo serverhelm-agent list` ile adları gör, `sudo serverhelm-agent add {ad}` ile ekle.',
+    ),
+    (
+      'Birini nasıl davet ederim?',
+      'Sunucunun Üyeler ekranında "Üye davet et"e dokun, rolü seç ve bağlantıyı gönder. Yetkilerini sonra tek tek değiştirebilirsin.',
+    ),
+    (
+      'Davet koduyla nasıl katılırım?',
+      'Sunucular\'da + düğmesine dokun, "Davet koduyla katıl"ı seç ve kodu gir.',
+    ),
+    (
+      'Bildirim gelmiyor, ne yapmalıyım?',
+      "Telefonun ayarlarında ServerHelm bildirimlerine izin ver. Ayarlar'da uyarı bildirimlerinin açık, sessiz saatin kapalı olduğunu denetle.",
+    ),
+    (
+      'Ajan çevrimdışı görünüyor.',
+      'Sunucunun açık ve internete bağlı olduğunu denetle. Sunucunda `sudo serverhelm-agent status` komutu bağlantı durumunu gösterir.',
+    ),
+    (
+      'Terminali nasıl açarım?',
+      "Sunucunda `sudo serverhelm-agent terminal enable` komutunu çalıştır. Sonra sunucu sayfasında Terminal'e dokun ve ServerHelm parolanı yaz.",
+    ),
+  ];
+
+  static const introAgain = 'Tanıtımı yeniden izle';
+  static const support = 'Destek';
+  static const sendEmail = 'E-posta gönder';
+  static const reportBug = 'Hata bildir';
+  static const supportNote =
+      "GitHub'daki bildirimler herkese açıktır. Parola, kod, adres veya log paylaşma.";
+  static const supportSubject = 'ServerHelm destek';
+  static String openFailed(String address) => 'Açılamadı. Adres: $address';
+
+  // 29. About.
+  static const titleAbout = 'Hakkında';
+  static const aboutLine = 'Sunucularını mobilden izle, yetkiyle paylaş.';
+  static const aboutText =
+      'ServerHelm, ev sunucularını telefondan izlemek ve güvenle paylaşmak için geliştirildi. Yalnızca paylaştığın servisleri, verdiğin yetki kadar yönetir. Komut satırı erişimi, sen sunucunda ayrıca açmadıkça kapalıdır.';
+  static String aboutVersion(String version) => 'Sürüm $version';
+  static const sourceCode = 'Kaynak kodu';
+  static const licenses = 'Açık kaynak lisansları';
+
+  // 30. The legal texts, which are assets.
+  static const titlePrivacy = 'Gizlilik politikası';
+  static const titleTerms = 'Kullanım şartları';
 
   // 3. Home.
   static String openAlerts(int count) => '$count açık uyarı';
@@ -280,6 +379,20 @@ abstract final class Strings {
   // 7. Metrics.
   static const disk = 'Disk';
   static const temperature = 'Sıcaklık';
+  static const systemSection = 'Sistem';
+  static const ping = 'Ping';
+  static const power = 'Güç';
+  static const download = 'İndirme';
+  static const upload = 'Yükleme';
+  static const batteryHealth = 'Pil sağlığı';
+  static String pluggedIn(String percent) => 'Prizde, $percent';
+  static String onBattery(String percent) => 'Pilde, $percent';
+  static const onBatteryTitle = 'Sunucu pille çalışıyor';
+  static String onBatteryText(String percent) =>
+      '$percent kaldı. Fişi veya elektriği kontrol et.';
+  static const rebootTitle = 'Yeniden başlatma gerekiyor';
+  static const rebootText =
+      'Sistem güncellemesi yeniden başlatınca tamamlanır.';
   static const metricsFailed = 'Metrikler yüklenemedi';
   static const noMetrics = 'Henüz metrik yok';
   static const noMetricsText = 'Ajan veri gönderince grafikler burada görünür.';
@@ -452,6 +565,14 @@ abstract final class Strings {
   static const auditText = 'Kimin ne yaptığını görür';
   static const manageMembers = 'Üyeleri yönet';
   static const manageMembersText = 'Davet eder, çıkarır ve yetki verir';
+  static const terminalPermissionText = 'Sunucuda her komutu çalıştırabilir';
+  static String giveTerminalTitle(String name) =>
+      '$name için terminal açılsın mı?';
+  static const giveTerminalText =
+      'Sunucuda her komutu çalıştırabilir ve Linux parolanı ele geçirip tam '
+      'yönetici olabilir. Yalnızca tam güvendiğin kişiye aç. Yetkiyi sonra '
+      'kapatman, o sırada açtığı erişimi geri almaz.';
+  static const giveTerminal = 'Aç';
   static const notYours = 'Bu yetki sende yok';
   static const onlyOwnerGives = 'Yalnızca sahip verebilir';
   static const permissionsNote =
@@ -540,6 +661,55 @@ abstract final class Strings {
     required int total,
     required int highest,
   }) => '$dailyCommands, son $days gün, toplam $total, en yoğun günde $highest';
+
+  // 31. Terminal.
+  static const titleTerminal = 'Terminal';
+  static const fullAccess = 'Tam erişim';
+  static const notConnected = 'Bağlı değil';
+  static const terminalOff = 'Kapalı';
+  static const terminalFailed = 'Terminal açılamadı';
+  static const openTerminal = 'Terminali aç';
+  static String openTerminalText(String server) =>
+      '$server üzerinde tam erişim açılır. Devam etmek için ServerHelm '
+      'parolanı yaz.';
+  static const connect = 'Bağlan';
+  static const connectAgain = 'Yeniden bağlan';
+  static const paste = 'Yapıştır';
+  static const terminalOutput = 'Terminal ekranı';
+  static const closeTerminalTitle = 'Terminal kapatılsın mı?';
+  static const closeTerminalText = 'Çalışan işlem durur.';
+  static const keySlash = 'Eğik çizgi';
+  static const keyDash = 'Tire';
+  static const keyPipe = 'Dikey çizgi';
+  static const keyTilde = 'Dalga işareti';
+  static const keyLeft = 'Sol ok';
+  static const keyDown = 'Aşağı ok';
+  static const keyUp = 'Yukarı ok';
+  static const keyRight = 'Sağ ok';
+  static const terminalEnded = 'Oturum kapandı.';
+  static const terminalIdle = '10 dakika işlem yapılmadığı için kapandı.';
+  static const terminalMaxDuration = '4 saatlik süre doldu.';
+  static const terminalRevoked = 'Terminal yetkin kaldırıldı.';
+  static const terminalUnreachable = 'Sunucuya ulaşılamadı.';
+  static const terminalLost = 'Bağlantı koptu.';
+  static const terminalReplaced = 'Terminal başka bir yerde açıldı.';
+  static const terminalError = 'Terminal açılamadı.';
+  static const terminalDisabled = 'Bu sunucuda terminal kapalı';
+  static const terminalDisabledText =
+      'Terminal, telefondan SSH gibi her komutu çalıştırmanı sağlar.';
+  static const terminalRisk = 'Açmadan önce bil';
+  static const terminalRiskText =
+      'Terminale erişen kişi, seçtiğin Linux kullanıcısının yapabildiği her '
+      'şeyi yapabilir.';
+  static const enableTerminal = 'Açmak için sunucunda çalıştır';
+  static const enableTerminalCommand = 'sudo serverhelm-agent terminal enable';
+  static const terminalRefreshes = 'Açınca bu sayfa kendiliğinden yenilenir.';
+  static const terminalOffline = 'Terminal bağlı değil';
+  static const terminalOfflineText =
+      'Sunucudaki terminal programına ulaşılamıyor. Sunucunun açık olduğunu '
+      'denetle.';
+  static const terminalReconnects =
+      'Bağlanınca bu sayfa kendiliğinden yenilenir.';
 
   // 26. Console.
   static const titleConsole = 'Konsol';
@@ -652,6 +822,15 @@ abstract final class Strings {
   static String auditRuleDeleted(String kind) => 'uyarı kuralını sildi: $kind';
   static String auditAcknowledged(String title) => 'uyarıyı onayladı: $title';
   static String auditResolved(String title) => 'uyarıyı çözdü: $title';
+  static const auditTerminalEnabled = 'Terminal sunucuda açıldı';
+  static const auditTerminalDisabled = 'Terminal sunucuda kapatıldı';
+  static const auditTerminalOpened = 'terminale bağlandı';
+  static String auditTerminalClosed(String time) =>
+      'terminal oturumunu bitirdi ($time)';
+  static String auditTerminalDenied(String reason) =>
+      'terminal açmayı denedi: $reason';
+  static const auditNoPermission = 'yetkisi yok';
+  static const auditWrongPassword = 'parola hatalı';
 
   // 11. Alerts and notifications.
   static const alerts = 'Uyarılar';
@@ -756,6 +935,7 @@ abstract final class Strings {
   static const passwordChanged =
       'Parolan güncellendi. Diğer oturumlar kapatıldı.';
   static String version(String version) => '$appName $version';
+  static const information = 'Bilgi';
 
   // 17. Settings, Görünüm.
   static const appearance = 'Görünüm';
@@ -773,4 +953,26 @@ abstract final class Strings {
       'Kapatınca menü düz renk olur, eski telefonlarda daha akıcıdır.';
   static const animations = 'Animasyonlar';
   static const animationsText = 'Kapatınca geçişler anında olur.';
+
+  // Widgets of the home screen (docs/17, Ana ekran widget'ları). The names in the list of
+  // widgets are in strings.xml.
+  static const widgetNoAccess = 'Erişim yok';
+  static const widgetNoAccessText = 'Bu sunucunun üyesi değilsin.';
+  static const widgetNoAlerts = 'Açık uyarı yok';
+  static const widgetAllServers = 'Bütün sunucular';
+  static const widgetStarting = 'Başlatılıyor…';
+  static const server = 'Sunucu';
+  static const titleServicesWidget = "Servisler widget'ı";
+  static const titleServerWidget = "Sunucu widget'ı";
+  static const add = 'Ekle';
+  static const serverWidgetNote = 'Durum, CPU, RAM ve disk gösterilir.';
+  static String chosenOf(int count, int most) => '$count/$most seçili';
+  static String mostServices(int most) => 'En çok $most servis seçebilirsin.';
+  static const mostServicesReached = 'Başkasını seçmek için önce birini kapat.';
+  static const widgetSignIn = 'Giriş yap';
+  static const widgetSignInText =
+      'Widget eklemek için önce uygulamada giriş yap.';
+  static const widgetNoServersText =
+      'Widget eklemek için önce uygulamada bir sunucu ekle.';
+  static const openApp = 'Uygulamayı aç';
 }

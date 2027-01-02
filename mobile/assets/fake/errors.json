@@ -99,6 +99,18 @@
     "status": 409,
     "message": "Bu uyarı zaten çözülmüş."
   },
+  "terminal_disabled": {
+    "status": 409,
+    "message": "Bu sunucuda terminal açılmamış."
+  },
+  "terminal_offline": {
+    "status": 409,
+    "message": "Sunucudaki terminal programı bağlı değil."
+  },
+  "terminal_limit": {
+    "status": 409,
+    "message": "Bu sunucuda en çok 3 terminal açık olabilir."
+  },
   "code_expired": {
     "status": 410,
     "message": "Kodun süresi doldu. Yeni kod iste."

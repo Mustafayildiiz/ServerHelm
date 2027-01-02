@@ -7,6 +7,7 @@ import 'package:serverhelm/core/strings.dart';
 import 'package:serverhelm/core/theme/theme.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
+import '../support/api_docs.dart';
 import '../support/app.dart';
 import '../support/auth_steps.dart';
 import '../support/fake_api.dart';
@@ -33,6 +34,7 @@ void main() {
       num? temperature,
       int alerts = 0,
       List<String> capabilities = const ['server.view', 'service.view'],
+      Map<String, Object?>? system,
     }) => {
       'latest_metrics': {
         'ts': '2026-12-08T10:15:00Z',
@@ -45,6 +47,7 @@ void main() {
       'capabilities': capabilities,
       'booted_at': null,
       'last_seen_at': null,
+      'system': ?system,
     };
 
     final servers = [
@@ -131,6 +134,49 @@ void main() {
         );
       },
     );
+
+    testWidgets('show ping, and the battery only while it is in use', (
+      tester,
+    ) async {
+      Map<String, Object?> system({required bool onBattery}) => {
+        ...documentedExample('ServerSystem'),
+        'power': {
+          'on_battery': onBattery,
+          'battery_pct': 64,
+          'battery_health_pct': null,
+        },
+      };
+      await TestApp.start(
+        tester,
+        session: TestSession.verified,
+        http: ServerHttp(
+          servers: [
+            for (final (id, health, onBattery) in [
+              ('s1', 'ok', false),
+              ('s2', 'ok', true),
+              ('s3', 'offline', true),
+            ])
+              serverJson(
+                id,
+                health: health,
+                values: values(
+                  10,
+                  temperature: 63,
+                  system: system(onBattery: onBattery),
+                ),
+              ),
+          ],
+        ),
+      );
+      expect(
+        [for (final card in cards(tester)) card.details],
+        [
+          [('Sıcaklık', '63 °C'), ('Ping', '42 ms')],
+          [('Sıcaklık', '63 °C'), ('Ping', '42 ms'), (null, 'Pilde, %64')],
+          [('Sıcaklık', '63 °C')],
+        ],
+      );
+    });
 
     testWidgets('are read as one sentence and open the server', (tester) async {
       final semantics = tester.ensureSemantics();

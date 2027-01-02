@@ -1,11 +1,18 @@
 import 'package:flutter/foundation.dart';
 
+const repositoryAddress = 'https://github.com/Mustafayildiiz/ServerHelm';
+const issuesAddress = '$repositoryAddress/issues';
+
 /// Shown at the end of the settings. The same as in pubspec.yaml, which a test checks.
-const appVersion = '1.0.0';
+const appVersion = '1.1.0';
 
 /// Settings given at build time with `--dart-define` (docs/12).
 class AppConfig {
-  const AppConfig({required this.apiBaseUrl, this.useFakeApi = false});
+  const AppConfig({
+    required this.apiBaseUrl,
+    this.useFakeApi = false,
+    this.supportEmail,
+  });
 
   factory AppConfig.fromEnvironment() => AppConfig(
     apiBaseUrl: parseApiBaseUrl(
@@ -13,6 +20,9 @@ class AppConfig {
       allowHttp: kDebugMode,
     ),
     useFakeApi: const bool.fromEnvironment('USE_FAKE_API'),
+    supportEmail: parseSupportEmail(
+      const String.fromEnvironment('SUPPORT_EMAIL'),
+    ),
   );
 
   /// Address of the backend without a path.
@@ -20,7 +30,14 @@ class AppConfig {
 
   /// Use the sample data in `assets/fake/` instead of a backend.
   final bool useFakeApi;
+
+  /// Where users can write to. Not in the repository (K-91).
+  final String? supportEmail;
 }
+
+/// `null` for a value that is no address. `release-apk` refuses to publish without one.
+String? parseSupportEmail(String value) =>
+    RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$').hasMatch(value) ? value : null;
 
 /// Checks the address of the backend.
 ///

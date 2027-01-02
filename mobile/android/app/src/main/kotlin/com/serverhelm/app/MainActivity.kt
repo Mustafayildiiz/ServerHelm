@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -23,16 +24,38 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Not again after a rotation or from the list of recent apps.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            HomeWidgets.takeIntent(intent)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // The app goes on with the same picture, so it must not fade out first.
+            splashScreen.setOnExitAnimationListener { it.remove() }
+        }
         useHighestRefreshRate()
         // Firebase shows a push in this channel while the app is not open. Creating it again
         // keeps what the user has changed in the settings of the phone.
         notificationManager.createNotificationChannel(
             NotificationChannel(ALERT_CHANNEL, "Uyarılar", NotificationManager.IMPORTANCE_HIGH),
         )
+        notificationManager.createNotificationChannel(
+            NotificationChannel(
+                UPDATE_CHANNEL,
+                "Uygulama güncellemeleri",
+                NotificationManager.IMPORTANCE_LOW,
+            ),
+        )
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        HomeWidgets.takeIntent(intent)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        SessionLocks.register(flutterEngine)
+        HomeWidgets.register(this, flutterEngine)
         // See lib/services/email_app.dart.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "serverhelm/email_app")
             .setMethodCallHandler { call, result ->
@@ -59,6 +82,49 @@ class MainActivity : FlutterActivity() {
                     "isAllowed" -> result.success(areAlertsAllowed())
                     "askPermission" -> askForNotifications(result)
                     "openSettings" -> result.success(openNotificationSettings())
+                    else -> result.notImplemented()
+                }
+            }
+        // See lib/services/download_page.dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "serverhelm/download")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "open" -> result.success(openDownload())
+                    else -> result.notImplemented()
+                }
+            }
+        // See lib/services/outside.dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "serverhelm/outside")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "open" -> result.success(openOutside(Uri.parse(call.arguments as String)))
+                    "androidVersion" -> result.success(Build.VERSION.RELEASE)
+                    else -> result.notImplemented()
+                }
+            }
+        // See lib/services/secure_screen.dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "serverhelm/secure_screen")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "set" -> {
+                        if (call.arguments as Boolean) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        // See lib/services/background_connection.dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "serverhelm/background_connection")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "set" -> {
+                        TerminalService.set(this, call.arguments as Boolean)
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -95,6 +161,28 @@ class MainActivity : FlutterActivity() {
                 .maxByOrNull { it.refreshRate } ?: return
         window.attributes = window.attributes.apply { preferredDisplayModeId = fastest.modeId }
     }
+
+    /** In the browser and not in the GitHub app, which may claim links to GitHub. */
+    private fun openDownload(): Boolean {
+        val page =
+            Intent(Intent.ACTION_VIEW, Uri.parse(DOWNLOAD_ADDRESS))
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+        val browser =
+            Intent(page).apply {
+                selector =
+                    Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null))
+                        .addCategory(Intent.CATEGORY_BROWSABLE)
+            }
+        return open(browser) || open(page)
+    }
+
+    private fun openOutside(address: Uri): Boolean =
+        when (address.scheme) {
+            "https" -> open(Intent(Intent.ACTION_VIEW, address).addCategory(Intent.CATEGORY_BROWSABLE))
+            // Only mail apps answer to this one.
+            "mailto" -> open(Intent(Intent.ACTION_SENDTO, address))
+            else -> false
+        }
 
     /** The text may hold an invite code, so it must not be logged. */
     private fun share(text: String): Boolean =
@@ -195,5 +283,11 @@ class MainActivity : FlutterActivity() {
 
         /** The backend names it in every push (docs/11). */
         const val ALERT_CHANNEL = "alerts"
+
+        /** The workflow release-apk names it (docs/12). */
+        const val UPDATE_CHANNEL = "updates"
+
+        const val DOWNLOAD_ADDRESS =
+            "https://github.com/Mustafayildiiz/ServerHelm/releases/latest/download/ServerHelm.apk"
     }
 }

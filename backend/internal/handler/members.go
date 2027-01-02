@@ -120,10 +120,17 @@ type namedService struct {
 	Name string    `json:"name"`
 }
 
+// terminalGrant is apart from the grants, because older apps send back every code they get.
+type terminalGrant struct {
+	Allowed   bool `json:"allowed"`
+	CanChange bool `json:"can_change"`
+}
+
 type memberPermissionsResponse struct {
 	Member    memberResponse    `json:"member"`
 	Grants    []permissionGrant `json:"grants"`
 	Grantable []permissionGrant `json:"grantable"`
+	Terminal  terminalGrant     `json:"terminal"`
 	Presets   []presetResponse  `json:"presets"`
 	Services  []namedService    `json:"services"`
 }
@@ -131,7 +138,8 @@ type memberPermissionsResponse struct {
 func newMemberPermissionsResponse(p service.MemberPermissions) memberPermissionsResponse {
 	res := memberPermissionsResponse{
 		Member: newMemberResponse(p.Member), Grants: newPermissionGrants(p.Grants), Grantable: newPermissionGrants(p.Grantable),
-		Presets: []presetResponse{}, Services: []namedService{},
+		Terminal: terminalGrant{Allowed: p.Grants[authz.TerminalOpen].All, CanChange: p.Grantable[authz.TerminalOpen].All},
+		Presets:  []presetResponse{}, Services: []namedService{},
 	}
 	for _, role := range []authz.Role{authz.RoleAdmin, authz.RoleOperator, authz.RoleViewer} {
 		preset := presetResponse{Role: role, Assignable: slices.Contains(p.Assignable, role), Permissions: []authz.Permission{}}
@@ -250,8 +258,9 @@ func (a *API) setMemberPermissions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Role   authz.Role        `json:"role"`
-		Grants []permissionGrant `json:"grants"`
+		Role     authz.Role        `json:"role"`
+		Grants   []permissionGrant `json:"grants"`
+		Terminal *bool             `json:"terminal"`
 	}
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
 		httpx.WriteError(w, r, err)
@@ -265,11 +274,14 @@ func (a *API) setMemberPermissions(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		v.Add("grants", "Yetki listesi geçersiz.")
 	}
+	if ok && req.Terminal != nil && *req.Terminal && !grants[authz.MemberManage].All {
+		v.Add("terminal", "Terminal yalnızca üyeleri yönetebilen kişiye açılır.")
+	}
 	if err := v.Err(); err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	permissions, err := a.members.SetPermissions(r.Context(), a.actor(r), serverID, userID, req.Role, grants)
+	permissions, err := a.members.SetPermissions(r.Context(), a.actor(r), serverID, userID, req.Role, grants, req.Terminal)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/secondaryProgress">
+        <shape
+            android:innerRadius="31dp"
+            android:shape="ring"
+            android:thickness="6dp"
+            android:useLevel="true">
+            <solid android:color="@color/widget_raised"/>
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <shape
+            android:innerRadius="31dp"
+            android:shape="ring"
+            android:thickness="6dp"
+            android:useLevel="true">
+            <solid android:color="@color/widget_warning"/>
+        </shape>
+    </item>
+</layer-list>

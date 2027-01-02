@@ -1,0 +1,24 @@
+Son güncelleme: 31 Aralık 2026
+
+**Hizmet**
+ServerHelm, sunucularını telefondan izlemeni, servislerini yönetmeni ve başkalarıyla yetki vererek paylaşmanı sağlar. Hesap açarak bu şartları kabul edersin. 18 yaşından küçüksen velinin izni gerekir.
+
+**Hesabın**
+Doğru bilgi ver, parolanı kimseyle paylaşma. Hesabında yapılan işlemlerden sen sorumlusun. İzinsiz kullanım fark edersen parolanı değiştir ve bize haber ver.
+
+**Sunucular ve paylaşım**
+- Yalnızca sahibi olduğun veya yönetmeye yetkili olduğun sunucuları ekle.
+- Kimi davet ettiğin ve hangi yetkiyi verdiğin senin kararındır. Davet kodunu yalnızca güvendiğin kişiye ver.
+- Durdurma ve yeniden başlatma, servisi kullananların bağlantısını keser.
+
+**Yasak kullanım**
+Başkasının sistemine izinsiz erişmek, hizmeti aksatmak, güvenlik sınırlarını aşmaya çalışmak ve yasa dışı amaçla kullanmak yasaktır.
+
+**Hizmetin sınırları**
+ServerHelm ücretsizdir ve olduğu gibi sunulur. Kesintisiz çalışacağı veya her uyarının zamanında ulaşacağı garanti edilmez. Tek izleme aracın olarak güvenme; önemli verilerini ayrıca yedekle. Yasanın izin verdiği ölçüde, kesinti veya veri kaybından doğan zararlardan sorumluluk kabul edilmez.
+
+**Sona erme**
+Uygulamayı istediğin zaman bırakabilir, hesabının silinmesini {destek} adresinden isteyebilirsin. Bu şartlara aykırı kullanılan hesap kapatılabilir. Hizmet sona erecekse uygulamada önceden duyurulur.
+
+**Uygulanacak hukuk**
+Türkiye Cumhuriyeti hukuku uygulanır. Tüketici olarak yasadan doğan hakların saklıdır.

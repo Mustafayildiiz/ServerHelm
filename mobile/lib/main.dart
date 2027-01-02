@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show DartPluginRegistrant;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,11 +14,21 @@ import 'core/router.dart';
 import 'core/routes.dart';
 import 'core/strings.dart';
 import 'core/theme/theme.dart';
+import 'home_widgets/home_widget_provider.dart';
+import 'home_widgets/home_widgets.dart';
+import 'home_widgets/widget_settings_screen.dart';
+import 'home_widgets/widget_target.dart';
 import 'providers/app_providers.dart';
 import 'providers/appearance_provider.dart';
+import 'providers/info_providers.dart';
 import 'providers/push_provider.dart';
+import 'providers/update_provider.dart';
+import 'screens/opening_screen.dart';
+import 'screens/update_row.dart';
 import 'services/app_links.dart';
 import 'services/firebase_push_service.dart';
+import 'services/releases.dart';
+import 'services/session.dart';
 import 'widgets/glass/glass_snackbar.dart';
 import 'widgets/glass/layer_scope.dart';
 
@@ -28,22 +39,80 @@ Future<void> main() async {
   final container = await createAppContainer(
     config,
     overrides: [
-      if (!config.useFakeApi)
+      if (!config.useFakeApi) ...[
         pushServiceProvider.overrideWithValue(const FirebasePushService()),
+        releasesProvider.overrideWithValue(GitHubReleases()),
+      ],
     ],
   );
   unawaited(container.read(authServiceProvider).syncUser());
   runApp(
     UncontrolledProviderScope(
       container: container,
-      child: const ServerHelmApp(),
+      child: const ServerHelmApp(opening: true),
     ),
   );
 }
 
+/// Work of the home screen widgets while the app is not running, see `WidgetWork.kt`.
+@pragma('vm:entry-point')
+Future<void> widgetJob() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  DartPluginRegistrant.ensureInitialized();
+  final container = await createAppContainer(AppConfig.fromEnvironment());
+  await WidgetWorker(container).serve();
+}
+
+/// Settings of one home screen widget, see `WidgetSettingsActivity.kt`.
+@pragma('vm:entry-point')
+Future<void> widgetSettings() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final container = await createAppContainer(AppConfig.fromEnvironment());
+  const widgets = HomeWidgets();
+  final edited = await widgets.edited();
+  if (edited == null) return widgets.cancel();
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: WidgetSettingsApp(widget: edited),
+    ),
+  );
+}
+
+/// The settings of a home screen widget look like the app, but have no other pages.
+class WidgetSettingsApp extends ConsumerWidget {
+  const WidgetSettingsApp({super.key, required this.widget});
+
+  final HomeWidget widget;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appearance = ref.watch(appearanceProvider);
+    return MaterialApp(
+      title: Strings.appName,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.of(Brightness.light, appearance.accent),
+      darkTheme: AppTheme.of(Brightness.dark, appearance.accent),
+      themeMode: appearance.theme,
+      locale: const Locale('tr'),
+      supportedLocales: const [Locale('tr')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => AppFrame(
+        glass: appearance.glass,
+        motion: appearance.motion,
+        child: child!,
+      ),
+      home: WidgetSettingsScreen(widget: widget),
+    );
+  }
+}
+
 /// Root widget: theme, routes and the links that open the app.
 class ServerHelmApp extends ConsumerStatefulWidget {
-  const ServerHelmApp({super.key});
+  const ServerHelmApp({super.key, this.opening = false});
+
+  /// Whether the opening covers the start of the app.
+  final bool opening;
 
   @override
   ConsumerState<ServerHelmApp> createState() => _ServerHelmAppState();
@@ -54,6 +123,7 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
   late final AppLinks _links = ref.read(appLinksProvider);
   late final GoRouter _router;
   late final StreamSubscription<PushEvent> _pushes;
+  late final WidgetWorker _widgets;
 
   @override
   void initState() {
@@ -67,20 +137,35 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
     _router = createRouter(
       session: ref.read(sessionManagerProvider).state,
       links: _links,
-      initialLocation:
-          link != null && _links.open(link) == AppLink.passwordReset
-          ? AppRoutes.resetPassword
-          : AppRoutes.start,
+      initialLocation: switch (link == null ? null : _links.open(link)) {
+        AppLink.passwordReset => AppRoutes.resetPassword,
+        // Somebody with an invite wants to get to the server.
+        null when _links.inviteCode.value == null && _needsIntro =>
+          AppRoutes.welcome,
+        _ => AppRoutes.start,
+      },
     );
     // Keeps it alive.
     ref.listenManual(pushProvider, (_, _) {});
     _pushes = ref.read(pushProvider.notifier).events.listen(_showPush);
+    _checkUpdate();
+    _widgets = WidgetWorker(
+      ProviderScope.containerOf(context, listen: false),
+      onOpen: _openFromWidget,
+    );
+    unawaited(_widgets.serve());
+    _openFromWidget();
   }
+
+  bool get _needsIntro =>
+      ref.read(sessionManagerProvider).state.value is SignedOut &&
+      !ref.read(introStoreProvider).seen;
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _pushes.cancel().ignore();
+    _widgets.dispose();
     _router.dispose();
     super.dispose();
   }
@@ -89,8 +174,36 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(pushProvider.notifier).resumed();
+      _checkUpdate();
+    } else if (state == AppLifecycleState.hidden) {
+      // The user may be on the way to the home screen.
+      unawaited(ref.read(homeWidgetsProvider).request());
     }
   }
+
+  /// A tap on a home screen widget opened the app.
+  Future<void> _openFromWidget() async {
+    final target = await ref.read(homeWidgetsProvider).takeTarget();
+    final location = target == null ? null : WidgetTarget.routeOf(target);
+    if (location == null || !mounted) return;
+    // Signed out, the login screen is the right one.
+    if (!(ref.read(currentUserProvider)?.emailVerified ?? false)) return;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        final navigator = _router.routerDelegate.navigatorKey.currentState;
+        if (!mounted || navigator == null) return;
+        _closeLayer(navigator);
+        if (_router.state.uri.path == location) return;
+        if (const {AppRoutes.servers, AppRoutes.alerts}.contains(location)) {
+          _router.go(location);
+        } else {
+          _open(location);
+        }
+      })
+      ..scheduleFrame();
+  }
+
+  void _checkUpdate() => ref.read(updateProvider.notifier).check().ignore();
 
   /// A push arrived while the app is open, or one was tapped (docs/11, FCM iletisi).
   void _showPush(PushEvent event) {
@@ -99,25 +212,45 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
       ..addPostFrameCallback((_) {
         final navigator = _router.routerDelegate.navigatorKey.currentState;
         if (!mounted || navigator == null) return;
-        final message = event.message;
         switch (event) {
-          case PushReceived():
+          case PushReceived(:final message):
             showGlassSnackbar(
               navigator.context,
               '${message.title}\n${message.body}',
               kind: SnackbarKind.info,
             );
-          case PushOpened(:final startedApp):
+          case UpdateOpened(:final isSignedIn):
+            if (isSignedIn) {
+              _closeLayer(navigator);
+              _router.go(AppRoutes.home);
+            }
+            unawaited(
+              openDownload(navigator.context, ref.read(downloadPageProvider)),
+            );
+          case PushOpened(:final message, :final startedApp):
             final alert = AppRoutes.alert(message.alertId);
             // Back leads to the list (docs/17, 24).
             if (startedApp) return _router.go(alert);
             _closeLayer(navigator);
             if (_router.state.uri.path != alert) {
-              unawaited(_router.push(alert));
+              _open(alert);
             }
         }
       })
       ..scheduleFrame();
+  }
+
+  /// Opens a page with navigation on top of the current one.
+  ///
+  /// The pages 27 to 30 cover the navigation. They close first, because it cannot be
+  /// open twice.
+  void _open(String location) {
+    if (AppRoutes.information.contains(_router.state.uri.path)) {
+      _router.routerDelegate.navigatorKey.currentState?.popUntil(
+        (route) => route.isFirst,
+      );
+    }
+    unawaited(_router.push(location));
   }
 
   /// A sheet or dialog would cover the alert. One with unsaved changes asks first.
@@ -143,7 +276,7 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
         if (user != null &&
             user.emailVerified &&
             _router.state.uri.path != AppRoutes.acceptInvite) {
-          unawaited(_router.push(AppRoutes.acceptInvite));
+          _open(AppRoutes.acceptInvite);
         }
       case null:
     }
@@ -167,7 +300,7 @@ class _ServerHelmAppState extends ConsumerState<ServerHelmApp>
       builder: (context, child) => AppFrame(
         glass: appearance.glass,
         motion: appearance.motion,
-        child: child!,
+        child: widget.opening ? OpeningScreen(child: child!) : child!,
       ),
       routerConfig: _router,
     );

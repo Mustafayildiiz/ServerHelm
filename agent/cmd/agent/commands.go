@@ -13,6 +13,7 @@ import (
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/docker"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/metrics"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/pair"
+	"github.com/Mustafayildiiz/ServerHelm/agent/internal/ping"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/session"
 	"github.com/Mustafayildiiz/ServerHelm/agent/internal/tokenstore"
 )
@@ -38,6 +39,8 @@ func (a *app) runAgent(ctx context.Context, env *environment) int {
 
 	engine := a.engine(env)
 	serverClock := clock.NewServer(a.clock)
+	source := &metrics.Recorder{Source: a.metrics(env.config.DiskPath)}
+	meter := ping.New(env.client.ServerURL(), a.clock)
 	runner := session.Runner{
 		Client: env.client,
 		Store:  env.store,
@@ -45,10 +48,10 @@ func (a *app) runAgent(ctx context.Context, env *environment) int {
 		Logger: logger,
 		Tasks: []session.Task{
 			session.Heartbeat(a.clock, serverClock, logger, func() api.HeartbeatRequest {
-				return api.HeartbeatRequest{Version: version, OSInfo: a.host.OSInfo(), BootedAt: a.host.BootedAt()}
+				return api.HeartbeatRequest{Version: version, OSInfo: a.host.OSInfo(), BootedAt: a.host.BootedAt(), System: a.system(ctx, meter, source)}
 			}),
 			docker.Sync(engine, a.clock, logger),
-			metrics.Run(a.metrics(env.config.DiskPath), a.clock, logger),
+			metrics.Run(source, a.clock, logger),
 			command.Run(engine, a.clock, serverClock, logger),
 		},
 	}
@@ -56,6 +59,19 @@ func (a *app) runAgent(ctx context.Context, env *environment) int {
 
 	logger.Info("agent stopped")
 	return exitOK
+}
+
+// system must not wait for anything, because it is part of every heartbeat.
+func (a *app) system(ctx context.Context, meter *ping.Meter, source *metrics.Recorder) api.HostSystem {
+	s := api.HostSystem{PingMS: meter.Next(ctx), Power: a.host.Power(), RebootRequired: a.host.RebootRequired()}
+	memory, disk := source.Amounts()
+	if memory != nil {
+		s.MemUsedBytes, s.MemTotalBytes = &memory.Used, &memory.Total
+	}
+	if disk != nil {
+		s.DiskUsedBytes, s.DiskTotalBytes = &disk.Used, &disk.Total
+	}
+	return s
 }
 
 // status sends no heartbeat, because that would show a stopped agent as online.

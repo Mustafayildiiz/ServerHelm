@@ -7,10 +7,12 @@ import 'package:serverhelm/core/strings.dart';
 import 'package:serverhelm/repositories/fake/fake_backend.dart';
 import 'package:serverhelm/widgets/widgets.dart';
 
+import 'api_docs.dart';
 import 'auth_scenes.dart';
 import 'auth_steps.dart';
 import 'fake_api.dart';
 import 'fake_http.dart';
+import 'fake_releases.dart';
 import 'fake_scanner.dart';
 import 'server_http.dart';
 import 'test_app.dart';
@@ -28,6 +30,19 @@ final serverScenes = <String, Scene>{
     await app.swipeCards(times: 2);
     return app;
   },
+  '03-genel-yeni-surum': (tester, size) => TestApp.start(
+    tester,
+    size: size,
+    session: TestSession.verified,
+    preferences: newVersion,
+  ),
+  '03-genel-yeni-surum-bos': (tester, size) => TestApp.start(
+    tester,
+    size: size,
+    session: TestSession.verified,
+    http: ServerHttp(),
+    preferences: newVersion,
+  ),
   '03-genel-bekleyen': (tester, size) async {
     final app = await _start(tester, size);
     _revokeAgent(app, homeServer);
@@ -56,6 +71,8 @@ final serverScenes = <String, Scene>{
       ],
     ),
   ),
+  '03-genel-pil': (tester, size) =>
+      _startWith(tester, size, ServerHttp(servers: [_onBattery()])),
   '03-genel-izleyici': (tester, size) => TestApp.start(
     tester,
     size: size,
@@ -181,6 +198,16 @@ final serverScenes = <String, Scene>{
   },
 
   '06-detay': (tester, size) => _detail(tester, size, homeServer),
+  '06-detay-pil': (tester, size) async {
+    final app = await _startWith(
+      tester,
+      size,
+      ServerHttp(servers: [_onBattery()]),
+    );
+    await app.go(AppRoutes.server('s1'));
+    return app;
+  },
+  '06-detay-pilsiz': (tester, size) => _detail(tester, size, workshopServer),
   '06-detay-operator': (tester, size) =>
       _detail(tester, size, homeServer, userId: operatorId),
   '06-detay-cevrimdisi': (tester, size) => _detail(tester, size, nasServer),
@@ -323,6 +350,21 @@ Future<TestApp> _detail(
   await app.go(AppRoutes.server(server));
   return app;
 }
+
+Map<String, Object?> _onBattery() => serverJson(
+  's1',
+  values: {
+    'system': {
+      ...documentedExample('ServerSystem'),
+      'ping_ms': 186,
+      'power': {
+        'on_battery': true,
+        'battery_pct': 64,
+        'battery_health_pct': 73,
+      },
+    },
+  },
+);
 
 void _revokeAgent(TestApp app, String server) {
   final backend = app.backend!;

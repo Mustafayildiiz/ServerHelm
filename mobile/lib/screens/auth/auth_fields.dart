@@ -55,6 +55,7 @@ class PasswordField extends StatelessWidget {
   /// The password of an existing account.
   const PasswordField.current({
     super.key,
+    this.autofocus = false,
     required this.label,
     required this.hint,
     required this.controller,
@@ -78,9 +79,11 @@ class PasswordField extends StatelessWidget {
     this.textInputAction,
     required this.onChanged,
     this.onSubmitted,
-  }) : _autofillHint = AutofillHints.newPassword;
+  }) : autofocus = false,
+       _autofillHint = AutofillHints.newPassword;
 
   final String _autofillHint;
+  final bool autofocus;
   final String label;
   final String? hint;
   final TextEditingController controller;
@@ -94,6 +97,7 @@ class PasswordField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppTextField(
+      autofocus: autofocus,
       label: label,
       hint: hint,
       controller: controller,

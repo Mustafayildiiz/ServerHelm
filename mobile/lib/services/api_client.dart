@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -18,7 +19,8 @@ class ApiClient {
     required Uri baseUrl,
     required this._session,
     HttpClientAdapter? adapter,
-  }) : _dio = Dio(
+  }) : _streams = Uri.parse('$baseUrl/api/v1'.replaceFirst('http', 'ws')),
+       _dio = Dio(
          BaseOptions(
            baseUrl: '$baseUrl/api/v1',
            connectTimeout: _connectTimeout,
@@ -41,6 +43,38 @@ class ApiClient {
 
   final SessionManager _session;
   final Dio _dio;
+
+  /// Address of the WebSockets: `wss`, or `ws` for a backend on `http`.
+  final Uri _streams;
+
+  /// Opens a WebSocket as the signed-in user. The token goes into a header and never into
+  /// the address, which proxies write down.
+  ///
+  /// It is not renewed here: call an endpoint first.
+  Future<WebSocket> connect(String path) async {
+    final credentials = _session.credentials;
+    if (credentials == null) {
+      throw const ApiException(
+        ApiErrorCode.unauthorized,
+        Strings.errorSignedOut,
+      );
+    }
+    final opening = WebSocket.connect(
+      '$_streams$path',
+      headers: {
+        HttpHeaders.authorizationHeader: 'Bearer ${credentials.accessToken}',
+      },
+    );
+    try {
+      return await opening.timeout(_connectTimeout);
+    } on TimeoutException {
+      // Nobody waits for it any more.
+      opening.then((socket) => socket.close(), onError: (_) {}).ignore();
+      throw const ApiException.network();
+    } on IOException {
+      throw const ApiException.network();
+    }
+  }
 
   /// Calls an endpoint and parses the JSON object it returns.
   ///

@@ -1,6 +1,6 @@
 # İş Paketleri
 
-Projenin tamamı bu 43 pakete bölünmüştür. **Ana kaynak bu klasördür**; GitHub issue'ları aynı metnin kopyasıdır, okunmaları gerekmez. Aşamalar ve gerekçe: [10 - Yol Haritası](../10-yol-haritasi.md).
+Projenin tamamı bu 47 pakete bölünmüştür. **Ana kaynak bu klasördür**; GitHub issue'ları aynı metnin kopyasıdır, okunmaları gerekmez. Aşamalar ve gerekçe: [10 - Yol Haritası](../10-yol-haritasi.md).
 
 ## Nasıl ilerlenir
 1. [AGENTS.md](../../AGENTS.md)'yi, sonra paketin dosyasını ve "Önce oku" listesini oku.
@@ -40,6 +40,8 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [B-11](B-11-service-groups.md) | Servis grubu alanı | B-7 |
 | [B-12](B-12-member-permissions.md) | Üye bazlı yetkiler | B-11 |
 | [B-13](B-13-account-deletion.md) | Hesap silme ve denetim kaydının saklama süresi | B-12 |
+| [B-14](B-14-terminal.md) | Terminal: yetki, oturum ve akış | B-12 |
+| [B-15](B-15-system-info.md) | Sistem bilgisini alma ve sunma | B-8 |
 
 ## Ajan
 | Paket | İş | Bağımlı |
@@ -52,6 +54,8 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [A-6](A-6-agent-install.md) | Kurulum betiği ve systemd | A-2, A-4 |
 | [A-7](A-7-agent-add.md) | Tek komutla servis paylaşma | A-6 |
 | [A-8](A-8-agent-groups.md) | Compose proje adını bildirme | A-7 |
+| [A-9](A-9-terminal.md) | Terminal programı ve sunucuda açma | A-8, B-14 |
+| [A-10](A-10-system-info.md) | Sistem bilgisini toplama | A-8 |
 
 ## Mobil
 | Paket | İş | Bağımlı |
@@ -72,6 +76,10 @@ git log main --oneline --fixed-strings --grep "[B-5]"
 | [M-14](M-14-app-update.md) | Yeni sürüm bildirimi | M-13 |
 | [M-15](M-15-info-pages.md) | Tanıtım, yardım, hakkında ve yasal sayfalar | M-14 |
 | [M-16](M-16-account-deletion.md) | Uygulamadan hesap silme | B-13, M-15 |
+| [M-17](M-17-terminal.md) | Terminal ekranı ve yetkisi | A-9, M-15 |
+| [M-18](M-18-home-widgets.md) | Ana ekran widget'ları | M-15 |
+| [M-19](M-19-opening.md) | Açılış ekranı | M-18 |
+| [M-20](M-20-system-info.md) | Ping, pil ve Sistem bölümü | B-15, M-19 |
 
 ## Proje sahibi
 | Paket | İş | Bağımlı |

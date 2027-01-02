@@ -12,6 +12,7 @@ class SettingRow extends StatelessWidget {
     this.icon,
     required this.label,
     this.value,
+    this.description,
     this.danger = false,
     this.isLocked = false,
     this.onTap,
@@ -20,6 +21,9 @@ class SettingRow extends StatelessWidget {
   final IconData? icon;
   final String label;
   final String? value;
+
+  /// Below the label.
+  final String? description;
 
   /// Draws icon and label in `status/error`, for example "Sunucuyu sil".
   final bool danger;
@@ -53,11 +57,24 @@ class SettingRow extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: AppSpacing.s12,
                   children: [
-                    Text(
-                      label,
-                      style: AppText.body.copyWith(
-                        color: danger ? colors.error : null,
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          style: AppText.body.copyWith(
+                            color: danger ? colors.error : null,
+                          ),
+                        ),
+                        if (description case final description?)
+                          Text(
+                            description,
+                            style: AppText.footnote.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                      ],
                     ),
                     if (value case final value?)
                       Text(

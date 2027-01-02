@@ -10,6 +10,13 @@ Her ekranın içeriği, metinleri ve davranışı. Rota, izin ve uç listesi: [0
 - Detay ekranları: solda geri, ortada başlık. Sağdaki "daha fazla" düğmesi yalnızca **ekran 6**'da ve `server.manage` varsa görünür; diğerlerinde yeri boş kalır.
 - **Yatay (3-17, 24-26):** başlık satırı sabittir: geri · başlık · araç · düğmeler ([ölçüler](../design-system/serverhelm/BILESENLER.md#ekran-düzeni)). Araç, ekranın kendi maddesinde yazar. İçerik altında kayar. Sütun dağılımı verilmemişse kartlar soldan sağa, yukarıdan aşağıya iki sütuna dizilir.
 
+**Açılış ekranı** ([koyu](ekranlar/acilis-dikey.png) · [açık](ekranlar/acilis-acik-dikey.png) · [yatay](ekranlar/acilis-yatay.png))
+- Uygulama açılırken, tüm ekranların üstünde bir kez görünür: iki sunucunun ışıkları sırayla yanar, "ServerHelm" belirir, sonra altındaki ekran açılır. Süreler: [MASTER §7](../design-system/serverhelm/MASTER.md#7-hareket).
+- **Uygulamayı bekletmez.** Ekran altında normal yüklenir. Genel'in sunucuları geldiği veya alınamadığı anda açılış ekranı yarıda da olsa kapanır. Giriş, tanıtım ve e-posta doğrulamada beklenecek veri olmadığı için hemen kapanır. Yanıt gecikirse de kendi süresinden uzun kalmaz.
+- Telefonun ilk kareden önce gösterdiği görüntü aynı işaretin ışıkları sönük halidir, aynı boy ve yerdedir. Rengi telefonun temasını izler, çünkü uygulamanın ayarı o sırada henüz okunmamıştır.
+- Animasyonlar kapalıyken hiç görünmez. Kapanana kadar dokunuş almaz, ekran okuyucuya okunmaz, yazısı yazı boyutuyla büyümez.
+- Telefonda uygulama açık kaldıysa yeniden görünmez.
+
 **Menü:** seçili sekmeye yeniden dokunmak o sekmenin kök ekranına döner; kökteyse bir şey yapmaz. Alt sayfa, diyalog veya bağlam menüsü açıkken menü opak çizilir ([MASTER §6](../design-system/serverhelm/MASTER.md#6-cam-tarifi)).
 
 **Bölüm başlıkları** cümle düzenindedir ("Komut geçmişi"), büyük harfe çevrilmez.
@@ -79,6 +86,8 @@ Uyarı yok, çevrimdışı, izleyici ve eşleşme bekleyen: <img src="ekranlar/d
 
 Üçten fazla sunucu ve cam efekti kapalı: <img src="ekranlar/durum-genel-cok-sunucu.png" width="190" alt="Genel, üçten fazla sunucu"> <img src="ekranlar/durum-genel-cam-kapali.png" width="190" alt="Genel, cam efekti kapalı">
 
+Sunucu pille çalışırken: <img src="ekranlar/sistem-genel-pil.png" width="190" alt="Genel kartında ping ve pil">
+
 Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunucu kartları · (çevrimdışıysa) bilgi kutusu · Servisler · Son 24 saat · Son işlemler. Uyarı satırı **bütün** sunuculara, kartların altındaki bölümler **görünen karttaki** sunucuya aittir.
 
 - **Yeni sürüm satırı** (`Row/Setting`, ikon `download-simple`; çizilmedi): yalnızca telefondakinden yüksek bir sürüm varken, sunucu olmasa da en üstte. Metin [18](18-metinler.md#yeni-sürüm)'de. Dokununca APK'nın adresi tarayıcıda açılır. Kapatma düğmesi yoktur; sürüm kurulunca kalkar. Yatayda sağ sütunun başındadır. Yeni sürüm bildirimine dokununca Genel açılır ve aynı adres kendiliğinden açılır; oturum yoksa yalnızca adres açılır. Uygulama açıkken gelen bildirim snackbar göstermez, satır belirir.
@@ -92,7 +101,7 @@ Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunuc
   - Yenilemede satır yerinden oynamaz. Sıra değişse, başka bir sunucu silinse veya telefon çevrilse de görünen sunucu aynı kalır; o sunucu silinirse yerine gelen görünür.
 - **Kartın içeriği:** başlık satırı aşağıdaki kurallarla aynıdır.
   - Üç kadran (`Gauge`): CPU, RAM, Disk. Yayın rengi değerin düzeyinden gelir (aşağıda); sunucunun durumunu başlıktaki ikon verir.
-  - Altında bilgi satırı: Sıcaklık (`temp_c` `null` değilse) · "{n} açık uyarı" (`open_alert_count` 0'dan büyükse).
+  - Altında bilgi satırı: Sıcaklık (`temp_c` `null` değilse) · Ping (`system.ping_ms` `null` değilse) · "Pilde, %{battery_pct}" (yalnızca `on_battery = true`) · "{n} açık uyarı" (`open_alert_count` 0'dan büyükse). Sığmayan bilgi alt satıra geçer. Sunucu çevrimdışıyken Ping ve pil yazılmaz.
   - Eşleşme bekleyen kartta kadran ve bilgi satırı yerine ortada ikon ve not vardır: eşleştirebilen kişide `qr-code`, diğerlerinde saat.
   - Dokununca 6. Ekran okuyucu kartı tek cümle okur: "Ev Sunucusu, Çevrimiçi, CPU yüzde 34, RAM yüzde 61, Disk yüzde 72", ardından kartta yazan diğer bilgiler; değer yoksa "bilinmiyor". Kalem düğmesi ayrı okunur.
 - **Görünen sunucunun bölümleri:** kart yerine oturunca o sunucuya geçer; kaydırırken aradaki sunucular için istek gönderilmez. Her bölüm kendi yükleniyor ve hata durumunu gösterir, biri yüklenemezse diğerleri kalır. Sunucu `pending` ise hiçbiri görünmez.
@@ -136,6 +145,23 @@ Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunuc
 <img src="ekranlar/06-dikey.png" width="220" alt="Sunucu detayı ve düzenleme sayfası dikey"> <img src="ekranlar/06-yatay.png" width="420" alt="Sunucu detayı yatay"> <img src="ekranlar/durum-sunucu-duzenle-acik.png" width="220" alt="Sunucuyu düzenle açık tema"> <img src="ekranlar/durum-ajan-cevrimdisi.png" width="220" alt="Ajan çevrimdışı durumu">
 
 - `Card/Server`; altında varsa açıklama ve "{os_info} · ajan {agent_version}" (Footnote)
+- **Kutular** (`online` iken, açıklama satırının altında, bu sırayla; kapatma düğmesi yoktur, durum düzelince kalkar):
+  - `power.on_battery = true`: uyarı, "Sunucu pille çalışıyor" / "%{battery_pct} kaldı. Fişi veya elektriği kontrol et."
+  - `reboot_required = true`: bilgi, "Yeniden başlatma gerekiyor" / "Sistem güncellemesi yeniden başlatınca tamamlanır." Uygulama sunucuyu yeniden başlatmaz.
+- **Sistem** (`Card/System`, `server.view`; yalnızca `online` iken): iki sütun, yazı ölçeği 1,5'i aşınca tek sütun. Değerler 30 sn'de bir ekranla birlikte yenilenir. Kart dokunulmaz.
+
+| Sıra | Etiket | Değer ([biçim](18-metinler.md#biçimler)) |
+|---|---|---|
+| 1 | Ping | `ping_ms` |
+| 2 | Güç | "Prizde, %{battery_pct}" · "Pilde, %{battery_pct}" (başında `warning` 16) |
+| 3, 4 | İndirme, Yükleme | `net_rx_bps`, `net_tx_bps` |
+| 5, 6 | RAM, Disk | kullanılan / toplam |
+| 7 | Sıcaklık | `latest_metrics.temp_c` |
+| 8 | Pil sağlığı | `battery_health_pct` |
+
+  Değeri `null` olan hücre çizilmez, sonrakiler yerini doldurur; Güç yoksa yerine Sıcaklık gelir. Hiç değer yoksa bölüm görünmez. Ekran okuyucu etiket ve değeri birlikte okur.
+
+  Laptop, pilde, pilsiz, açık tema ve yatay: <img src="ekranlar/sistem-detay.png" width="190" alt="Sistem bölümü, laptop prizde"> <img src="ekranlar/sistem-detay-pil.png" width="190" alt="Sunucu pille çalışıyor"> <img src="ekranlar/sistem-detay-masaustu.png" width="190" alt="Pilsiz sunucu, yeniden başlatma gerekiyor"> <img src="ekranlar/sistem-detay-acik.png" width="190" alt="Sistem bölümü, açık tema"> <img src="ekranlar/sistem-detay-yatay.png" width="420" alt="Sistem bölümü yatay">
 - **İzleme** grubu:
 
 | Satır (ikon) | Değer | Görünürlük |
@@ -143,13 +169,14 @@ Yukarıdan aşağıya: (varsa) yeni sürüm satırı · uyarı satırı · sunuc
 | Metrikler (`chart-line`) → 7 | "CPU, RAM, Disk" | `server.view` |
 | Servisler (`hard-drives`) → 8 | `service_count` | `service.view` |
 | Konsol (`terminal-window`) → 26 | "Komut ve log" | `service.view` |
+| Terminal (`terminal`) → 31 | "Tam erişim" · "Bağlı değil" · "Kapalı" | `terminal.open` |
 | Üyeler (`users`) → 12 | `member_count` | `member.manage` |
 | Raporlar (`file-text`) → 15 | - | `report.view` |
 | Denetim kaydı (`shield-check`) → 16 | - | `audit.read` |
 
 - **Yönetim (yalnızca sahip)** grubu, `server.manage`: Sunucuyu düzenle (`pencil-simple`) → alt sayfa · Sunucuyu sil (`trash`, `status/error`) → onay. "Daha fazla" menüsü aynı eylemlere ek olarak "Ajan anahtarını iptal et" (`key`) içerir.
 - **Alt sayfa "Sunucuyu düzenle":** Sunucu adı · Açıklama · **Kaydet** · Ajan anahtarını iptal et (Secondary; `agent_paired = false` iken gizli, "Daha fazla" menüsünde de) · Sunucuyu sil (Danger quiet). Klavye açılınca alt sayfa yukarı çıkar, arkadaki ekran yeniden yerleşmez.
-- **Yatay:** sol sütun kart ve Yönetim, sağ sütun İzleme.
+- **Yatay:** sol sütun kart, kutular, Sistem ve Yönetim; sağ sütun İzleme.
 - **`pending`, `agent_paired = false`:** bilgi kutusu "Eşleştirme tamamlanmadı" + **Eşleştir** → 5 adım 2.
 - **`pending`, `agent_paired = true`:** eşleştirme kutusu yok, karta dokunmak eşleştirmeyi açmaz; kart notu (3 ve 4'te de) "Eşleştirildi. Ajan bağlanıyor…". Ajan hiç bağlanmazsa çıkış yolu anahtarı iptal edip yeniden eşleştirmektir.
 - Kaydettikten sonra snackbar "Sunucu güncellendi"; anahtar iptalinden sonra "Ajan anahtarı iptal edildi".
@@ -247,7 +274,7 @@ Snackbar: kaydedince "Kural kaydedildi", silince "Kural silindi". Listedeki açm
 ## 13. Üye yetkileri
 <img src="ekranlar/13-dikey.png" width="220" alt="Üye yetkileri dikey"> <img src="ekranlar/13-dikey-acik.png" width="220" alt="Üye yetkileri dikey açık tema"> <img src="ekranlar/13-yatay.png" width="420" alt="Üye yetkileri yatay"> <img src="ekranlar/13-yatay-acik.png" width="420" alt="Üye yetkileri yatay açık tema">
 
-Durumlar: <img src="ekranlar/durum-yetki-degisiklik.png" width="190" alt="Kaydedilmemiş değişiklik"> <img src="ekranlar/durum-yetki-servis.png" width="190" alt="Servis seçimi"> <img src="ekranlar/durum-yetki-sinirli.png" width="190" alt="Sınırlı yönetici: kilitli satırlar"> <img src="ekranlar/durum-yetki-servis-sinirli.png" width="190" alt="Sınırlı yönetici: servis seçimi"> <img src="ekranlar/durum-onay-uye-cikar.png" width="190" alt="Üye çıkarma onayı">
+Durumlar: <img src="ekranlar/durum-yetki-degisiklik.png" width="190" alt="Kaydedilmemiş değişiklik"> <img src="ekranlar/durum-yetki-servis.png" width="190" alt="Servis seçimi"> <img src="ekranlar/durum-yetki-sinirli.png" width="190" alt="Sınırlı yönetici: kilitli satırlar"> <img src="ekranlar/durum-yetki-servis-sinirli.png" width="190" alt="Sınırlı yönetici: servis seçimi"> <img src="ekranlar/durum-yetki-terminal.png" width="190" alt="Terminal yetkisi onayı"> <img src="ekranlar/durum-onay-uye-cikar.png" width="190" alt="Üye çıkarma onayı">
 
 Veri: `GET …/permissions`. Dikeyde alt menü yoktur. Yatayda sol sütun üye, ön ayar ve servisler; sağ sütun diğer yetkilerdir.
 
@@ -261,7 +288,9 @@ Veri: `GET …/permissions`. Dikeyde alt menü yoktur. Yatayda sol sütun üye, 
   - **Tamam** sayfayı kapatır, kaydetmez. Hiç servis seçilmediyse değer "Kapalı" olur. Alt sayfa kapatılırsa seçim korunur; "Değişiklikler silinsin mi?" burada sorulmaz.
 - **Uyarılar:** Onayla ve çöz ("Açık uyarıları kapatabilir") · Kuralları düzenle ("Hangi durumda uyarı çıkacağını seçer")
 - **Kayıtlar:** Tüm komut geçmişi ("Kapalıyken yalnızca kendi komutlarını görür") · Raporlar ("Çalışma süresi ve kullanım özetleri") · Denetim kaydı ("Kimin ne yaptığını görür")
-- **Üyeler:** Üyeleri yönet ("Davet eder, çıkarır ve yetki verir")
+- **Üyeler:** Üyeleri yönet ("Davet eder, çıkarır ve yetki verir") · Terminal ("Sunucuda her komutu çalıştırabilir")
+  - Terminal hiçbir ön ayarda yoktur. Üyeleri yönet kapalıyken kapalı ve soluktur; o yeniden açılınca kendiliğinden açılmaz. Sahip olmayan yönetici kilitli görür: "Yalnızca sahip verebilir".
+  - Açarken onay: "{ad} için terminal açılsın mı?" · "Sunucuda her komutu çalıştırabilir ve Linux parolanı ele geçirip tam yönetici olabilir. Yalnızca tam güvendiğin kişiye aç. Yetkiyi sonra kapatman, o sırada açtığı erişimi geri almaz." · Vazgeç / Aç (Danger). Kayıt yine **Kaydet** ile yapılır.
 - Not: "Her üye sunucuyu, servisleri ve uyarıları görür. Sunucuyu düzenleme, silme ve ajan eşleştirme yalnızca sahiptedir."
 - **Üyeyi çıkar** (Danger quiet) → onay → 12, snackbar "Üye çıkarıldı"
 
@@ -302,7 +331,7 @@ Ana renk örnekleri: <img src="ekranlar/durum-ayarlar-turkuaz.png" width="190" a
 - **Görünüm** (aşağıdaki tablo)
 - **Bildirimler:** Uyarı bildirimleri (anahtar = `push_enabled`) · Sessiz saatler {23:00-07:00} (anahtar) · Bildirim tercihleri (`bell`) → alt sayfa
 - **Hesap:** Profili düzenle (`user`, değer "Ad") · Parolayı değiştir (`lock`) · Hesabı sil (`trash`, `status/error`) → alt sayfa
-- **Bilgi** (çizilmedi): Yardım ve destek (`question`) → 28 · Hakkında (`info`) → 29
+- **Bilgi:** Yardım ve destek (`question`) → 28 · Hakkında (`info`) → 29
 - **Çıkış yap** (Secondary) → onay · yeni sürüm varsa üstünde aynı davranışla "Yeni sürüm" satırı · en altta sürüm: "ServerHelm {sürüm}"
 - **Yatay:** sol sütun profil ve Görünüm, sağ sütun Bildirimler, Hesap, Bilgi ve çıkış.
 
@@ -446,21 +475,27 @@ Son beş satır eski bilgiye dayanmasın diye servis listesi, yanıttan önce bi
 
 **Bellek:** Çıktı cihaza yazılmaz (logda sır olabilir), ekrandan çıkınca silinir ve en çok son 50 komutu tutar. Çıkınca sorgu durur, gönderilmiş komut sürer; sonucu yeniden girince `status` ile görülür. Uzun log satır satır kurulur, tek metin olarak çizilmez.
 
-## 27. Tanıtım (çizilmedi)
+## 27. Tanıtım
+<img src="ekranlar/27-dikey.png" width="220" alt="Tanıtım dikey"> <img src="ekranlar/27-dikey-acik.png" width="220" alt="Tanıtım dikey açık tema"> <img src="ekranlar/27-yatay.png" width="420" alt="Tanıtım yatay"> <img src="ekranlar/27-yatay-acik.png" width="420" alt="Tanıtım yatay açık tema">
+
+2. ve 3. sayfa: <img src="ekranlar/27-dikey-2.png" width="220" alt="Tanıtım, ikinci sayfa"> <img src="ekranlar/27-dikey-3.png" width="220" alt="Tanıtım, üçüncü sayfa">
+
 Uygulama ilk açıldığında, girişten önce. Üç sayfa; yana kaydırılır veya düğmeyle ilerlenir.
 
-| Sayfa | İkon | Başlık | Metin |
+| Sayfa | Örnek | Başlık | Metin |
 |---|---|---|---|
-| 1 | `hard-drives` | Sunucuların cebinde | CPU, RAM, disk ve servislerin durumunu telefonundan gör. |
-| 2 | `bell` | Sorunu ilk sen bil | Bir servis durunca veya sınır aşılınca telefonuna bildirim gelir. |
-| 3 | `users` | Yetki vererek paylaş | Arkadaşlarını davet et, kimin neyi yapabileceğini sen seç. |
+| 1 | Bir sunucu kartı | Sunucuların cebinde | CPU, RAM, disk ve servislerin durumunu telefonundan gör. |
+| 2 | İki uyarı satırı | Sorunu ilk sen bil | Bir servis durunca veya sınır aşılınca telefonuna bildirim gelir. |
+| 3 | Üç üye satırı | Yetki vererek paylaş | Arkadaşlarını davet et, kimin neyi yapabileceğini sen seç. |
 
-- Altta sayfa noktaları · **Devam et** (son sayfada **Başla**) → 1 · üst sağda "Atla" → 1 (son sayfada yok). İkon 3'teki gibi mevcut ikon setindendir; illüstrasyon yoktur.
+- Altta sayfa noktaları · **Devam et** (son sayfada **Başla**) → 1 · üst sağda "Atla" → 1 (son sayfada yok). Örnekler uygulamanın kendi bileşenleridir, değerleri uydurmadır; dokunulmaz ve ekran okuyucu okumaz. İllüstrasyon yoktur.
 - Görüldüğü yalnızca cihazda saklanır. Oturumu açık olan ve davet ya da sıfırlama bağlantısıyla açılan uygulamada **gösterilmez**. Kayıt okunamazsa gösterilir.
 - Geri tuşu önceki sayfaya, ilk sayfada uygulamadan çıkar. 28'den açılınca **Başla** ve "Atla" 28'e döner.
-- Yatay: solda ikon, sağda metin ve düğmeler. "Animasyonlar" kapalıysa sayfa anında değişir. Bildirim ve kamera izni burada istenmez.
+- Yatay: solda örnek, sağda metin; altta solda noktalar, sağda düğme. "Animasyonlar" kapalıysa sayfa anında değişir. Bildirim ve kamera izni burada istenmez.
 
-## 28. Yardım ve destek (çizilmedi)
+## 28. Yardım ve destek
+<img src="ekranlar/28-dikey.png" width="220" alt="Yardım ve destek dikey"> <img src="ekranlar/28-dikey-acik.png" width="220" alt="Yardım ve destek dikey açık tema"> <img src="ekranlar/28-yatay.png" width="420" alt="Yardım ve destek yatay"> <img src="ekranlar/28-yatay-acik.png" width="420" alt="Yardım ve destek yatay açık tema">
+
 Üst bar: geri · "Yardım ve destek". Bütün içerik uygulamadadır.
 
 **Rehber:** satıra dokununca altında açılır, aynı anda biri açıktır.
@@ -473,6 +508,7 @@ Uygulama ilk açıldığında, girişten önce. Üç sayfa; yana kaydırılır v
 | Davet koduyla nasıl katılırım? | Sunucular'da + düğmesine dokun, "Davet koduyla katıl"ı seç ve kodu gir. |
 | Bildirim gelmiyor, ne yapmalıyım? | Telefonun ayarlarında ServerHelm bildirimlerine izin ver. Ayarlar'da uyarı bildirimlerinin açık, sessiz saatin kapalı olduğunu denetle. |
 | Ajan çevrimdışı görünüyor. | Sunucunun açık ve internete bağlı olduğunu denetle. Sunucunda `sudo serverhelm-agent status` komutu bağlantı durumunu gösterir. |
+| Terminali nasıl açarım? | Sunucunda `sudo serverhelm-agent terminal enable` komutunu çalıştır. Sonra sunucu sayfasında Terminal'e dokun ve ServerHelm parolanı yaz. |
 | Hesabımı nasıl silerim? | Ayarlar'da "Hesabı sil"e dokun ve parolanı yaz. Sahibi olduğun sunucuları önce silmen gerekir. |
 
 - Altında satır "Tanıtımı yeniden izle" → 27
@@ -480,12 +516,105 @@ Uygulama ilk açıldığında, girişten önce. Üç sayfa; yana kaydırılır v
 - Not: "GitHub'daki bildirimler herkese açıktır. Parola, kod, adres veya log paylaşma."
 - Uygulama açılamazsa snackbar: "Açılamadı. Adres: {adres}"
 
-## 29. Hakkında (çizilmedi)
+## 29. Hakkında
+<img src="ekranlar/29-dikey.png" width="220" alt="Hakkında dikey"> <img src="ekranlar/29-dikey-acik.png" width="220" alt="Hakkında dikey açık tema"> <img src="ekranlar/29-yatay.png" width="420" alt="Hakkında yatay"> <img src="ekranlar/29-yatay-acik.png" width="420" alt="Hakkında yatay açık tema">
+
 Üst bar: geri · "Hakkında".
 
 - Marka karosu · **ServerHelm** · "Sunucularını mobilden izle, yetkiyle paylaş." · "Sürüm {sürüm}"
-- "ServerHelm, ev sunucularını telefondan izlemek ve güvenle paylaşmak için geliştirildi. Sunucuna komut satırı erişimi vermez; yalnızca paylaştığın servisleri, verdiğin yetki kadar yönetir."
+- "ServerHelm, ev sunucularını telefondan izlemek ve güvenle paylaşmak için geliştirildi. Yalnızca paylaştığın servisleri, verdiğin yetki kadar yönetir. Komut satırı erişimi, sen sunucunda ayrıca açmadıkça kapalıdır."
 - Liste grubu: Gizlilik politikası (`shield-check`) → 30 · Kullanım şartları (`file-text`) → 30 · Kaynak kodu (`github-logo`) → `https://github.com/Mustafayildiiz/ServerHelm` · Açık kaynak lisansları (`scales`) → Flutter lisans sayfası
 
-## 30. Gizlilik politikası ve Kullanım şartları (çizilmedi)
+## 30. Gizlilik politikası ve Kullanım şartları
+<img src="ekranlar/30-dikey.png" width="220" alt="Gizlilik politikası dikey"> <img src="ekranlar/30-dikey-acik.png" width="220" alt="Kullanım şartları dikey açık tema"> <img src="ekranlar/30-yatay.png" width="420" alt="Gizlilik politikası yatay">
+
 Üst bar: geri · sayfanın adı. İçerik [19](19-yasal-metinler.md)'daki metnin aynısıdır: "Son güncelleme" (Footnote) · bölüm başlıkları · paragraflar ve maddeler. Metin seçilebilir; `{destek}` adresine dokununca e-posta uygulaması açılır. Yatayda tek sütundur, satır en çok 640 genişliktedir.
+
+## 31. Terminal
+<img src="ekranlar/31-dikey.png" width="220" alt="Terminal dikey"> <img src="ekranlar/31-dikey-acik.png" width="220" alt="Terminal dikey açık tema"> <img src="ekranlar/31-yatay.png" width="420" alt="Terminal yatay"> <img src="ekranlar/31-yatay-acik.png" width="420" alt="Terminal yatay açık tema">
+
+Durumlar: <img src="ekranlar/durum-terminal-parola.png" width="190" alt="Parola sayfası"> <img src="ekranlar/durum-terminal-bitti.png" width="190" alt="Bitmiş oturum"> <img src="ekranlar/durum-terminal-kapali.png" width="190" alt="Sunucuda açılmamış terminal"> <img src="ekranlar/durum-terminal-cevrimdisi.png" width="190" alt="Terminal programı bağlı değil">
+
+Davranış, sınırlar ve kapanma nedenlerinin metinleri: [20](20-terminal.md#31-terminal-serversidterminal). Burada yerleşim vardır. Kendi sayfasıdır, alt ve yan menü yoktur.
+
+**Parola sayfası:** ekran açılınca alt sayfa kendiliğinden gelir: "Terminali aç" · "{sunucu} üzerinde tam erişim açılır. Devam etmek için ServerHelm parolanı yaz." · Parola · **Bağlan**. Bütün hatalar alanın altında yazar. Bağlanmadan kapatılırsa ekrandan çıkılır. Alan her kapanışta boşaltılır.
+
+**Terminal**
+- Üst bar: geri · sunucu adı, altında "Terminal" · Yapıştır (`clipboard-text`). Ayrı bir Kapat düğmesi yoktur, geri aynı işi yapar. Yatayda klavye açıkken üst bar gizlenir.
+- Çıktı: JetBrains Mono, 12 dp; iki parmakla 8-24 dp. Telefonun yazı boyutu ayarını izlemez, çünkü sütun sayısı azalırdı. Dokunmak klavyeyi açar. Uzun basmak sözcük seçer, seçim varken sağ üstte **Kopyala** çıkar.
+- Tuşlar, dikeyde iki satır: `Esc / - | ↑ ~` ve `Tab Ctrl ^C ← ↓ →`. Yatayda tek satır: `Esc Tab Ctrl ^C / - | ~ ← ↓ ↑ →`. Dokunma alanı en az 48 dp yüksektir. Ctrl dolu `accent` olunca sonraki tuşla birlikte gider, sonra kendiliğinden söner. `^C` tek dokunuşta Ctrl+C'dir. Tuşlar klavyeyi kapatmaz.
+- Sunucudaki programlar telefonun panosuna yazamaz.
+
+**Renkler:** arka plan `bg/canvas`, yazı `text/primary`. Siyah arka planla, beyaz yazıyla aynıdır; parlak siyah `text/tertiary`, diğer parlak renkler normalleriyle aynıdır.
+
+| | Kırmızı | Yeşil | Sarı | Mavi | Mor | Camgöbeği |
+|---|---|---|---|---|---|---|
+| Koyu | `#FF7A70` | `#4CD07D` | `#FFB340` | `#6EA8FF` | `#D59BFF` | `#4FC3D0` |
+| Açık | `#B0251D` | `#146843` | `#7A4900` | `#1F49C6` | `#7A2FA8` | `#0A5E6B` |
+
+**Çıkış onayı:** "Terminal kapatılsın mı?" · "Çalışan işlem durur." · Vazgeç / Kapat. Bitmiş oturumda sorulmaz.
+
+**Bitince:** çıktı kalır ve seçilebilir, tuşların yerine neden ve **Yeniden bağlan** gelir. Yeni oturum boş ekranla başlar.
+
+**Sunucuda açılmamışsa (`disabled`):** başlık "Terminal"
+- Bilgi kutusu: "Bu sunucuda terminal kapalı" · "Terminal, telefondan SSH gibi her komutu çalıştırmanı sağlar."
+- Uyarı kutusu: "Açmadan önce bil" · "Terminale erişen kişi, seçtiğin Linux kullanıcısının yapabildiği her şeyi yapabilir."
+- "Açmak için sunucunda çalıştır": `sudo serverhelm-agent terminal enable`, kopyala düğmesiyle
+- Not: "Açınca bu sayfa kendiliğinden yenilenir."
+
+**Program bağlı değilse (`offline`):** uyarı kutusu "Terminal bağlı değil" · "Sunucudaki terminal programına ulaşılamıyor. Sunucunun açık olduğunu denetle." Not: "Bağlanınca bu sayfa kendiliğinden yenilenir."
+
+**İzin yoksa:** 403 alan ekranla aynıdır.
+
+## Ana ekran widget'ları
+<img src="ekranlar/widget-ana-ekran.png" width="220" alt="Üç widget ana ekranda"> <img src="ekranlar/widget-ana-ekran-acik.png" width="220" alt="Üç widget ana ekranda, açık tema">
+
+Durumlar: <img src="ekranlar/widget-durumlar.png" width="420" alt="Geniş sunucu widget'ı ve özel durumlar"> <img src="ekranlar/widget-durumlar-acik.png" width="420" alt="Geniş sunucu widget'ı ve özel durumlar, açık tema">
+
+Android'in telefon ana ekranına eklenir; kilit ekranında sunulmaz.
+
+| Widget | Boyut (hücre) | İçerik | Dokununca |
+|---|---|---|---|
+| **Uyarılar** | 4×1 | Bütün sunuculardaki `open` + `acknowledged` uyarı sayısı; en yeni uyarının başlığı, sunucusu ve saati. Yoksa "Açık uyarı yok" / "Bütün sunucular" | 11; tek uyarı varsa 24 |
+| **Servisler** | 4×2, 1-2 serviste daha kısa | Bir sunucudan seçilen en çok 4 servis: ikon, ad, [durum etiketi](18-metinler.md#durum-etiketleri) | Servis → 9; başlık → 8; **Başlat** (aşağıda) |
+| **Sunucu** | 2×2 veya 4×2 | Bir sunucunun durumu, CPU, RAM, disk. 2×2'de çubuk; 4×2'de kadran, çalışma süresi ve sıcaklık | 6 |
+
+**Görünüm**
+- Renkler telefonun koyu/açık temasını izler; uygulamadaki tema ve ana renk seçimi uygulanmaz. Yazı tipi telefonunkidir, uygulamanın yazı tipi widget'ta güvenilir çalışmaz. Yüzde renkleri uygulamadakiyle aynı eşiklerdedir.
+- Ad sığmazsa sonu "…" olur. Dokunma alanları en az 48 dp'dir; ikon ve kadranların ekran okuyucu metni vardır.
+- Yanda **son başarılı yenilemenin saati** ("14:27", bugün değilse "30 Ara") ve yenile düğmesi durur. "5 dk önce" yazılmaz: widget yenilenmedikçe donar ve yanlış olur.
+
+**Veri**
+- Android'in izin verdiği en sık aralık olan **15 dakikada bir** yenilenir; pil tasarrufunda gecikebilir. Ayrıca yenile düğmesi, Başlat ve uygulamanın yeni veri alması widget'ı günceller. Ekranda widget yoksa arka plan işi de yoktur.
+- Yenilenemezse eski değerler eski saatiyle kalır. Sunucu `offline` ise değerler "-" olur, durum "Çevrimdışı" yazar.
+- Yeni uç yoktur: `GET /servers`, `GET /servers/{id}/services`, `GET /alerts`, `POST /services/{id}/commands`, `GET /commands/{id}`.
+- Son değerler cihazda uygulamanın özel alanında durur; çıkışta ve oturum kapanınca silinir. Log, komut geçmişi ve üye bilgisi tutulmaz.
+
+**Oturum:** Backend yenileme anahtarını her kullanımda değiştirir ve eskisi yeniden gelirse oturumu kapatır ([06](06-kimlik-ve-yetki.md#kullanıcı-kimliği)). Bu yüzden:
+- Uygulama ve widget aynı süreçte çalışır ve yenilemeyi **ortak tek kilitle** yapar. Kilidi alan önce saklanan anahtarı yeniden okur; başkası yenilemişse onu kullanır.
+- Yeni anahtar, onunla istek gönderilmeden önce saklanır. Arka plan işi yenileme sürerken iptal edilmez.
+- Uygulama açıkken arka plan işi kendi yenilemesini yapmaz, uygulamanınkini kullanır.
+
+**Başlat**
+- Yalnızca servis `stopped`, sunucu `online`, `service.start` izni var ve etkin komut yoksa görünür. Onay sormaz, uygulamayı açmaz.
+- Dokununca satır "Başlatılıyor…" olur ve düğme kalkar. Sonuç en çok 60 sn izlenir, sonra servisler yenilenir. Çift dokunma tek komut üretir (`idempotency_key`).
+- Başarısızsa satırda "Başlatılamadı" yazar, sonraki yenilemede gerçek durum döner. 403'te veri yenilenir ve düğme kaybolur.
+- **Durdur ve Yeniden başlat widget'ta yoktur.** Telefonun kilidi açıkken onaysız ve yanlışlıkla dokunulabilir.
+
+| Durum | Widget'ta | Dokununca |
+|---|---|---|
+| Oturum yok | **Giriş yap** · "Görmek için uygulamada giriş yap." | 1 |
+| Sunucu silindi veya üyelik bitti | **Erişim yok** · "Bu sunucunun üyesi değilsin." | 4 |
+| Sunucu eşleşme bekliyor | Durum etiketi, değerler "-" | 6 |
+| Seçilen servis `missing` | Durum etiketi, düğme yok | 9 |
+| Hiç yüklenmedi | "Yükleniyor…" | - |
+
+**Ayar**
+
+<img src="ekranlar/widget-ayar-dikey.png" width="220" alt="Servisler widget'ının ayarı"> <img src="ekranlar/widget-ayar-acik-dikey.png" width="220" alt="Servisler widget'ının ayarı, açık tema"> <img src="ekranlar/widget-ayar-sunucu-dikey.png" width="220" alt="Sunucu widget'ının ayarı">
+
+- Servisler ve Sunucu eklenirken açılır; sonra widget'a uzun basınca eski seçimle yeniden açılır ve düğmede **Kaydet** yazar. Uyarılar'ın ayarı yoktur. Bir widget'tan birden çok eklenebilir.
+- Başlık "Servisler widget'ı" veya "Sunucu widget'ı". **Sunucu** bölümünden biri seçilir; tek sunucu varsa seçili gelir.
+- **Servisler** bölümü sunucu seçilince görünür: "3/4 seçili" ve 1-4 servis. Sunucuda en çok 4 servis varsa hepsi açık, fazlaysa hepsi kapalı gelir. 4'ten fazlaysa "En çok 4 servis seçebilirsin.", 4'ü dolunca "Başkasını seçmek için önce birini kapat." yazar ve kalan satırlar kapanır. `missing` servis listelenmez. Başka sunucu seçilince seçim baştan başlar.
+- **Ekle** dikeyde altta sabit, yatayda sağ üsttedir; seçim tamamlanmadan kapalıdır. Seçim yapılmadan çıkılırsa widget eklenmez.
+- Oturum yoksa "Giriş yap" · "Widget eklemek için önce uygulamada giriş yap.", sunucu yoksa "Henüz sunucu yok" · "Widget eklemek için önce uygulamada bir sunucu ekle."; ikisinde de **Uygulamayı aç**.

@@ -13,6 +13,10 @@ import '../screens/auth/verify_email_screen.dart';
 import '../screens/console/console_screen.dart';
 import '../screens/debug/component_gallery_screen.dart';
 import '../screens/home_screen.dart';
+import '../screens/info/about_screen.dart';
+import '../screens/info/help_screen.dart';
+import '../screens/info/intro_screen.dart';
+import '../screens/info/legal_screen.dart';
 import '../screens/servers/add_server_screen.dart';
 import '../screens/servers/audit_screen.dart';
 import '../screens/servers/metrics_screen.dart';
@@ -27,6 +31,7 @@ import '../screens/sharing/accept_invite_screen.dart';
 import '../screens/sharing/create_invite_screen.dart';
 import '../screens/sharing/members_screen.dart';
 import '../screens/sharing/member_permissions_screen.dart';
+import '../screens/terminal/terminal_screen.dart';
 import '../services/app_links.dart';
 import '../services/session.dart';
 import '../widgets/widgets.dart';
@@ -38,12 +43,13 @@ String? redirectFor(
   required String path,
   required bool hasInvite,
 }) {
-  // A reset link works with and without a session.
+  // A reset link and what explains the app work with and without a session.
   const always = {
     AppRoutes.forgotPassword,
     AppRoutes.forgotPasswordSent,
     AppRoutes.resetPassword,
     AppRoutes.resetPasswordDone,
+    ...AppRoutes.information,
     if (kDebugMode) ComponentGalleryScreen.route,
   };
   if (always.contains(path)) return null;
@@ -95,11 +101,22 @@ GoRouter createRouter({
     _page(AppRoutes.resetPasswordDone, (_) => const ResetPasswordDoneScreen()),
     _page(AppRoutes.verifyEmail, (_) => const VerifyEmailScreen()),
     _page(AppRoutes.verifyEmailDone, (_) => const VerifyEmailDoneScreen()),
+    _page(AppRoutes.welcome, (_) => const IntroScreen()),
+    _page(AppRoutes.help, (_) => const HelpScreen()),
+    _page(AppRoutes.about, (_) => const AboutScreen()),
+    _page(AppRoutes.privacy, (_) => const LegalScreen.privacy()),
+    _page(AppRoutes.terms, (_) => const LegalScreen.terms()),
     if (kDebugMode)
       _page(
         ComponentGalleryScreen.route,
         (_) => const ComponentGalleryScreen(),
       ),
+
+    // Covers the menu, and comes before `/servers/:id` below.
+    _page(
+      AppRoutes.terminal(':id'),
+      (state) => TerminalScreen(serverId: state.pathParameters['id']!),
+    ),
 
     StatefulShellRoute.indexedStack(
       pageBuilder: (_, state, shell) => MaterialPage(

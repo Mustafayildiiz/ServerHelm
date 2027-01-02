@@ -9,6 +9,9 @@ Kullanıcıya görünen, birden çok pakette geçen metinlerin **tek kaynağı**
 | Çalışma süresi yüzdesi | `%` + 1 ondalık, virgüllü | `%99,8` |
 | Sıcaklık | tam sayı + ` °C` | `54 °C` |
 | Bellek limiti | GB, gerekirse 1 ondalık; limitsizse yazılmaz | `2 GB RAM` |
+| Ping | tam sayı + ` ms`; 1'in altı `1 ms` | `42 ms` |
+| Ağ hızı | MB/sn (bit/sn ÷ 8.000.000), 1 ondalık, virgüllü | `1,2 MB/sn` |
+| RAM ve disk miktarı | `{kullanılan} / {toplam} {birim}`; birim toplama göre GB, 1000 GB ve üstünde TB (1 GB = 1024³ bayt, 1 TB = 1024 GB). 100'ün altında gerekirse 1 ondalık, üstünde tam sayı | `4,2 / 13,5 GB` |
 | Süre (rapor) | 60 dk altı `dk`, 48 sa altı `sa` (1 ondalık), sonrası `gün` | `1,2 sa` |
 | Çalışma süresi (kart) | `{n} dk / sa / gün çalışıyor` | `12 gün çalışıyor` |
 | Geçen zaman | 1 dk altı `şimdi` · `4 dk önce` · `3 sa önce` · `dün` · `12 Ara` · başka yıl `12 Ara 2025` | |
@@ -58,6 +61,10 @@ Backend `error.message` alanında bunları döndürür. Mobil genellikle bunu g�
 | `idempotency_conflict` | İstek tekrarı uyuşmuyor. Yeniden dene. |
 | `command_finished` | Komut zaten sonuçlanmış. |
 | `alert_already_resolved` | Bu uyarı zaten çözülmüş. |
+| `invalid_credentials` (terminal açarken) | Parola hatalı. |
+| `terminal_disabled` | Bu sunucuda terminal açılmamış. |
+| `terminal_offline` | Sunucudaki terminal programı bağlı değil. |
+| `terminal_limit` | Bu sunucuda en çok 3 terminal açık olabilir. |
 | `owned_servers_exist` | Hesabını silmeden önce sahibi olduğun sunucuları sil. |
 | `code_expired` | Kodun süresi doldu. Yeni kod iste. |
 | `reset_link_invalid` | Bu sıfırlama bağlantısı artık geçerli değil. |
@@ -143,6 +150,10 @@ Mobil, `AuditLog`'u bu tabloya göre cümleye çevirir. `{aktör}`: `actor.displ
 | `alert_rule.deleted` | {aktör}, uyarı kuralını sildi: {Tür} |
 | `alert.acknowledged` | {aktör}, uyarıyı onayladı: {title} |
 | `alert.resolved` | {aktör}, uyarıyı çözdü: {title} |
+| `terminal.enabled` / `terminal.disabled` | Terminal sunucuda açıldı / kapatıldı |
+| `terminal.opened` | {aktör}, terminale bağlandı |
+| `terminal.closed` | {aktör}, terminal oturumunu bitirdi ({süre}) |
+| `terminal.denied` | {aktör}, terminal açmayı denedi: {yetkisi yok / parola hatalı} |
 | `account.password_changed`, `account.password_reset`, `account.deleted` | Arayüzde gösterilmez (`server_id = NULL`) |
 | bilinmeyen kod | {aktör}, bir işlem yaptı |
 

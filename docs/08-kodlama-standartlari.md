@@ -15,7 +15,7 @@
 - Zaman `Clock` arayüzünden okunur (testte ilerletilebilsin); doğrudan `time.Now()` yalnızca onun içinde.
 - Log: `log/slog`, JSON. Yol ham hâliyle değil rota kalıbıyla loglanır. Parola, token, kod, `Authorization` başlığı ve log çıktısı loglanmaz.
 - Arka plan işleri `context` iptaliyle düzgün kapanır.
-- Ajan: `os/exec` yasak. Docker erişimi arayüz arkasında (testte sahte istemci).
+- Ajan: `os/exec` yasak ([terminal](20-terminal.md#servis) programı hariç). Docker erişimi arayüz arkasında (testte sahte istemci).
 - Biçim ve denetim: `gofmt`, `go vet`, `golangci-lint`.
 
 ## Flutter

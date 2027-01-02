@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"time"
 
@@ -81,16 +82,17 @@ func (a *API) pairingStatus(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) heartbeat(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Version  string     `json:"version"`
-		OSInfo   string     `json:"os_info"`
-		BootedAt *time.Time `json:"booted_at"`
+		Version  string          `json:"version"`
+		OSInfo   string          `json:"os_info"`
+		BootedAt *time.Time      `json:"booted_at"`
+		System   json.RawMessage `json:"system"`
 	}
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
 	now, err := a.agents.Heartbeat(r.Context(), agentPrincipal(r), service.Heartbeat{
-		Version: req.Version, OSInfo: req.OSInfo, BootedAt: req.BootedAt,
+		Version: req.Version, OSInfo: req.OSInfo, BootedAt: req.BootedAt, System: req.System,
 	})
 	if err != nil {
 		httpx.WriteError(w, r, err)
@@ -119,7 +121,7 @@ func (a *API) pairServer(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, newServerResponse(server))
+	httpx.JSON(w, http.StatusOK, newServerResponse(server, a.clk.Now()))
 }
 
 func (a *API) revokeAgent(w http.ResponseWriter, r *http.Request) {
@@ -133,5 +135,5 @@ func (a *API) revokeAgent(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, newServerResponse(server))
+	httpx.JSON(w, http.StatusOK, newServerResponse(server, a.clk.Now()))
 }

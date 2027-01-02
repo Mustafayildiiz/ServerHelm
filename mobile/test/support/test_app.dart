@@ -12,9 +12,12 @@ import 'package:serverhelm/providers/app_providers.dart';
 import 'package:serverhelm/providers/notification_providers.dart';
 import 'package:serverhelm/providers/push_provider.dart';
 import 'package:serverhelm/providers/server_providers.dart';
+import 'package:serverhelm/providers/update_provider.dart';
 import 'package:serverhelm/repositories/fake/fake_backend.dart';
 import 'package:serverhelm/repositories/fake/fake_repositories.dart';
 import 'package:serverhelm/services/app_links.dart';
+import 'package:serverhelm/services/intro_store.dart';
+import 'package:serverhelm/services/releases.dart';
 import 'package:serverhelm/services/secure_store.dart';
 import 'package:serverhelm/services/session.dart';
 import 'package:serverhelm/widgets/widgets.dart';
@@ -42,6 +45,10 @@ class TestApp {
   /// [push] is Firebase, which other tests do not have; [permission] is that of
   /// Android to show notifications.
   ///
+  /// [intro] is for a phone that has not shown the introduction yet.
+  ///
+  /// [releases] is GitHub, which other tests do not have.
+  ///
   /// [http] answers instead of the fake API, through the real network layer.
   static Future<TestApp> start(
     WidgetTester tester, {
@@ -53,6 +60,10 @@ class TestApp {
     FakeScanner? scanner,
     FakePush? push,
     FakePermission? permission,
+    Releases? releases,
+    String? supportEmail,
+    bool intro = false,
+    bool opening = false,
     Size size = portrait,
     Map<String, Object>? preferences = const {},
   }) async {
@@ -60,7 +71,10 @@ class TestApp {
     if (preferences == null) {
       SharedPreferences.resetStatic();
     } else {
-      SharedPreferences.setMockInitialValues(preferences);
+      SharedPreferences.setMockInitialValues({
+        IntroStore.seenKey: !intro,
+        ...preferences,
+      });
     }
     store ??= MemorySecureStore();
     final clock = _AppClock(tester);
@@ -84,6 +98,7 @@ class TestApp {
       AppConfig(
         apiBaseUrl: Uri.parse('https://serverhelm.invalid'),
         useFakeApi: http == null,
+        supportEmail: supportEmail,
       ),
       store: store,
       assets: DiskAssets(),
@@ -92,6 +107,7 @@ class TestApp {
       overrides: [
         if (scanner != null) qrScannerProvider.overrideWithValue(scanner),
         if (push != null) pushServiceProvider.overrideWithValue(push),
+        if (releases != null) releasesProvider.overrideWithValue(releases),
         if (push != null || permission != null)
           notificationPermissionProvider.overrideWithValue(
             permission ?? FakePermission(),
@@ -103,11 +119,12 @@ class TestApp {
       UncontrolledProviderScope(
         container: container,
         // For tool/screens.dart.
-        child: const RepaintBoundary(child: ServerHelmApp()),
+        child: RepaintBoundary(child: ServerHelmApp(opening: opening)),
       ),
     );
     final app = TestApp._(tester, container, store, clock);
-    await app.settle();
+    // The tests of the opening look at its single moments.
+    if (!opening) await app.settle();
     return app;
   }
 

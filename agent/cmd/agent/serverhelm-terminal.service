@@ -1,0 +1,29 @@
+# Written by "sudo serverhelm-agent terminal enable" and removed by "terminal disable".
+[Unit]
+Description=ServerHelm terminal
+Documentation=https://github.com/Mustafayildiiz/ServerHelm
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/serverhelm-terminal
+User=@USER@
+# Read by systemd as root; the user may not read the file.
+EnvironmentFile=/etc/serverhelm/agent.env
+StateDirectory=serverhelm-terminal
+StateDirectoryMode=0700
+Restart=always
+RestartSec=5
+# Open shells get 5 seconds to end.
+TimeoutStopSec=20
+# As for SSH: a program that left its shell on purpose, such as tmux, survives an update.
+KillMode=process
+OOMPolicy=continue
+# Shells inherit this, and "yes" breaks pipes.
+IgnoreSIGPIPE=no
+# No NoNewPrivileges, and no option that implies it: sudo would stop working.
+
+[Install]
+WantedBy=multi-user.target

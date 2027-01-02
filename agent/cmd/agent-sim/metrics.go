@@ -16,6 +16,8 @@ const (
 	metricInterval = 30 * time.Second
 	// changingCPU is the value of options.cpu when --cpu is not used.
 	changingCPU = -1
+	// noBattery is the value of options.battery when --battery is not used.
+	noBattery = -1
 )
 
 // sendMetrics returns a task that sends a made-up sample every 30 seconds. A
@@ -63,6 +65,23 @@ func sample(now time.Time, cpu float64) api.Sample {
 		NetRxBps: int64(400_000 + 250_000*wave(5*time.Minute)),
 		NetTxBps: int64(150_000 + 90_000*wave(7*time.Minute)),
 	}
+}
+
+// system returns what a heartbeat reports. The amounts fit to those of sample.
+func system(now time.Time, battery float64) api.HostSystem {
+	const gigabyte = 1 << 30
+	s := api.HostSystem{
+		PingMS:         new(40 + now.Unix()%7),
+		MemTotalBytes:  new(int64(16 * gigabyte)),
+		DiskUsedBytes:  new(int64(335 * gigabyte)),
+		DiskTotalBytes: new(int64(466 * gigabyte)),
+		RebootRequired: new(false),
+	}
+	s.MemUsedBytes = new(int64(sample(now, changingCPU).MemPct / 100 * 16 * gigabyte))
+	if battery != noBattery {
+		s.Power = &api.HostPower{OnBattery: true, BatteryPct: battery, BatteryHealthPct: new(73.0)}
+	}
+	return s
 }
 
 func round(v float64) float64 {

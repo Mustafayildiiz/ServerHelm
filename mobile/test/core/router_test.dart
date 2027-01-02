@@ -43,16 +43,21 @@ final _screens = <(int, String, String)>[
   (24, AppRoutes.alert(cpuAlert), Strings.titleAlert),
   (25, AppRoutes.acceptInvite, Strings.titleAcceptInvite),
   (26, AppRoutes.console(homeServer), Strings.titleConsole),
+  (27, AppRoutes.welcome, 'Sunucuların cebinde'),
+  (28, AppRoutes.help, Strings.titleHelp),
+  (29, AppRoutes.about, Strings.titleAbout),
+  (30, AppRoutes.privacy, Strings.titlePrivacy),
+  (30, AppRoutes.terms, Strings.titleTerms),
 ];
 
 /// Screens without navigation (docs/05).
-const _identity = {1, 2, 18, 19, 20, 21, 22, 23};
+const _identity = {1, 2, 18, 19, 20, 21, 22, 23, 27, 28, 29, 30};
 
 void main() {
-  test('the table holds all 26 screens', () {
+  test('the table holds all 30 screens', () {
     expect(
       {for (final (number, _, _) in _screens) number},
-      {for (var i = 1; i <= 26; i++) i},
+      {for (var i = 1; i <= 30; i++) i},
     );
   });
 
@@ -108,6 +113,7 @@ void main() {
         AppRoutes.forgotPasswordSent,
         AppRoutes.resetPassword,
         AppRoutes.resetPasswordDone,
+        ...AppRoutes.information,
       };
       const entrance = {AppRoutes.login, AppRoutes.register};
       final paths = [

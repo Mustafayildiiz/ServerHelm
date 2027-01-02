@@ -8,7 +8,7 @@ Ev sunucusu (oyun sunucuları, kendi uygulamaları, medya) arkadaş ve aile ile 
 
 ## Çözüm
 - Sunucuda çalışan **Go ajanı yalnızca dışarı doğru bağlanır**; port açmak gerekmez.
-- Kullanıcıya shell verilmez. Yalnızca **izin verilmiş eylemler** yapılır: belirli bir servisi başlat, durdur, yeniden başlat, logunu oku.
+- Üyeye kabuk verilmez (tek istisna, sahibin sunucuda ayrıca açtığı [terminal](20-terminal.md)). Yalnızca **izin verilmiş eylemler** yapılır: belirli bir servisi başlat, durdur, yeniden başlat, logunu oku.
 - Ajan yalnızca sunucu sahibinin **paylaştığı** Docker konteynerlerini bildirir: `serverhelm.enable=true` etiketli ya da sunucuda `serverhelm-agent add` ile eklenmiş olanlar.
 - Yetki **üye bazlıdır** ve backend'de uygulanır: rol bir ön ayardır, her yetki ayrıca açılıp kapatılır, servis yetkileri tek tek servis seçilerek de verilir.
 - Yapılan ve **reddedilen** her eylem denetim kaydına düşer.
@@ -35,7 +35,7 @@ Hesap (kayıt, giriş, e-posta doğrulama, parola sıfırlama, hesap silme), aja
 Zamanlanmış görevler, yedek takibi, oyuncu sayısı, AI özeti. Tabloları v1 migration'ında yer alır; **uç, ekran ve iş mantığı yazılmaz**.
 
 ### Kapsam dışı
-Keyfi shell/terminal (ekran 26'daki konsol yalnızca izinli servis komutlarını çalıştırır), dosya yöneticisi, iOS, web paneli, çoklu bulut sağlayıcı yönetimi, sahiplik devri, doğrulanmış e-postayı değiştirme, bir sunucuya birden fazla ajan.
+Dosya yöneticisi, iOS, web paneli, çoklu bulut sağlayıcı yönetimi, sahiplik devri, doğrulanmış e-postayı değiştirme, bir sunucuya birden fazla ajan.
 
 ## Teknoloji
 | Katman | Seçim |

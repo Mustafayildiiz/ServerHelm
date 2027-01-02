@@ -10,11 +10,13 @@ import '../core/theme/theme.dart';
 import '../models/models.dart';
 import '../providers/server_providers.dart';
 import '../providers/service_providers.dart';
+import '../providers/update_provider.dart';
 import '../widgets/widgets.dart';
 import 'home_sections.dart';
 import 'root_top_bar.dart';
 import 'servers/server_management.dart';
 import 'servers/server_summary_card.dart';
+import 'update_row.dart';
 
 /// 3. The open alerts, the servers as cards that are swiped sideways, and the services,
 /// the last day and the last commands of the server that is shown.
@@ -138,8 +140,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   ) {
     // Loaded together with the servers and not after them.
     final alerts = ref.watch(latestAlertsProvider);
+    final updateRow = [
+      if (ref.watch(updateProvider) case final version?)
+        UpdateRow.overview(version, key: const ValueKey('update')),
+    ];
     if (servers.isEmpty) {
-      return AppPageColumns(padding: padding, leading: [_noServers(context)]);
+      return AppPageColumns(
+        padding: padding,
+        leading: [...updateRow, _noServers(context)],
+      );
     }
     final alertCount = servers.fold(
       0,
@@ -173,7 +182,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         HomeChart(shown, key: ValueKey(('chart', shown.id))),
     ];
     final trailing = [
-      if (sideBySide) ...alertRow,
+      if (sideBySide) ...[...updateRow, ...alertRow],
       if (shown.health == ServerHealth.offline)
         const InfoBanner(
           kind: BannerKind.warning,
@@ -194,7 +203,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       padding: padding,
       minColumn: _minColumn,
       leading: [
-        if (!sideBySide) ...alertRow,
+        if (!sideBySide) ...[...updateRow, ...alertRow],
         CardCarousel(
           key: const ValueKey('servers'),
           // Up to the edges of the screen, but not below the menu at the side.

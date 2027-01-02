@@ -57,6 +57,28 @@ String formatMemory(int bytes) {
   return '${tenths ~/ 10}${rest == 0 ? '' : ',$rest'} GB';
 }
 
+/// How long a connection takes: `42 ms`.
+String formatPing(int ms) => '${math.max(1, ms)} ms';
+
+/// Network speed, given in bits per second: `1,2 MB/sn`.
+String formatSpeed(int bitsPerSecond) =>
+    '${_withDecimal(bitsPerSecond / 8e6)} MB/sn';
+
+/// Part of a memory or disk in use: `4,2 / 13,5 GB`, `1,4 / 4 TB`. The unit is the one
+/// of the total.
+String formatAmount(int used, int total) {
+  const gigabyte = 1 << 30;
+  final inTerabytes = (total / gigabyte).round() >= 1000;
+  final unit = inTerabytes ? gigabyte * 1024 : gigabyte;
+  String number(int bytes) {
+    final value = bytes / unit;
+    if (value >= 99.95) return '${value.round()}';
+    return _withDecimal(value).replaceFirst(',0', '');
+  }
+
+  return '${number(used)} / ${number(total)} ${inTerabytes ? 'TB' : 'GB'}';
+}
+
 /// Time of day on the phone: `14:32`.
 String formatClock(DateTime time) {
   final local = time.toLocal();

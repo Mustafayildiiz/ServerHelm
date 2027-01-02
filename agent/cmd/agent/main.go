@@ -24,9 +24,10 @@ import (
 var version = "dev"
 
 const (
-	exitOK     = 0
-	exitFailed = 1
-	exitUsage  = 2
+	exitOK          = 0
+	exitFailed      = 1
+	exitUsage       = 2
+	exitInterrupted = 130
 )
 
 const usageText = `Kullanım: serverhelm-agent <komut> [seçenekler]
@@ -38,6 +39,8 @@ Komutlar:
   list      Konteynerleri ve telefonda görünüp görünmediklerini yazar
   add AD    Çalışan bir konteyneri telefonda gösterir
   remove AD add ile eklenen konteyneri listeden çıkarır
+  terminal enable | disable | status
+            Telefondan bu sunucuda terminal açılabilmesini sağlar, kapatır, gösterir
   version   Sürümü yazar
 
 Seçenekler (pair, run, status, list, add, remove):
@@ -46,6 +49,8 @@ Seçenekler (pair, run, status, list, add, remove):
   --disk-path YOL       DISK_PATH
   --docker-host ADRES   DOCKER_HOST
   --force               pair: eşleştirilmiş ajanda onay sormaz
+  --user AD             terminal enable: terminalin Linux kullanıcısı (varsayılan: sudo'yu çalıştıran)
+  --yes                 terminal enable: onay sormaz
 
 Öncelik: seçenek > ortam değişkeni > ` + config.DefaultFile
 
@@ -61,6 +66,7 @@ type app struct {
 	host       sysinfo.Host
 	docker     func(host string) docker.Engine
 	metrics    func(diskPath string) metrics.Source
+	terminal   terminalHost
 }
 
 func main() {
@@ -83,6 +89,7 @@ func realMain() int {
 		metrics: func(diskPath string) metrics.Source {
 			return &metrics.Host{FS: os.DirFS("/"), DiskPath: diskPath}
 		},
+		terminal: systemTerminal(),
 	}
 	return a.run(ctx, os.Args[1:])
 }
@@ -104,6 +111,8 @@ func (a *app) run(ctx context.Context, args []string) int {
 		return a.withEnvironment(name, rest, func(env *environment) int { return a.add(ctx, env) })
 	case "remove":
 		return a.withEnvironment(name, rest, func(env *environment) int { return a.remove(ctx, env) })
+	case "terminal":
+		return a.terminalCommand(ctx, rest)
 	case "version":
 		if len(rest) > 0 {
 			return a.usage()
@@ -130,6 +139,8 @@ type environment struct {
 	store  *tokenstore.Store
 	force  bool
 	name   string // the container of add and remove
+	user   string // terminal enable
+	yes    bool   // terminal enable
 }
 
 // withEnvironment parses the options of a command, loads the settings and calls
@@ -145,6 +156,10 @@ func (a *app) withEnvironment(name string, args []string, command func(*environm
 	flags.StringVar(&dockerHost, "docker-host", "", "")
 	if name == "pair" {
 		flags.BoolVar(&env.force, "force", false, "")
+	}
+	if name == terminalEnable {
+		flags.StringVar(&env.user, "user", "", "")
+		flags.BoolVar(&env.yes, "yes", false, "")
 	}
 	err := flags.Parse(args)
 	if errors.Is(err, flag.ErrHelp) {

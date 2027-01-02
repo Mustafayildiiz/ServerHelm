@@ -259,6 +259,8 @@ class _Permissions extends ConsumerWidget {
               Strings.manageMembers,
               Strings.manageMembersText,
             ),
+            if (edited.stored.terminal case final terminal?)
+              _terminal(context, edited, terminal, draft, enabled: enabled),
           ],
         ),
         const PageNote(Strings.permissionsNote),
@@ -267,6 +269,46 @@ class _Permissions extends ConsumerWidget {
           onPressed: enabled ? () => onRemove(member) : null,
         ),
       ],
+    );
+  }
+
+  Widget _terminal(
+    BuildContext context,
+    EditedPermissions edited,
+    TerminalGrant terminal,
+    PermissionDraft draft, {
+    required bool enabled,
+  }) {
+    final member = edited.stored.member;
+    if (member.canEdit && !terminal.canChange) {
+      return const ToggleRow.locked(
+        label: Strings.titleTerminal,
+        description: Strings.onlyOwnerGives,
+      );
+    }
+    final isPossible = edited.grant(Capability.memberManage).isAll;
+    Future<void> change(bool value) async {
+      if (value &&
+          !await showGlassDialog(
+            context,
+            title: Strings.giveTerminalTitle(firstNameOf(member.displayName)),
+            message: Strings.giveTerminalText,
+            confirmLabel: Strings.giveTerminal,
+          )) {
+        return;
+      }
+      if (!context.mounted) return;
+      draft.setTerminal(allowed: value);
+    }
+
+    return Opacity(
+      opacity: isPossible ? 1 : 0.5,
+      child: ToggleRow(
+        label: Strings.titleTerminal,
+        description: Strings.terminalPermissionText,
+        value: edited.terminal,
+        onChanged: enabled && isPossible ? change : null,
+      ),
     );
   }
 

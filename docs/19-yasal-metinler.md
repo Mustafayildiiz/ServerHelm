@@ -7,7 +7,7 @@ Uygulamada gösterilen gizlilik politikası ve kullanım şartlarının **tek ka
 - Metinler hukukçu incelemesinden geçmedi; geniş kitleye açmadan önce incelenmesi önerilir.
 
 ## Gizlilik politikası
-Son güncelleme: 31 Aralık 2026
+Son güncelleme: 2 Ocak 2027
 
 **Kısaca**
 ServerHelm, sunucularını izlemen ve paylaşman için gereken verileri işler. Reklam ve kullanım izleme yoktur; verilerin satılmaz.
@@ -18,9 +18,10 @@ ServerHelm'i GitHub'daki Mustafayildiiz hesabının sahibi geliştirir ve işlet
 **Hangi veriler işlenir**
 - Hesap: adın, e-posta adresin ve parolanın geri çevrilemeyen özeti. Parolanın kendisi saklanmaz.
 - Oturum: oturum anahtarlarının özeti ve bildirim için cihaz anahtarı.
-- Sunucuların: verdiğin ad ve açıklama; CPU, RAM, disk, sıcaklık ve ağ değerleri; paylaştığın servislerin adı, imajı ve durumu.
+- Sunucuların: verdiğin ad ve açıklama; CPU, RAM, disk, sıcaklık ve ağ değerleri, ping süresi, güç ve pil durumu, yeniden başlatma gereği; paylaştığın servislerin adı, imajı ve durumu.
 - İşlemler: verilen komutlar, uyarılar, üyelikler, davetler ve bu işlemlerin denetim kaydı. Denetim kaydında IP adresi de bulunabilir.
 - Log satırları: yalnızca yetkili biri istediğinde alınır. Loglarda kişisel bilgi olabilir; log yetkisini buna göre ver.
+- Terminal: yazdıkların ve ekranda görünenler ServerHelm sunucusundan geçer ama saklanmaz. Yalnızca kimin ne zaman bağlandığı kaydedilir.
 - Teknik günlük: isteklerin zamanı, türü, sonucu ve IP adresi.
 
 **Neden işlenir**
@@ -45,7 +46,7 @@ Hesabını açmak, sunucularını göstermek, komutları iletmek, uyarı gönder
 Adın, e-posta adresin, parolanın özeti, oturumların, cihaz anahtarların ve bildirimlerin hemen silinir; denetim kaydındaki IP adreslerin de. Üyesi olduğun sunuculardaki işlemlerin, o sunucuların geçmişi olduğu için adın yerine "Silinmiş kullanıcı" yazılarak kalır. Silme işleminin yapıldığı, adın ve adresin olmadan kaydedilir. Silme geri alınamaz.
 
 **Telefonunda kalanlar**
-Oturum anahtarın şifreli olarak, görünüm ayarların ise düz olarak yalnızca telefonunda durur. Kamera yalnızca QR kodu okurken kullanılır, görüntü kaydedilmez veya gönderilmez.
+Oturum anahtarın şifreli olarak, görünüm ayarların ise düz olarak yalnızca telefonunda durur. Kamera yalnızca QR kodu okurken kullanılır, görüntü kaydedilmez veya gönderilmez. Ana ekrana widget eklersen gösterdiği son değerler de telefonunda durur; çıkış yapınca silinir.
 
 **Hakların**
 Verilerinin bir kopyasını, düzeltilmesini veya silinmesini isteyebilir, işlenmesine itiraz edebilirsin. Adını Ayarlar'dan kendin değiştirebilir, hesabını oradan silebilirsin. Diğer istekler için {destek} adresine hesabının e-postasından yaz; istek en geç 30 gün içinde sonuçlandırılır. Yanıttan memnun kalmazsan Kişisel Verileri Koruma Kurulu'na başvurabilirsin.

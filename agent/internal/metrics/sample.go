@@ -29,6 +29,8 @@ type Reading struct {
 	CPU     CPUTime // zero if unknown
 	MemPct  float64
 	DiskPct float64
+	// Memory and Disk are nil if unknown.
+	Memory, Disk *Amount
 	// TempC is nil when the server has no temperature sensor.
 	TempC *float64
 	// Network holds the interfaces that count, by name. It is nil if unknown.

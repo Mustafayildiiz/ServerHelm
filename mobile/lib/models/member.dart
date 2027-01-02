@@ -146,6 +146,7 @@ class MemberPermissions {
     required this.grantable,
     required this.presets,
     required this.services,
+    this.terminal,
   });
 
   factory MemberPermissions.fromJson(Json json) => MemberPermissions(
@@ -154,6 +155,7 @@ class MemberPermissions {
     grantable: json.list('grantable', PermissionGrant.fromJson),
     presets: json.list('presets', PermissionPreset.fromJson),
     services: json.list('services', PermissionService.fromJson),
+    terminal: json.objectOrNull('terminal', TerminalGrant.fromJson),
   );
 
   final Member member;
@@ -167,6 +169,25 @@ class MemberPermissions {
 
   /// Every service of the server, by name.
   final List<PermissionService> services;
+
+  /// `null` from an older backend.
+  final TerminalGrant? terminal;
+}
+
+/// The permission `terminal.open`. It is not in [MemberPermissions.grants], because older
+/// versions of the app could not read it there.
+class TerminalGrant {
+  const TerminalGrant({required this.allowed, required this.canChange});
+
+  factory TerminalGrant.fromJson(Json json) => TerminalGrant(
+    allowed: json.boolean('allowed'),
+    canChange: json.boolean('can_change'),
+  );
+
+  final bool allowed;
+
+  /// Only the owner gives it.
+  final bool canChange;
 }
 
 class Invite {

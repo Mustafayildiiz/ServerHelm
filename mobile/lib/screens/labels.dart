@@ -151,6 +151,28 @@ StatusBadge commandBadge(CommandStatus status) {
   return StatusBadge(kind: kind, label: commandStatusLabel(status), icon: icon);
 }
 
+String terminalLabel(TerminalAvailability terminal) => switch (terminal) {
+  TerminalAvailability.ready => Strings.fullAccess,
+  TerminalAvailability.offline => Strings.notConnected,
+  TerminalAvailability.disabled => Strings.terminalOff,
+  TerminalAvailability.unknown => noValue,
+};
+
+/// Why a terminal has ended (docs/20, 31).
+String terminalEndText(TerminalEndReason reason) => switch (reason) {
+  TerminalEndReason.exit ||
+  TerminalEndReason.closedByUser ||
+  TerminalEndReason.unknown => Strings.terminalEnded,
+  TerminalEndReason.idle => Strings.terminalIdle,
+  TerminalEndReason.maxDuration => Strings.terminalMaxDuration,
+  TerminalEndReason.accessRevoked => Strings.terminalRevoked,
+  TerminalEndReason.serverOffline ||
+  TerminalEndReason.notConnected => Strings.terminalUnreachable,
+  TerminalEndReason.connectionLost => Strings.terminalLost,
+  TerminalEndReason.replaced => Strings.terminalReplaced,
+  TerminalEndReason.serverError => Strings.terminalError,
+};
+
 String roleLabel(Role role) => switch (role) {
   Role.owner => Strings.roleOwner,
   Role.admin => Strings.roleAdmin,
@@ -275,6 +297,25 @@ String auditSentence(AuditLog log) {
     'alert_rule.deleted' => by(Strings.auditRuleDeleted(kind())),
     'alert.acknowledged' => by(Strings.auditAcknowledged(text('title'))),
     'alert.resolved' => by(Strings.auditResolved(text('title'))),
+    // Done on the server itself, by nobody the app knows.
+    'terminal.enabled' => Strings.auditTerminalEnabled,
+    'terminal.disabled' => Strings.auditTerminalDisabled,
+    'terminal.opened' => by(Strings.auditTerminalOpened),
+    'terminal.closed' => by(
+      Strings.auditTerminalClosed(switch (log.metadata['duration_s']) {
+        final num seconds => formatTotalTime(
+          Duration(seconds: seconds.round()),
+        ),
+        _ => noValue,
+      }),
+    ),
+    'terminal.denied' => by(
+      Strings.auditTerminalDenied(switch (log.metadata['reason']) {
+        'forbidden' => Strings.auditNoPermission,
+        'password' => Strings.auditWrongPassword,
+        _ => noValue,
+      }),
+    ),
     _ => unknown,
   };
 }

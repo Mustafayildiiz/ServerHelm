@@ -10,6 +10,7 @@
       "booted_at": "2026-01-19T11:32:00Z",
       "os_info": "Ubuntu 24.04",
       "agent_version": "0.1.0",
+      "terminal": "ready",
       "agent_paired": true,
       "my_role": "owner",
       "capabilities": [
@@ -44,6 +45,21 @@
         "disk_pct": 72.0,
         "temp_c": 54.0
       },
+      "system": {
+        "ping_ms": 42,
+        "power": {
+          "on_battery": false,
+          "battery_pct": 100.0,
+          "battery_health_pct": 73.0
+        },
+        "mem_used_bytes": 10514079941,
+        "mem_total_bytes": 17179869184,
+        "disk_used_bytes": 359703511040,
+        "disk_total_bytes": 500363689984,
+        "net_rx_bps": 9600000,
+        "net_tx_bps": 2400000,
+        "reboot_required": false
+      },
       "created_at": "2026-01-01T14:32:00Z"
     },
     {
@@ -56,6 +72,7 @@
       "booted_at": "2026-01-30T17:32:00Z",
       "os_info": "Debian 13",
       "agent_version": "0.1.0",
+      "terminal": "disabled",
       "agent_paired": true,
       "my_role": "owner",
       "capabilities": [
@@ -90,6 +107,17 @@
         "disk_pct": 91.0,
         "temp_c": 68.5
       },
+      "system": {
+        "ping_ms": 18,
+        "power": null,
+        "mem_used_bytes": 24532853195,
+        "mem_total_bytes": 34359738368,
+        "disk_used_bytes": 4001835778048,
+        "disk_total_bytes": 4398046511104,
+        "net_rx_bps": 800000,
+        "net_tx_bps": 38400000,
+        "reboot_required": true
+      },
       "created_at": "2026-01-10T14:32:00Z"
     },
     {
@@ -102,6 +130,7 @@
       "booted_at": "2025-12-14T14:32:00Z",
       "os_info": "Debian 13",
       "agent_version": "0.1.0",
+      "terminal": "offline",
       "agent_paired": true,
       "my_role": "owner",
       "capabilities": [
@@ -135,6 +164,17 @@
         "mem_pct": 38.0,
         "disk_pct": 83.5,
         "temp_c": null
+      },
+      "system": {
+        "ping_ms": 25,
+        "power": null,
+        "mem_used_bytes": 3264175145,
+        "mem_total_bytes": 8589934592,
+        "disk_used_bytes": 1670742278144,
+        "disk_total_bytes": 2000381018112,
+        "net_rx_bps": 0,
+        "net_tx_bps": 0,
+        "reboot_required": false
       },
       "created_at": "2026-01-17T14:32:00Z"
     }

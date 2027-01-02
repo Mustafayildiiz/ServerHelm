@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -45,7 +46,18 @@ type serverResponse struct {
 	ServiceCount    int64              `json:"service_count"`
 	MemberCount     int64              `json:"member_count"`
 	LatestMetrics   *metricsResponse   `json:"latest_metrics"`
-	CreatedAt       time.Time          `json:"created_at"`
+	System          *systemResponse    `json:"system"`
+	// Terminal is null for members who may not open one.
+	Terminal  *service.TerminalState `json:"terminal"`
+	CreatedAt time.Time              `json:"created_at"`
+}
+
+// systemResponse adds the network speed of the latest sample to what the last
+// heartbeat reported.
+type systemResponse struct {
+	service.HostSystem
+	NetRxBps *int64 `json:"net_rx_bps"`
+	NetTxBps *int64 `json:"net_tx_bps"`
 }
 
 // metricsResponse keeps float32: 61.2 widened to float64 would print as 61.20000076.
@@ -57,7 +69,7 @@ type metricsResponse struct {
 	TempC   *float32  `json:"temp_c"`
 }
 
-func newServerResponse(s service.ServerDetails) serverResponse {
+func newServerResponse(s service.ServerDetails, now time.Time) serverResponse {
 	res := serverResponse{
 		ID:              s.ID,
 		Name:            s.Name,
@@ -88,6 +100,19 @@ func newServerResponse(s service.ServerDetails) serverResponse {
 			res.LatestMetrics.TempC = &s.TempC.Float32
 		}
 	}
+	if slices.Contains(res.Capabilities, authz.TerminalOpen) {
+		state := s.TerminalState(now)
+		res.Terminal = &state
+	}
+	if s.System != nil || s.MetricsTs != nil {
+		res.System = &systemResponse{}
+		if s.System != nil {
+			res.System.HostSystem = *s.System
+		}
+		if s.MetricsTs != nil {
+			res.System.NetRxBps, res.System.NetTxBps = &s.NetRxBps.Int64, &s.NetTxBps.Int64
+		}
+	}
 	return res
 }
 
@@ -110,7 +135,7 @@ func (a *API) listServers(w http.ResponseWriter, r *http.Request) {
 	}
 	items := make([]serverResponse, 0, len(servers))
 	for _, s := range servers {
-		items = append(items, newServerResponse(s))
+		items = append(items, newServerResponse(s, a.clk.Now()))
 	}
 	httpx.JSON(w, http.StatusOK, listResponse[serverResponse]{Items: items})
 }
@@ -137,7 +162,7 @@ func (a *API) createServer(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusCreated, newServerResponse(server))
+	httpx.JSON(w, http.StatusCreated, newServerResponse(server, a.clk.Now()))
 }
 
 func (a *API) getServer(w http.ResponseWriter, r *http.Request) {
@@ -151,7 +176,7 @@ func (a *API) getServer(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, newServerResponse(server))
+	httpx.JSON(w, http.StatusOK, newServerResponse(server, a.clk.Now()))
 }
 
 func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
@@ -185,7 +210,7 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, newServerResponse(server))
+	httpx.JSON(w, http.StatusOK, newServerResponse(server, a.clk.Now()))
 }
 
 func (a *API) deleteServer(w http.ResponseWriter, r *http.Request) {

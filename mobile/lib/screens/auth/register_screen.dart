@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/routes.dart';
 import '../../core/strings.dart';
+import '../../core/theme/theme.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_providers.dart';
 import '../../services/session.dart';
@@ -92,6 +94,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           busy: form.busy,
           wait: form.wait,
           onPressed: _submit,
+        ),
+        const SizedBox(height: AppSpacing.s12),
+        const PageNote(Strings.registerTerms),
+        Wrap(
+          spacing: AppSpacing.s24,
+          children: [
+            for (final (label, route) in const [
+              (Strings.titleTerms, AppRoutes.terms),
+              (Strings.titlePrivacy, AppRoutes.privacy),
+            ])
+              AppLink.small(
+                label: label,
+                // The page would stay open when the session begins.
+                onPressed: form.busy ? null : () => context.push(route),
+              ),
+          ],
         ),
         AppLink.small(
           label: Strings.toLogin,

@@ -148,9 +148,48 @@ enum Capability implements ApiEnum {
   alertManage('alert.manage'),
   alertAck('alert.ack'),
   reportView('report.view'),
-  auditRead('audit.read');
+  auditRead('audit.read'),
+  terminalOpen('terminal.open');
 
   const Capability(this.code);
+
+  @override
+  final String code;
+}
+
+/// Whether the terminal of a server can be opened (`Server.terminal`).
+enum TerminalAvailability implements ApiEnum {
+  /// Nobody has enabled it on the server.
+  disabled('disabled'),
+  offline('offline'),
+  ready('ready'),
+  unknown(_unknown);
+
+  const TerminalAvailability(this.code);
+  factory TerminalAvailability.parse(String code) =>
+      enumFromCode(values, code, unknown);
+
+  @override
+  final String code;
+}
+
+/// Why a terminal has ended (docs/20, Bağlantı).
+enum TerminalEndReason implements ApiEnum {
+  exit('exit'),
+  closedByUser('closed_by_user'),
+  idle('idle'),
+  maxDuration('max_duration'),
+  accessRevoked('access_revoked'),
+  serverOffline('server_offline'),
+  notConnected('not_connected'),
+  connectionLost('connection_lost'),
+  replaced('replaced'),
+  serverError('server_error'),
+  unknown(_unknown);
+
+  const TerminalEndReason(this.code);
+  factory TerminalEndReason.parse(String code) =>
+      enumFromCode(values, code, unknown);
 
   @override
   final String code;

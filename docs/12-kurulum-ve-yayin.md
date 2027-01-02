@@ -70,6 +70,7 @@ Gerçek sunucu ve Docker olmadan ajan gibi davranır; Windows'ta da çalışır.
 |---|---|
 | `--url` | Backend adresi. Varsayılan `http://localhost:8080` |
 | `--cpu 95` | CPU'yu bu yüzdede sabit tutar (0-100); eşik uyarısını denemek için. Verilmezse bütün metrikler varsayılan uyarı eşiklerinin altında dalgalanır |
+| `--battery 64` | Fişi çekilmiş, %64 şarjlı bir laptop gibi davranır; verilmezse pil yoktur |
 | `--fail-rate 0.3` | Komutların bu oranı `failed` döner (0-1; `1` hepsi) ve servis değişmez |
 | `--offline-after 2m` | Bağlandıktan bu süre sonra çevrimdışı olur: istek göndermeyi keser ve kapanır. Yeniden başlatılınca aynı anahtarla bağlanır |
 | `--state-dir` | Anahtarın klasörü. Varsayılan Windows'ta `%AppData%\serverhelm`, Linux'ta `~/.config/serverhelm` |
@@ -175,7 +176,7 @@ Kullanıcıya duyurulacak bir yayında `mobile/pubspec.yaml` ve `appVersion` bir
 3. Gönderim başarısız olursa yayın geçerli kalır, iş akışı uyarı yazar. Gizli değer yoksa adım atlanır.
 
 Uygulama tarafı:
-- Oturum açık ve push varken `app-updates` konusuna abone olur. Çıkışta cihaz token'ı silindiği için abonelik de biter.
+- Oturum açık ve push varken `app-updates` konusuna abone olur. Çıkışta önce abonelik bitirilir, sonra cihaz token'ı silinir.
 - Açılışta ve öne gelince, **en çok günde bir kez** `https://api.github.com/repos/Mustafayildiiz/ServerHelm/releases/latest` adresinden release adını okur; bildirim gelince hemen bakar. Sonuç cihazda saklanır. Hata olursa sessiz kalır.
 - Yalnızca sürüm numarası karşılaştırılır, yapı numarası değil. Ad çözümlenemezse yeni sürüm yok sayılır.
 - İndirme adresi sabittir: `https://github.com/Mustafayildiiz/ServerHelm/releases/latest/download/ServerHelm.apk`. Tarayıcıda açılır; uygulama APK'yı kendisi indirmez ve kurmaz.
@@ -202,13 +203,15 @@ Gereken: systemd ile çalışan amd64 veya arm64 Linux. Docker zorunlu değildir
 cd agent
 $env:CGO_ENABLED = "0"; $env:GOOS = "linux"
 $env:GOARCH = "amd64"; go build -trimpath -ldflags "-s -w -X main.version=1.0.0" -o bin/serverhelm-agent-linux-amd64 ./cmd/agent
+go build -trimpath -ldflags "-s -w -X main.version=1.0.0" -o bin/serverhelm-terminal-linux-amd64 ./cmd/terminal
 $env:GOARCH = "arm64"; go build -trimpath -ldflags "-s -w -X main.version=1.0.0" -o bin/serverhelm-agent-linux-arm64 ./cmd/agent
+go build -trimpath -ldflags "-s -w -X main.version=1.0.0" -o bin/serverhelm-terminal-linux-arm64 ./cmd/terminal
 Remove-Item Env:CGO_ENABLED, Env:GOOS, Env:GOARCH
 cd ..
 ```
-**2. Kopyala.** Üç dosya sunucuda aynı klasörde durur; dosya adları değiştirilmez.
+**2. Kopyala.** Dört dosya sunucuda aynı klasörde durur; dosya adları değiştirilmez.
 ```powershell
-scp deploy/agent/install.sh deploy/agent/serverhelm-agent.service agent/bin/serverhelm-agent-linux-amd64 kullanici@sunucu:
+scp deploy/agent/install.sh deploy/agent/serverhelm-agent.service agent/bin/serverhelm-agent-linux-amd64 agent/bin/serverhelm-terminal-linux-amd64 kullanici@sunucu:
 ```
 **3. Kur ve eşleştir (sunucuda).**
 ```bash
@@ -233,6 +236,19 @@ sudo systemctl status serverhelm-agent
 - Durdurma ve yeniden başlatma, süren bir komut varsa onun bitmesini bekler (yaklaşık 65 sn; systemd sınırı 90 sn).
 - Servis yalnızca `STATE_DIR`'e yazabilir. `/home` salt okunurdur, bu yüzden `DISK_PATH` orada olabilir; ancak `serverhelm` kullanıcısının giremediği bir klasörün **içi** ölçülemez.
 - **Betiğin testi** (derlemeden sonra, Git Bash'te, deponun kökünde): `MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/repo:ro" ubuntu:24.04 bash /repo/deploy/agent/install_test.sh`
+
+**Terminali açma (isteğe bağlı).** `install.sh` terminal programını kopyalar ama açmaz. Ne yaptığı ve riskleri: [20](20-terminal.md).
+```bash
+sudo serverhelm-agent terminal enable              # sudo'yu çalıştıran kullanıcıyla; başka biri için --user AD
+serverhelm-agent terminal status
+sudo serverhelm-agent terminal disable
+```
+- `enable`, seçilen kullanıcı `sudo`'yu parolasız kullanabiliyorsa veya `docker`, `lxd`, `incus-admin` gruplarından birindeyse uyarır ve onay ister. Onay sorulamayan yerde `--yes` gerekir.
+- Açıkken `/etc/systemd/system/serverhelm-terminal.service` ve `/var/lib/serverhelm-terminal` oluşur; `disable` ve `--uninstall` ikisini de siler. Loglar: `sudo journalctl -u serverhelm-terminal` (yazılanlar loga girmez).
+- Güncelleme açık terminali korur ve yeniden başlatır; o anki oturumlar kapanır, `tmux` içindeki işler sürer. Ajan yeniden eşleştirilirse terminal de yeniden açılır.
+- `agent.env` içinde adres `SERVERHELM_URL=…` biçiminde olmalıdır; systemd, ajanın kabul ettiği `export SERVERHELM_URL=…` satırını okumaz.
+- `/etc/passwd` içinde olmayan (LDAP gibi) kullanıcılar seçilemez.
+- Sunucu olmadan denemek için simülatör: `go run ./cmd/agent-sim --terminal`; kabuk yerine yazılanı geri yazar.
 
 **WSL2'de geliştirme**
 - systemd: `/etc/wsl.conf` içine `[boot]` altında `systemd=true`.

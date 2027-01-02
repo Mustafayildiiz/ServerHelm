@@ -60,6 +60,12 @@ final _preference = NotificationPreference.fromJson(
 
 final _calls = <_Call>[
   _call(
+    'POST /servers/{}/terminal',
+    (api) => api.terminals.open('ID', password: 'test-password'),
+    answer: {'session_id': '2', 'expires_at': '2030-01-31T14:32:00Z'},
+    body: {'password': 'test-password'},
+  ),
+  _call(
     'POST /auth/register',
     (api) => api.auth.register(
       displayName: 'Derya',
@@ -489,6 +495,8 @@ void main() {
     expect({
       for (final entry in _calls) entry.endpoint,
       'POST /auth/refresh',
+      // A WebSocket, see terminal_repository_test.dart.
+      'GET /terminal/{}/stream',
       // The app saves the preset and the permissions together.
       'PATCH /servers/{}/members/{}',
     }, _documentedEndpoints());

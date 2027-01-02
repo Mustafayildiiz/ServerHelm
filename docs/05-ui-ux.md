@@ -58,6 +58,7 @@ Yatayda sayfanın başlığı, ana aracı (arama, dönem veya ana düğme) ve ü
 | 28 | Yardım ve destek | `/help` | herkes, oturumsuz da | yok | - |
 | 29 | Hakkında | `/about` | herkes, oturumsuz da | yok | - |
 | 30 | Gizlilik politikası / Kullanım şartları | `/legal/privacy`, `/legal/terms` | herkes, oturumsuz da | yok | - |
+| 31 | Terminal | `/servers/:id/terminal` | `terminal.open` | yok | `GET servers/:id`, `POST servers/:id/terminal`, `GET terminal/:session_id/stream` (WebSocket) |
 
 Derin bağlantılar: `https://<alan-adı>/davet/{kod}` → 25, `https://<alan-adı>/sifirla/{token}` → 20.
 
@@ -77,6 +78,7 @@ Derin bağlantılar: `https://<alan-adı>/davet/{kod}` → 25, `https://<alan-ad
 - **20:** Oturum açıkken link gelirse de çalışır; başarıda yerel oturum silinir.
 - **25:** Kod alanı → önizleme (sunucu adı, rol, davet eden) → **Katıl**. `already_member` ise "Zaten üyesin" ve sunucuya git düğmesi.
 - **26:** Yalnızca ekran 9'daki eylemler; kabuk değildir. Öneriler `capabilities` ∩ servis durumu. Servis adları sunucunun listesinden gelir, hiçbir oyuna özel komut yoktur.
+- **31:** Gerçek kabuktur ve 26'dan ayrıdır. Her açılışta parola istenir, hiçbir şey cihaza yazılmaz, ekran görüntüsü alınamaz. Kurallar: [20](20-terminal.md).
 
 ## Durumlar
 Görüntüleri [17](17-ekran-ayrintilari.md) ve [18](18-metinler.md)'de; aşağıdakiler Figma düğüm kimlikleridir.
@@ -108,13 +110,14 @@ Diğer ekranların yükleniyor, boş ve hata durumları aynı `State/Feedback` b
 ## Yenileme
 | Ekran | Ne zaman yenilenir |
 |---|---|
-| Tüm veri ekranları (26 hariç) | Açılışta, uygulama öne gelince, aşağı çekince |
+| Tüm veri ekranları (26 ve açık terminal hariç) | Açılışta, uygulama öne gelince, aşağı çekince |
 | 3, 4, 6, 8, 11 | Ayrıca görünürken 30 sn'de bir |
 | 3, Son 24 saat grafiği | Ekranla birlikte değil, görünürken 5 dakikada bir (veri aralığı kadar) |
 | 3 ve 17, yeni sürüm | Açılışta ve öne gelince, en çok günde bir kez; yeni sürüm bildirimi gelince hemen |
 | 7 | Ayrıca 1 saat aralığında 30 sn'de bir |
 | 9 | Kendiliğinden **yenilenmez**; yalnızca etkin komut varken komut 2 sn'de bir sorulur, komut bitince ve 403'te servis yeniden yüklenir |
 | 24 | Push ile açılınca ve onayla/çöz sonrası |
+| 31 | Terminal kapalı veya bağlı değilken 10 sn'de bir; kullanılabilir olunca parola sayfası açılır |
 | 26 | Servis listesi: açılışta, uygulama öne gelince, `status` ile, komut bitince ve 403'te. Etkin komut veya log varken 2 sn'de bir sorulur. Aşağı çekince yenileme yoktur |
 
 Arka planda sorgu yapılmaz. Zamanlı yenileme hata verirse eldeki veri korunur, tam ekran hata gösterilmez.
@@ -137,7 +140,7 @@ Figma bileşen adı Flutter widget adının temelidir (`Card/Server` → `Server
 | Durum ekranlarında "Rol: …" hapı | Yok | Yalnızca anlatım içindi |
 | Sunucu listesinde filtre düğmesi (dikey ve yatay) | Yok | Çipler yeterli |
 | Bileşen görsellerinde "siz" | Hep "sen" | Dil kuralı |
-| Ekran 25, 27-30 ve ekran 24'ün yatay hâli yok | Mevcut bileşenlerle kurulur | Figma'da çizilmedi |
+| Ekran 25, 27-30 ve ekran 24'ün yatay hâli yok | Mevcut bileşenlerle kurulur | Figma'da çizilmedi; 27-30'un görselleri uygulamadan üretildi |
 
 ## Demo senaryosu
 Hazırlık: sahip gerçek telefonda, operatör Google Play'li emülatörde. Operatörün `minecraft` için başlat/durdur izni var, `jellyfin` için durdur izni var.

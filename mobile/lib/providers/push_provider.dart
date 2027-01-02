@@ -10,23 +10,35 @@ import 'alert_providers.dart';
 import 'app_providers.dart';
 import 'notification_providers.dart';
 import 'server_providers.dart';
+import 'update_provider.dart';
 
 /// `main` supplies the one of Firebase. The fake API and tests have no push.
 final pushServiceProvider = Provider<PushService>((_) => const NoPushService());
 
-/// A push message for the screen: one to show, or one whose alert has to be opened.
+/// A push message for the screen: one to show, or one that was tapped.
 sealed class PushEvent {
-  const PushEvent(this.message);
-
-  final PushMessage message;
+  const PushEvent();
 }
 
 final class PushReceived extends PushEvent {
-  const PushReceived(super.message);
+  const PushReceived(this.message);
+
+  final AlertPush message;
 }
 
+/// The new version has to be downloaded.
+final class UpdateOpened extends PushEvent {
+  const UpdateOpened({required this.isSignedIn});
+
+  /// Without a verified user there is no overview to show behind the browser.
+  final bool isSignedIn;
+}
+
+/// The alert has to be opened.
 final class PushOpened extends PushEvent {
-  const PushOpened(super.message, {required this.startedApp});
+  const PushOpened(this.message, {required this.startedApp});
+
+  final AlertPush message;
 
   /// The tap started the app, or the user had to sign in first: there is no page to go
   /// back to.
@@ -52,12 +64,15 @@ class PushController extends Notifier<bool> {
   /// The session that [_register] has finished for.
   int? _registered;
 
+  /// The session that [_subscribe] has finished for.
+  int? _subscribed;
+
   /// The session that the user was asked for the permission in. The question itself takes
   /// the app out of the front, so [resumed] must not lead to the next one.
   int? _asked;
 
   /// A tap from before the user was signed in.
-  PushMessage? _waiting;
+  AlertPush? _waiting;
 
   /// Creating and deleting the token must not overtake each other.
   Future<void> _tokenWork = Future.value();
@@ -88,15 +103,21 @@ class PushController extends Notifier<bool> {
     if (!await _push.start() || !ref.mounted) return;
     state = true;
     subscriptions.addAll([
-      _push.newTokens.listen(_send),
+      _push.newTokens.listen((token) {
+        _send(token).ignore();
+        // The subscription may have ended with the old one.
+        _subscribe();
+      }),
       _push.received.listen(_received),
       _push.opened.listen((message) => _opened(message, startedApp: false)),
     ]);
     if (_session == null) {
       // The last sign-out may have had no connection.
+      _unsubscribe();
       _deleteToken();
     } else {
       _register();
+      _subscribe();
     }
     try {
       final message = await _push.launchMessage();
@@ -117,10 +138,15 @@ class PushController extends Notifier<bool> {
     if (session is SignedOut) {
       _waiting = null;
       _registered = null;
+      _subscribed = null;
       ref.read(deviceTokenProvider.notifier).clear();
-      if (state && before != null) _deleteToken();
+      if (state && before != null) {
+        _unsubscribe();
+        _deleteToken();
+      }
     } else if (_session != null && _session != before) {
       _register();
+      _subscribe();
       if (_waiting case final message?) {
         _waiting = null;
         _events.add(PushOpened(message, startedApp: true));
@@ -133,6 +159,7 @@ class PushController extends Notifier<bool> {
     // The user may come from the settings of the phone.
     ref.invalidate(notificationsAllowedProvider);
     if (_session != _registered) _register();
+    if (_session != _subscribed) _subscribe();
   }
 
   void _register() {
@@ -174,6 +201,24 @@ class PushController extends Notifier<bool> {
     }
   }
 
+  /// Tells this device about new versions of the app.
+  void _subscribe() {
+    if (!state) return;
+    final session = _session;
+    _subscribed = null;
+    _queue(() async {
+      if (session == null || session != _session) return;
+      await _push.subscribe(updateTopic);
+      if (session == _session) _subscribed = session;
+    });
+  }
+
+  /// Deleting the token should be enough. Firebase repeats a subscription that had no
+  /// connection though, and would do so for the next token.
+  void _unsubscribe() => _queue(() async {
+    if (_session == null) await _push.unsubscribe(updateTopic);
+  });
+
   void _deleteToken() => _queue(() async {
     // Somebody has signed in again: the token moves to that user.
     if (_session == null) await _push.deleteToken();
@@ -190,6 +235,19 @@ class PushController extends Notifier<bool> {
   }
 
   void _received(PushMessage message) {
+    switch (message) {
+      case UpdatePush():
+        // The row that appears is enough.
+        _checkUpdate();
+      case AlertPush():
+        _receivedAlert(message);
+    }
+  }
+
+  void _checkUpdate() =>
+      ref.read(updateProvider.notifier).check(now: true).ignore();
+
+  void _receivedAlert(AlertPush message) {
     if (_session == null) return;
     ref
       ..invalidate(unreadCountProvider)
@@ -204,6 +262,16 @@ class PushController extends Notifier<bool> {
   }
 
   void _opened(PushMessage message, {required bool startedApp}) {
+    switch (message) {
+      case UpdatePush():
+        _checkUpdate();
+        _events.add(UpdateOpened(isSignedIn: _session != null));
+      case AlertPush():
+        _openedAlert(message, startedApp: startedApp);
+    }
+  }
+
+  void _openedAlert(AlertPush message, {required bool startedApp}) {
     if (_session == null) {
       _waiting = message;
       return;

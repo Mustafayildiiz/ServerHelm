@@ -25,6 +25,7 @@ Gereksinim → modül → uç → tablo → ekran → iş paketi. [İş paketler
 | FR-22 | telemetri | - (arka plan işi) | metric_rollups | - | B-8 |
 | FR-23 | raporlar | `servers/{id}/reports` | server_status_events, commands, alerts, audit_logs | 15 | B-10, M-8 |
 | FR-24 | telemetri | `agent/v1/metrics` | metric_samples | - | A-2, B-8 |
+| FR-25 | telemetri | `agent/v1/heartbeat`, `servers`, `servers/{id}` | servers, metric_samples | 3, 6 | B-15, A-10, M-20 |
 | FR-30 | telemetri | `PUT agent/v1/services`, `servers/{id}/services` | services, service_events | 3, 8 | B-7, A-3, M-5, M-13 |
 | FR-31 | komut-kuyrugu | `services/{id}/commands` | commands | 3, 9 | B-7, A-4, M-5, M-13 |
 | FR-32 | komut-kuyrugu | `commands/poll`, `ack`, `result`, `GET commands/{id}` | commands, command_results | 3, 6, 9 | B-7, A-4, M-5, M-13 |
@@ -33,6 +34,7 @@ Gereksinim → modül → uç → tablo → ekran → iş paketi. [İş paketler
 | FR-36 | komut-kuyrugu | `servers/{id}/commands` | commands | 3, 9 | B-7, M-5, M-13 |
 | FR-37 | komut-kuyrugu | `services/{id}/commands`, `services/{id}/logs`, `GET commands/{id}` | commands, command_results | 26 | M-10 |
 | FR-38 | telemetri | `PUT agent/v1/services`, `servers/{id}/services`, `services/{id}/commands` | services.group_name | 8 | B-11, A-8, M-11 |
+| FR-39 | [20](20-terminal.md) | `servers/{id}/terminal`, `terminal/{session_id}/stream` | agents, member_permissions, audit_logs | 6, 13, 31 | B-14, A-9, M-17 |
 | FR-40 | rol-yonetimi | `members`, `members/{user_id}/permissions` | server_members, member_permissions | 12, 13 | B-6, M-6, B-12, M-12 |
 | FR-41 | rol-yonetimi | `members/{user_id}/permissions` | member_permissions, service_permissions | 13 | B-6, M-6, B-12, M-12 |
 | FR-42 | rol-yonetimi | `POST invites` | invite_links | 14 | B-6, M-6 |
@@ -49,6 +51,7 @@ Gereksinim → modül → uç → tablo → ekran → iş paketi. [İş paketler
 | FR-55 | uyarilar-ve-bildirimler | `GET alerts/{id}` | alerts | 24 | B-9, M-7 |
 | FR-56 | - ([12](12-kurulum-ve-yayin.md#yeni-sürüm-bildirimi)) | FCM konusu `app-updates` | - | 3 | M-14 |
 | FR-57 | - ([12](12-kurulum-ve-yayin.md#yeni-sürüm-bildirimi)) | GitHub `releases/latest` | - | 3, 17 | M-14 |
+| FR-58 | uyarilar-ve-bildirimler, komut-kuyrugu | `GET servers`, `servers/{id}/services`, `GET alerts`, `services/{id}/commands`, `GET commands/{id}` | - | widget'lar | M-18 |
 | FR-60 | denetim-kaydi | tüm değiştirici uçlar | audit_logs | 16 | B-4 ve sonrası |
 | FR-61 | denetim-kaydi | `servers/{id}/audit-logs` | audit_logs | 16 | B-10, M-8 |
 | FR-62 | denetim-kaydi | `services/{id}/commands`, `logs` | audit_logs | 16 | B-7, M-8 |

@@ -45,13 +45,15 @@ Rol kimlikleri seed'de sabittir: `owner` = `00000000-0000-0000-0000-000000000001
 **invite_links**: id · server_id FK→servers · role_id FK→roles · code_hash UNIQUE · expires_at · max_uses int (1-50) · used_count int DEFAULT 0 · created_by FK→users · revoked_at? · created_at · `CHECK (used_count <= max_uses)`
 
 ## Altyapı
-**servers**: id · name (1-60) · description? (en çok 200) · owner_id FK→users (yalnızca bilgi; yetki `server_members`'tan okunur) · status (`pending|online|offline`) · last_seen_at? · booted_at? · os_info? · created_at
+**servers**: id · name (1-60) · description? (en çok 200) · owner_id FK→users (yalnızca bilgi; yetki `server_members`'tan okunur) · status (`pending|online|offline`) · last_seen_at? · booted_at? · os_info? · system_info? jsonb · created_at
+- `system_info`: heartbeat'teki son [`HostSystem`](11-api-sozlesmesi.md#ajan-apisi--agentv1) değeri. Her heartbeat'te bütünüyle değişir, geçmişi tutulmaz; heartbeat bu alanı taşımıyorsa (eski ajan) NULL olur.
 
 **server_status_events**: id · server_id FK→servers · status (`online|offline`) · occurred_at
 - Çalışma süresi raporunun kaynağıdır; yalnızca durum **değişince** yazılır. `offline` için `occurred_at` = son heartbeat zamanı.
 - İndeks: `(server_id, occurred_at)`
 
-**agents**: id · server_id? FK→servers (onaya kadar NULL) · token_hash? UNIQUE · pairing_code_hash? · pairing_secret_hash · pairing_expires_at · paired_at? · version? · last_heartbeat_at? · revoked_at? · created_at
+**agents**: id · server_id? FK→servers (onaya kadar NULL) · token_hash? UNIQUE · pairing_code_hash? · pairing_secret_hash · pairing_expires_at · paired_at? · version? · last_heartbeat_at? · revoked_at? · created_at · terminal_token_hash? UNIQUE (SHA-256) · terminal_enabled_at? · terminal_last_seen_at?
+- `terminal_*`: [terminal programının](20-terminal.md) anahtarı ve son `poll` zamanı. Açık oturum bellekte, geçmişi denetim kaydındadır; tablosu yoktur.
 - `UNIQUE (server_id) WHERE revoked_at IS NULL`
 - `UNIQUE (pairing_code_hash) WHERE pairing_code_hash IS NOT NULL`; kod kullanılınca NULL yapılır.
 

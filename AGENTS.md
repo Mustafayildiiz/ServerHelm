@@ -24,7 +24,7 @@ ServerHelm: ev sunucularını mobilden izleme ve yetki bazlı paylaşma uygulama
 
 ## Değişmez kurallar
 - Yetki kararı yalnızca backend'de, yalnızca `Authorizer` ile. Üye değilse 404, izinsizse 403.
-- Ajan keyfi komut çalıştırmaz; `os/exec` yasak; yalnızca sunucu sahibinin paylaştığı konteyner (`serverhelm.enable=true` etiketli veya `serverhelm-agent add` ile eklenmiş).
+- Ajan keyfi komut çalıştırmaz; `os/exec` yasak (tek istisna, sunucuda ayrıca açılan `serverhelm-terminal`: [20](docs/20-terminal.md)); yalnızca sunucu sahibinin paylaştığı konteyner (`serverhelm.enable=true` etiketli veya `serverhelm-agent add` ile eklenmiş).
 - Parola, token ve kodlar yalnızca hash'li saklanır; loga, denetim kaydına, repoya yazılmaz.
 - Gerçek alan adı, anahtar, `.env`, `.env.production`, `google-services.json`, `fcm.json` commit edilmez.
 - V2 özellikleri (zamanlanmış görev, yedek, oyuncu sayısı, AI) yapılmaz.

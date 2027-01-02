@@ -23,11 +23,18 @@ const moduleRoot = "../.."
 var forbiddenImports = []string{
 	"os/exec", "golang.org/x/sys/execabs", "plugin", "C",
 	"github.com/shirou/gopsutil/v4/docker", "github.com/shirou/gopsutil/v4/host",
+	"github.com/creack/pty",
 }
+
+// The terminal program is not the agent (docs/20-terminal.md). Only these folders may
+// start programs, and no other program may depend on them.
+var terminalOnly = []string{"cmd/terminal", "internal/shell"}
 
 var forbiddenCalls = map[string][]string{
 	"os":      {"StartProcess"},
 	"syscall": {"Exec", "ForkExec", "StartProcess"},
+	// The session bus of D-Bus is started on demand; that of the system is not.
+	"github.com/godbus/dbus/v5": {"ConnectSessionBus", "SessionBus", "SessionBusPrivate", "SessionBusPrivateHandler", "SessionBusPrivateNoAutoStartup"},
 }
 
 // Time is read and waited for through package clock, tests never sleep.
@@ -49,7 +56,11 @@ func check(name string, source []byte) ([]string, error) {
 		problems = append(problems, fmt.Sprintf("%s: %s is forbidden", fset.Position(pos), what))
 	}
 
-	calls := []map[string][]string{forbiddenCalls}
+	var imports []string
+	var calls []map[string][]string
+	if !slices.Contains(terminalOnly, path.Dir(name)) {
+		imports, calls = forbiddenImports, append(calls, forbiddenCalls)
+	}
 	if path.Dir(name) != "internal/clock" {
 		calls = append(calls, forbiddenTimeCalls)
 	}
@@ -59,7 +70,7 @@ func check(name string, source []byte) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		if slices.Contains(forbiddenImports, imported) {
+		if slices.Contains(imports, imported) {
 			report(spec.Pos(), "import of "+imported)
 		}
 		for _, c := range calls {
@@ -67,7 +78,7 @@ func check(name string, source []byte) ([]string, error) {
 			if !ok {
 				continue
 			}
-			local := imported
+			local := path.Base(strings.TrimSuffix(imported, "/v5"))
 			if spec.Name != nil {
 				local = spec.Name.Name
 			}
@@ -117,6 +128,46 @@ func TestAgentSourceFollowsPolicy(t *testing.T) {
 	}
 }
 
+// reach returns every folder of the module that the program in dir is built from.
+func reach(t *testing.T, root fs.FS, module, dir string) []string {
+	t.Helper()
+	found := []string{dir}
+	for i := 0; i < len(found); i++ {
+		files, err := fs.Glob(root, found[i]+"/*.go")
+		if err != nil || len(files) == 0 {
+			t.Fatalf("no source in %s: %v", found[i], err)
+		}
+		for _, name := range files {
+			source, err := fs.ReadFile(root, name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			file, err := parser.ParseFile(token.NewFileSet(), name, source, parser.ImportsOnly)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, spec := range file.Imports {
+				imported, ok := strings.CutPrefix(strings.Trim(spec.Path.Value, `"`), module+"/")
+				if ok && !slices.Contains(found, imported) {
+					found = append(found, imported)
+				}
+			}
+		}
+	}
+	return found
+}
+
+func TestOnlyTheTerminalCanStartPrograms(t *testing.T) {
+	const module = "github.com/Mustafayildiiz/ServerHelm/agent"
+	root := os.DirFS(moduleRoot)
+	for program, want := range map[string]bool{"cmd/agent": false, "cmd/agent-sim": false, "cmd/terminal": true} {
+		folders := reach(t, root, module, program)
+		if got := slices.Contains(folders, "internal/shell"); got != want || len(folders) < 5 {
+			t.Errorf("%s uses internal/shell: %v, want %v; folders %v", program, got, want, folders)
+		}
+	}
+}
+
 func TestCheckFindsViolations(t *testing.T) {
 	tests := []struct {
 		name, file, source string
@@ -133,6 +184,11 @@ func TestCheckFindsViolations(t *testing.T) {
 		{"dot import", "cmd/agent/x.go", `import . "syscall"; var _ = Exec`, 1},
 		{"time", "cmd/agent/x.go", `import "time"; var _, _ = time.Now, time.Sleep`, 2},
 		{"time in clock", "internal/clock/clock.go", `import "time"; var _ = time.Now`, 0},
+		{"shell", "internal/shell/x.go", `import "os/exec"; var _ = exec.Command`, 0},
+		{"time in shell", "internal/shell/x.go", `import "time"; var _ = time.Now`, 1},
+		{"terminal", "cmd/agent/x.go", `import "github.com/creack/pty"; var _ = pty.Start`, 1},
+		{"session bus", "internal/x/x.go", `import "github.com/godbus/dbus/v5"; var _ = dbus.SessionBus`, 1},
+		{"system bus", "internal/x/x.go", `import "github.com/godbus/dbus/v5"; var _ = dbus.ConnectSystemBus`, 0},
 		{"exec in clock", "internal/clock/clock.go", `import "os/exec"; var _ = exec.Command`, 1},
 		{"allowed", "cmd/agent/x.go", `import ("os"; "time"); var _, _ = os.Open, time.Second`, 0},
 	}

@@ -22,9 +22,14 @@
 | `alert_rule.created`, `alert_rule.deleted` | success | `alert_rule` | `metric` |
 | `alert_rule.updated` | success | `alert_rule` | `metric`, `changes` |
 | `alert.acknowledged`, `alert.resolved` | success | `alert` | `title` (yalnızca kullanıcı eylemi) |
+| `terminal.enabled`, `terminal.disabled` | success | `agent` | `name` (sunucu adı); kişi yoktur, işlem sunucuda yapılmıştır |
+| `terminal.opened` | success | `server` | `name`, `session_id` |
+| `terminal.closed` | success | `server` | `name`, `session_id`, `reason`, `duration_s` |
+| `terminal.denied` | denied | `server` | `name`, `reason` (`forbidden`, `password`) |
 | `account.password_changed`, `account.password_reset`, `account.deleted` | success | - | boş; `server_id = NULL`, arayüzde gösterilmez |
 
 - `changes`: `{"alan": {"old": …, "new": …}}`, yalnızca değişen alanlar. `member.permissions_changed`'da alan yetki kodudur, değer `"none"`, `"all"` veya servis adlarının listesidir. `action`: `start`, `stop`, `restart`, `logs_tail`. Roller İngilizce koduyla yazılır.
+- `terminal.open` değişikliği `member.permissions_changed` içindedir. Backend çökerse o anki terminallerin `closed` kaydı yazılmaz.
 - `member` hedefinde `target_id` kullanıcı kimliğidir. `target_id` silinmiş kaydı gösterebilir (yabancı anahtar değildir).
 - `q` araması: kullanıcının görünen adı ile `name`, `service_name`, `member_name`, `title` anahtarlarında, büyük/küçük harf duyarsız.
 - Ekran cümleleri: [18](../18-metinler.md#denetim-cümleleri).

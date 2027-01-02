@@ -49,12 +49,14 @@ const (
 const usageText = `Kullanım: agent-sim [seçenekler]
 
 Gerçek sunucu ve Docker olmadan ajan gibi davranır: eşleşir, sahte metrik ve
-servis gönderir, komutlara yanıt verir.
+servis gönderir, komutlara yanıt verir. --terminal ile sahte bir terminal de açar.
 
 Seçenekler:
   --url ADRES           Backend adresi (varsayılan: http://localhost:8080)
   --cpu YÜZDE           CPU'yu bu değerde sabit tutar, 0-100
+  --battery YÜZDE       Fişi çekilmiş bir laptop gibi davranır, 0-100
   --fail-rate ORAN      Komutların bu oranı başarısız olur, 0-1 (1: hepsi)
+  --terminal            Terminali açar; kabuk yerine yazılanı geri yazar
   --offline-after SÜRE  Bağlandıktan bu süre sonra çevrimdışı olur, ör. 2m
   --state-dir KLASÖR    Anahtarın klasörü; içinde agent-sim klasörü açılır
 
@@ -75,8 +77,10 @@ type options struct {
 	url          string
 	stateDir     string
 	cpu          float64 // percent or changingCPU
+	battery      float64 // percent or noBattery
 	failRate     float64
 	offlineAfter time.Duration // 0 means never
+	terminal     bool
 }
 
 func main() {
@@ -102,14 +106,16 @@ func realMain() int {
 }
 
 func (a *app) run(ctx context.Context, args []string) int {
-	opts := options{cpu: changingCPU}
+	opts := options{cpu: changingCPU, battery: noBattery}
 	flags := flag.NewFlagSet("agent-sim", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&opts.url, "url", "http://localhost:8080", "")
 	flags.StringVar(&opts.stateDir, "state-dir", a.stateDir, "")
 	flags.Func("cpu", "", numberUpTo(100, &opts.cpu))
+	flags.Func("battery", "", numberUpTo(100, &opts.battery))
 	flags.Func("fail-rate", "", numberUpTo(1, &opts.failRate))
 	flags.DurationVar(&opts.offlineAfter, "offline-after", 0, "")
+	flags.BoolVar(&opts.terminal, "terminal", false, "")
 	err := flags.Parse(args)
 	if errors.Is(err, flag.ErrHelp) {
 		a.stdout.Println(usageText)
@@ -166,12 +172,15 @@ func (a *app) simulate(ctx context.Context, client *api.Client, opts options) in
 		Logger: logger,
 		Tasks: []session.Task{
 			session.Heartbeat(a.clock, serverClock, logger, func() api.HeartbeatRequest {
-				return api.HeartbeatRequest{Version: version, OSInfo: osInfo, BootedAt: &bootedAt}
+				return api.HeartbeatRequest{Version: version, OSInfo: osInfo, BootedAt: &bootedAt, System: system(a.clock.Now(), opts.battery)}
 			}),
 			docker.Sync(services, a.clock, logger),
 			command.Run(services, a.clock, serverClock, logger),
 			sendMetrics(a.clock, logger, opts.cpu),
 		},
+	}
+	if opts.terminal {
+		runner.Tasks = append(runner.Tasks, echoTerminal(client, a.clock, logger))
 	}
 	if opts.offlineAfter > 0 {
 		runner.Tasks = append(runner.Tasks, func(ctx context.Context, _ *api.AgentClient) error {

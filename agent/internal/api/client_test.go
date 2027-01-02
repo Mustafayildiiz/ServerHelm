@@ -100,10 +100,17 @@ func TestEndpoints(t *testing.T) {
 		{
 			name: "heartbeat", status: 200, response: `{"server_time":"2026-01-31T14:32:00Z"}`,
 			call: func(c *api.Client) (any, error) {
-				return c.Agent(testToken).Heartbeat(ctx, api.HeartbeatRequest{Version: "0.1.0", OSInfo: "Ubuntu 24.04", BootedAt: &at})
+				return c.Agent(testToken).Heartbeat(ctx, api.HeartbeatRequest{
+					Version: "0.1.0", OSInfo: "Ubuntu 24.04", BootedAt: &at,
+					System: api.HostSystem{
+						PingMS: new(int64(42)), Power: &api.HostPower{OnBattery: true, BatteryPct: 64, BatteryHealthPct: new(73.5)},
+						MemUsedBytes: new(int64(1)), MemTotalBytes: new(int64(2)), DiskUsedBytes: new(int64(3)), DiskTotalBytes: new(int64(4)),
+						RebootRequired: new(false),
+					},
+				})
 			},
 			method: "POST", path: "/agent/v1/heartbeat", token: string(testToken),
-			request: `{"version":"0.1.0","os_info":"Ubuntu 24.04","booted_at":"2026-01-31T14:32:00Z"}`,
+			request: `{"version":"0.1.0","os_info":"Ubuntu 24.04","booted_at":"2026-01-31T14:32:00Z","system":{"ping_ms":42,"power":{"on_battery":true,"battery_pct":64,"battery_health_pct":73.5},"mem_used_bytes":1,"mem_total_bytes":2,"disk_used_bytes":3,"disk_total_bytes":4,"reboot_required":false}}`,
 			want:    api.HeartbeatResponse{ServerTime: at},
 		},
 		{
@@ -112,7 +119,7 @@ func TestEndpoints(t *testing.T) {
 				return c.Agent(testToken).Heartbeat(ctx, api.HeartbeatRequest{Version: "0.1.0", OSInfo: "linux"})
 			},
 			method: "POST", path: "/agent/v1/heartbeat", token: string(testToken),
-			request: `{"version":"0.1.0","os_info":"linux","booted_at":null}`,
+			request: `{"version":"0.1.0","os_info":"linux","booted_at":null,"system":{"ping_ms":null,"power":null,"mem_used_bytes":null,"mem_total_bytes":null,"disk_used_bytes":null,"disk_total_bytes":null,"reboot_required":null}}`,
 			want:    api.HeartbeatResponse{ServerTime: at},
 		},
 		{

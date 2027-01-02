@@ -171,6 +171,34 @@ const _expected =
       'alert.resolved': [
         ({'title': 'CPU %92'}, 'success', 'Emre, uyarıyı çözdü: CPU %92'),
       ],
+      'terminal.enabled': [
+        ({'name': 'Depo'}, 'success', 'Terminal sunucuda açıldı'),
+      ],
+      'terminal.disabled': [
+        ({'name': 'Depo'}, 'success', 'Terminal sunucuda kapatıldı'),
+      ],
+      'terminal.opened': [
+        ({'name': 'Depo'}, 'success', 'Emre, terminale bağlandı'),
+      ],
+      'terminal.closed': [
+        (
+          {'name': 'Depo', 'reason': 'idle', 'duration_s': 1500},
+          'success',
+          'Emre, terminal oturumunu bitirdi (25 dk)',
+        ),
+      ],
+      'terminal.denied': [
+        (
+          {'name': 'Depo', 'reason': 'forbidden'},
+          'denied',
+          'Emre, terminal açmayı denedi: yetkisi yok',
+        ),
+        (
+          {'name': 'Depo', 'reason': 'password'},
+          'denied',
+          'Emre, terminal açmayı denedi: parola hatalı',
+        ),
+      ],
       'account.password_changed': [(<String, Object?>{}, 'success', _general)],
       'account.password_reset': [(<String, Object?>{}, 'success', _general)],
       'server.teleported': [
@@ -231,6 +259,8 @@ void main() {
                   'old_role',
                   'new_role',
                   'metric',
+                  'reason',
+                  'duration_s',
                 ])
                   key: ?value,
               },

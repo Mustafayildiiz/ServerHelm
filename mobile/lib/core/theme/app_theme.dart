@@ -73,6 +73,8 @@ abstract final class AppTheme {
         );
 
     return base.copyWith(
+      // The background of the license page.
+      cardColor: colors.canvas,
       colorScheme: scheme,
       extensions: [colors],
       scaffoldBackgroundColor: colors.canvas,

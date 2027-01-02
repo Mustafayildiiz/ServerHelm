@@ -13,10 +13,12 @@ import '../test/support/auth_scenes.dart';
 import '../test/support/console_scenes.dart';
 import '../test/support/fonts.dart';
 import '../test/support/history_scenes.dart';
+import '../test/support/info_scenes.dart';
 import '../test/support/server_scenes.dart';
 import '../test/support/service_scenes.dart';
 import '../test/support/settings_scenes.dart';
 import '../test/support/sharing_scenes.dart';
+import '../test/support/terminal_scenes.dart';
 import 'save_screenshot.dart';
 
 void main() {
@@ -24,9 +26,11 @@ void main() {
 
   for (final MapEntry(key: name, value: scene) in {
     ...authScenes,
+    ...infoScenes,
     ...serverScenes,
     ...serviceScenes,
     ...consoleScenes,
+    ...terminalScenes,
     ...settingsScenes,
     ...sharingScenes,
     ...alertScenes,
