@@ -84,6 +84,13 @@ class AuthService {
     }
   }
 
+  /// Deletes the account for good and signs out on this device. The backend has ended the
+  /// session and forgotten the device already.
+  Future<void> deleteAccount(String password) async {
+    await _repositories.account.delete(password);
+    _session.close(SessionEndReason.accountDeleted);
+  }
+
   Future<void> _changeUser(
     Future<User> Function(AccountRepository account) call,
   ) async {

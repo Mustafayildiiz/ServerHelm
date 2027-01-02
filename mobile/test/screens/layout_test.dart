@@ -271,6 +271,15 @@ void main() {
             Strings.updatePassword,
           );
         }
+        await app.back();
+
+        await app.tapCentered(find.text(Strings.deleteAccount));
+        await check(
+          tester,
+          size,
+          () => app.field(Strings.password),
+          Strings.deleteAccount,
+        );
       });
     }
   });

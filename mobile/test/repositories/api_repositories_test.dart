@@ -145,6 +145,11 @@ final _calls = <_Call>[
     },
   ),
   _call(
+    'POST /me/delete',
+    (api) => api.account.delete('test-password'),
+    body: {'password': 'test-password'},
+  ),
+  _call(
     'GET /me/notification-preferences',
     (api) => api.notifications.preferences(),
     answer: {

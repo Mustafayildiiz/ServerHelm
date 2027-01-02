@@ -108,6 +108,17 @@ final settingsScenes = <String, Scene>{
     await app.tapCentered(find.text(Strings.quietStart));
     return app;
   },
+  '17-ayarlar-hesap-sil': _sheet(Strings.deleteAccount),
+  '17-ayarlar-hesap-sil-hatali': (tester, size) async {
+    final app = await _sheet(Strings.deleteAccount)(tester, size);
+    await app.deleteAccount('yanlis');
+    return app;
+  },
+  '17-ayarlar-hesap-sil-sunucu': (tester, size) async {
+    final app = await _sheet(Strings.deleteAccount)(tester, size);
+    await app.deleteAccount(testPassword);
+    return app;
+  },
   '17-ayarlar-onay-cikis': _sheet(Strings.signOut),
 };
 
@@ -128,6 +139,12 @@ extension SettingsSteps on TestApp {
     await enter(Strings.newPassword, fresh);
     await enter(Strings.confirmNewPassword, fresh);
     await tapButton(Strings.updatePassword);
+  }
+
+  /// Fills in the sheet "Hesabı sil" and sends it.
+  Future<void> deleteAccount(String password) async {
+    await enter(Strings.password, password);
+    await tapButton(Strings.deleteAccount);
   }
 }
 

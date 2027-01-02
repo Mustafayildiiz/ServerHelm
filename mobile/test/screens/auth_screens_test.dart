@@ -426,6 +426,20 @@ void main() {
       expect(resendIn, findsOneWidget);
     });
 
+    testWidgets('an account can be deleted without a verified address', (
+      tester,
+    ) async {
+      final app = await _registered(tester);
+      await app.tap(Strings.deleteAccount);
+      expect(find.byType(GlassSheet), findsOneWidget);
+      await app.enter(Strings.password, testPassword);
+      await app.tap(Strings.deleteAccount);
+      expect(app.path, AppRoutes.login);
+      expect(find.text(Strings.accountDeleted), findsOneWidget);
+      await app.sleep(const Duration(seconds: 10));
+      await app.settle();
+    });
+
     testWidgets('does not wait after a login, which sends no code', (
       tester,
     ) async {

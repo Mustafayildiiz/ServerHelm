@@ -17,6 +17,9 @@ abstract interface class AccountRepository {
     required String currentPassword,
     required String newPassword,
   });
+
+  /// Deletes the account for good, and with it every session.
+  Future<void> delete(String password);
 }
 
 class ApiAccountRepository implements AccountRepository {
@@ -64,4 +67,8 @@ class ApiAccountRepository implements AccountRepository {
     '/me/password',
     body: {'current_password': currentPassword, 'new_password': newPassword},
   );
+
+  @override
+  Future<void> delete(String password) =>
+      _client.send('POST', '/me/delete', body: {'password': password});
 }

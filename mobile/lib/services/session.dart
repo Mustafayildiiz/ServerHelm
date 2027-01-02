@@ -31,7 +31,7 @@ final class SignedIn extends SessionState {
   final User user;
 }
 
-enum SessionEndReason { expired, accountDisabled }
+enum SessionEndReason { expired, accountDisabled, accountDeleted }
 
 /// The access token a request is sent with, and the session it belongs to.
 class Credentials {

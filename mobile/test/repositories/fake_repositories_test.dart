@@ -874,6 +874,19 @@ void main() {
     });
   });
 
+  test('an account is deleted with the right password and no server', () async {
+    final account = repositories.account;
+    await api.signIn(ownerEmail);
+    await expectLater(
+      account.delete('x'),
+      throwsCode(ApiErrorCode.invalidCredentials),
+    );
+    await expectLater(
+      account.delete(testPassword),
+      throwsCode(ApiErrorCode.ownedServersExist),
+    );
+  });
+
   test('a wrong current password has its own message', () async {
     await api.signIn(ownerEmail);
     await expectLater(

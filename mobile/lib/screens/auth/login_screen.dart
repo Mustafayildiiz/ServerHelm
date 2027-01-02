@@ -46,10 +46,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void _explainSignOut() {
     if (!mounted) return;
     if (ref.read(sessionProvider) case SignedOut(:final reason?)) {
-      showGlassSnackbar(context, switch (reason) {
-        SessionEndReason.expired => Strings.sessionExpired,
-        SessionEndReason.accountDisabled => Strings.accountDisabled,
-      }, kind: SnackbarKind.error);
+      showGlassSnackbar(
+        context,
+        switch (reason) {
+          SessionEndReason.expired => Strings.sessionExpired,
+          SessionEndReason.accountDisabled => Strings.accountDisabled,
+          SessionEndReason.accountDeleted => Strings.accountDeleted,
+        },
+        kind: reason == SessionEndReason.accountDeleted
+            ? SnackbarKind.success
+            : SnackbarKind.error,
+      );
       ref.read(sessionManagerProvider).clearEndReason();
     }
   }

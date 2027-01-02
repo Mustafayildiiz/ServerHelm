@@ -133,3 +133,4 @@ Yeni karar sona eklenir. Karar değişirse satır silinmez, durumu "Yerini K-xx 
 | K-108 | Fan hızı gösterilmez, fan denetlenmez | Hedef laptop fan sensörü bildirmiyor. Denetim root yetkisi ister, yanlış ayar başında kimse yokken makineyi ısıtır; sıcaklık uyarısı zaten var | S |
 | K-109 | Sistem bilgisi heartbeat ile gelir, yalnızca son değeri saklanır | Grafiği istenmedi; metrik tablosu ve özetler büyümez. Gerekirse sonradan örneğe eklenir | V |
 | K-110 | Koyu tema siyah zemin ve nötr gri yüzeylerdir; mavi ton yoktur | İstek: mavimsi griler telefonda lacivert görünüyordu. Açık tema değişmez. Belgelerdeki eski ekran görselleri önceki tonla kalır | S |
+| K-111 | APK her mobil birleştirmede değil, birkaç iş bitince elle başlatılan iş akışıyla yayınlanır; o sırada sürüm numarası da yükselir | İstek: her işten sonra yeni APK gerekmiyor. Toplu yayın tek kurulum ve tek bildirim demektir. K-78'in otomatik yayın kısmının yerine geçer | S |

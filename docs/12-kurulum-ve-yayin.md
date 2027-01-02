@@ -160,7 +160,7 @@ sudo docker compose --env-file .env.production -f deploy/docker-compose.yml up -
 - İmaj adındaki sahip adı küçük harfle yazılır (Docker büyük harf kabul etmez).
 
 ### APK yayını
-`main`'e birleşen her mobil değişiklik `release-apk` iş akışıyla imzalı APK olarak GitHub release'e eklenir. Telefonda release sayfasından indirilir ya da depo adresi Obtainium'a eklenip güncellemeler oradan kurulur. APK herkese açıktır ve alan adını içerir (K-78).
+İmzalı APK her birleştirmede değil, birkaç iş bitince **elle** yayınlanır (K-111): `mobile/pubspec.yaml`'daki sürüm numarası yükseltilip birleştirilir, sonra `release-apk` iş akışı başlatılır (`gh workflow run release-apk` veya Actions → release-apk → Run workflow). APK GitHub release'e eklenir. Telefonda release sayfasından indirilir ya da depo adresi Obtainium'a eklenip güncellemeler oradan kurulur. APK herkese açıktır ve alan adını içerir (K-78).
 
 Gizli değerler bir kez girilir (depo → Settings → Secrets and variables → Actions): `API_BASE_URL`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `GOOGLE_SERVICES_BASE64` (iki dosya base64 metni olarak). Biri eksikse iş akışı APK yayınlamadan geçer. Elle çalıştırma: `gh workflow run release-apk`.
 

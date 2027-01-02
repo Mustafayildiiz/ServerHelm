@@ -35,6 +35,7 @@ enum ApiErrorCode {
   terminalDisabled('terminal_disabled'),
   terminalOffline('terminal_offline'),
   terminalLimit('terminal_limit'),
+  ownedServersExist('owned_servers_exist'),
 
   codeExpired('code_expired'),
   resetLinkInvalid('reset_link_invalid'),

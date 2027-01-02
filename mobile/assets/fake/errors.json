@@ -111,6 +111,10 @@
     "status": 409,
     "message": "Bu sunucuda en çok 3 terminal açık olabilir."
   },
+  "owned_servers_exist": {
+    "status": 409,
+    "message": "Hesabını silmeden önce sahibi olduğun sunucuları sil."
+  },
   "code_expired": {
     "status": 410,
     "message": "Kodun süresi doldu. Yeni kod iste."

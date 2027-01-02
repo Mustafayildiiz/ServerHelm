@@ -25,6 +25,7 @@ const _general = 'PUT /me/notification-preferences';
 const _server = 'PUT /me/notification-preferences/servers/s1';
 const _reset = 'DELETE /me/notification-preferences/servers/s1';
 const _password = 'POST /me/password';
+const _delete = 'POST /me/delete';
 
 /// 17. "Bildirimler", "Hesap" and signing out.
 void main() {
@@ -388,6 +389,147 @@ void main() {
 
       await app.enter(Strings.currentPassword, 'test-password-3');
       expect(find.text('Mevcut parola hatalı.'), findsNothing);
+    });
+  });
+
+  group('deleting the account', () {
+    AppButton button(WidgetTester tester) =>
+        tester.widget(find.widgetWithText(AppButton, Strings.deleteAccount));
+
+    Future<(TestApp, ServerHttp)> openSheet(
+      WidgetTester tester,
+      Answer answer, {
+      FakePush? push,
+    }) async {
+      final (app, http) = await open(tester, on: {_delete: answer}, push: push);
+      await app.tapCentered(find.text(Strings.deleteAccount));
+      return (app, http);
+    }
+
+    testWidgets('takes the password and ends on the login screen', (
+      tester,
+    ) async {
+      final push = FakePush();
+      final (app, http) = await openSheet(
+        tester,
+        (_) => jsonAnswer(204, null),
+        push: push,
+      );
+      expect(button(tester).onPressed, isNull);
+      await app.deleteAccount('test-password-1');
+      expect(http.bodies(_delete), [
+        {'password': 'test-password-1'},
+      ]);
+      expect(app.path, AppRoutes.login);
+      expect(find.byType(GlassSheet), findsNothing);
+      expect(find.text(Strings.accountDeleted), findsOneWidget);
+      expect(app.session.state.value, isA<SignedOut>());
+      // There is no session left to end, and no push comes any more.
+      expect(http.count('POST /auth/logout'), 0);
+      expect(push.current, isNull);
+      await app.back();
+      expect(app.path, isNot(AppRoutes.settings));
+      await app.sleep(const Duration(seconds: 10));
+      await app.settle();
+    });
+
+    testWidgets('a wrong password stays in the sheet', (tester) async {
+      final (app, http) = await openSheet(
+        tester,
+        (_) =>
+            errorAnswer(401, 'invalid_credentials', message: 'Parola hatalı.'),
+      );
+      await app.deleteAccount('x');
+      expect(find.text('Parola hatalı.'), findsOneWidget);
+      expect(http.count('POST /auth/refresh'), 0);
+      expect(app.session.state.value, isA<SignedIn>());
+      await app.enter(Strings.password, 'xy');
+      expect(find.text('Parola hatalı.'), findsNothing);
+
+      // Nothing of it stays.
+      await app.back();
+      await app.tapCentered(find.text(Strings.deleteAccount));
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        isEmpty,
+      );
+    });
+
+    testWidgets('an owner is sent to the servers', (tester) async {
+      final (app, _) = await openSheet(
+        tester,
+        (_) => errorAnswer(409, 'owned_servers_exist'),
+      );
+      expect(find.text(Strings.ownedServersTitle), findsNothing);
+      await app.deleteAccount('test-password-1');
+      expect(find.text(Strings.ownedServersTitle), findsOneWidget);
+      await app.tapButton(Strings.toServers);
+      expect(find.byType(GlassSheet), findsNothing);
+      expect(app.path, AppRoutes.servers);
+    });
+
+    testWidgets('too many tries close the button for a while', (tester) async {
+      final (app, _) = await openSheet(
+        tester,
+        (_) => errorAnswer(429, 'rate_limited', headers: {'retry-after': '60'}),
+      );
+      await app.deleteAccount('test-password-1');
+      expect(
+        tester
+            .widget<AppButton>(
+              find.descendant(
+                of: find.byType(SubmitButton),
+                matching: find.byType(AppButton),
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.pump(const Duration(seconds: 60));
+      await app.settle();
+      expect(button(tester).onPressed, isNotNull);
+    });
+
+    testWidgets('keeps the password when the phone is turned', (tester) async {
+      final (app, _) = await openSheet(tester, (_) => jsonAnswer(204, null));
+      await app.enter(Strings.password, 'test-password-1');
+      tester.view.physicalSize = landscape * tester.view.devicePixelRatio;
+      await app.settle();
+      expect(button(tester).onPressed, isNotNull);
+      tester.view.physicalSize = portrait * tester.view.devicePixelRatio;
+      await app.settle();
+      expect(button(tester).onPressed, isNotNull);
+    });
+
+    testWidgets('is sent once', (tester) async {
+      final answer = Completer<ResponseBody>();
+      final (app, http) = await openSheet(tester, (_) => answer.future);
+      await app.enter(Strings.password, 'test-password-1');
+      final tap = button(tester).onPressed!;
+      tap();
+      tap();
+      await tester.pump();
+      expect(button(tester).busy, isTrue);
+      answer.complete(jsonAnswer(204, null));
+      await app.settle();
+      expect(http.count(_delete), 1);
+      expect(app.path, AppRoutes.login);
+      await app.sleep(const Duration(seconds: 10));
+      await app.settle();
+    });
+
+    // The first answer got lost, so the account may be gone.
+    testWidgets('another try after a lost answer signs out', (tester) async {
+      final (app, http) = await openSheet(tester, noConnection);
+      await app.deleteAccount('test-password-1');
+      expect(find.text(Strings.errorNetwork), findsOneWidget);
+      expect(app.session.state.value, isA<SignedIn>());
+      http.on[_delete] = (_) => errorAnswer(401, 'account_disabled');
+      await app.tapButton(Strings.deleteAccount);
+      expect(app.path, AppRoutes.login);
+      expect(find.text(Strings.accountDisabled), findsOneWidget);
+      await app.sleep(const Duration(seconds: 10));
+      await app.settle();
     });
   });
 
